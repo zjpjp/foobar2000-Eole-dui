@@ -154,7 +154,7 @@ function syncStateFromNotify(name, info) {
 	return true;
 }
 
-var main_panel_state = new oPanelSetting("main_panel_state", "MAINPANEL_", 0, 0, 6);
+var main_panel_state = new oPanelSetting("main_panel_state", "MAINPANEL_", 0, 0, 7);
 var layout_state = new oPanelSetting("layout_state", "LAYOUT_", 0, 0, 1);
 
 var darklib_state = new oPanelSetting("darklib_state", "DARKLIB_", 0, 0, 1);
@@ -164,17 +164,17 @@ var darkbiostick_state = new oPanelSetting("darkbiostick_state", "DARKBIOSTICK_"
 var darklxbox_state = new oPanelSetting("darklxbox_state", "DARKLXBOX_", 0, 0, 1);
 var darkmini_state = new oPanelSetting("darkmini_state", "DARKMINI_", 0, 0, 1);
 
-var showtrackinfo_big = new oPanelSetting("showtrackinfo_big", "SHOWTRACKINFOBIG_", 1, 0, 1);
+var showtrackinfo_big = new oPanelSetting("showtrackinfo_big", "SHOWTRACKINFOBIG_", 0, 0, 1);
 var showtrackinfo_small = new oPanelSetting("showtrackinfo_small", "SHOWTRACKINFOSMALL_", 0, 0, 1);
 
 var coverpanel_state_mini = new oPanelSetting("coverpanel_state_mini", "COVERPANELMINI_", 1, 0, 1);
 var coverpanel_state_big = new oPanelSetting("coverpanel_state_big", "COVERPANELBIG_", 1, 0, 1);
-var filters_panel_state = new oPanelSetting("filters_panel_state", "FILTERSPANEL_", 1, 0, 5);
+var filters_panel_state = new oPanelSetting("filters_panel_state", "FILTERSPANEL_", 3, 0, 5);
 var libraryfilter_state = new oPanelSetting("libraryfilter_state", "LIBRARYFILTER_", 1, 0, 1);
 var lyrics_state = new oPanelSetting("lyrics_state", "LYRICS_", 5, 0, 11);
-var librarytree = new oPanelSetting("librarytree", "LIBRARYTREE_", 0, 0, 1);
+var librarytree = new oPanelSetting("librarytree", "LIBRARYTREE_", 1, 0, 1);
 var mini_controlbar = new oPanelSetting("mini_controlbar", "MINICONTROLBAR_", 1, 0, 1);
-var compact_titlebar = new oPanelSetting("compacttitlebar", "COMPACTTITLEBAR_", 0, 0, 3);
+var compact_titlebar = new oPanelSetting("compacttitlebar", "COMPACTTITLEBAR_", 3, 0, 3);
 
 
 //Individual Filter state
@@ -183,17 +183,17 @@ var filter2_state = new oPanelSetting("filter2_state", "FILTER2_", 1, 0, 1);
 var filter3_state = new oPanelSetting("filter3_state", "FILTER3_", 1, 0, 1);
 
 //Now playing switch for each main panels
-var nowplayinglib_state = new oPanelSetting("nowplayinglib_state", "NOWPLAYINGLIB_", 1, 0, 1);
+var nowplayinglib_state = new oPanelSetting("nowplayinglib_state", "NOWPLAYINGLIB_", 0, 0, 1);
 var nowplayingplaylist_state = new oPanelSetting("nowplayingplaylist_state", "NOWPLAYINGPLAYLIST_", 1, 0, 1);
 var nowplayingbio_state = new oPanelSetting("nowplayingbio_state", "NOWPLAYINGBIO_", 1, 0, 1);
-var nowplayinglxbox_state = new oPanelSetting("nowplayinglxbox_state", "NOWPLAYINGLXBOX_", 1, 0, 1);
+var nowplayinglxbox_state = new oPanelSetting("nowplayinglxbox_state", "NOWPLAYINGLXBOX_", 0, 0, 1);
 var nowplayingmdrop_state = new oPanelSetting("nowplayingmdrop_state", "NOWPLAYINGMDROP_", 1, 0, 1);
 var nowplayingmpv_state = new oPanelSetting("nowplayingmpv_state", "NOWPLAYINGMPV_", 1, 0, 1);
-var nowplayingtheme_state = new oPanelSetting("nowplayingtheme_state", "NOWPLAYINGTHEME_", 1, 0, 1);
+var nowplayingtheme_state = new oPanelSetting("nowplayingtheme_state", "NOWPLAYINGTHEME_", 0, 0, 1);
 
 //Track infos switch for each main panels
-var trackinfoslib_state = new oPanelSetting("trackinfoslib_state", "TRACKINFOSLIB_", 0, 0, 2);
-var trackinfosplaylist_state = new oPanelSetting("trackinfosplaylist_state", "TRACKINFOSPLAYLIST_", 0, 0, 2);
+var trackinfoslib_state = new oPanelSetting("trackinfoslib_state", "TRACKINFOSLIB_", 1, 0, 2);
+var trackinfosplaylist_state = new oPanelSetting("trackinfosplaylist_state", "TRACKINFOSPLAYLIST_", 1, 0, 2);
 var trackinfosbio_state = new oPanelSetting("trackinfosbio_state", "TRACKINFOSBIO_", 1, 0, 2);
 var trackinfoslxbox_state = new oPanelSetting("trackinfoslxbox_state", "TRACKINFOSLXBOX_", 1, 0, 2);
 var trackinfosmdrop_state = new oPanelSetting("trackinfosmdrop_state", "TRACKINFOSMDROP_", 1, 0, 2);
@@ -201,11 +201,11 @@ var trackinfosmpv_state = new oPanelSetting("trackinfosmpv_state", "TRACKINFOSMP
 var trackinfostheme_state = new oPanelSetting("trackinfostheme_state", "TRACKINFOSTHEME_", 1, 0, 2);
 var trackinfostext_state = new oPanelSetting("trackinfostext_state", "TRACKINFOSTEXT_", 1, 0, 1);
 
-var milkdropvis_state = new oPanelSetting("milkdropvis_state", "MILKDROPVIS_", 14, 0, 9999);
-var milkdropfps_state = new oPanelSetting("milkdropfps_state", "MILKDROPFPS_", 1, 0, 2);
+var milkdropvis_state = new oPanelSetting("milkdropvis_state", "MILKDROPVIS_", 61, 0, 9999);
+var milkdropfps_state = new oPanelSetting("milkdropfps_state", "MILKDROPFPS_", 0, 0, 2);
 
 //Panels width
-var libraryfilter_width = new oPanelSetting("libraryfilter_width", "LIBRARYFILTERWIDTH_", 210, 100, 900);
+var libraryfilter_width = new oPanelSetting("libraryfilter_width", "LIBRARYFILTERWIDTH_", 180, 100, 900);
 var playlistpanel_width = new oPanelSetting("playlistpanel_width", "PLAYLISTPANELWIDTH_", 180, 100, 900);
 var rightplaylist_width = new oPanelSetting("rightplaylist_width", "RIGHTPLAYLISTWIDTH_", 210, 100, 900);
 

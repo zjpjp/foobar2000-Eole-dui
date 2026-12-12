@@ -980,6 +980,13 @@ function unclipListArea(gr) {
     _list_clip_state = false;
 }
 
+
+//area ∈ minimode / library / playlists / bio / visualization / all
+function darkBroadcast(area, val) {
+	var s = String(area) + '|' + (val ? 1 : 0);
+	try { window.NotifyOthers('eole_theme_dark', s); } catch (eB1) {}
+	try { if (typeof on_notify_data === 'function') on_notify_data('eole_theme_dark', s); } catch (eB2) {}
+}
 function get_colors_global(){
 	darkcolors.normal_txt = GetGrey(200);
 	if(properties.darklayout || properties.stick2darklayout){
@@ -3983,7 +3990,7 @@ function openCoverFullscreen(metadb, displayedImage){
 		return false;
 	}
 }
-// Debugger functions
+
 
 var FW_PROP_ENABLED = "显示·全屏壁纸";
 var FW_PROP_SOURCE  = "显示·全屏壁纸来源(0=封面 1=指定图片 2=优先图片)";
@@ -4187,6 +4194,8 @@ function fw_solidBgColour() {
 }
 
 function fw_sharedOn(force) {
+    
+    if (!force && typeof g_fw_live === 'boolean') return g_fw_live === true;
     var v = fw_sharedState(force);
     if (typeof v === 'boolean') return v === true;
     if (!force && typeof g_fw_live === 'boolean') return g_fw_live;
@@ -4287,7 +4296,7 @@ function fw_presetFiles() {
 
 function fw_blurValue() {
     var key = fw_isDark() ? FW_PROP_BLUR : FW_PROP_BLUR_LT;
-    var def = fw_isDark() ? 30 : 20;
+    var def = fw_isDark() ? 20 : 30;
     var v = def;
     try { v = Number(window.GetProperty(key, def)); } catch (e) { v = def; }
     if (!isFinite(v)) v = def;
@@ -4296,7 +4305,7 @@ function fw_blurValue() {
 
 function fw_maskAlpha() {
     var key = fw_isDark() ? FW_PROP_MASK : FW_PROP_MASK_LT;
-    var def = fw_isDark() ? 180 : 210;
+    var def = fw_isDark() ? 180 : 150;
     var v = def;
     try { v = Number(window.GetProperty(key, def)); } catch (e) { v = def; }
     if (!isFinite(v)) v = def;
@@ -4307,7 +4316,7 @@ function fw_maskAlpha() {
 
 function fw_maskRaw() {
     var key = fw_isDark() ? FW_PROP_MASK : FW_PROP_MASK_LT;
-    var def = fw_isDark() ? 180 : 210;
+    var def = fw_isDark() ? 180 : 150;
     var v = def;
     try { v = Number(window.GetProperty(key, def)); } catch (e) { v = def; }
     if (!isFinite(v)) v = def;
@@ -4643,10 +4652,10 @@ function fw_cfgWrite() {
         on:  fw_enabled(),
         src: fw_source(),
         img: fw_imagePath(),
-        bd:  fw_rawNum(FW_PROP_BLUR, 30),
-        bl:  fw_rawNum(FW_PROP_BLUR_LT, 20),
+        bd:  fw_rawNum(FW_PROP_BLUR, 20),
+        bl:  fw_rawNum(FW_PROP_BLUR_LT, 30),
         md:  fw_rawNum(FW_PROP_MASK, 180),
-        ml:  fw_rawNum(FW_PROP_MASK_LT, 210),
+        ml:  fw_rawNum(FW_PROP_MASK_LT, 150),
         q:   fw_quality()
     };
     try {
@@ -4685,10 +4694,10 @@ function fw_propsSnapshot() {
         on:  fw_enabled() ? 1 : 0,
         src: fw_source(),
         img: fw_imagePath(),
-        bd:  fw_rawNum(FW_PROP_BLUR, 30),
-        bl:  fw_rawNum(FW_PROP_BLUR_LT, 20),
+        bd:  fw_rawNum(FW_PROP_BLUR, 20),
+        bl:  fw_rawNum(FW_PROP_BLUR_LT, 30),
         md:  fw_rawNum(FW_PROP_MASK, 180),
-        ml:  fw_rawNum(FW_PROP_MASK_LT, 210),
+        ml:  fw_rawNum(FW_PROP_MASK_LT, 150),
         q:   fw_quality(),
         dk:  fw_rawNum(FW_PROP_DARK, -1),
         dr:  fw_rawNum(FW_PROP_DARK_REF, -1),
@@ -4938,3 +4947,160 @@ function railWidePrefSet(v) {
 }
 function railTitlebarH() { return railWidePref() === 1 ? RAIL_TITLEBAR_H_BIG : RAIL_TITLEBAR_H_SMALL; }
 
+
+// ===== 公共层：壁纸共享开关的播种与配置采纳 =====
+// 由宿主面板在窗口恢复、尺寸稳定、壁纸配置变更时调用；其他面板不应主动调用。
+function fwSeedShared() {
+    var st = null;
+    try { st = fw_sharedState(true); } catch (e) { st = null; }
+    if (st !== null) return;
+    var on = false;
+    try { on = !!fw_enabled(); } catch (e2) { on = false; }
+    if (!on) return;
+    try { fw_sharedSet(true); } catch (e3) {}
+}
+
+function fwApplyCfg() {
+    var c = null;
+    try { c = (typeof fw_cfgRead === 'function') ? fw_cfgRead() : null; } catch (e) { c = null; }
+    if (!c) return false;
+    try {
+        if (typeof c.on === 'boolean')  window.SetProperty(FW_PROP_ENABLED, c.on);
+        if (typeof c.src === 'number')  window.SetProperty(FW_PROP_SOURCE, c.src);
+        if (typeof c.img === 'string') {
+            var img = c.img;
+            try { if (typeof fw_normalizeImagePath === 'function') img = fw_normalizeImagePath(img); } catch (eN) {}
+            window.SetProperty(FW_PROP_IMAGE, img);
+        }
+        if (typeof c.bd === 'number')   window.SetProperty(FW_PROP_BLUR, c.bd);
+        if (typeof c.bl === 'number')   window.SetProperty(FW_PROP_BLUR_LT, c.bl);
+        if (typeof c.md === 'number')   window.SetProperty(FW_PROP_MASK, c.md);
+        if (typeof c.ml === 'number')   window.SetProperty(FW_PROP_MASK_LT, c.ml);
+        if (typeof c.q === 'number')    window.SetProperty(FW_PROP_QUALITY, c.q);
+    } catch (e2) { return false; }
+    return true;
+}
+
+
+// ===== 公共层：eole-settings 存档读取 =====
+// 目录约定：<键>_<数值> 形式的文件名，同键取最大数值。theme_settings / pss_switch 按同一约定写入。
+var settingRoot = fb.ProfilePath + 'Eole\\eole-settings\\';
+
+var g_settingIndex = null;
+
+function refreshSettingIndex() {
+    var files = null;
+    try { files = utils.Glob(settingRoot + "*"); } catch (e) { files = null; }
+    if (!files) { g_settingIndex = {}; return null; }
+    var map = {};
+    for (var i = 0; i < files.length; ++i) {
+        var path = String(files[i]);
+        var us = path.lastIndexOf('_'), sl = Math.max(path.lastIndexOf('\\'), path.lastIndexOf('/'));
+        if (us <= sl || us <= 0) continue;
+        if (path.charAt(sl + 1) === '.') continue;
+        var key = path.substring(sl + 1, us), val = path.substring(us + 1);
+        var old = map[key];
+        if (old === undefined || Number(val) > Number(old)) map[key] = val;
+    }
+    g_settingIndex = map;
+    return map;
+}
+
+function eoleSetting(prefix, fallback) {
+    var map = g_settingIndex;
+    if (map === null) map = refreshSettingIndex();
+    if (!map) return fallback;
+    var raw = map[prefix];
+    if (raw === undefined) return fallback;
+    var value = Number(raw);
+    return isFinite(value) ? value : fallback;
+}
+
+function readLyricsSpecH() {
+    try {
+        var p = fb.ProfilePath + 'Eole\\eole-settings\\lyrics_spec_h.cfg';
+        var t = String(utils.ReadTextFile(p) || '').replace(/^\uFEFF/, '').replace(/\s+/g, '');
+        var v = parseInt(t, 10);
+        if (isFinite(v)) return Math.max(40, Math.min(240, v));
+    } catch (e) {}
+    return 100;
+}
+
+function readLyricsTitleH() {
+    try {
+        var p = fb.ProfilePath + 'Eole\\eole-settings\\lyrics_title_h.cfg';
+        var t = String(utils.ReadTextFile(p) || '').replace(/^\uFEFF/, '').replace(/\s+/g, '');
+        var v = parseInt(t, 10);
+        if (isFinite(v)) return Math.max(0, Math.min(300, v));
+    } catch (e) {}
+    return 136;
+}
+
+
+// ===== 公共层：外部封面路径（宿主设置，取图逻辑读取）=====
+var g_fwExtCover = "";
+
+
+// ===== 公共层：壁纸相关宿主通知 =====
+// 返回 true 表示已处理，宿主 on_notify_data 可立即 return。
+// 只有宿主面板定义了 wall* 系列函数，其他面板按 typeof 跳过。
+function fw_onNotify(name, info) {
+    if (name === 'fw_theme_request') {
+        var dreq = false;
+        try { dreq = !!fw_isDark(); } catch (eReq) { dreq = false; }
+        try { window.NotifyOthers('eole_theme_dark', 'wall|' + (dreq ? '1' : '0')); } catch (eReq2) {}
+        return true;
+    }
+    if (name === 'fw_values') {
+        try { if (typeof fw_adopt === 'function') fw_adopt(info); } catch (eFv) {}
+        try { fw_isDark(true); } catch (eFv2) {}
+        window.SetTimeout(function () {
+            try { if (fw_sharedOn() && typeof wallQueue === 'function') wallQueue(30); } catch (eFv3) {}
+            try { window.Repaint(); } catch (eFv4) {}
+        }, 0);
+        return true;
+    }
+    if (name === 'lx_cover_ready' || name === 'lx_cover_path') {
+        try {
+            var p = (typeof info === 'string') ? info : ((info && info.path) || '');
+            if (p) {
+                g_fwExtCover = String(p);
+                try { if (typeof fw_artInvalidate === 'function') fw_artInvalidate(); } catch (eI2) {}
+                if (typeof wallQueue === 'function') wallQueue(60, true);
+                try { window.Repaint(); } catch (eLxR) {}
+            }
+        } catch (eLx) {}
+        return true;
+    }
+    if (name === 'fullscreenWallpaper') {
+        try { fw_setOn(info); } catch (eFS) {}
+        window.SetTimeout(function () {
+            try { fw_sharedOn(true); } catch (eS) {}
+            if (typeof wallGlassAll === 'function') wallGlassAll(true);
+            if (typeof wallKeySame === 'function' && wallKeySame()) {
+                try { window.Repaint(); } catch (eK1) {}
+                if (typeof wallRepaintGlass === 'function') wallRepaintGlass();
+                return;
+            }
+            if (typeof wallQueue === 'function') wallQueue(30);
+        }, 0);
+        return true;
+    }
+    if (name === 'fullscreenWallpaperRefit') {
+        if (typeof wallQueue === 'function') wallQueue(30);
+        return true;
+    }
+    if (name === 'fullscreenWallpaperCfg') {
+        window.SetTimeout(function () {
+            try { fwApplyCfg(); } catch (eC1) {}
+            if (typeof wallQueue === 'function') wallQueue(0);
+        }, 0);
+        return true;
+    }
+    if (name === 'fullscreenWallpaperRepaint') {
+        try { window.Repaint(); } catch (eRW) { }
+        if (typeof wallRepaintGlass === 'function') wallRepaintGlass();
+        return true;
+    }
+    return false;
+}
