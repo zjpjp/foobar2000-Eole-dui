@@ -1,6 +1,6 @@
 {
-  "version": "2026.12.13-1808",
-  "generated": "2026-12-13T10:08:17Z",
+  "version": "2026.12.14-0038",
+  "generated": "2026-12-13T16:38:38Z",
   "base": [
     "https://raw.githubusercontent.com/zjpjp/foobar2000-Eole-dui/main/",
     "https://cdn.jsdelivr.net/gh/zjpjp/foobar2000-Eole-dui@main/"
@@ -320,7 +320,7 @@
     },
     {
       "path": "Eole/js/graphicbrowser.js",
-      "mtime": 1797156168,
+      "mtime": 1797156536,
       "md5": "7b682ac1617fa49d620901a596414404",
       "md5lf": "bd41eff10bd60fd0ea2d1730577e6252"
     },
@@ -380,7 +380,7 @@
     },
     {
       "path": "Eole/js/smoothplaylist.js",
-      "mtime": 1797156161,
+      "mtime": 1797156536,
       "md5": "d518baef330cd9b4b884ef1fb8bae218",
       "md5lf": "60893c40860833ed4dfe37476871ffd4"
     },
@@ -416,9 +416,9 @@
     },
     {
       "path": "Lxbox/main.js",
-      "mtime": 1797144497,
-      "md5": "c7ab7909d5b89f2c79039ced09f7572c",
-      "md5lf": "c7ab7909d5b89f2c79039ced09f7572c"
+      "mtime": 1797179548,
+      "md5": "b529fe380a127e80569420e9a5a56e34",
+      "md5lf": "b529fe380a127e80569420e9a5a56e34"
     },
     {
       "path": "Lxbox/JavaScript/apple-tags.js",
@@ -457,16 +457,10 @@
       "md5lf": "211fc55b1da9d385494b94a8cd615016"
     },
     {
-      "path": "Lxbox/node/node.exe",
-      "mtime": 1739205910,
-      "md5": "4caefb2943f7935d03a9b09c4b65f8bb",
-      "md5lf": "4caefb2943f7935d03a9b09c4b65f8bb"
-    },
-    {
       "path": "Lxbox/online/bridge.js",
-      "mtime": 1796087790,
-      "md5": "4f76a7e44edf6954b9c34151cb55aa8c",
-      "md5lf": "4f76a7e44edf6954b9c34151cb55aa8c"
+      "mtime": 1797170071,
+      "md5": "e7f2a9e57aad6bc76cb7be3457def076",
+      "md5lf": "e7f2a9e57aad6bc76cb7be3457def076"
     },
     {
       "path": "Lxbox/resources/洛雪音源脚本文件夹(自动加载).txt",

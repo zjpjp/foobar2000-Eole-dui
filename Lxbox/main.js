@@ -22,7 +22,7 @@
  *     只走网易云，无来源切换
  * 09 音源检测  probeSaveRes 7391 / probeOneCell 7662 / probeStart 7779 / drawProbeBody 12596
  *     检测引擎 + 结果表格 + 上次结果落盘
- * 10 维护与在线桥  openDiagnostics 7298 / buildDiagnosticLines 9257 / bridgeInfo 11227 / nodeDoctor 11558 / pushViaBridge 11718 / pushViaM3u 11852
+ * 10 维护与在线桥  openDiagnostics 7298 / buildDiagnosticLines 9257 / bridgeInfo 11227 / nodeDoctor 11558 / pushViaBridge 11718
  *     Node 安装检测、桥信息、推流外发、诊断文本
  * 11 设置面板  openSettings 12878 / settingsSections 13012 / lookSections 13022 / tagSections 13172 / maintSections 13204 / srcSections 13254 / settingsSig 13552 / settingsLayout 13563 / drawSettings 13639 / drawSettingRow 13699 / settingsHit 13900 / resetSettingCat 14060 / runSettingsButton 14118
  *     5 个分类的分区数据按 look/tag/maint/src 顺序排列
@@ -163,7 +163,6 @@ var tagWriterDir = '';
 try {
   tagWriterDir = loadModule('tagwriter.js');
 } catch (eTag) {
-  try { console.log('[LX] tagwriter.js 未加载，封面嵌入退化为兜底路径：' + ((eTag && eTag.message) || eTag)); } catch (eL) {}
 }
 if (!moduleDir && tagWriterDir) moduleDir = tagWriterDir;
 
@@ -237,15 +236,35 @@ var TAB_SEG_ARC = 6;      /* 滑块圆角 */
 
 function hdRow1H() { return Math.max(26, FONT_BASE + 8); }
 function hdRow2H() { return clamp(FONT_BASE + 10, 22, 28); }
-function brandW() { return Math.max(58, FONT_BASE * 4 + 12); }
+function brandW() { return Math.max(40, Math.round(hdRow1H() * 2)); }  /* = logo 实际宽度，避免右侧虚位 */
 
-function tabsX() { return 12 + brandW() + 12; }
+function pfBoxW() { return HEAD_SEL_W; }
+
+function pfInlineW() {
+  return (headCompact() && W >= HEAD_PF_MIN_W) ? (pfBoxW() + 8) : 0;
+}
+
+var SEARCH_HEAD_MIN_W = 760;
+
+function headSearchRect() {
+  if (!headCompact() || W < SEARCH_HEAD_MIN_W) return null;
+  var s = scriptBoxRect();
+  if (!s) return null;
+  var wq = clamp(Math.round(W * 0.24), 160, 300);
+  var x = s.x - 12 - wq;
+  if (x < tabsX() + 60) return null;
+  return { x: x, y: headBtnY(), w: wq, h: headBtnH() };
+}
+
+function tabsX() { return 12 + brandW() + 6 + pfInlineW(); }
 
 function headGrid() {
   var right = Math.min(W - PAD, bioRect().x - HB_BOX_PAD - 12);
-  var pb = platformBoxRect();
-  var sb = pb || scriptBoxRect();
+  var sb = scriptBoxRect();
   if (sb) right = Math.min(right, sb.x - 12);
+  var hs = null;
+  try { hs = headSearchRect(); } catch (eHG) { hs = null; }
+  if (hs) right = Math.min(right, hs.x - 12);
   var x0 = tabsX() + TAB_BOX_PAD;
   var avail = Math.max(0, right - TAB_BOX_PAD - x0);
   var cw = Math.floor(avail / TAB_DEFS.length);
@@ -396,82 +415,20 @@ function multiToggle(i, range) {
   repaint();
 }
 
-var BATCH_PARALLEL = 2;
-var BATCH_ITEM_TIMEOUT = 45000;
-
-function addManyToPlaylist(list, opts) {
+function addManyViaBridge(list) {
   list = (list || []).slice();
   if (!list.length) { setStatus('没有勾选曲目'); return; }
-  opts = opts || {};
-  var pname = opts.playlistName || PLAYLIST_NAME;
-
-  var total = list.length;
-  var batch = ++batchSeq;
-  var next = 0, running = 0, okCount = 0, fails = [];
-  var finished = false;
-
-  setStatus('正在加入「' + pname + '」：0/' + total + ' …');
-  pump();
-
-  function progress() {
-    var done = okCount + fails.length;
-    setStatus('正在加入「' + pname + '」：' + done + '/' + total +
-      (fails.length ? '（失败 ' + fails.length + '）' : '') + ' …');
-    repaint();
-  }
-
-  function pump() {
-    while (running < BATCH_PARALLEL && next < total) start(list[next], next++);
-    if (!running && next >= total) done();
-  }
-
-  function start(track, pos) {
-    running++;
-    var settled = false;
-    var timer = setTimeout(function () { settle(false, '超时（' + Math.round(BATCH_ITEM_TIMEOUT / 1000) + 's）'); }, BATCH_ITEM_TIMEOUT);
-
-    function settle(ok, err) {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      running--;
-      if (ok) okCount++;
-      else {
-        fails.push((track.title || '未知曲目') + '：' + (err || '失败'));
-        NM.lx.pushLog('warn', '入列失败（' + (pos + 1) + '/' + total + '）' + (track.title || '') + '：' + (err || ''));
-      }
-      if (batch !== batchSeq) return;
-      progress();
-      pump();
-    }
-
-    try {
-      if (opts.autoplay && pos === 0) {
-        playTrack(track, false, { silent: true, batch: batch, playlistName: pname, onDone: settle });
-      } else {
-        playTrack(track, true, { silent: true, batch: batch, playlistName: pname, onDone: settle });
-      }
-    } catch (e) {
-      settle(false, (e && e.message) || '异常');
-    }
-  }
-
-  function done() {
-    if (finished) return;
-    finished = true;
-    if (batch !== batchSeq) return;
-    multiClear(true);
-    if (!fails.length) {
-      setStatus('已加入「' + pname + '」：' + okCount + ' 首');
-    } else {
-      setLastProblem('批量加入完成：成功 ' + okCount + ' 首，失败 ' + fails.length + ' 首\n' +
-        fails.map(function (s, i) { return (i + 1) + '. ' + s; }).join('\n'));
-      setStatus('已加入 ' + okCount + ' 首，' + fails.length + ' 首失败（点状态栏看原因）', true);
-    }
-    repaint();
-  }
+  var pname = PLAYLIST_NAME;
+  setStatus('正在通过桥加入「' + pname + '」：' + list.length + ' 首 …');
+  bridgeEnsureStarted().then(function (up) {
+    if (!up) { setStatus('桥没启动成功，未加入', true); return; }
+    pushViaBridge(list, { playlistName: pname, append: true }).then(function (ok) {
+      if (!ok) { setStatus('桥请求失败，正在重起…', true); bridgeRecover(); return; }
+      multiClear(true);
+      repaint();
+    });
+  });
 }
-
 
 var DT_SINGLELINE = 0x20;
 var DT_NOPREFIX = 0x800;
@@ -921,6 +878,9 @@ function scaledGraphics(g) {
 }
 
 var IC_CLOSE = '\uE711';
+var IC_CHEV_LEFT = '\uE76B';
+var IC_SEARCH = '\uE721';
+var IC_CHEV_RIGHT = '\uE76C';
 
 function initTheme() {
   var name = uiFontName();
@@ -1344,7 +1304,6 @@ function buildBackdrop() {
     bmp = null;
     disposeObj(prevBmp);
   } catch (e) {
-    try { console.log('[LX-UI] 生成背景失败：' + ((e && e.message) || e)); } catch (e2) {}
   } finally {
     disposeObj(small);
     disposeObj(cover);
@@ -2948,15 +2907,13 @@ var FR = { art: false, hover: false };
 
 function beginFrame() {
   FR.art   = bgArtEnabled() && !!bgBackdrop;
-  FR.hover = hoverPaintProp();
+  FR.hover = true;
 }
 
-function hoverPaintProp() {
-  try { return String(getP('lx.hoverPaint', '0')) === '1'; } catch (e) { return false; }
-}
+var lastMoveX = -1, lastMoveY = -1, moveRepaintAt = 0;
 
 function hoverOn(r) {
-  if (!FR.hover || !r) return false;
+  if (!r) return false;
   return inRect(r, mouseX, mouseY);
 }
 
@@ -3115,7 +3072,7 @@ function applyRightPanel() {
   L.rightListY = L.bodyTop + RIGHT_HEAD_H;
   L.rightListH = Math.max(0, L.bodyBottom - L.rightListY);
 
-  if (L.search) L.search.w = Math.max(80, L.search.w - rw);
+  if (L.search && !L.headSearch) L.search.w = Math.max(80, L.search.w - rw);
   if (L.track) L.track.w = Math.max(80, L.track.w - rw);
   return rw;
 }
@@ -3141,7 +3098,10 @@ function computeLayout() {
   L.bodyTop = HEAD_H;
   L.bodyBottom = Math.max(HEAD_H, H - FOOT_H);
 
-  L.search = { x: 0, y: L.bodyTop, w: Math.max(80, W), h: 34 };
+  var hs = null;
+  try { hs = headSearchRect(); } catch (eHS) { hs = null; }
+  L.headSearch = hs;
+  L.search = hs || { x: 0, y: L.bodyTop, w: Math.max(80, W), h: 34 };
 
   if (tab === 0) {
     var sw0 = sideW();
@@ -3156,8 +3116,8 @@ function computeLayout() {
     };
     L.trackHeaderY = L.bodyTop;
   } else if (isBrowseTab()) {
-    L.search = { x: 0, y: L.bodyTop, w: Math.max(80, W), h: 30 };
-    var top = L.bodyTop + 30;
+    L.search = hs || { x: 0, y: L.bodyTop, w: Math.max(80, W), h: 30 };
+    var top = L.bodyTop + (hs ? 0 : 30);
     var sw1 = sideW();
     L.board = { x: 0, y: top, w: sw1, h: Math.max(0, L.bodyBottom - top) };
     L.boardListY = top + 26;
@@ -3171,22 +3131,23 @@ function computeLayout() {
     L.trackHeaderY = top;
   } else {
     L.board = null;
-    L.search = { x: 0, y: L.bodyTop, w: Math.max(80, W), h: 32 };
+    L.search = hs || { x: 0, y: L.bodyTop, w: Math.max(80, W), h: 32 };
+    var hOff = hs ? 0 : 32;
     if (hotMode) {
       L.trackHeaderY = null;
       L.track = {
         x: 0,
-        y: L.bodyTop + 32,
+        y: L.bodyTop + hOff,
         w: Math.max(80, W),
-        h: Math.max(0, L.bodyBottom - (L.bodyTop + 32))
+        h: Math.max(0, L.bodyBottom - (L.bodyTop + hOff))
       };
     } else {
-      L.trackHeaderY = L.bodyTop + 32;
+      L.trackHeaderY = L.bodyTop + hOff;
       L.track = {
         x: 0,
-        y: L.bodyTop + 58,
+        y: L.bodyTop + hOff + 26,
         w: Math.max(80, W),
-        h: Math.max(0, L.bodyBottom - (L.bodyTop + 58))
+        h: Math.max(0, L.bodyBottom - (L.bodyTop + hOff + 26))
       };
     }
   }
@@ -3195,26 +3156,17 @@ function computeLayout() {
   try { rw = applyRightPanel(); } catch (eRP) { rw = 0; }
 
   var cx0 = (L.board ? L.board.x + L.board.w : 0);
-  var cy0 = (tab === 0) ? L.bodyTop : L.bodyTop + L.search.h;
+  var cy0 = (tab === 0 || hs) ? L.bodyTop : L.bodyTop + L.search.h;
   L.content = { x: cx0, y: cy0, w: Math.max(0, W - cx0 - rw), h: Math.max(0, L.bodyBottom - cy0) };
 
   L.hbtnPlay = null;
-  if (tab !== 1 && L.trackHeaderY != null && L.track) {
+  var allBtnOn = (tab === 0) || (isBrowseTab() && collMode !== 'search');
+  if (allBtnOn && L.trackHeaderY != null && L.track) {
     var hpad = sideCollapsed ? PAD : 0;
-    var hby = L.trackHeaderY + 1;
     var hright = L.track.x + L.track.w - hpad - 2;
-    L.hbtnPlay = { x: hright - 86, y: hby, w: 86, h: 24 };
+    L.hbtnPlay = { x: hright - 86, y: L.trackHeaderY, w: 86, h: 26 };
   }
 
-  L.hbtnSearch = null;
-  if (tab === 1 && L.search) {
-    var sbw = 86, sgap = 8;
-    var sx = L.search.x + L.search.w - 8 - sbw;
-    if (sx > L.search.x + 140) {
-      L.hbtnSearch = { x: sx, y: L.search.y + 4, w: sbw, h: 24 };
-      L.search.w = Math.max(120, sx - sgap - L.search.x);
-    }
-  }
 
 
   var ovRight = (L.right && L.right.w > 0) ? L.right.x : W;
@@ -3282,7 +3234,6 @@ var statusIsError = false;
 function setStatus(text, isError) {
   status = String(text == null ? '' : text);
   statusIsError = !!isError;
-  try { console.log('[LX-UI] ' + status); } catch (e) {}
   repaint();
 }
 
@@ -5014,44 +4965,6 @@ function tagMetaOf(track) {
   }, function () { return out; });
 }
 
-
-function trackOfHandle(handle) {
-  function fv(fmt) {
-    try { return String(fb.TitleFormat(fmt).EvalWithMetadb(handle) || ''); } catch (e) { return ''; }
-  }
-  var dur = 0;
-  try { dur = Math.round(Number(fv('%length_seconds%')) || 0); } catch (e) { dur = 0; }
-  return {
-    title: fv('%title%').trim(),
-    artist: fv('%artist%').trim(),
-    album: fv('%album%').trim(),
-    duration: dur,
-    source: '',
-    raw: {}
-  };
-}
-
-function playlistTagTargets(onlySelected) {
-  var idx = -1;
-  try { idx = plman.ActivePlaylist; } catch (e) { idx = -1; }
-  if (idx == null || idx < 0) return { idx: -1, list: [] };
-  var n = 0;
-  try { n = lxItemCount(idx) || 0; } catch (e) { n = 0; }
-  var list = [], anySel = false, i, sel;
-  for (i = 0; i < n; i++) {
-    sel = false;
-    try { sel = !!plman.IsPlaylistItemSelected(idx, i); } catch (e) { sel = false; }
-    if (sel) anySel = true;
-  }
-  for (i = 0; i < n; i++) {
-    sel = false;
-    try { sel = !!plman.IsPlaylistItemSelected(idx, i); } catch (e) { sel = false; }
-    if (onlySelected && anySel && !sel) continue;
-    if (onlySelected && !sel && !anySel) continue;
-    list.push(i);
-  }
-  return { idx: idx, list: list };
-}
 
 var IC_CHECK = '\uE73A';
 var IC_BOX = '\uE739';
@@ -6800,7 +6713,6 @@ function openScriptDirAction() {
     setStatus('已打开音源脚本目录：' + dir);
     return;
   }
-  try { console.log('[LX] 打不开目录：' + dir); } catch (e2) {}
   setStatus('打不开目录：' + dir, true);
 }
 
@@ -8546,18 +8458,17 @@ function qualityBoxRect() {
 function scriptBoxRect() {
   var q = qualityBoxRect();
   if (!q) return null;
-  var x = q.x - HB_GAP - HEAD_SEL_W;
+  var w = HEAD_SEL_W * 2;
+  var x = q.x - HB_GAP - w;
   if (x < tabsX() + 40) return null;
-  return { x: x, y: headBtnY(), w: HEAD_SEL_W, h: headBtnH() };
+  return { x: x, y: headBtnY(), w: w, h: headBtnH() };
 }
 
 function platformBoxRect() {
   if (!headCompact() || W < HEAD_PF_MIN_W) return null;
-  var s = scriptBoxRect();
-  if (!s) return null;
-  var x = s.x - HB_GAP - HEAD_SEL_W;
-  if (x < tabsX() + 60) return null;
-  return { x: x, y: headBtnY(), w: HEAD_SEL_W, h: headBtnH() };
+  var r = { x: 12 + brandW() + 6, y: headBtnY(), w: pfBoxW(), h: headBtnH() };
+  if (r.x + r.w > tabsX() - 8) return null;
+  return r;
 }
 
 function platformBoxText() {
@@ -8717,9 +8628,9 @@ function rowButtonRects(i) {
   var bh = 22;
   var by = ry + Math.round((rh - bh) / 2);
   var compact = headCompact();
-  var bw = compact ? 26 : 42;
-  var gap = 4;
-  var pad = compact ? 12 : 8;
+  var bw = compact ? 22 : 32;
+  var gap = 1;
+  var pad = compact ? 8 : 4;
   var out = {};
   if (cr.w >= ROWBTN_THREE_W) {
     var dx = cr.x + cr.w - pad - bw;
@@ -9052,13 +8963,8 @@ function openUrlWithShell(url) {
     if (typeof utils.Run === 'function') {
       var r = utils.Run(u);
       if (r && r.OK) return true;
-      try {
-        console.log('[LX-UI] utils.Run 打开网址被系统拒绝：Win32Error=' + (r && r.Win32Error) +
-                    ' ShellCode=' + (r && r.ShellCode) + '（>32 才算 shell 接受）');
-      } catch (e0) {}
     }
   } catch (e) {
-    try { console.log('[LX-UI] utils.Run 不可用：' + ((e && e.message) || e)); } catch (e1) {}
   }
 
   try {
@@ -9066,7 +8972,6 @@ function openUrlWithShell(url) {
     sh.ShellExecute(u, '', '', 'open', 1);
     return true;
   } catch (e2) {
-    try { console.log('[LX-UI] ShellExecute 打开网址失败，换下一招：' + ((e2 && e2.message) || e2)); } catch (e3) {}
   }
 
   try {
@@ -9489,7 +9394,6 @@ function loadBrandLogo() {
     }
   } catch (e) { brandLogo = null; }
   if (!brandLogo) {
-    try { console.log('[LX-UI] 标志图读取失败：' + p); } catch (e2) {}
   }
   return brandLogo;
 }
@@ -9655,14 +9559,9 @@ function drawSideToggle(gr) {
   var r = sideToggleRect();
   if (!r) return;
   var hot = sideTogHot;
-  drawCapsuleBtn(gr, r, hot, false);
-
-  var cx = Math.round(r.x + r.w / 2);
-  var cy = Math.round(r.y + r.h / 2);
   var col = hot ? C.accent : C.dim;
-  var dir = sideCollapsed ? 1 : -1;
-  gr.DrawLine(cx + dir * 3, cy, cx - dir * 2, cy - 4, 1, col);
-  gr.DrawLine(cx + dir * 3, cy, cx - dir * 2, cy + 4, 1, col);
+
+  ctrText(gr, sideCollapsed ? IC_CHEV_RIGHT : IC_CHEV_LEFT, F.mdl2, col, r);
 }
 
 function drawSideRail(gr, label) {
@@ -10900,28 +10799,33 @@ function rightRowAtY(y, x) {
   return (i >= 0 && i < rightTotal) ? i : -1;
 }
 
+function drawTextUnderline(gr, text, font, r, col) {
+  var tw = Math.round(textWidthOf(gr, text, font));
+  if (tw <= 0) return;
+  var th = 0;
+  try { th = Number(gr.CalcTextHeight(text, font)) || 0; } catch (eU) {}
+  if (!(th > 0) || th > r.h) th = r.h;
+  var yy = r.y + Math.round((r.h - th) / 2);
+  var tx = Math.round(r.x + (r.w - tw) / 2);
+  gr.FillSolidRect(tx, yy + th + 1, tw, 1, col);
+}
 function drawCacheBtn(gr) {
   var r = cacheBtnRect();
   if (!r) return;
   var hot = rightCacheHot;
-  var fg = hot ? C.text : C.dim;
+  var lab = cacheBtnLabel(r);
 
-  drawCapsuleBtn(gr, r, hot, false);
-  ctrText(gr, cacheBtnLabel(r), F.small, fg, r);
+  ctrText(gr, lab, F.small, C.text, r);
+  if (hot) drawTextUnderline(gr, lab, F.small, r, C.text);
 }
 
 function drawRightToggle(gr) {
   var r = rightToggleRect();
   if (!r) return;
   var hot = rightTogHot;
-  drawCapsuleBtn(gr, r, hot, false);
-
-  var cx = Math.round(r.x + r.w / 2);
-  var cy = Math.round(r.y + r.h / 2);
   var col = hot ? C.accent : C.dim;
-  var dir = rightCollapsed ? -1 : 1;
-  gr.DrawLine(cx + dir * 3, cy, cx - dir * 2, cy - 4, 1, col);
-  gr.DrawLine(cx + dir * 3, cy, cx - dir * 2, cy + 4, 1, col);
+
+  ctrText(gr, rightCollapsed ? IC_CHEV_LEFT : IC_CHEV_RIGHT, F.mdl2, col, r);
 }
 
 function drawRightRail(gr) {
@@ -10953,7 +10857,7 @@ function drawRightPanel(gr) {
   var nmv = rightListName(rightMode);
   if (headW < 96) nmv = isTry ? '试听' : (isPlaying ? '当前' : '缓存');
   gr.GdiDrawText(nmv + '（' + rightTotal + '）',
-                 F.small, (isTry || isPlaying) ? C.accent : C.dim,
+                 F.small, (isTry || isPlaying) ? C.accent : C.text,
                  r.x + 32, r.y + 2, headW, headH, FLAG_LEFT);
   drawRightToggle(gr);
   drawCacheBtn(gr);
@@ -10974,7 +10878,6 @@ function drawRightPanel(gr) {
     var hot = (i === rightHoverRow);
 
     if (on) drawSelFrame(gr, r.x + 2, ry, r.w - 4, RIGHT_ROW_H, C.accent);
-    else if (hot) gr.FillSolidRect(r.x, ry, r.w, RIGHT_ROW_H, tint(C.hover, BG_A.rowHot));
 
     if (i === rightFlashRow) {
       gr.FillSolidRect(r.x, ry, r.w, RIGHT_ROW_H, A(C.accent, 40));
@@ -11041,7 +10944,6 @@ function drawBoardList(gr) {
     var on = i === boardIndex;
     var hot = i === hoverRow && hoverKind === 'board';
     if (on) drawSelFrame(gr, L.board.x, ry, L.board.w, rh, C.accent);
-    else if (hot) gr.FillSolidRect(L.board.x, ry, L.board.w, rh, tint(C.hover, BG_A.rowHot));
     gr.GdiDrawText(boards[i].name, F.normal, on ? C.accent : C.text,
                    L.board.x + 10, ry, L.board.w - 20, rh, FLAG_LEFT);
   }
@@ -11051,7 +10953,7 @@ function drawBoardList(gr) {
 }
 
 function collRecRect() {
-  if (sideCollapsed || !isBrowseTab() || !L.board) return null;
+  if (sideCollapsed || !isBrowseTab() || collMode === 'top' || !L.board) return null;
   return { x: L.board.x + L.board.w - 72, y: L.board.y + 3, w: 42, h: 18 };
 }
 
@@ -11080,7 +10982,6 @@ function drawCollList(gr) {
     var on = i === collIndex;
     var hot = i === hoverRow && hoverKind === 'coll';
     if (on) drawSelFrame(gr, L.board.x, ry, L.board.w, rh, C.accent);
-    else if (hot) gr.FillSolidRect(L.board.x, ry, L.board.w, rh, tint(C.hover, BG_A.rowHot));
     var label = String(it.name || '(未命名)');
     var tip = String(it.artist || '');
     if (!tip && it.count) tip = it.count + ' 首';
@@ -11110,9 +11011,15 @@ function drawTrackHeader(gr) {
   var hOn = headButtonsReady();
   var pw = L.hbtnPlay;
   if (pw) {
-    var pHot = hOn && hoverOn(pw);
-    drawCapsuleBtn(gr, pw, pHot, !hOn);
-    ctrText(gr, '播放全部', F.small, !hOn ? C.dim : (pHot ? C.text : C.dim), pw);
+    var pHot = hoverOn(pw);
+    var plab = '播放全部';
+    gr.GdiDrawText(plab, F.small, !hOn ? C.dim : C.text,
+                   pw.x, pw.y, pw.w, pw.h, FLAG_CENTER);
+    if (pHot) {
+      var ptw = Math.round(textWidthOf(gr, plab, F.small));
+      var ptx = Math.round(pw.x + (pw.w - ptw) / 2);
+      gr.FillSolidRect(ptx, pw.y + pw.h - 6, ptw, 1, C.text);
+    }
     if (tracks.length) {
       gr.GdiDrawText(tracks.length + ' 首', F.small, C.dim,
                      hx, L.trackHeaderY, pw.x - hx - 8, 26, FLAG_RIGHT);
@@ -11124,7 +11031,7 @@ function drawTrackHeader(gr) {
 }
 
 function headButtonsReady() {
-  var r = (tab === 1) ? L.hbtnSearch : L.hbtnPlay;
+  var r = L.hbtnPlay;
   if (!r) return false;
   return !!(tracks.length && !busy && (tab === 1 || trackTitle));
 }
@@ -11140,7 +11047,6 @@ function headPlaylistName() {
 }
 
 var BRIDGE_INFO = null;
-var BRIDGE_CHECKED_AT = 0;
 var BRIDGE_ALIVE = false;
 var BRIDGE_START_PROMISE = null;
 
@@ -11684,71 +11590,73 @@ function nodeDoctor() {
   });
 }
 
-function bridgePing(force) {
-  var info = bridgeInfo();
-  if (!info) return Promise.resolve(false);
-  if (!force && Date.now() - BRIDGE_CHECKED_AT < 30000) return Promise.resolve(BRIDGE_ALIVE);
-  BRIDGE_CHECKED_AT = Date.now();
-  return NM.http.getJson('http://127.0.0.1:' + info.port + '/lx/status?k=' + encodeURIComponent(info.key),
-                         { timeout: 3000 }).then(function (j) {
-    BRIDGE_ALIVE = !!(j && j.ok);
-    return BRIDGE_ALIVE;
-  }, function () { BRIDGE_ALIVE = false; return false; });
-}
 function bridgeSpawn(info) {
   var nodeExe = nodeEffectivePath() || info.node;
   var bridgeArgs = '"' + info.app + '" --data "' + info.data + '" --key ' +
                    info.key + ' --sources "' + info.sources + '" --port ' + info.port;
-  try {
-    if (typeof utils.RunCmdAsync === 'function') {
-      var psCmd = "Start-Process -FilePath '" + nodeExe + "' -ArgumentList '" + bridgeArgs + "' -WindowStyle Hidden";
-      utils.RunCmdAsync('powershell.exe',
-        '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command "' + psCmd + '"', '', 0, 4000);
-      return true;
-    }
-  } catch (ePS) {}
+  // 只用 WshShell 直启：不经 powershell -Command（参数里带双引号会被截断，桥永远起不来）
   try {
     var sh = new ActiveXObject('WScript.Shell');
     sh.Run('"' + nodeExe + '" ' + bridgeArgs, 0, false);
     return true;
-  } catch (eSH) {}
-  return false;
+  } catch (eSH) { return false; }
 }
-
 function bridgeEnsureStarted() {
   var info = bridgeInfo();
   if (!info) return Promise.resolve(false);
   if (BRIDGE_START_PROMISE) return BRIDGE_START_PROMISE;
 
-  if (info.rebuilt) { bridgeKillPort(info.port); }
-  var ok = false;
-  var startDelay = info.rebuilt ? 900 : 0;
-  if (startDelay > 0) {
-    setTimeout(function () { bridgeSpawn(info); }, startDelay);
-    ok = true;
-  } else {
-    ok = bridgeSpawn(info);
-  }
-  if (!ok) return Promise.resolve(false);
-
-  var deadline = Date.now() + 20000;
   var p = new Promise(function (done) {
-    function check() {
-      bridgePing(true).then(function (alive) {
-        if (alive || Date.now() >= deadline) { done(!!alive); return; }
-        setTimeout(check, 500);
-      }, function () {
-        if (Date.now() >= deadline) { done(false); return; }
-        setTimeout(check, 500);
-      });
+    function startIt() {
+      if (info.rebuilt) bridgeKillPort(info.port);
+      var go = function () {
+        if (!bridgeSpawn(info)) {
+          BRIDGE_ALIVE = false;
+          setStatus('桥没启动成功', true);
+          done(false);
+          return;
+        }
+        var deadline = Date.now() + 20000;
+        (function wait() {
+          bridgeStatusRaw(info).then(function (j) {
+            if (j && j.ok) { BRIDGE_ALIVE = true; done(true); return; }
+            if (Date.now() >= deadline) { BRIDGE_ALIVE = false; setStatus('桥没启动成功', true); done(false); return; }
+            setTimeout(wait, 500);
+          }, function () {
+            if (Date.now() >= deadline) { BRIDGE_ALIVE = false; setStatus('桥没启动成功', true); done(false); return; }
+            setTimeout(wait, 500);
+          });
+        })();
+      };
+      if (info.rebuilt) setTimeout(go, 900); else go();
     }
-    setTimeout(check, 500);
+    // 先问一次：桥可能已经在跑（上次留下的），连上就直接复用，不重复起
+    bridgeStatusRaw(info).then(function (j) {
+      if (j && j.ok) { BRIDGE_ALIVE = true; done(true); return; }
+      startIt();
+    }, function () { startIt(); });
   });
+
   BRIDGE_START_PROMISE = p;
   p.then(function () { BRIDGE_START_PROMISE = null; },
          function () { BRIDGE_START_PROMISE = null; });
   return p;
 }
+
+// 运行中请求失败：桥可能已经没了，10 秒内只自愈一次
+var BRIDGE_RECOVER_AT = 0;
+function bridgeRecover() {
+  var now = Date.now();
+  if (now - BRIDGE_RECOVER_AT < 10000) return;
+  BRIDGE_RECOVER_AT = now;
+  var info = bridgeInfo();
+  if (!info) return;
+  BRIDGE_ALIVE = false;
+  BRIDGE_START_PROMISE = null;
+  bridgeKillPort(info.port);
+  setTimeout(function () { try { bridgeEnsureStarted(); } catch (e) { } }, 1500);
+}
+
 function pushViaBridge(list, opts) {
   var info = bridgeInfo();
   if (!info || !list.length) return Promise.resolve(false);
@@ -11816,8 +11724,10 @@ function pushViaBridge(list, opts) {
     } catch (eW) { return false; }
     var idx;
     try { idx = plman.FindOrCreatePlaylist(name, true); } catch (e) { return false; }
-    try { plman.ClearPlaylist(idx); }
-    catch (eC) { NM.lx.pushLog('warn', '清空播放列表失败，仍按原内容追加：' + name); }
+    if (!opts.append) {
+      try { plman.ClearPlaylist(idx); }
+      catch (eC) { NM.lx.pushLog('warn', '清空播放列表失败，仍按原内容追加：' + name); }
+    }
     try { plman.AddLocations(idx, [m3u], true); } catch (e) { return false; }
     setTimeout(function () {
       try {
@@ -11839,20 +11749,16 @@ function pushViaBridge(list, opts) {
   }, function () { return false; });
 }
 
-function bridgeReadyThenPush(list, opts, onFallback) {
-  bridgePing().then(function (alive) {
-    var p = alive ? Promise.resolve(true) : bridgeEnsureStarted();
-    p.then(function (up) {
-      if (up) {
-        pushViaBridge(list, opts).then(function (ok) { if (!ok) onFallback(); });
-        return;
-      }
-      setStatus('在线桥没起来，改走直链取链（音源必须能直出链接）', true);
-      onFallback();
+function bridgeReadyThenPush(list, opts) {
+  bridgeEnsureStarted().then(function (up) {
+    if (!up) { setStatus('桥没启动成功，未播放', true); return; }
+    pushViaBridge(list, opts).then(function (ok) {
+      if (ok) return;
+      setStatus('桥请求失败，正在重起…', true);
+      bridgeRecover();
     });
   });
 }
-
 var M3U_DIR = (function () {
   try { return fb.ProfilePath + 'Lxbox\\playlists'; } catch (e) { return ''; }
 })();
@@ -11863,115 +11769,6 @@ function ensureM3uDir() {
   try { return !!utils.IsDirectory(M3U_DIR); } catch (e2) { return false; }
 }
 
-function mapLimit(list, limit, fn) {
-  return new Promise(function (done) {
-    var out = new Array(list.length), next = 0, active = 0, failed = 0;
-    function pump() {
-      while (active < limit && next < list.length) {
-        (function (i) {
-          active++;
-          var p;
-          try { p = Promise.resolve(fn(list[i])); }
-          catch (e) { p = Promise.reject(e); }
-          p.then(function (r) { out[i] = r; }, function () { out[i] = null; failed++; })
-            .then(function () { active--; if (next >= list.length && !active) done({ out: out, failed: failed }); else pump(); });
-        })(next++);
-      }
-      if (next >= list.length && !active) done({ out: out, failed: failed });
-    }
-    pump();
-  });
-}
-
-function pushViaM3u(list, opts) {
-  if (!list || !list.length || !M3U_DIR) return Promise.resolve(false);
-  var name = opts.playlistName || PLAYLIST_NAME;
-  setStatus('正在取链（' + name + '）：0/' + list.length + ' …');
-  var done = 0;
-  return mapLimit(list, 2, function (t) {
-    return txResolve(t, quality).then(function (res) {
-      if (!res || !res.url || !/^https?:\/\//i.test(res.url)) throw new Error('无直链');
-      done++;
-      try { lxUrlMapPut(res.url, t); } catch (eUM) { }
-      setStatus('正在取链（' + name + '）：' + done + '/' + list.length + ' …');
-      return {
-        url: res.url,
-        duration: t.duration || 0,
-        artist: String(t.artist || '').replace(/\r?\n/g, ' ').trim(),
-        title: String(t.title || '').replace(/\r?\n/g, ' ').trim(),
-        album: String(t.album || '').trim(),
-        pic: String(t.picUrl || t.pic || '').trim()
-      };
-    }, function (e) {
-      done++;
-      NM.lx.pushLog('warn', '取链失败 ' + (t.title || '') + '：' + ((e && e.message) || e));
-      setStatus('正在取链（' + name + '）：' + done + '/' + list.length + ' …');
-      return null;
-    });
-  }).then(function (r) {
-    var lines = ['#EXTM3U'], n = 0;
-    var dbN = null;
-    try { dbN = nowInfoRead(); } catch (eNR2) { dbN = null; }
-    if (!dbN || !dbN.items) dbN = { v: NOW_INFO_VER, now: null, items: {} };
-    r.out.forEach(function (it) {
-      if (!it) return;
-      n++;
-      lines.push('#EXTINF:' + Math.max(0, Math.round(Number(it.duration) || 0)) + ',' +
-                 (it.artist ? it.artist + ' - ' : '') + it.title);
-      lines.push(it.url);
-      try {
-        dbN.items[String(it.url).toLowerCase()] = {
-          artist: it.artist, title: it.title, album: it.album, cover: it.pic,
-          duration: Math.max(0, Math.round(Number(it.duration) || 0)), ts: Date.now()
-        };
-      } catch (eNI2) { }
-    });
-    try { nowInfoWrite(dbN); } catch (eNW2) { }
-    if (!n) { setStatus('没有一首取链成功', true); return false; }
-    if (!ensureM3uDir()) { setStatus('播放列表目录不可写：' + M3U_DIR, true); return false; }
-    var m3u = M3U_DIR + '\\' + name.replace(/[\\/:*?"<>|]/g, '') + '.m3u8';
-    try {
-      if (utils.WriteTextFile(m3u, lines.join('\r\n') + '\r\n') === false) throw new Error('写入失败');
-    } catch (eW) {
-      setStatus('写播放列表文件失败：' + ((eW && eW.message) || eW), true);
-      return false;
-    }
-    var idx;
-    try {
-      idx = plman.FindOrCreatePlaylist(name, true);
-    } catch (e) {
-      setStatus('创建播放列表失败：' + ((e && e.message) || e), true);
-      return false;
-    }
-    try { plman.ClearPlaylist(idx); } catch (eC) { }
-    try {
-      plman.AddLocations(idx, [m3u], true);
-    } catch (e) {
-      setStatus('加入播放列表失败：' + ((e && e.message) || e), true);
-      return false;
-    }
-    setTimeout(function () {
-      try {
-        CVR_ATTACHED = Object.create(null);
-        cvrWarmPlaylist(idx, 20);
-      } catch (eW) {}
-    }, 400);
-    if (opts.autoplay) {
-      setTimeout(function () {
-        try { plman.ExecutePlaylistDefaultAction(idx, 0); } catch (e1) {
-          try { fb.Play(); } catch (e2) { }
-        }
-        try { showPlayingPlaylist(); } catch (eRP3) { }
-        setTimeout(function () { try { showPlayingPlaylist(); } catch (eRP4) { } }, 250);
-        refreshBackground(false);
-      }, 120);
-    }
-    setStatus((opts.autoplay ? '已推送并播放' : '已推送') + '「' + name + '」：' + n + '/' + list.length +
-              ' 首取链成功' + (r.failed ? ('，' + r.failed + ' 首失败') : ''));
-    return true;
-  });
-}
-
 function headPlayAll() {
   if (!headButtonsReady()) {
     setStatus(trackTitle ? '正在加载，稍候' : '先在左侧选择榜单 / 条目', true);
@@ -11979,9 +11776,7 @@ function headPlayAll() {
   }
   var name = headPlaylistName();
   var list = tracks.slice();
-  bridgeReadyThenPush(list, { playlistName: name, autoplay: true }, function () {
-    pushViaM3u(list, { playlistName: name, autoplay: true });
-  });
+  bridgeReadyThenPush(list, { playlistName: name, autoplay: true });
 }
 
 setTimeout(function () {
@@ -11996,37 +11791,66 @@ setTimeout(function () {
   bridgeEnsureStarted();
 }, 1000);
 
-function drawSearchPlayAll(gr, pw) {
-  var on = headButtonsReady();
-  var hot = on && hoverOn(pw);
-  drawCapsuleBtn(gr, pw, hot, !on);
-  ctrText(gr, '播放全部', F.small, !on ? C.dim : (hot ? C.text : C.dim), pw);
-}
 
 var SEARCH_PAD = 10;
 
 function searchBtnRect() {
   var r = L.search;
   if (!r || r.w <= 0) return null;
-  var bh = Math.min(24, Math.max(18, r.h - 10));
-  var bw = Math.min(64, Math.max(42, Math.round(r.w * 0.1)));
-  return { x: r.x + r.w - SEARCH_PAD - bw,
-           y: r.y + Math.round((r.h - bh) / 2), w: bw, h: bh };
+  var bw = Math.min(52, Math.max(40, Math.round(r.w * 0.16)));
+  return { x: r.x + r.w - bw, y: r.y, w: bw, h: r.h };
 }
 
 function searchInputRect() {
   var r = L.search;
+  if (!r || r.w <= 0) return null;
+  return { x: r.x, y: r.y, w: r.w, h: r.h };
+}
+
+function searchHasText() {
+  if (editKind) return !!(editText && editText.length);
+  return !!(isBrowseTab() ? collKeyword : searchKeyword);
+}
+
+function searchClearRect() {
+  var r = L.search;
+  if (!r || r.w <= 0) return null;
+  if (!searchHasText()) return null;
+  var bw = 18;
+  var right = r.x + r.w - 10;
   var b = searchBtnRect();
-  if (!r || !b) return null;
-  var bh = Math.min(24, Math.max(18, r.h - 10));
-  var x = r.x + SEARCH_PAD;
-  return { x: x, y: r.y + Math.round((r.h - bh) / 2),
-           w: Math.max(80, b.x - 8 - x), h: bh };
+  if (!editKind && b) right = b.x - 4;
+  if (right - bw < r.x + 30) return null;
+  return { x: right - bw, y: r.y + Math.round((r.h - bw) / 2), w: bw, h: bw };
+}
+
+function clearEditText() {
+  editText = '';
+  editPos = 0;
+  editAll = false;
+  editBlinkOn = true;
+  scheduleEditBlink();
+  repaint();
+}
+
+function clearSearchKeyword() {
+  if (isBrowseTab()) {
+    collKeyword = '';
+    try { setCollKeywordOf(browseKind(), ''); } catch (eCK) {}
+    if (collMode === 'search') { loadRecommend(true); return; }
+    setStatus('已清空' + browseLabel() + '关键词');
+    repaint();
+    return;
+  }
+  searchKeyword = '';
+  try { setP('lx.keyword', ''); } catch (eSK) {}
+  setStatus('已清空关键词');
+  repaint();
 }
 
 function drawPillEdge(gr, r, a) {
   if (!r) return;
-  var arc = r.h / 2;
+  var arc = Math.min(8, Math.round(r.h / 2));
   try { gr.SetSmoothingMode(2); } catch (eE0) {}
   try {
     gr.DrawRoundRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1, arc, arc, 1, A(C.accent, a));
@@ -12038,31 +11862,36 @@ function drawSearchBox(gr) {
   var box = searchInputRect();
   var btn = searchBtnRect();
   var editing = !!editKind;
-
-  if (L.hbtnSearch) drawSearchPlayAll(gr, L.hbtnSearch);
+  var cr = searchClearRect();
+  var crHot = hoverOn(cr);
 
   var boxHot = hoverOn(box);
   var btnHot = hoverOn(btn);
   drawPillBox(gr, box, boxHot, editing ? 150 : 90);
-  drawPillBox(gr, btn, btnHot, 90);
   if (editing) drawPillEdge(gr, box, 200);
+
+  gr.GdiDrawText(IC_SEARCH, F.mdl2, boxHot ? C.text : C.dim,
+                 box.x + 4, box.y, 22, box.h, FLAG_CENTER);
 
   if (editing) {
     var ph = tab === 1 ? '输入关键词，回车搜索'
                        : ('输入' + browseLabel() + '关键词，回车搜索');
-    var tx = box.x + 11;
-    var tw = Math.max(36, box.w - 96);
+    var tx = box.x + 28;
+    var tw = Math.max(36, box.w - 113);
+    if (cr) tw = Math.max(36, Math.min(tw, cr.x - tx - 6));
     if (editText) gr.GdiDrawText(editText, F.normal, C.text, tx, box.y, tw, box.h, FLAG_LEFT);
     else gr.GdiDrawText(ph, F.normal, C.dim, tx, box.y, tw, box.h, FLAG_LEFT);
 
     if (editBlinkOn) {
       var cx = tx + (editText ? textWidthOf(gr, editText.slice(0, editPos), F.normal) : 0);
-      cx = Math.min(cx, box.x + box.w - 76);
+      cx = Math.min(cx, (cr ? cr.x - 4 : box.x + box.w - 76));
       gr.FillSolidRect(cx, box.y + 5, 1, Math.max(6, box.h - 10), C.accent);
     }
-    var subHot = boxHot && mouseX >= box.x + box.w - 74;
-    gr.GdiDrawText('回车搜索', F.small, subHot ? C.text : C.accent,
-                   box.x + box.w - 72, box.y, 64, box.h, FLAG_RIGHT);
+    if (!cr) {
+      var subHot = boxHot && mouseX >= box.x + box.w - 74;
+      gr.GdiDrawText('回车搜索', F.small, subHot ? C.text : C.accent,
+                     box.x + box.w - 72, box.y, 64, box.h, FLAG_RIGHT);
+    }
   } else {
     var kw = isBrowseTab() ? collKeyword : searchKeyword;
     var browsing = isBrowseTab();
@@ -12074,11 +11903,14 @@ function drawSearchBox(gr) {
       text = kw ? (prefix + kw) : ('点击输入' + (browsing ? browseLabel() : '') + '关键词…');
     }
     gr.GdiDrawText(text, F.normal, kw ? C.text : C.dim,
-                   box.x + 11, box.y, Math.max(40, box.w - 24), box.h, FLAG_LEFT);
+                   box.x + 28, box.y,
+                   Math.max(40, (cr ? cr.x - box.x - 34 : box.w - 81)), box.h, FLAG_LEFT);
   }
 
-  ctrText(gr, '搜索', F.small, btnHot ? C.text : C.dim, btn);
+  if (!editing) ctrText(gr, '搜索', F.small, btnHot ? C.text : C.dim, btn);
+  if (cr) ctrText(gr, IC_CLOSE, F.mdl2, crHot ? C.text : C.dim, cr);
 }
+
 
 function drawButtons(gr, i) {
   var r = rowButtonRects(i);
@@ -12089,7 +11921,6 @@ function drawButtons(gr, i) {
   var compact = headCompact();
 
   if (r.play) {
-    if (playHot) gr.FillSolidRect(r.play.x, r.play.y, r.play.w, r.play.h, tint(C.hover, BG_A.rowHot));
     if (compact) {
       gr.GdiDrawText(ROWBTN_GLYPH.play, F.mdl2, playHot ? C.accent : C.dim,
                      r.play.x, r.play.y, r.play.w, r.play.h, FLAG_CENTER);
@@ -12100,7 +11931,6 @@ function drawButtons(gr, i) {
   }
 
   if (r.queue) {
-    if (queueHot) gr.FillSolidRect(r.queue.x, r.queue.y, r.queue.w, r.queue.h, tint(C.hover, BG_A.rowHot));
     if (compact) {
       gr.GdiDrawText(ROWBTN_GLYPH.queue, F.mdl2, queueHot ? C.accent : C.dim,
                      r.queue.x, r.queue.y, r.queue.w, r.queue.h, FLAG_CENTER);
@@ -12111,7 +11941,6 @@ function drawButtons(gr, i) {
   }
 
   if (r.download) {
-    if (dlHot) gr.FillSolidRect(r.download.x, r.download.y, r.download.w, r.download.h, tint(C.hover, BG_A.rowHot));
     if (compact) {
       gr.GdiDrawText(ROWBTN_GLYPH.download, F.mdl2, dlHot ? C.accent : C.dim,
                      r.download.x, r.download.y, r.download.w, r.download.h, FLAG_CENTER);
@@ -12124,13 +11953,8 @@ function drawButtons(gr, i) {
 
 function drawCheckbox(gr, i, checked) {
   var r = checkRect(i);
-  if (checked) {
-    gr.FillSolidRect(r.x, r.y, r.w, r.h, C.accent);
-    gr.DrawLine(r.x + 3, r.y + 6, r.x + 5, r.y + 9, 2, C.bg);
-    gr.DrawLine(r.x + 5, r.y + 9, r.x + 9, r.y + 3, 2, C.bg);
-  } else {
-    gr.DrawRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1, 1, A(C.dim, 150));
-  }
+  if (!r) return;
+  drawCheckGlyph(gr, r, checked, false);
 }
 
 function drawTrackList(gr) {
@@ -12153,15 +11977,13 @@ function drawTrackList(gr) {
       var checked = !!multiSel[i];
       var hot = i === hoverRow && hoverKind === 'track';
 
-      if (checked) gr.FillSolidRect(cx, ry, cw, rh, tint(C.accentDim, 170));
-      else if (hot) gr.FillSolidRect(cx, ry, cw, rh, tint(C.hover, BG_A.rowHot));
       if (on) drawSelFrame(gr, cx + 2, ry, cw - 4, rh, C.accent);
       drawCheckbox(gr, i, checked);
 
       var t = tracks[i];
       var rowCompact = headCompact();
-      var btnReserve = cw >= ROWBTN_THREE_W ? (rowCompact ? 98 : 178)
-                     : (cw >= ROWBTN_TWO_W ? (rowCompact ? 68 : 132) : 34);
+      var btnReserve = cw >= ROWBTN_THREE_W ? (rowCompact ? 82 : 108)
+                     : (cw >= ROWBTN_TWO_W ? (rowCompact ? 58 : 76) : 34);
       var textW = Math.max(40, cw - btnReserve);
       var title = t.title || '(未知曲目)';
       var tx = cx + 26;
@@ -12335,7 +12157,7 @@ function ctrText(gr, t, f, col, r, fl) {
 
 function drawCapsuleBtn(gr, r, hot, off) {
   if (!r) return;
-  var arc = r.h / 2;
+  var arc = Math.min(8, Math.round(r.h / 2));
   var fill = off ? A(C.btn, 70) : btnFill(hot);
   var edge = off ? A(C.line, 120) : btnEdge(hot, false);
   try { gr.SetSmoothingMode(2); } catch (eK0) {}
@@ -12351,7 +12173,7 @@ function drawCapsuleBtn(gr, r, hot, off) {
 }
 
 function drawPillBox(gr, r, hot, lineA) {
-  var arc = r.h / 2;
+  var arc = Math.min(8, Math.round(r.h / 2));
   var fill = cpFill(!!hot);
   try { gr.SetSmoothingMode(2); } catch (eP0) {}
   try {
@@ -13031,7 +12853,6 @@ function refreshCurrentPage() {
   else if (isBrowseTab()) runBrowseSearch();
 }
 
-var NODE_DOWNLOAD_URL = 'https://npmmirror.com/mirrors/node/';
 
 function setSlider(o) {
   return { kind: 'slider', inline: true, id: o.id, label: o.label,
@@ -13235,12 +13056,18 @@ function tagSections() {
   ];
 }
 
+function bridgeNodeReadyLabel() {
+  var pn = null, ok = false;
+  try { pn = bridgePortableNodePath(); ok = !!pn && utils.FileExists(pn); } catch (eB) { ok = false; }
+  return '内置 Node' + (ok ? '（已就绪）' : '（未下载）');
+}
 function maintSections() {
   return [
     { cat: 'maint', rows: [
-      { kind: 'btns', fixedW: 96, items: [
+      { kind: 'btns', fullGroup: true, inlineAt: 2, inlineText: function () { return bridgeNodeReadyLabel(); }, items: [
         { id: 'doctorStart', label: function () { return DOCTOR_BUSY ? '检测中…' : '开始检测'; } },
-        { id: 'doctorStop', label: '停止检测' }
+        { id: 'doctorStop', label: '停止检测' },
+        { id: 'installNode', label: function () { return NODE_INSTALL_BUSY ? '安装中…' : '安装 Node'; } }
       ] },
       { kind: 'doctor' },
       { kind: 'note', text: function () {
@@ -13248,22 +13075,14 @@ function maintSections() {
         if (!DOCTOR_AT) return '还没有检测记录：点上面「开始检测」跑一次，结果会保存下来。';
         return '上次检测：' + doctorWhenStr(DOCTOR_AT) + '（结果已保存，重启后仍在）';
       } },
-      { kind: 'note', text: '提示：清空缓存只删音频与 index.json（mp3 / flac 两个目录一起清），评论 / 艺人资料保留。' },
-      { kind: 'note', text: function () {
-        var p = bridgePortableNodePath();
-        var okNode = false;
-        try { okNode = !!p && utils.FileExists(p); } catch (eN) { okNode = false; }
-        return '内置 Node：' + (p || 'Lxbox\\node\\node.exe') + (okNode ? '（已就绪）' : '（未下载）');
-      } },
-      { kind: 'note', text: '提示：在线桥只用内置便携 Node（Lxbox\\node\\node.exe），不再依赖系统安装的 Node。' +
-        '首次打开缺失时自动询问并下载（约 30 MB，无需管理员）；点「开始检测」可重新检查或重新下载。' },
-      { kind: 'link', id: 'nodeDownload', label: '手动下载地址：', url: NODE_DOWNLOAD_URL },
+      { kind: 'gap', h: 16 },
       { kind: 'btns', items: [
         { id: 'refresh', label: '刷新列表' },
         { id: 'clearcache', label: '清空缓存' },
         { id: 'clearhw', label: '清空搜索历史' },
         { id: 'logs', label: '诊断 / 日志', close: true }
-      ] }
+      ] },
+      { kind: 'note', text: '提示：清空缓存只删音频与 index.json（mp3 / flac 两个目录一起清），评论 / 艺人资料保留。' }
     ] }
   ];
 }
@@ -13428,6 +13247,7 @@ function noteLinesOf(row, w) {
 }
 
 function rowHeightOf(row, w) {
+  if (row.kind === 'gap') return Math.max(4, Number(row.h) || 16);
   if (row.kind === 'slider') return row.inline ? SET_ROW_SLIDER_IN : SET_ROW_SLIDER;
   if (row.kind === 'swatch') return SET_ROW_SWATCH;
   if (row.kind === 'btn' || row.kind === 'btns') return SET_ROW_BTN;
@@ -13537,6 +13357,36 @@ function rowHits(it) {
       bx0 = fitCtl ? cx : x;
       bwid = Math.floor(((fitCtl ? cw : Math.min(w, SET_CAT_BAR_W)) - bgap * (bn - 1)) / bn);
     }
+    if (row.fullGroup && row.inlineText) {
+      var gTxt = (typeof row.inlineText === 'function') ? String(row.inlineText()) : String(row.inlineText);
+      var gwT = Math.min(w, SET_CAT_BAR_W);
+      var txtW = Math.round(btnTextNeed(gTxt)) + 18;
+      var txtMax = Math.floor(gwT * 0.46);
+      if (txtW > txtMax) txtW = txtMax;
+      if (txtW < 64) txtW = 64;
+      var btnW = Math.floor((gwT - txtW - bgap * bn) / bn);
+      if (btnW < 50) {
+        btnW = 50;
+        txtW = Math.max(48, gwT - btnW * bn - bgap * bn);
+      }
+      var gx = x;
+      var atI = (row.inlineAt == null) ? bn : row.inlineAt;
+      if (atI > bn) atI = bn;
+      for (i = 0; i <= bn; i++) {
+        if (i === atI) {
+          out.push({ k: 'btn', id: null, textOnly: true, label: gTxt,
+                     rect: { x: gx, y: y + 2, w: txtW, h: h - 4 } });
+          gx += txtW + bgap;
+        }
+        if (i < bn) {
+          out.push({ k: 'btn', id: rowBtns[i].id, close: rowBtns[i].close,
+                     label: btnLabelOf(rowBtns[i]),
+                     rect: { x: gx, y: y + 2, w: btnW, h: h - 4 } });
+          gx += btnW + bgap;
+        }
+      }
+      return out;
+    }
     for (i = 0; i < bn; i++) {
       out.push({ k: 'btn', id: rowBtns[i].id, close: rowBtns[i].close,
                  label: btnLabelOf(rowBtns[i]),
@@ -13559,7 +13409,7 @@ function settingsCloseRect() {
 function settingsResetRect() {
   if (!setOpen) return null;
   var O = settingsCard();
-  return { x: O.x + O.w - 8 - 96, y: O.y + O.h - 8 - 26, w: 96, h: 26 };
+  return { x: O.x + 8, y: O.y + O.h - 8 - 26, w: 96, h: 26 };
 }
 
 function settingsCard() {
@@ -13574,7 +13424,7 @@ function settingsSig() {
          '|cx' + (checkExtOn() ? 1 : 0) +
          '|pb' + (probeBusy ? 'b' : '') + (probeAt || 0) +
          '|db' + (DOCTOR_BUSY ? 1 : 0) + (DOCTOR_RUN % 1000) + '|da' + DOCTOR_AT +
-         '|ps' + probeQTiers().join('.') + probePSrcs().join('.');
+         '|ps' + probeQTiers().join('.') + probePSrcs().join('.') + '|nl' + bridgeNodeReadyLabel() + (NODE_INSTALL_BUSY ? 'b' : '');
 }
 
 function settingsLayout() {
@@ -13717,6 +13567,7 @@ function drawSettingRow(gr, it) {
   var row = it.row, x = it.x, w = it.w, y = it.ay, h = it.h;
   var i;
 
+  if (row.kind === 'gap') return;
   if (row.kind === 'doctor') { drawDoctorTable(gr, it); return; }
 
   if (row.kind === 'note') {
@@ -13737,11 +13588,13 @@ function drawSettingRow(gr, it) {
     if (multiB) drawGroupBox(gr, hitsBox(it.hits, 3), 8, false);
     for (i = 0; i < it.hits.length; i++) {
       var bb = it.hits[i], br = bb.rect;
+      if (bb.textOnly) { ctrText(gr, bb.label, F.small, C.text, br); continue; }
       var bhot = hoverOn(br);
       if (multiB) drawSegSlider(gr, br, btnFill(bhot), 6);
       else drawCapsuleBtn(gr, br, bhot, false);
       ctrText(gr, bb.label, F.small, bhot ? C.accent : C.text, br);
     }
+
     return;
   }
 
@@ -14246,8 +14099,10 @@ function on_paint(gr) {
   var uiHidden = !!(setOpen || overlay);
 
   if (uiHidden) {
+    if (L.headSearch) drawSearchBox(gr);
   } else if (tab === 0) {
     drawBoardList(gr);
+    if (L.headSearch) drawSearchBox(gr);
     drawTrackHeader(gr);
     drawTrackList(gr);
   } else if (isBrowseTab()) {
@@ -14312,18 +14167,6 @@ function on_colours_changed() {
 
 var bgSchedTimer = 0;
 var g_needClear = false;
-function scheduleBackdrop() {
-  if (setOpen || overlay) return;
-  if (bgSchedTimer) { clearTimeout(bgSchedTimer); bgSchedTimer = 0; }
-  bgSchedTimer = setTimeout(function () {
-    bgSchedTimer = 0;
-    if (setOpen || overlay) return;
-    if (W <= 0 || H <= 0) return;
-    buildBackdrop();
-    repaint();
-  }, 0);
-}
-
 var lxWallTimer = 0;
 var lxWallLeadAt = 0;
 function lxWallpaperChanged() {
@@ -14487,6 +14330,8 @@ function titleBarHover(x, y) {
   if (W >= 440 && qualityRect() && inRect(qualityRect(), x, y)) hand = true;
   if (scriptBarRect() && inRect(scriptBarRect(), x, y)) hand = true;
   if (platformBoxHot(x, y)) hand = true;
+  var shHover = L.headSearch ? searchInputRect() : null;
+  if (shHover && inRect(shHover, x, y)) hand = true;
   var b;
   for (b = 0; b < HEAD_BTNS.length; b++) {
     if (headerButtonVisible(HEAD_BTNS[b].key) && inRect(headerButtonRect(HEAD_BTNS[b].key), x, y)) hand = true;
@@ -14544,6 +14389,22 @@ function titleBarClick(x, y) {
   }
   var gearHit = headGearRect();
   if (gearHit && inRect(gearHit, x, y)) { openHeadSettings(); return true; }
+  var shHit = L.headSearch ? searchInputRect() : null;
+  if (shHit && inRect(shHit, x, y)) {
+    var crHit = searchClearRect();
+    var clearHit = !!(crHit && inRect(crHit, x, y));
+    dismissOverlay();
+    if (clearHit) { clearSearchKeyword(); return true; }
+    if (tab === 0) { selectTab(1); openSearch(); return true; }
+    if (isBrowseTab()) { openBrowseSearch(); return true; }
+    openSearch();
+    return true;
+  }
+  var pbrT = platformBoxRect();
+  if (pbrT && inRect(pbrT, x, y)) {
+    openPlatformMenu(pbrT.x, pbrT.y + pbrT.h);
+    return true;
+  }
   var sbr = scriptBarRect();
   if (sbr && inRect(sbr, x, y)) { openScriptMenu(sbr.x, sbr.y + sbr.h); return true; }
   if (W >= 440 && qualityRect() && inRect(qualityRect(), x, y)) {
@@ -14593,13 +14454,23 @@ function on_mouse_move(x, y, mask) {
   mouseX = x;
   mouseY = y;
 
+  if (x !== lastMoveX || y !== lastMoveY) {
+    lastMoveX = x;
+    lastMoveY = y;
+    var _mvNow = Date.now();
+    if (_mvNow - moveRepaintAt >= 24) {
+      moveRepaintAt = _mvNow;
+      repaint();
+    }
+  }
+
   if (colDrag) {
     var held = (typeof mask === 'number') ? !!(mask & 1) : true;
     if (!held) endColDrag();
     else { colDragTo(x); return; }
   }
 
-  var drawHover = hoverPaintProp();
+  var drawHover = true;   /* hover 已统一，恒为真，保留为开关位 */
 
   if (setOpen || overlay) {
     if (sbDrag) {
@@ -14753,11 +14624,10 @@ function on_mouse_move(x, y, mask) {
   else if (newBtn) hand = true;
   else if (checkAt(x, y) >= 0) hand = true;
   else if (newKind === 'track') hand = false;
-  else if ((tab === 1 || isBrowseTab()) && inRect(L.search, x, y)) hand = true;
+  else if (searchClearRect() && inRect(searchClearRect(), x, y)) hand = true;
+  else if (((tab === 1 || isBrowseTab()) || (tab === 0 && L.headSearch)) && inRect(L.search, x, y)) hand = true;
   else if (collRecRect() && inRect(collRecRect(), x, y)) hand = true;
-  else if (headButtonsReady() &&
-           ((L.hbtnPlay && inRect(L.hbtnPlay, x, y)) ||
-            (L.hbtnSearch && inRect(L.hbtnSearch, x, y)))) hand = true;
+  else if (headButtonsReady() && L.hbtnPlay && inRect(L.hbtnPlay, x, y)) hand = true;
   else if (sideToggleRect() && inRect(sideToggleRect(), x, y)) hand = true;
   else if (rightToggleRect() && inRect(rightToggleRect(), x, y)) hand = true;
   else if (cacheBtnRect() && inRect(cacheBtnRect(), x, y)) hand = true;
@@ -14766,6 +14636,8 @@ function on_mouse_move(x, y, mask) {
     if (W >= 440 && inRect(qualityRect(), x, y)) hand = true;
     if (scriptBarRect() && inRect(scriptBarRect(), x, y)) hand = true;
     if (platformBoxHot(x, y)) hand = true;
+  var shHover = L.headSearch ? searchInputRect() : null;
+  if (shHover && inRect(shHover, x, y)) hand = true;
     for (var b = 0; b < HEAD_BTNS.length; b++) {
       if (headerButtonVisible(HEAD_BTNS[b].key) && inRect(headerButtonRect(HEAD_BTNS[b].key), x, y)) hand = true;
     }
@@ -14805,9 +14677,7 @@ function on_mouse_move(x, y, mask) {
 
   updateScrollbarHot(x, y);
 
-  var hHot = headButtonsReady() &&
-             ((L.hbtnPlay && inRect(L.hbtnPlay, x, y)) ||
-              (L.hbtnSearch && inRect(L.hbtnSearch, x, y)));
+  var hHot = !!(L.hbtnPlay && inRect(L.hbtnPlay, x, y));
   if (hHot !== hbtnHot) { hbtnHot = hHot; repaint(); }
 
   if (!drawHover) return;
@@ -14837,6 +14707,8 @@ function on_mouse_leave() {
   if (sbHotId) { sbHotId = ''; repaint(); }
   if (sideTogHot) { sideTogHot = false; repaint(); }
   if (rightTogHot) { rightTogHot = false; repaint(); }
+  if (rightCacheHot) { rightCacheHot = false; repaint(); }
+  if (hbtnHot) { hbtnHot = false; repaint(); }
   if (rightHoverRow >= 0) { rightHoverRow = -1; repaint(); }
   if (scriptHot) { scriptHot = false; repaint(); }
   if (headBtnHot) { headBtnHot = ''; repaint(); }
@@ -14851,7 +14723,7 @@ function on_mouse_leave() {
     hoverKind = '';
     hoverBtn = '';
     footHot = false;
-    if (hoverPaintProp()) repaint();
+    repaint();
   }
 }
 
@@ -14979,6 +14851,8 @@ function on_mouse_lbtn_up(x, y) {
     var sbox = searchInputRect();
     var sbtn = searchBtnRect();
     if (inRect(L.search, x, y)) {
+      var crE = searchClearRect();
+      if (crE && inRect(crE, x, y)) { clearEditText(); return; }
       if (inRect(sbtn, x, y)) { commitEdit(); return; }
       if (sbox && inRect(sbox, x, y) && x >= sbox.x + sbox.w - 74) { commitEdit(); return; }
       return;
@@ -14986,6 +14860,9 @@ function on_mouse_lbtn_up(x, y) {
     commitEdit();
     return;
   }
+
+  var crU = searchClearRect();
+  if (crU && inRect(crU, x, y)) { clearSearchKeyword(); return true; }
 
   var ck = checkAt(x, y);
   if (ck >= 0) {
@@ -15047,8 +14924,12 @@ function on_mouse_lbtn_up(x, y) {
   }
 
   if (!overlay && L.hbtnPlay && inRect(L.hbtnPlay, x, y)) { headPlayAll(); return; }
-  if (!overlay && L.hbtnSearch && inRect(L.hbtnSearch, x, y)) { headPlayAll(); return; }
 
+  if (tab === 0 && L.headSearch && inRect(L.search, x, y)) {
+    selectTab(1);
+    openSearch();
+    return;
+  }
   if ((tab === 1) && inRect(L.search, x, y)) {
     openSearch();
     return;
@@ -15488,7 +15369,7 @@ function on_mouse_rbtn_up(x, y) {
   else if (id === 2) playTrack(tracks[ti], true);
   else if (id === 8) pickDownloadQuality(x, y, function (q) { downloadTracks([tracks[ti]], q); });
   else if (id === 9) pickDownloadQuality(x, y, function (q) { downloadTracks(multiList(), q); });
-  else if (id === 3) addManyToPlaylist(multiList());
+  else if (id === 3) addManyViaBridge(multiList());
   else if (id === 4) multiClear(false);
   else if (id === 5) multiToggle(ti, false);
   else if (id === 6) multiSelectAll();
