@@ -4886,24 +4886,28 @@ oBrowser = function(name) {
 		if(group_id > -1 && !this.avoidDlbePlay){
 			plman.FlushPlaybackQueue();
 			var PlaybackPlaylist = this.getPlaybackPlaylist();
-			if(!getRightPlaylistState() || this.SourcePlaylistIdx==plman.PlayingPlaylist){
-				if(!this.followActivePlaylist){
-					plman.ActivePlaylist = this.SourcePlaylistIdx;
-				}
-				plman.ActivePlaylist = this.SourcePlaylistIdx;
-				plman.PlayingPlaylist = this.SourcePlaylistIdx;
-				plman.SetPlaylistFocusItemByHandle(plman.ActivePlaylist, this.groups[this.groups_draw[group_id]].pl[0]);
-				if(fb.IsPaused) fb.Stop();
-				plman.FlushPlaybackQueue();
-				runContextCommand("Add to playback queue", this.groups[this.groups_draw[group_id]].pl[0]);
-				fb.Play();
-			} else {
-				plman.ClearPlaylist(PlaybackPlaylist);
-				plman.InsertPlaylistItems(PlaybackPlaylist, 0, this.GetFilteredTracks(group_id));
-				plman.PlayingPlaylist = PlaybackPlaylist;
-				plman.ExecutePlaylistDefaultAction(PlaybackPlaylist,0);
-				fb.Stop();fb.Play();
+			// 统一路径：先把整组曲目写进“正在播放”列表，再从第一首播起。
+			// 原写法在其中一条分支里只把组内第一首塞进播放队列、列表本体不写入，
+			// 导致播放列表只显示一首，播完队列项就断掉。
+			var gi = this.groups_draw[group_id];
+			var grp = this.groups[gi];
+			if(!grp || !grp.pl || !grp.pl.Count) return;
+			var tracks = grp.pl;
+			if(properties.filterBox_filter_tracks && g_filterbox.isActive && grp.filtered_tr && grp.filtered_tr.length){
+				tracks = new FbMetadbHandleList();
+				for(var ti = 0; ti < grp.filtered_tr.length; ti++) tracks.Add(grp.pl[grp.filtered_tr[ti]]);
 			}
+			plman.ClearPlaylist(PlaybackPlaylist);
+			plman.InsertPlaylistItems(PlaybackPlaylist, 0, tracks);
+			plman.ActivePlaylist = PlaybackPlaylist;
+			plman.PlayingPlaylist = PlaybackPlaylist;
+			if(fb.IsPaused || fb.IsPlaying) fb.Stop();
+			plman.ExecutePlaylistDefaultAction(PlaybackPlaylist, 0);
+			if(!fb.IsPlaying) fb.Play();
+			// 通知播放列表面板：若开了“自动折叠”，把当前专辑组展开一次。
+			setTimeout(function(){
+				window.NotifyOthers("expand_playing_group", true);
+			}, 120);
 			this.avoidDlbePlay = true;
 			timers.showItem = setTimeout(function(brw){
 				brw.avoidDlbePlay = false;

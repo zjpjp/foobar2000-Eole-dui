@@ -3,6 +3,8 @@ var spNowPlayingGlyph1 = "\uE993";
 var spNowPlayingFont = null;
 function spNowPlayingRefresh() {
 	try { spNowPlayingFont = (typeof eoleGlyphFont === 'function') ? eoleGlyphFont(15) : gdi.Font("Segoe Fluent Icons", 15, 0); } catch (eSPR) { /* 静默忽略 */ }
+	if(!spNowPlayingFont) { try { spNowPlayingFont = gdi.Font("Segoe Fluent Icons", 15, 0); } catch (eSPR2) { /* 静默忽略 */ } }
+	if(!spNowPlayingFont) { try { spNowPlayingFont = (g_font && g_font.normal) ? g_font.normal : null; } catch (eSPR3) { /* 静默忽略 */ } }
 }
 var properties_big = {
     ParentName:  window.GetProperty("大面板·父面板名称", "MainPanel"),
@@ -2503,6 +2505,7 @@ oBrowser = function(name) {
 
         // update last group properties
         if(g > 0) this.groups[g-1].finalize(t, tr);
+
 		//Open group if there is only one group
 		if(brw.groups.length==1) {
 			this.expand_group(0);
@@ -3678,11 +3681,13 @@ oBrowser = function(name) {
 											};
 										} catch (e) { /* 静默忽略 */ }
 										if (cNowPlaying.flashescounter<5 || !(cNowPlaying.flashEnable && !properties.darklayout && properties.drawProgressBar && properties.AlbumArtProgressbar)){
-											if(g_elapsed_seconds == 0 || g_elapsed_seconds / 2 == Math.floor(g_elapsed_seconds / 2)) {
-												gr.GdiDrawText(images.now_playing_0.glyph, images.now_playing_0.font, colors.normal_txt, ax+11, ay+Math.round(ah/2-8)-1, 24, 16, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
-											} else {
-												gr.GdiDrawText(images.now_playing_1.glyph, images.now_playing_1.font, colors.normal_txt, ax+11,  ay+Math.round(ah/2-8)-1, 24, 16, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
-											};
+											try {
+												var __npImg = (g_elapsed_seconds == 0 || g_elapsed_seconds / 2 == Math.floor(g_elapsed_seconds / 2)) ? images.now_playing_0 : images.now_playing_1;
+												var __npFont = (__npImg && __npImg.font) ? __npImg.font : ((g_font && g_font.normal) ? g_font.normal : null);
+												if(__npImg && __npFont) {
+													gr.GdiDrawText(__npImg.glyph, __npFont, colors.normal_txt, ax+11, ay+Math.round(ah/2-8)-1, 24, 16, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+												}
+											} catch(eNPIcon) { /* 图标字体缺失时跳过，避免中断整行绘制 */ }
 										}
                                     } else { // default track
 
@@ -3997,7 +4002,7 @@ oBrowser = function(name) {
                         case (rowType == 0):                    // ----------------> track row
                             var playlistTrackId = this.rows[this.activeRow].playlistTrackId_original;
                             var live_count = -1;
-                            try { live_count = plman.GetPlaylistItemCount(g_active_playlist); } catch (eLC) { live_count = -1; }
+                            try { live_count = plman.PlaylistItemCount(g_active_playlist); } catch (eLC) { live_count = -1; }
                             if(live_count > 0 && (playlistTrackId < 0 || playlistTrackId >= live_count)) {
                                 if(plman.ActivePlaylist == g_active_playlist) set_update_function("brw.populate(true,73, false)");
                                 this.repaint();
@@ -5884,6 +5889,7 @@ function get_metrics(finalize_groups) {
 function get_images() {
     var gb;
 
+	if(!spNowPlayingFont) spNowPlayingRefresh();
 	images.now_playing_0 = { glyph: spNowPlayingGlyph0, font: spNowPlayingFont, Width: 24, Height: 16 };
 	images.now_playing_1 = { glyph: spNowPlayingGlyph1, font: spNowPlayingFont, Width: 24, Height: 16 };
 	images.now_playing_black = images.now_playing_0;
@@ -7281,6 +7287,30 @@ function on_notify_data(name, info) {
 		break;
 		case "avoid_on_playlists_changed":
 			g_avoid_on_playlists_changed=info;
+		break;
+		case "expand_playing_group":
+			// 封面视图整组播放后，把“正在播放”所在专辑组展开一次，
+			// 避免大面板开了“自动折叠”时只看到组头（视觉上像只有一首）。
+			if(properties.autocollapse && properties.showGroupHeaders && brw && brw.rows && brw.rows.length){
+				var sgTryExpandPlayingGroup = function(){
+					var np = plman.GetPlayingItemLocation();
+					if(!np.IsValid || np.PlaylistIndex != g_active_playlist) return;
+					var gid = brw.getAlbumIdfromTrackId(np.PlaylistItemIndex);
+					if(gid > -1 && brw.groups[gid] && brw.groups[gid].collapsed){
+						brw.expand_group(gid);
+						brw.setList();
+						brw.scrollbar.updateScrollbar();
+						brw.repaint();
+					}
+				};
+				sgTryExpandPlayingGroup();
+				timers.sgExpandPlayingGroup && clearTimeout(timers.sgExpandPlayingGroup);
+				timers.sgExpandPlayingGroup = setTimeout(function(){
+					sgTryExpandPlayingGroup();
+					clearTimeout(timers.sgExpandPlayingGroup);
+					timers.sgExpandPlayingGroup = false;
+				}, 350);
+			}
 		break;
 		case "rePopulate":
 			if(window.IsVisible){
