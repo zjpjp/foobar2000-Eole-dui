@@ -3,7 +3,7 @@
 ## 📖 项目简介
 
 - 基于 [Ottodix/Eole](https://github.com/Ottodix/Eole-foobar-theme) 深度定制的 foobar2000 中文本地化修改版，x64与 x86均可用。
-- 专为 **JSplitter** 插件适配（x64 / x86 各用对应位数的构建），优化了中文显示效果，并修复了原版在现代环境下存在的诸多兼容性问题。
+- 专为 **JSplitter** 插件适配（x64与 x86均可用），优化了中文显示效果，并修复了原版在现代环境下存在的诸多兼容性问题。
 - Eole 是一款极其优雅、高度可定制的 foobar2000 主题。原版主要基于 32 位环境和旧版 WSH Panel Mod、foo_ui_columns、foo_spider_monkey_panel 构建。
 - 随着JSplitter的普及，原版主题在部分 API 调用上出现了不兼容现象。本项目在原版基础上进行了针对性的重构与汉化，原则上32位和64位的JSplitter都能运行。
 - 增加网络流媒体播放 Lxbox（ 洛雪音源），附件中已包含（请自备音源脚本放入`resources`文件夹下）。
