@@ -39,7 +39,7 @@ function md_indexOf(id) {
         for (var i = 0; i < presets.length; ++i) {
             if (presets[i].id === id) return i;
         }
-    } catch (e) { }
+    } catch (e) { /* 静默忽略 */ }
     return -1;
 }
 
@@ -57,7 +57,7 @@ function md_applyVis(id) {
         selectPreset(idx);
     } else if (idx < 0) {
         var cur = md_indexOf(md_selectedId());
-        if (cur >= 0) { try { milkdropvis_state.setValue(parseInt(md_selectedId())); } catch (e) { } }
+        if (cur >= 0) { try { milkdropvis_state.setValue(parseInt(md_selectedId())); } catch (e) { /* 静默忽略 */ } }
     }
 }
 
@@ -87,7 +87,7 @@ function md_setRunning(on) {
 
 var md_sidebarHidden = false;
 var md_layoutOrig = null, md_drawSidebarOrig = null;
-try { md_sidebarHidden = !!window.GetProperty('Eole.MilkDrop.HideSidebar', true); } catch (eP0) { }
+try { md_sidebarHidden = !!window.GetProperty('Eole.MilkDrop.HideSidebar', true); } catch (eP0) { /* 静默忽略 */ }
 
 function md_layoutNoSidebar() {
     var r = md_layoutOrig();
@@ -111,22 +111,22 @@ function md_applySidebar() {
         layout = md_sidebarHidden ? md_layoutNoSidebar : md_layoutOrig;
         drawSidebar = md_sidebarHidden ? md_sidebarNone : md_drawSidebarOrig;
     } catch (eA) {
-        try { console.log('[MilkDrop] 侧栏开关接管失败：' + eA); } catch (eL) { }
+        try { eoleLog('[MilkDrop] 侧栏开关接管失败：' + eA); } catch (eL) { /* 静默忽略 */ }
     }
 }
 
 function md_toggleSidebar() {
     md_sidebarHidden = !md_sidebarHidden;
-    try { window.SetProperty('Eole.MilkDrop.HideSidebar', md_sidebarHidden); } catch (eS) { }
+    try { window.SetProperty('Eole.MilkDrop.HideSidebar', md_sidebarHidden); } catch (eS) { /* 静默忽略 */ }
     md_applySidebar();
-    try { window.Repaint(); } catch (eR) { }
+    try { window.Repaint(); } catch (eR) { /* 静默忽略 */ }
 }
 
 var md_fullscreen = false;
 
 function md_setFullscreen(on) {
     md_fullscreen = !!on;
-    try { window.NotifyOthers('milkdrop_fullscreen', md_fullscreen); } catch (eN) { }
+    try { window.NotifyOthers('milkdrop_fullscreen', md_fullscreen); } catch (eN) { /* 静默忽略 */ }
 }
 
 function md_playlistVisible() {
@@ -145,29 +145,29 @@ function md_applyPlaylistLock() {
             return md_showPlaylistOrig();
         };
     } catch (eL) {
-        try { console.log('[MilkDrop] 浮层列表开关接管失败：' + eL); } catch (eL2) { }
+        try { eoleLog('[MilkDrop] 浮层列表开关接管失败：' + eL); } catch (eL2) { /* 静默忽略 */ }
     }
 }
 
 function md_togglePlaylistOverlay() {
     if (md_playlistVisible()) {
         md_listClosed = true;
-        try { injectPlaylistOverlay(); } catch (eC) { }
+        try { injectPlaylistOverlay(); } catch (eC) { /* 静默忽略 */ }
     } else {
         md_listClosed = false;
-        try { showActivePlaylist(); } catch (eO) { }
+        try { showActivePlaylist(); } catch (eO) { /* 静默忽略 */ }
     }
 }
 
 function on_notify_data(name, info) {
 	if (typeof syncStateFromNotify === 'function' && syncStateFromNotify(name, info)) {
-		try { window.Repaint(); } catch (eSyncRp) {}
+		try { window.Repaint(); } catch (eSyncRp) { /* 静默忽略 */ }
 	}
     if (name === 'milkdropvis_state') { md_applyVis(parseInt(info)); return; }
     if (name === 'milkdropfps_state') { md_applyFps(parseInt(info)); return; }
     if (name === 'main_panel_state') {
         md_setRunning(parseInt(info) === 4);
-        try { window.Repaint(); } catch (e) { }
+        try { window.Repaint(); } catch (e) { /* 静默忽略 */ }
     }
     if (name === 'eole_layout') { md_fullscreen = false; }
 }
@@ -184,11 +184,11 @@ function on_mouse_rbtn_up(x, y) {
             list.AppendMenuItem(MF_STRING, 1000 + i, presets[i].id + (t ? '   ' + t : ''));
             if (presets[i].id === md_selectedId()) curIdx = i;
         }
-        if (curIdx >= 0) { try { list.CheckMenuRadioItem(1000, 1000 + n - 1, 1000 + curIdx); } catch (eC) { } }
+        if (curIdx >= 0) { try { list.CheckMenuRadioItem(1000, 1000 + n - 1, 1000 + curIdx); } catch (eC) { /* 静默忽略 */ } }
 
         var fpsM = window.CreatePopupMenu();
         for (i = 0; i < FPS_OPTIONS.length; ++i) fpsM.AppendMenuItem(MF_STRING, 2000 + i, FPS_OPTIONS[i] + ' 帧');
-        try { fpsM.CheckMenuRadioItem(2000, 2000 + FPS_OPTIONS.length - 1, 2000 + FPS_OPTIONS.indexOf(fps)); } catch (eF) { }
+        try { fpsM.CheckMenuRadioItem(2000, 2000 + FPS_OPTIONS.length - 1, 2000 + FPS_OPTIONS.indexOf(fps)); } catch (eF) { /* 静默忽略 */ }
 
         m.AppendMenuItem(MF_STRING, 3001, autoSwitchEnabled ? '关闭自动切换' : '自动切换（16 秒）');
         m.AppendMenuItem(MF_STRING, 3002, randomPresetOrder ? '按顺序播放预设' : '随机顺序');
@@ -202,7 +202,7 @@ function on_mouse_rbtn_up(x, y) {
         list.AppendTo(m, MF_STRING, '预设');
     } else {
         m.AppendMenuItem(MF_GRAYED, 0, 'MilkDrop样例未加载或目录为空');
-        try { m.AppendMenuItem(MF_GRAYED, 0, typeof presetDir !== 'undefined' ? presetDir : ''); } catch (eP) { }
+        try { m.AppendMenuItem(MF_GRAYED, 0, typeof presetDir !== 'undefined' ? presetDir : ''); } catch (eP) { /* 静默忽略 */ }
         m.AppendMenuItem(MF_STRING, 3007, md_fullscreen ? '退出全屏' : '全屏');
     }
 
@@ -211,12 +211,12 @@ function on_mouse_rbtn_up(x, y) {
 
     if (idx >= 1000 && idx < 1000 + n) {
         selectPreset(idx - 1000);
-        try { milkdropvis_state.setValue(parseInt(presets[idx - 1000].id)); } catch (eV) { }
+        try { milkdropvis_state.setValue(parseInt(presets[idx - 1000].id)); } catch (eV) { /* 静默忽略 */ }
         return true;
     }
     if (idx >= 2000 && idx < 2000 + FPS_OPTIONS.length) {
         selectFps(FPS_OPTIONS[idx - 2000]);
-        try { milkdropfps_state.setValue(idx - 2000); } catch (eS) { }
+        try { milkdropfps_state.setValue(idx - 2000); } catch (eS) { /* 静默忽略 */ }
         return true;
     }
     if (idx === 3001) { toggleAutoSwitch(); return true; }
@@ -226,16 +226,16 @@ function on_mouse_rbtn_up(x, y) {
     if (idx === 3007) { md_setFullscreen(!md_fullscreen); return true; }
     if (idx === 3008) { md_togglePlaylistOverlay(); return true; }
     if (idx === 3004) { activate(); return true; }
-    if (idx === 3005) { try { main_panel_state.setValue(0); } catch (eM) { } return true; }
+    if (idx === 3005) { try { main_panel_state.setValue(0); } catch (eM) { /* 静默忽略 */ } return true; }
     return true;
 }
 
 function md_startup() {
-    try { md_applyVis(); } catch (eSV) { }
-    try { md_applyFps(); } catch (eSF) { }
-    try { md_applySidebar(); } catch (eSS) { }    
-    try { md_applyPlaylistLock(); } catch (eSP) { }    
-    try { if (!md_active()) md_setRunning(false); } catch (eSR) { }
+    try { md_applyVis(); } catch (eSV) { /* 静默忽略 */ }
+    try { md_applyFps(); } catch (eSF) { /* 静默忽略 */ }
+    try { md_applySidebar(); } catch (eSS) { /* 静默忽略 */ }    
+    try { md_applyPlaylistLock(); } catch (eSP) { /* 静默忽略 */ }    
+    try { if (!md_active()) md_setRunning(false); } catch (eSR) { /* 静默忽略 */ }
 }
 
 function on_load() {
@@ -243,8 +243,8 @@ function on_load() {
 }
 
 (function md_boot() {
-    try { window.SupportPseudoTransparency = false; } catch (eP) { }
-    window.SetTimeout(function () { try { md_startup(); } catch (e0) { } }, 0);
-    window.SetTimeout(function () { try { md_startup(); } catch (e1) { } }, 250);
-    window.SetTimeout(function () { try { md_startup(); } catch (e2) { } }, 900);
+    try { window.SupportPseudoTransparency = false; } catch (eP) { /* 静默忽略 */ }
+    window.SetTimeout(function () { try { md_startup(); } catch (e0) { /* 静默忽略 */ } }, 0);
+    window.SetTimeout(function () { try { md_startup(); } catch (e1) { /* 静默忽略 */ } }, 250);
+    window.SetTimeout(function () { try { md_startup(); } catch (e2) { /* 静默忽略 */ } }, 900);
 })();

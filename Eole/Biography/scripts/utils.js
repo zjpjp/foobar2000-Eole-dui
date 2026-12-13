@@ -1,6 +1,5 @@
 ﻿let my_utils = {}
 
-/* Biography 包放在 Eole\Biography（与 js 平级），不走 theme_scripts_path 派生 */
 biography_root = fb.ProfilePath+"Eole\\Biography";
 biography_assets = biography_root+"\\assets\\";
 biography_scripts = biography_root+"\\scripts\\";

@@ -657,7 +657,6 @@ class Panel {
 
 	getList(p_clear, isAlbum) {
 		if (!this.id.lookUp) return;
-		/* 流播项没有标签：洛雪广播里有歌手就用它，否则走原逻辑 */
 		let lxFocus = this.id.focus;
 		if (!lxFocus && fb.IsPlaying) { try { lxFocus = fb.GetNowPlaying(); } catch (eLx) { } }
 		const lxBio = (typeof lxInfoOf === 'function') ? lxInfoOf(lxFocus) : null;

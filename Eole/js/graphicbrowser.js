@@ -2,7 +2,10 @@
 var doubleClick=false;
 var gb_playing_glyph0 = "\uE992";
 var gb_playing_glyph1 = "\uE993";
-var gb_playing_glyph_font = gdi.Font("Segoe Fluent Icons", 15, 0);
+var gb_playing_glyph_font = null;
+function gbPlayingGlyphRefresh() {
+    try { gb_playing_glyph_font = (typeof eoleGlyphFont === 'function') ? eoleGlyphFont(15) : gdi.Font("Segoe Fluent Icons", 15, 0); } catch (eGBG) { /* 静默忽略 */ }
+}
 var image_playing_playlist = gb_playing_glyph1;
 var FocusOnNowPlaying=false;
 var Update_Required_function="";
@@ -95,6 +98,7 @@ var properties = {
     leftFilterState: window.GetProperty("主面板·左侧筛选面板状态", "genre"),
 	circleMode: window.GetProperty("封面·圆形封面", false),
 	roundedMode: window.GetProperty("封面·圆角封面", false),
+	roundedRadius: window.GetProperty("封面·圆角半径", 20),
 	CoverGridNoText : window.GetProperty("封面·无留白无文字", false),
 	centerText: window.GetProperty("封面·文字居中", true),
 	animateShowNowPlaying: window.GetProperty("封面·切到正在播放时动画", false),
@@ -598,7 +602,7 @@ oPlaylistManager = function (parentObjName) {
     this.playlists = Array();
     this.scrollOffset = 0;
     this.totalPlaylistsVis = 0;
-    this.rowHeight = g_fsize*3;
+    this.rowHeight = eoleFontPx(g_fsize)*3;
 	this.refresh_required = false;
     this.setPlaylistList = function() {
         this.totalPlaylists = plman.PlaylistCount;
@@ -606,7 +610,7 @@ oPlaylistManager = function (parentObjName) {
         this.totalPlaylistsVis = 0;
         for(var i = 0; i < this.totalPlaylists; i++) {
 			this.playlists.push(new oPlaylistItem(i, plman.GetPlaylistName(i), "g_plmanager"));
-            this.playlists[i].setSize(this.x, 0, this.w, g_fsize*3);
+            this.playlists[i].setSize(this.x, 0, this.w, eoleFontPx(g_fsize)*3);
         }
         this.totalVisibleRows = Math.floor((wh - this.headerHeight) / this.rowHeight);
     }
@@ -637,9 +641,9 @@ oPlaylistManager = function (parentObjName) {
 
         // if drag over playlist header => add items to a new playlist
          if((g_dragA || g_dragR) && this.ishoverHeader) {
-			gr.FillSolidRect(this.x+1, this.y+6, this.w-2, g_fsize*3, colors.pm_hover_row_bg);
+			gr.FillSolidRect(this.x+1, this.y+6, this.w-2, eoleFontPx(g_fsize)*3, colors.pm_hover_row_bg);
         } else if(g_dragup_flash && g_flash_idx == -99) {
-           gr.FillSolidRect(this.x+1, this.y, this.w-2, g_fsize*3, colors.pm_hover_row_bg);
+           gr.FillSolidRect(this.x+1, this.y, this.w-2, eoleFontPx(g_fsize)*3, colors.pm_hover_row_bg);
         }
         // draw playlists items (rows)
         var count = 0;
@@ -742,7 +746,7 @@ oPlaylistItem = function (id, name, parentObjName) {
     this.x = 0;
     this.y = 0;
     this.w = 260;
-    this.h = g_fsize*3;
+    this.h = eoleFontPx(g_fsize)*3;
     this.flash = false;
     switch(name) {
         case globalProperties.selection_playlist:
@@ -1050,7 +1054,7 @@ oRow = function(metadb,itemIndex) {
 							g_showlist.pbOverlay = setAlpha(pbCol, g_showlist.light_bg ? 70 : 95);
 							g_showlist.pbRectline = setAlpha(pbCol, 160);
 						}
-					} catch(ePB) {}
+					} catch (ePB) { /* 静默忽略 */ }
 				}
 				var pbOverlayCol = g_showlist.pbOverlay || (g_showlist.light_bg ? colors.albumartprogressbar_overlay : dark.albumartprogressbar_overlay);
 				var pbRectlineCol = g_showlist.pbRectline || g_showlist.albumartprogressbar_color_rectline;
@@ -1152,7 +1156,7 @@ oRow = function(metadb,itemIndex) {
 								}
 							}
 							g_showlist.track_rated = true;
-							setTimeout(() => { try { this.refresh(); brw.repaint(); } catch(eRR) {} }, 350);
+							setTimeout(() => { try { this.refresh(); brw.repaint(); } catch (eRR) { /* 静默忽略 */ } }, 350);
 						};
 						if(trackinfoslib_state.isActive() && nowplayinglib_state.isActive() && properties.right_panel_follow_cursor)
 							window.NotifyOthers("trigger_on_focus_change",Array(brw.getSourcePlaylist(),playlistTrackId,this.metadb));
@@ -1302,7 +1306,7 @@ oShowList = function(parentPanelName) {
     this.marginBot = 15;
     this.coverMarginTop = 35;
 	this.click_down_scrollbar = false;
-    this.paddingTop = g_fsize*6+30;
+    this.paddingTop = eoleFontPx(g_fsize)*6+30;
 	this.paddingBot = 0;
 	this.isPlaying = false;
     this.MarginLeft = 8;
@@ -1368,19 +1372,19 @@ oShowList = function(parentPanelName) {
 			this.marginTop = -1;
 			this.marginBot = 0;
 			this.coverMarginTop = 0;
-			this.paddingTop = g_fsize*5;
+			this.paddingTop = eoleFontPx(g_fsize)*5;
 			this.paddingBot = 35;
 		} else {
 			this.marginTop = 20;
 			this.marginBot = 15;
 			this.coverMarginTop = 35;
-			this.paddingTop = g_fsize*5+22;
+			this.paddingTop = eoleFontPx(g_fsize)*5+22;
 			this.paddingBot = 12;
 		}
 		this.margins_plus_paddings = this.paddingTop + this.paddingBot + (this.marginTop+this.marginBot);
 	}
 	this.onFontChanged = function(){		
-		this.textHeight = Math.ceil(g_fsize * 1.8)*(properties.show2lines?2:1)+this.textBot;
+		this.textHeight = Math.ceil(eoleFontPx(g_fsize) * 1.8)*(properties.show2lines?2:1)+this.textBot;
 		this.on_init();
 	}
 	this.onFontChanged();
@@ -1409,7 +1413,7 @@ oShowList = function(parentPanelName) {
 		var img = null;
 		try { img = src.Resize(bw, bh, 2); } catch (eRB) { img = null; }
 		if(!img) return null;
-		try { img.StackBlur(Math.max(4, Math.round(bw / 32))); } catch (eSB) {}
+		try { img.StackBlur(Math.max(4, Math.round(bw / 32))); } catch (eSB) { /* 静默忽略 */ }
 		this.blurBg = img;
 		return img;
 	}
@@ -2323,7 +2327,7 @@ oShowList = function(parentPanelName) {
 
                 // Text Info / Album opened
                 var tx = this.x + 17 + this.MarginLeft;
-                var ty = this.y + this.paddingTop - g_fsize*3;
+                var ty = this.y + this.paddingTop - eoleFontPx(g_fsize)*3;
                 if(ty < this.y + slh) {
                     this.text_w = Math.floor(brw.w - this.MarginLeft - this.MarginRight) + 5;
 
@@ -2341,7 +2345,7 @@ oShowList = function(parentPanelName) {
 
 						}
 					}
-					var item_height = 5+g_fsize;
+					var item_height = 5+eoleFontPx(g_fsize);
 					var genreText = this.genre.replace(/\s+/g, " ");
 					if(this.genreTextLength==0) this.genreTextLength = gr.CalcTextWidth(genreText,g_font.normal);
 					if(this.timeTextLength==0) this.timeTextLength = gr.CalcTextWidth(this.length+',  '+this.total_tracks,g_font.normal);
@@ -2371,7 +2375,7 @@ oShowList = function(parentPanelName) {
 					}
 
 						gr.GdiDrawText(this.firstRow, first_row_font, first_row_color, tx+4, ty, this.w - this.MarginRight - 40 - this.timeTextLength, item_height, DT_LEFT | DT_BOTTOM | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
-						gr.GdiDrawText(this.secondRow, second_row_font, second_row_color, tx+4, ty + 8+g_fsize, this.w - this.MarginRight - 25 - this.genreTextLength, item_height, DT_LEFT | DT_BOTTOM | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+						gr.GdiDrawText(this.secondRow, second_row_font, second_row_color, tx+4, ty + 8+eoleFontPx(g_fsize), this.w - this.MarginRight - 25 - this.genreTextLength, item_height, DT_LEFT | DT_BOTTOM | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 							gr.GdiDrawText(this.length+',  '+this.total_tracks, g_font.normal, this.colorSchemeTextFaded, (brw.groups_draw.length>1) ? tx-32 : tx-13, ty-2, this.text_w, item_height, DT_RIGHT | DT_BOTTOM | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 							gr.GdiDrawText(genreText, genre_font, genre_color, tx-13, ty + item_height +1, this.text_w, item_height, DT_RIGHT | DT_BOTTOM | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 							// close button
@@ -2383,7 +2387,7 @@ oShowList = function(parentPanelName) {
 
 						if(properties.TFgrouping==""){
 							this.links.album.setPosition( tx+4, ty,this.firstRowLength,item_height);
-							this.links.artist.setPosition( tx+4, ty + 8+g_fsize,this.secondRowLength,item_height);
+							this.links.artist.setPosition( tx+4, ty + 8+eoleFontPx(g_fsize),this.secondRowLength,item_height);
 							this.links.genre.setPosition( tx-13+this.text_w-this.genreTextLength, ty + item_height,this.genreTextLength,item_height);
 						} else {
 							this.links.album.changeState(ButtonStates.hide);
@@ -2392,7 +2396,7 @@ oShowList = function(parentPanelName) {
 						}
 
 						this.TopInfoY = ty;
-						this.TopInfoHeight = 18+g_fsize*3;
+						this.TopInfoHeight = 18+eoleFontPx(g_fsize)*3;
 	
 						this.showToolTip = (this.firstRowLength > (this.w - this.MarginRight - 40 - this.timeTextLength) || this.secondRowLength > (this.w - this.MarginRight - 40 - this.timeTextLength))
 				}
@@ -2683,7 +2687,7 @@ oHeaderBar = function(name) {
 
 		if(this.RightTextLength<0) {
 			this.RightTextLength = gr.CalcTextWidth(this.itemsTxt+this.timeTxt,g_font.min2);
-			if(brw.showFilterBox) g_filterbox.setSize(ww-this.resize_bt_w-this.rightpadding-this.RightTextLength-this.MarginRight-this.mainTxtX+20, cFilterBox.h, g_fsize+2);
+			if(brw.showFilterBox) g_filterbox.setSize(ww-this.resize_bt_w-this.rightpadding-this.RightTextLength-this.MarginRight-this.mainTxtX+20, cFilterBox.h, eoleFontPx(g_fsize)+2);
 		}
 
 		if(!brw.showFilterBox) {
@@ -2918,7 +2922,8 @@ oHeaderBar = function(name) {
 						g_showlist.close();
 						brw.populate(5,true);
 					}
-				} catch(e) {
+				} catch (e) {
+				/* 静默忽略 */
 				}
 			}
 			actions[3007] = function(){
@@ -2978,7 +2983,8 @@ oHeaderBar = function(name) {
 									,''
 									,'分组第一行（默认 %album artist%）：##第二行（默认 %album%，留空则显示曲目数量）：'
 									,currrent_grouping_splitted[0]+'##'+currrent_grouping_splitted[1]);
-			} catch(e) {
+			} catch (e) {
+			/* 静默忽略 */
 			}
 		}
 		actions[4002] = function(){
@@ -3132,6 +3138,7 @@ function draw_settings_menu(x,y,right_align,sort_group){
 	_menuGroupDisplay.AppendMenuItem(MF_STRING, 101, "圆形封面");
 	_menuGroupDisplay.AppendMenuItem(MF_STRING, 102, "网格模式，无边距，无标签");
 	_menuGroupDisplay.CheckMenuRadioItem(100, 103, (properties.CoverGridNoText) ? 102 : (properties.roundedMode) ? 103 : (properties.circleMode) ? 101 : 100);
+	_menuGroupDisplay.AppendMenuItem((properties.roundedMode && !properties.CoverGridNoText)?MF_STRING:MF_GRAYED, 119, "圆角半径（当前："+properties.roundedRadius+"%）...");
 
 	_dateMenu.AppendMenuItem(MF_STRING, 25, "显示");
 	_dateMenu.CheckMenuItem(25, properties.showdateOverCover);
@@ -3600,7 +3607,8 @@ function draw_settings_menu(x,y,right_align,sort_group){
 					brw.refresh_thumbnails();
 					brw.repaint();
 				}
-			} catch(e) {
+			} catch (e) {
+			/* 静默忽略 */
 			}
 			break;
 		case (idx == 49):
@@ -3626,6 +3634,15 @@ function draw_settings_menu(x,y,right_align,sort_group){
 			brw.toggle_grid_mode(false,true,false);
 			brw.repaint();
 			break;
+		case (idx == 119):
+			try {
+				var _rrInput = utils.InputBox(window.ID, "输入圆角半径比例（单位 %，0–50）。\n数值为封面边长的百分比，默认 20。", "圆角半径", properties.roundedRadius, true);
+				if (!(_rrInput == "" || _rrInput == null || typeof _rrInput == 'undefined')) {
+					brw.set_round_radius(_rrInput);
+				}
+			}
+			catch (e) { /* 静默忽略 */ }
+			break;
 		case (idx == 300):
 			properties.groupCustomFirstRow = false;
 			window.SetProperty("主面板·媒体库自定义分组第一行", properties.groupCustomFirstRow);
@@ -3644,7 +3661,7 @@ function draw_settings_menu(x,y,right_align,sort_group){
 				brw.repaint();
 				g_showlist.refresh();
 			}
-			catch(e) {}
+			catch (e) { /* 静默忽略 */ }
 			break;
 		case (idx == 310):
 			properties.groupCustomSecondRow = false;
@@ -3667,7 +3684,7 @@ function draw_settings_menu(x,y,right_align,sort_group){
 				brw.repaint();
 				g_showlist.refresh();
 			}
-			catch(e) {}
+			catch (e) { /* 静默忽略 */ }
 			break;
 		case (idx == 328):
 			properties.enableAutoSwitchPlaylistMode = !properties.enableAutoSwitchPlaylistMode;
@@ -3879,8 +3896,21 @@ oBrowser = function(name) {
 			this.toggle_grid_mode(null,null,true);
 		}
 	}
+	this.set_round_radius = function(pct) {
+		pct = parseInt(pct, 10);
+		if(isNaN(pct)) return;
+		pct = Math.max(0, Math.min(50, pct));
+		properties.roundedRadius = pct;
+		window.SetProperty("封面·圆角半径", pct);
+		this.refresh_shadows();
+		this.refresh_thumbnails();
+		this.refreshDates();
+		g_headerbar.setButtons();
+		on_size(window.Width, window.Height);
+		this.repaint();
+	}
 	this.on_font_changed = function(refreshDates) {
-		this.fontDate = gdi.Font((typeof g_fname === 'string' && g_fname) ? g_fname : "Segoe UI", g_fsize, 0);
+		this.fontDate = gdi.Font((typeof g_fname === 'string' && g_fname) ? g_fname : "Segoe UI", (typeof g_fdsize === 'number' && g_fdsize > 0) ? g_fdsize : eoleFontPx(g_fsize), 0);
 		if(refreshDates) {
 			this.refresh_thumbnails();
 			this.refreshDates();
@@ -3926,14 +3956,14 @@ oBrowser = function(name) {
 			this.marginLR = Math.round((this.w - this.coverRealWith * this.totalColumns) / (this.totalColumns + 1));
 			this.thumbnailWidth = this.coverRealWith + this.marginLR;
 			this.marginLR = Math.round(this.marginLR / 2);
-			this.rowHeight = g_fsize*2 + this.coverRealWith + cover.marginBottom;
+			this.rowHeight = eoleFontPx(g_fsize)*2 + this.coverRealWith + cover.marginBottom;
 		}
 		
 		this.coverHalfWidth = Math.round(this.coverRealWith / 2);
 
 		if(properties.showheaderbar) {
 			g_headerbar.setSize(0,0,this.w,this.headerBarHeight);
-			if(this.showFilterBox) g_filterbox.setSize(ww-g_headerbar.resize_bt_w-g_headerbar.rightpadding-g_headerbar.RightTextLength-g_headerbar.MarginRight-g_headerbar.mainTxtX +20, cFilterBox.h, g_fsize+2);
+			if(this.showFilterBox) g_filterbox.setSize(ww-g_headerbar.resize_bt_w-g_headerbar.rightpadding-g_headerbar.RightTextLength-g_headerbar.MarginRight-g_headerbar.mainTxtX +20, cFilterBox.h, eoleFontPx(g_fsize)+2);
 		}
 
         this.totalRows = Math.ceil(this.h / this.rowHeight);
@@ -4448,7 +4478,7 @@ oBrowser = function(name) {
 		gb = Mimg.GetGraphics();
 		gb.FillSolidRect(0, 0, size, size, GetGrey(255));
 		gb.SetSmoothingMode(2);
-		var r = Math.max(1, Math.round(size * 0.20));
+		var r = roundRadiusPx(size);
 		fillRoundRectShape(gb, 0, 0, size, size, r, GetGrey(0));
 		Mimg.ReleaseGraphics(gb);
 		this.coverMask = Mimg;
@@ -4482,7 +4512,7 @@ oBrowser = function(name) {
 				if(properties.circleMode)
 					gb.DrawEllipse(9, 9, this.coverRealWith-2, this.coverRealWith-2, 1.0, colors.cover_rectline);
 				else if(properties.roundedMode)
-					gb.DrawRoundRect(8, 8, this.coverRealWith-1, this.coverRealWith-1, Math.max(1,Math.round(this.coverRealWith*0.20)), Math.max(1,Math.round(this.coverRealWith*0.20)), 1.0, colors.cover_rectline);
+					gb.DrawRoundRect(8, 8, this.coverRealWith-1, this.coverRealWith-1, roundRadiusPx(this.coverRealWith), roundRadiusPx(this.coverRealWith), 1.0, colors.cover_rectline);
 				else
 					gb.DrawRect(8, 8, this.coverRealWith-1, this.coverRealWith-1, 1.0, colors.cover_rectline);
 			}	
@@ -4504,7 +4534,7 @@ oBrowser = function(name) {
 						this.groups[idx].dateHeight=string_size.Height+2;
 						if(this.groups[idx].dateWidth>this.coverRealWith) this.groups[idx].dateWidth=this.coverRealWith;
 					}
-				} catch(e){}
+				} catch (e) { /* 静默忽略 */ }
 				if(properties.circleMode && !properties.CoverGridNoText) {
 					if(!this.dateCircleBG) this.DefineDateCircleBG(this.coverRealWith,idx); 
 					gb.DrawImage(this.dateCircleBG,8,8, this.dateCircleBG.Width, this.dateCircleBG.Height, 0, 0, this.dateCircleBG.Width, this.dateCircleBG.Height);
@@ -4557,7 +4587,7 @@ oBrowser = function(name) {
 				if(!this.groups[lid] || this.groups[lid].thumb_created) continue;
 				this.PrepareThumb(lid);
 			}
-		}catch(e){}
+		}catch (e) { /* 静默忽略 */ }
 	}
     this.draw = function(gr) {
         if(repaint_main || repaint_f || !repaintforced){
@@ -4696,7 +4726,7 @@ oBrowser = function(name) {
 								gr.DrawImage(cover.btn_play, ax + awhalf-20, coverTop+awhalf-20, 41, 41, 0, 0, 41, 41);
 							} else {
 								gr.SetSmoothingMode(2);
-								if(properties.roundedMode && !properties.CoverGridNoText){fillRoundRectShape(gr, ax, coverTop, this.coverRealWith, this.coverRealWith, Math.max(1,Math.round(this.coverRealWith*0.20)), colors.cover_ellipse_hover);}else{gr.FillEllipse(ax, coverTop, this.coverRealWith, this.coverRealWith, colors.cover_ellipse_hover);}
+								if(properties.roundedMode && !properties.CoverGridNoText){fillRoundRectShape(gr, ax, coverTop, this.coverRealWith, this.coverRealWith, roundRadiusPx(this.coverRealWith), colors.cover_ellipse_hover);}else{gr.FillEllipse(ax, coverTop, this.coverRealWith, this.coverRealWith, colors.cover_ellipse_hover);}
 								gr.SetSmoothingMode(0);
 								gr.DrawImage(cover.btn_play, ax + awhalf-20, coverTop+awhalf-20, 41, 41, 0, 0, 41, 41);
 							}
@@ -4712,7 +4742,7 @@ oBrowser = function(name) {
 								gr.FillGradRect(ax, coverTop, this.coverRealWith, this.coverRealWith, 91, colors.covergrad_hoverOverlay, GetGrey(0,0), 0);
 							} else {
 								gr.SetSmoothingMode(2);
-								if(properties.roundedMode && !properties.CoverGridNoText){fillRoundRectShape(gr, ax, coverTop, this.coverRealWith-1, this.coverRealWith-1, Math.max(1,Math.round((this.coverRealWith-1)*0.20)), colors.cover_hoverOverlay);}else{gr.FillEllipse(ax, coverTop, this.coverRealWith-1, this.coverRealWith-1, colors.cover_hoverOverlay);}
+								if(properties.roundedMode && !properties.CoverGridNoText){fillRoundRectShape(gr, ax, coverTop, this.coverRealWith-1, this.coverRealWith-1, roundRadiusPx(this.coverRealWith-1), colors.cover_hoverOverlay);}else{gr.FillEllipse(ax, coverTop, this.coverRealWith-1, this.coverRealWith-1, colors.cover_hoverOverlay);}
 								gr.SetSmoothingMode(0);
 							}
 
@@ -4737,12 +4767,12 @@ oBrowser = function(name) {
 						if(!(properties.circleMode && !properties.CoverGridNoText) && !(properties.roundedMode && !properties.CoverGridNoText))
 							gr.DrawRect(ax, coverTop, this.coverRealWith-1, this.coverRealWith-1, 1.0, colors.cover_nocover_rectline);
 						else
-							if(properties.roundedMode && !properties.CoverGridNoText){gr.DrawRoundRect(ax, coverTop, this.coverRealWith-1, this.coverRealWith-1, Math.max(1,Math.round(this.coverRealWith*0.20)), Math.max(1,Math.round(this.coverRealWith*0.20)), 1.0, colors.cover_nocover_rectline);}else{gr.DrawEllipse(ax+1, coverTop+1, this.coverRealWith-2, this.coverRealWith-2, 1.0, colors.cover_nocover_rectline);}
+							if(properties.roundedMode && !properties.CoverGridNoText){gr.DrawRoundRect(ax, coverTop, this.coverRealWith-1, this.coverRealWith-1, roundRadiusPx(this.coverRealWith), roundRadiusPx(this.coverRealWith), 1.0, colors.cover_nocover_rectline);}else{gr.DrawEllipse(ax+1, coverTop+1, this.coverRealWith-2, this.coverRealWith-2, 1.0, colors.cover_nocover_rectline);}
 					} else {
 						if(!(properties.circleMode && !properties.CoverGridNoText) && !(properties.roundedMode && !properties.CoverGridNoText))
 							gr.DrawRect(ax, coverTop, this.coverRealWith-1, this.coverRealWith-1, 1.0, colors.cover_nocover_rectline);
 						else
-							if(properties.roundedMode && !properties.CoverGridNoText){gr.DrawRoundRect(ax, coverTop, this.coverRealWith-1, this.coverRealWith-1, Math.max(1,Math.round(this.coverRealWith*0.20)), Math.max(1,Math.round(this.coverRealWith*0.20)), 1.0, colors.cover_nocover_rectline);}else{gr.DrawEllipse(ax+1, coverTop+1, this.coverRealWith-2, this.coverRealWith-2, 1.0, colors.cover_nocover_rectline);}
+							if(properties.roundedMode && !properties.CoverGridNoText){gr.DrawRoundRect(ax, coverTop, this.coverRealWith-1, this.coverRealWith-1, roundRadiusPx(this.coverRealWith), roundRadiusPx(this.coverRealWith), 1.0, colors.cover_nocover_rectline);}else{gr.DrawEllipse(ax+1, coverTop+1, this.coverRealWith-2, this.coverRealWith-2, 1.0, colors.cover_nocover_rectline);}
 					}
 
 					// text
@@ -4753,14 +4783,14 @@ oBrowser = function(name) {
 							this.groups[loop_id].showToolTip = ( (this.groups[loop_id].firstRowLength > this.coverRealWith) || (this.groups[loop_id].secondRowLength > this.coverRealWith) )
 
 						if(this.groups[loop_id].text_y >= coverClipTop)
-							gr.GdiDrawText(this.groups[loop_id].firstRow, g_font.plus2, colors.normal_txt, ax, this.groups[loop_id].text_y, this.coverRealWith, 50+g_fsize, ((properties.centerText | properties.circleMode)?DT_CENTER:DT_LEFT) | DT_TOP | DT_END_ELLIPSIS | DT_NOPREFIX);
+							gr.GdiDrawText(this.groups[loop_id].firstRow, g_font.plus2, colors.normal_txt, ax, this.groups[loop_id].text_y, this.coverRealWith, 50+eoleFontPx(g_fsize), ((properties.centerText | properties.circleMode)?DT_CENTER:DT_LEFT) | DT_TOP | DT_END_ELLIPSIS | DT_NOPREFIX);
 
 						if(this.groups[loop_id].text_y + this.firstRowHeight + space_between_lines >= coverClipTop)
-							gr.GdiDrawText(this.groups[loop_id].secondRow, g_font.plus1, colors.faded_txt, ax, this.groups[loop_id].text_y + this.firstRowHeight + space_between_lines, this.coverRealWith, 50+g_fsize, ((properties.centerText | properties.circleMode)?DT_CENTER:DT_LEFT) | DT_TOP | DT_END_ELLIPSIS | DT_NOPREFIX);
+							gr.GdiDrawText(this.groups[loop_id].secondRow, g_font.plus1, colors.faded_txt, ax, this.groups[loop_id].text_y + this.firstRowHeight + space_between_lines, this.coverRealWith, 50+eoleFontPx(g_fsize), ((properties.centerText | properties.circleMode)?DT_CENTER:DT_LEFT) | DT_TOP | DT_END_ELLIPSIS | DT_NOPREFIX);
 
 							if(typeof this.groups[loop_id].firstRowLength == 'undefined') this.groups[loop_id].firstRowLength = gr.CalcTextWidth(this.groups[loop_id].firstRow,g_font.plus2);
 							if(typeof this.groups[loop_id].secondRowLength == 'undefined') this.groups[loop_id].secondRowLength = gr.CalcTextWidth(this.groups[loop_id].secondRow,g_font.normal);
-						} catch(e) {}
+						} catch (e) { /* 静默忽略 */ }
 					}
 				}
 				if(rowPosition == this.totalColumns - 1) {
@@ -4770,7 +4800,7 @@ oBrowser = function(name) {
 				}
 
             }
-			try { if(EOLE_GB_FASTPATH && EOLE_GB_PREFETCH && !isScrolling) this.PrefetchRows(end_, 3); } catch (ePf) {}
+			try { if(EOLE_GB_FASTPATH && EOLE_GB_PREFETCH && !isScrolling) this.PrefetchRows(end_, 3); } catch (ePf) { /* 静默忽略 */ }
 
             // draw tracks of expanded album
             g_showlist.draw(gr);
@@ -5079,7 +5109,7 @@ oBrowser = function(name) {
 		this.resetTimer();
 		try {
 			this.timerStartTime = Date.now();
-		} catch(e){}
+		} catch (e) { /* 静默忽略 */ }
 		brw.timerCounter = 0;
 		this.g_time = setInterval(function() {
 			brw.timerCounter++;
@@ -5088,7 +5118,7 @@ oBrowser = function(name) {
 				if(Math.abs(brw.timerStartTime+brw.timerCounter*globalProperties.refreshRate-Date.now())>500){
 					brw.startTimer();
 				}
-			}catch(e){}
+			}catch (e) { /* 静默忽略 */ }
 			brw.timerScript();
 		}, globalProperties.refreshRate);
 	}
@@ -5597,7 +5627,7 @@ function on_get_album_art_done(metadb, art_id, image, image_path) {
 					}
 					brw.groups[i].save_requested = true;
 				}
-				try { if(i <= g_end) brw.groups[i].noCoverAt = 0; } catch (ePT2) {}
+				try { if(i <= g_end) brw.groups[i].noCoverAt = 0; } catch (ePT2) { /* 静默忽略 */ }
 				// save img to cache
 				if(globalProperties.enableDiskCache && !brw.groups[i].save_requested && typeof brw.groups[i].cover_img_thumb != "string" && image) {
 					if(!timers.saveCover) {
@@ -5667,9 +5697,9 @@ async function preload_cached_covers_browser() {
 		try {
 			var img = await gdi.LoadImageAsyncV2(window.ID, path);
 			if (isImage(img)) g_image_cache.addToCache(img, key);
-		} catch (e2) {}
+		} catch (e2) { /* 静默忽略 */ }
 	}
-	try { window.Repaint(); } catch (e3) {}
+	try { window.Repaint(); } catch (e3) { /* 静默忽略 */ }
 }
 function populate_with_library_covers(start_items, str_comp_items){
 	if(start_items == 0){
@@ -5741,6 +5771,16 @@ function ClearCoversTimers(){
 	get_albums_timer = [];
 };
 
+function roundRadiusRatio(){
+	var r = Number(properties.roundedRadius);
+	if(isNaN(r)) r = 20;
+	r = Math.max(0, Math.min(50, r));
+	return r / 100;
+}
+function roundRadiusPx(size){
+	return Math.max(1, Math.round(size * roundRadiusRatio()));
+}
+
 function fillRoundRectShape(gb, x, y, w, h, rad, color){
 	rad = Math.max(0, Math.min(rad, w/2, h/2));
 	if(rad <= 0){ gb.FillSolidRect(x, y, w, h, color); return; }
@@ -5761,7 +5801,7 @@ function createCoverShadowStack(cover_width, cover_height, color, radius, shape)
 	if(shape === 1){
 		gb.FillEllipse(radius, radius, cover_width-radius*2, cover_height-radius*2, color);
 	} else if(shape === 2){
-		var rr = Math.max(1, Math.round(cover_width * 0.20));
+		var rr = roundRadiusPx(cover_width);
 		fillRoundRectShape(gb, radius, radius, cover_width-radius*2, cover_height-radius*2, rr, color);
 	} else {
 		gb.FillSolidRect(radius, radius, cover_width-radius*2, cover_height-radius*2, color);
@@ -5782,6 +5822,7 @@ function fwListPlainBg() {
 
 // ============================================= JScript Callbacks ===========================================================
 function on_size(w, h) {
+    gbPlayingGlyphRefresh();
     ww = Math.max(w,globalProperties.fullMode_minwidth);
     wh = Math.max(h,globalProperties.fullMode_minheight);
 	if(window.IsVisible || first_on_size){
@@ -5821,7 +5862,7 @@ function on_paint(gr) {
 	try {
 		if (window.SupportPseudoTransparency !== true &&
 			window.SupportPseudoTransparency !== true) window.SupportPseudoTransparency = true;
-	} catch (ePT) {}
+	} catch (ePT) { /* 静默忽略 */ }
 	try {
 		var fwOnPaint = (typeof fw_sharedOn === 'function') ? !!fw_sharedOn() : false;
 		if (!fwOnPaint) {
@@ -5835,7 +5876,7 @@ function on_paint(gr) {
 				gr.FillSolidRect(0, 0, ww, wh, bgFwPaint);
 			}
 		}
-	} catch (eBGFW) {}
+	} catch (eBGFW) { /* 静默忽略 */ }
 	if(update_size) on_size(window.Width, window.Height);
 	if(Update_Required_function!="") {
 		eval(Update_Required_function);
@@ -6571,6 +6612,15 @@ function on_mouse_leave() {
 
 //=================================================// Fonts & Colors
 
+function gbApplyDuiBg() {
+	try {
+		var fwOffGb = (typeof fw_sharedOn === 'function') ? !fw_sharedOn(true) : false;
+		if (fwOffGb && colors && colors.normal_bg !== undefined && colors.normal_bg !== null) {
+			colors.showlist_bg = colors.normal_bg;
+			colors.showlist_arrow = colors.normal_bg;
+		}
+	} catch (eDuiGb2) { /* 静默忽略 */ }
+}
 function get_colors() {
 	get_colors_global();
 	dark = {
@@ -6711,6 +6761,7 @@ function get_colors() {
 		colors.showlist_dragitemstxt = GetGrey(0);
 		
 		colors.overlay_on_hover = GetGrey(0,130);
+		gbApplyDuiBg();
 	} else {
 		switch (globalProperties.colorsMainPanel) {
 			case 1: //White and Album Art
@@ -6743,13 +6794,7 @@ function get_colors() {
 		colors.flash_bg = GetGrey(0,10);
 		colors.flash_rectline = GetGrey(0,41);
 
-		try {
-			var fwOffGb = (typeof fw_sharedOn === 'function') ? !fw_sharedOn(true) : false;
-			if (fwOffGb && colors && colors.normal_bg !== undefined && colors.normal_bg !== null) {
-				colors.showlist_bg = colors.normal_bg;
-				colors.showlist_arrow = colors.normal_bg;
-			}
-		} catch (eDuiGb) {}
+		gbApplyDuiBg();
 
 
 		image_playing_playlist = gb_playing_glyph1;
@@ -6848,7 +6893,7 @@ function on_script_unload() {
 //=================================================// Playback Callbacks =================================================
 
 function lxRefresh() {
-	try { window.Repaint(); } catch (e) { }
+	try { window.Repaint(); } catch (e) { /* 静默忽略 */ }
 }
 
 function on_playback_stop(reason) {
@@ -6876,7 +6921,7 @@ function on_playback_new_track(metadb) {
 	g_seconds = 0;
 	try{
 		playing_track_playcount = TF.play_count.Eval();
-	} catch(e){}
+	} catch (e) { /* 静默忽略 */ }
 	if(window.IsVisible){
 		if((properties.followNowPlaying && !getRightPlaylistState()) || g_showlist.isPlaying || FocusOnNowPlaying && !brw.firstInitialisation) {
 
@@ -7056,7 +7101,7 @@ function on_metadb_changed(metadbs, fromhook) {
 			}
 			if(metadbs.Count==1 && TrackType(metadbs[0])>=3) return;
 
-		} catch(e){}
+		} catch (e) { /* 静默忽略 */ }
 
 		if(g_rating_updated || fromhook) { // no repopulate if tag update is from rating click action in playlist
 			g_rating_updated = false;
@@ -7111,22 +7156,31 @@ function on_drag_over(action, x, y, mask) {
     if(x == g_cursor.x && y == g_cursor.y) return true;
 	if(properties.DragToPlaylist) g_plmanager.checkstate("move", x, y);
 	try{
-	} catch(e){}
+	} catch (e) { /* 静默忽略 */ }
     g_cursor.x = x;
     g_cursor.y = y;
 }
+function darkApply(area, val) {
+	if (!(area === 'library' || area === 'all')) return;
+	properties.darklayout = val;
+	try { window.SetProperty("显示·深色布局", val); } catch (eD1) { /* 静默忽略 */ }
+	try { on_colours_changed(); } catch (eD2) { /* 静默忽略 */ }
+	try { brw.repaint(); } catch (eD3) { /* 静默忽略 */ }
+}
+
 function on_notify_data(name, info) {
+	if (name === 'eole_theme_dark') { var _s = String(info === undefined ? '' : info), _i = _s.indexOf('|'), _a = (_i >= 0 ? _s.substring(0, _i) : _s), _v = ((_i >= 0 ? _s.substring(_i + 1) : '') === '1'); darkApply(_a, _v); return; }
 	if (typeof syncStateFromNotify === 'function' && syncStateFromNotify(name, info)) {
-		try { window.Repaint(); } catch (eSyncRp) {}
+		try { window.Repaint(); } catch (eSyncRp) { /* 静默忽略 */ }
 	}
 	if (lxNotify(name, info)) return;
     switch(name) {
-		case "fw_values": try { fw_adopt(info); } catch (eFV) {} try { g_showlist.reset(); } catch (eFW2) {} window.Repaint(); break;
+		case "fw_values": try { fw_adopt(info); } catch (eFV) { /* 静默忽略 */ } try { g_showlist.reset(); } catch (eFW2) { /* 静默忽略 */ } window.Repaint(); break;
 		case "fullscreenWallpaper":
 			fw_setOn(info);
-			try { window.SupportPseudoTransparency = !!info; } catch(e) {}
-			try { g_showlist.reset(); } catch (eFW3) {}
-			try { get_colors(); } catch (eGC) {}
+			try { window.SupportPseudoTransparency = !!info; } catch (e) { /* 静默忽略 */ }
+			try { g_showlist.reset(); } catch (eFW3) { /* 静默忽略 */ }
+			try { get_colors(); } catch (eGC) { /* 静默忽略 */ }
 			window.Repaint();
 		break;
 		case "fullscreenWallpaperRepaint":
@@ -7270,12 +7324,6 @@ function on_notify_data(name, info) {
 		break;
 		case "stopFlashNowPlaying":
 			brw.stopFlashNowPlaying();
-			brw.repaint();
-		break;
-		case "library_dark_theme":
-			properties.darklayout = info;
-			window.SetProperty("显示·深色布局", properties.darklayout);
-			on_colours_changed();
 			brw.repaint();
 		break;
 		case "DiskCacheState":

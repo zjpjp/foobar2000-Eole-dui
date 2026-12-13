@@ -190,7 +190,7 @@ function pmLoadGroups() {
 function pmSaveGroups() {
 	try {
 		window.SetProperty("分组·数据", JSON.stringify({ groups: pmGroups, map: pmGroupMap }));
-	} catch(ePS) {}
+	} catch (ePS) { /* 静默忽略 */ }
 }
 function pmFindGroup(gid) {
 	for(var i = 0; i < pmGroups.length; i++) {
@@ -294,7 +294,8 @@ function CreateAutoPlaylist(pl_place, pl_name, query) {
 			on_playlist_switch();
 			plman.ShowAutoPlaylistUI(plman.PlaylistCount-1);
 		}
-	} catch(e) {
+	} catch (e) {
+	/* 静默忽略 */
 	}
 }
 
@@ -736,7 +737,8 @@ oScrollbar = function(themed) {
             try {
                 this.theme.SetPartAndStateId(6, 1);
                 this.theme.DrawThemeBackground(gr, this.x, this.y, this.w, this.h);
-            } catch(e) {
+            } catch (e) {
+            /* 静默忽略 */
             };
         } else {
         };
@@ -1474,7 +1476,7 @@ oBrowser = function(name) {
 					var tw = this.w - tx - 12;
 					try {
 						gr.GdiDrawText(boxText, g_font.min1, colors.faded_txt, tx, properties.headerBarPaddingTop, tw, properties.headerBarHeight-properties.headerBarPaddingTop, DT_RIGHT | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX | DT_END_ELLIPSIS);
-					} catch(e) {console.log(e)};
+					} catch(e) {eoleLog(e)};
 				}
 				if(properties.showFilterBox && g_filterbox) {
 					if(g_filterbox.inputbox.visible) {
@@ -1845,7 +1847,7 @@ oBrowser = function(name) {
 		this.resetTimer();
 		try{
 			this.timerStartTime = Date.now();
-		}catch(e){}
+		}catch (e) { /* 静默忽略 */ }
 		brw.timerCounter = 0;
 		this.g_time = setInterval(function() {
 			brw.timerCounter++;
@@ -1854,7 +1856,7 @@ oBrowser = function(name) {
 				if(Math.abs(brw.timerStartTime+brw.timerCounter*globalProperties.refreshRate-Date.now())>500){
 					brw.startTimer();
 				}
-			}catch(e){}
+			}catch (e) { /* 静默忽略 */ }
 			brw.timerScript();
 		}, globalProperties.refreshRate);
 	}
@@ -1933,7 +1935,7 @@ oBrowser = function(name) {
 				try {
 					var nm = utils.InputBox(window.ID, "重命名分组：" + grp.name, "重命名分组", grp.name, true);
 					if(nm && nm != "") { grp.name = nm; pmSaveGroups(); this.populate(true, 9, false); this.repaint(); }
-				} catch(eR) {}
+				} catch (eR) { /* 静默忽略 */ }
 				break;
 			case (idx == 302): {
 				var del_grp = grp;
@@ -2088,7 +2090,8 @@ oBrowser = function(name) {
 					plman.RenamePlaylist(pl_idx, playlistname);
 					window.Repaint();
 				}
-			} catch(e) {
+			} catch (e) {
+			/* 静默忽略 */
 			}
             this.repaint();
             break;
@@ -2169,7 +2172,7 @@ oBrowser = function(name) {
                     if (isFinite(rv) && rv > 1) { hits.push(lib[i]); rIdx.push(rv); }
                 }
                 if (!hits.length) {
-                    try { utils.MessageBox('媒体库里没有评级高于 1 星的曲目（当前评级保存在文件标签）。', properties.top_rated, 0x0, 0x30); } catch(eM) {}
+                    try { utils.MessageBox('媒体库里没有评级高于 1 星的曲目（当前评级保存在文件标签）。', properties.top_rated, 0x0, 0x30); } catch (eM) { /* 静默忽略 */ }
                     break;
                 }
                 plman.CreatePlaylist(total, properties.top_rated);
@@ -2412,7 +2415,7 @@ function on_paint(gr) {
 	try {
 		if (typeof fw_sharedOn === 'function' && fw_sharedOn() &&
 			window.SupportPseudoTransparency !== true) window.SupportPseudoTransparency = true;
-	} catch (ePT) {}
+	} catch (ePT) { /* 静默忽略 */ }
 	update_size && on_size(window.Width, window.Height);
 	Update_Required_function !== '' && eval(get_update_function());
 
@@ -2426,7 +2429,7 @@ function on_paint(gr) {
                 ? colors.normal_bg : ((typeof fw_solidBgColour === 'function') ? fw_solidBgColour() : 0xff1e1e1e);
             gr.FillSolidRect(0, 0, ww, wh, bgOwnPM);
         }
-    } catch (eBGOwnPM) {}
+    } catch (eBGOwnPM) { /* 静默忽略 */ }
 
     if (!g_1x1) {
         // draw background under playlist
@@ -2870,7 +2873,8 @@ function on_key_down(vkey) {
 							plman.RenamePlaylist(brw.rows[rowId].idx, playlistname);
 							window.Repaint();
 						}
-					} catch(e) {
+					} catch (e) {
+					/* 静默忽略 */
 					}					
                     break;
                 case VK_F3:
@@ -2946,7 +2950,7 @@ function on_key_down(vkey) {
 						}
 						try{
 							if(sel_row && sel_row.idx >= 0) plman.ActivePlaylist = sel_row.idx;
-						} catch(e){console.log("active error")}
+						} catch(e){eoleLog("active error")}
                         cPlaylistManager.playlist_switch_pending = true;
                     };
                     break;
@@ -3135,7 +3139,7 @@ function on_playlist_items_added(playlist_idx) {
 		brw.rows[brw.getRowIdFromIdx(playlist_idx)].update_count();
 		if(window.IsVisible) brw.repaint();
 	} catch(e){
-		console.log('on_playlist_items_added failed');
+		eoleLog('on_playlist_items_added failed');
 	}
 }
 
@@ -3144,7 +3148,7 @@ function on_playlist_items_removed(playlist_idx, new_count) {
 		brw.rows[brw.getRowIdFromIdx(playlist_idx)].item_count = new_count;
 		if(window.IsVisible) brw.repaint();
 	} catch(e){
-		console.log('on_playlist_items_removed failed');
+		eoleLog('on_playlist_items_removed failed');
 	}
 }
 
@@ -3174,39 +3178,25 @@ function g_sendResponse() {
     if(brw.selectedRow < 0 || brw.selectedRow > brw.rowsCount - 1) brw.selectedRow = 0;
 }
 
-function tsDpiRowApply(scale, restore) {
-	var KEY = '屏幕适配·基准行高·属性行高';
-	var base = parseInt(window.GetProperty(KEY, 0), 10);
-	if (!isFinite(base) || base <= 0) {
-		base = parseInt(window.GetProperty('属性·行高', 46), 10);
-		if (!isFinite(base) || base <= 0) base = 46;
-		window.SetProperty(KEY, base);
-	}
-	var n = restore ? base : Math.round(base * scale);
-	if (n < 20) n = 20;
-	if (n > 450) n = 450;
-	properties.defaultRowHeight = n;
-	window.SetProperty('属性·行高', n);
-	try {
-		get_metrics();
-		brw.repaint();
-	} catch (eDR) {}
+function darkApply(area, val) {
+	if (!(area === 'playlists' || area === 'all')) return;
+	properties.darklayout = val;
+	try { window.SetProperty("显示·深色布局", val); } catch (eD1) { /* 静默忽略 */ }
+	try { on_colours_changed(); } catch (eD2) { /* 静默忽略 */ }
+	try { brw.repaint(); } catch (eD3) { /* 静默忽略 */ }
 }
 
 function on_notify_data(name, info) {
+	if (name === 'eole_theme_dark') { var _s = String(info === undefined ? '' : info), _i = _s.indexOf('|'), _a = (_i >= 0 ? _s.substring(0, _i) : _s), _v = ((_i >= 0 ? _s.substring(_i + 1) : '') === '1'); darkApply(_a, _v); return; }
 	if (typeof syncStateFromNotify === 'function' && syncStateFromNotify(name, info)) {
-		try { window.Repaint(); } catch (eSyncRp) {}
+		try { window.Repaint(); } catch (eSyncRp) { /* 静默忽略 */ }
 	}
     switch(name) {
-		case "ts_dpi_preset":
-			try { tsDpiRowApply(parseFloat(info && info.scale) || 1, !!(info && info.mode === 'restore')); } catch (eDPI) {}
-			window.Repaint();
-		break;
-		case "fw_values": try { fw_adopt(info); } catch (eFV) {} window.Repaint(); break;
+		case "fw_values": try { fw_adopt(info); } catch (eFV) { /* 静默忽略 */ } window.Repaint(); break;
 		case "fullscreenWallpaper":
 			fw_setOn(info);
-			try { window.SupportPseudoTransparency = !!info; } catch(e) {}
-			try { get_colors(); } catch (eGC) {}
+			try { window.SupportPseudoTransparency = !!info; } catch (e) { /* 静默忽略 */ }
+			try { get_colors(); } catch (eGC) { /* 静默忽略 */ }
 			window.Repaint();
 		break;
 		case "fullscreenWallpaperRepaint":
@@ -3251,12 +3241,6 @@ function on_notify_data(name, info) {
 			layout_state.value = info;
 			if(layout_state.isEqual(1)) window.NotifyOthers("pmanager_height",window.Height);
 			break;
-		case"playlists_dark_theme":
-			properties.darklayout = info;
-			window.SetProperty("显示·深色布局", properties.darklayout);
-			on_colours_changed();
-			brw.repaint();
-		break;
 		case "WSH_panels_reload":
 			reloadPanelSafe();
 		break;
@@ -3312,7 +3296,7 @@ function on_drag_over(action, x, y, mask) {
 		} else {
 			action.Text = "新建播放列表";
 		}
-	} catch(e){}
+	} catch (e) { /* 静默忽略 */ }
 
     g_dragndrop_x = x;
     g_dragndrop_y = y;
@@ -3367,7 +3351,8 @@ function on_drag_drop(action, x, y, mask) {
 					plman.RenamePlaylist(total_pl, playlistname);
 					window.Repaint();
 				}
-			} catch(e) {
+			} catch (e) {
+			/* 静默忽略 */
 			}
 		}
 		if(drop_into_group) {
@@ -3377,7 +3362,7 @@ function on_drag_drop(action, x, y, mask) {
 				var dg = pmFindGroup(drop_into_group);
 				if(dg) { dg.collapsed = false; pmSaveGroups(); }
 				brw.populate(true, 18, false);
-			} catch(eDG) {}
+			} catch (eDG) { /* 静默忽略 */ }
 		}
         if(drop_done) {
             // create a timer to blink the playlist item where tracks have been droped!

@@ -178,12 +178,15 @@ function SimpleButtonManager(){
 	this.cur_btn = null;
 	this.cur_btn_down = null;	
 	this.g_down = false;	
+	
+	this.enabled = false;
 	this.addButton = function(name, x, y, w, h, text, tooltip_text, fonClick, fonDbleClick, N_img, H_img, state,opacity){
 		this.buttons[name] = new SimpleButton(name, x, y, w, h, text, tooltip_text, fonClick, fonDbleClick, N_img, H_img, state,opacity);
 	};
 	this.chooseButton = function(x, y){
+		if (!this.enabled) { this.cur_btn = null; return null; }
 		for (var i in this.buttons) {
-			if (this.buttons[i].containXY(x, y) && this.buttons[i].state != ButtonStates.hide) {
+			if (this.buttons[i].containXY(x, y) && this.buttons[i].state != ButtonStates.hide && !this.buttons[i].hide) {
 				this.cur_btn = this.buttons[i];
 				return this.cur_btn;
 			}
@@ -277,7 +280,7 @@ function SimpleButton(name, x, y, w, h, text, tooltip_text, fonClick, fonDbleCli
 	else this.opacity = opacity;
 	
     this.containXY = function (x, y) {
-		if(this.x<0) return (window.Width+this.x-this.w <= x) && (x <= window.Width + this.x + this.w) && (this.y <= y) && (y <= this.y + this.h);
+		if(this.x<0) return (window.Width+this.x-this.w <= x) && (x <= window.Width+this.x) && (this.y <= y) && (y <= this.y + this.h);
         else return (this.x <= x) && (x <= this.x + this.w) && (this.y <= y) && (y <= this.y + this.h);
     }
     this.changeState = function (state) {
@@ -378,68 +381,51 @@ function SimpleButton(name, x, y, w, h, text, tooltip_text, fonClick, fonDbleCli
     }  	
 }
 var on_size_2Call = false;
-/* 歌词宽度按钮已字符化：使用 Segoe Fluent Icons，不再加载 nowplaying_* PNG。 */
+
 var lyrics_btn_h = 21;
 var lyrics_glyph_font = gdi.Font("Segoe Fluent Icons", 15, 0);
-var lyrics_glyph_left = "\uE76B";
-var lyrics_glyph_right = "\uE76C";
+var lyrics_glyph_left = "\uEDE2";
+var lyrics_glyph_right = "\uEDE1";
 var g_cursor = new oCursor();
 var g_tooltip = new oTooltip();
 var btns_manager = new SimpleButtonManager();
-btns_manager.addButton("lyricsReduce",-20, 8, 15, lyrics_btn_h, "Reduce Lyrics", "Reduce Lyrics width", function () {
-		lyrics_state.decrement(1);
-		positionButtons();
-		g_tooltip.Deactivate();
-		window.Repaint();		
-    },false,null,null,ButtonStates.normal,255);
-btns_manager.buttons.lyricsReduce.glyph = lyrics_glyph_left;
-btns_manager.buttons.lyricsReduce.glyph_font = lyrics_glyph_font;
-btns_manager.addButton("lyricsIncrease",-45, 8, 15, lyrics_btn_h, "Extend Lyrics", "Extend Lyrics width", function () {
+btns_manager.addButton("lyricsIncrease",-70, 48, 15, lyrics_btn_h, "Extend Lyrics", "缩小简介宽度", function () {
 		lyrics_state.increment(1);
 		positionButtons();
 		g_tooltip.Deactivate();
 		window.Repaint();		
     },false,null,null,ButtonStates.normal,255);
-btns_manager.buttons.lyricsIncrease.glyph = lyrics_glyph_right;
-btns_manager.buttons.lyricsIncrease.glyph_font = lyrics_glyph_font;	
-	
-function positionButtons(){
-	btns_manager.buttons.lyricsReduce.first_draw = true;
-	btns_manager.buttons.lyricsIncrease.first_draw = true;
-	var reduceGlyph, increaseGlyph;
-	if(ui.blur.dark){
-		reduceGlyph = lyrics_glyph_right;
-		increaseGlyph = lyrics_glyph_left;
-	} else {
-		reduceGlyph = lyrics_glyph_left;
-		increaseGlyph = lyrics_glyph_right;
-	}
-	btns_manager.buttons.lyricsReduce.glyph = reduceGlyph;
-	btns_manager.buttons.lyricsReduce.glyph_font = lyrics_glyph_font;
-	btns_manager.buttons.lyricsReduce.text = "";
-	btns_manager.buttons.lyricsReduce.w = 15;
-	btns_manager.buttons.lyricsReduce.x = -20;
+btns_manager.buttons.lyricsIncrease.glyph = lyrics_glyph_left;
+btns_manager.buttons.lyricsIncrease.glyph_font = lyrics_glyph_font;
+btns_manager.addButton("lyricsReduce",-43, 48, 15, lyrics_btn_h, "Reduce Lyrics", "缩小歌词宽度", function () {
+		lyrics_state.decrement(1);
+		positionButtons();
+		g_tooltip.Deactivate();
+		window.Repaint();		
+    },false,null,null,ButtonStates.normal,255);
+btns_manager.buttons.lyricsReduce.glyph = lyrics_glyph_right;
+btns_manager.buttons.lyricsReduce.glyph_font = lyrics_glyph_font;
 
-	btns_manager.buttons.lyricsIncrease.glyph = increaseGlyph;
+btns_manager.enabled = show_lyrics_btns;
+
+function positionButtons(){
+	btns_manager.buttons.lyricsIncrease.first_draw = true;
+	btns_manager.buttons.lyricsIncrease.glyph = lyrics_glyph_left;
 	btns_manager.buttons.lyricsIncrease.glyph_font = lyrics_glyph_font;
 	btns_manager.buttons.lyricsIncrease.text = "";
 	btns_manager.buttons.lyricsIncrease.w = 15;
-	btns_manager.buttons.lyricsIncrease.x = -45;
-
-	if(lyrics_state.isMaximumValue()) {	
-		btns_manager.buttons.lyricsIncrease.hide = true;	
-		btns_manager.buttons.lyricsReduce.hide = false;			
-	} else if(lyrics_state.isMinimumValue()) {
-		btns_manager.buttons.lyricsIncrease.glyph = "";
-		btns_manager.buttons.lyricsIncrease.text = "Lyrics";
-		btns_manager.buttons.lyricsIncrease.first_draw = true;
-		btns_manager.buttons.lyricsIncrease.x = -20;		
-		btns_manager.buttons.lyricsReduce.hide = true;
-		btns_manager.buttons.lyricsIncrease.hide = false;		
-	} else {
-		btns_manager.buttons.lyricsReduce.hide = false;		
-		btns_manager.buttons.lyricsIncrease.hide = false;	
-	}
+	btns_manager.buttons.lyricsIncrease.x = -70;
+	btns_manager.buttons.lyricsReduce.first_draw = true;
+	btns_manager.buttons.lyricsReduce.glyph = lyrics_glyph_right;
+	btns_manager.buttons.lyricsReduce.glyph_font = lyrics_glyph_font;
+	btns_manager.buttons.lyricsReduce.text = "";
+	btns_manager.buttons.lyricsReduce.w = 15;
+	btns_manager.buttons.lyricsReduce.x = -43;
+	btns_manager.buttons.lyricsReduce.y = 48;
+	btns_manager.buttons.lyricsIncrease.y = 48;
+	var hideBoth = !lyrics_state.isActive();
+	btns_manager.buttons.lyricsReduce.hide = hideBoth;
+	btns_manager.buttons.lyricsIncrease.hide = hideBoth;
 }
 
 var colors = {};
@@ -465,18 +451,9 @@ positionButtons();
 get_colors();
 get_font();
 
-/* ===== Eole 接管：深色「用户界面」档的文字色 =====
-   interface.js 的 getUIColours() 在 Eole 深色下把文字写死成 240/255（第 519–520 行），
-   落在 25 灰的面板上偏亮。这里在原函数之后覆盖一次。
-   生效条件与 Eole 自己那段一致（收到深色广播、非模糊主题），并限定在「用户界面」档
-   （ppt.theme == 0）；用户另外选了自定义主题配色时不动。
-   挂在 getUIColours 而不是 getItemColours，是因为后者与 getAccentColour() 都从
-   col.txt / col.txt_h 派生，改这两个值能一次带动正文、标题、副标题、星级与分割线。 */
 
-/* 正文色不写死：跟随 theme_common.js 第 950 行的 darkcolors.normal_txt（当前 200）。
-   简介面板和 theme_common 在同一个脚本上下文（见 theme_common.js:3929 的注释），
-   但这个面板从不调 get_colors_global()，所以第一次用时补调一次、只取常量，
-   并把它顺手改掉的 colors 键原样还原；取到后缓存，改了 950 行要重载面板才生效。 */
+
+
 var eoleBioDarkTxtCache = null;
 function eoleBioDarkTxt() {
 	if (eoleBioDarkTxtCache) return eoleBioDarkTxtCache;
@@ -504,7 +481,7 @@ var EOLE_BIO_DARK_TXT_H = GetGrey(230);
 
 	var orig_getUIColours = ui.getUIColours;
 	ui.getUIColours = function () {
-		/* 用户自己选了主题配色时（themed + themeColour），原函数走自定义分支，这里不覆盖 */
+		
 		var customColours = !!(ppt.themed && ppt.themeColour && (ppt.theme == 0 || ppt.theme == 6 || ppt.theme == 7));
 		var ret = orig_getUIColours.apply(this, arguments);
 		try {
@@ -517,6 +494,6 @@ var EOLE_BIO_DARK_TXT_H = GetGrey(230);
 		return ret;
 	};
 
-	/* 首次绘制前补算一次，免得要等切换主题才生效 */
+	
 	try { ui.getColours(); } catch (e) {}
 })();

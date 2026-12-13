@@ -1,5 +1,8 @@
 ﻿var rfNowPlayingGlyph = "\uE993";
-var rfNowPlayingFont = gdi.Font("Segoe Fluent Icons", 15, 0);
+var rfNowPlayingFont = null;
+function rfNowPlayingRefresh() {
+	try { rfNowPlayingFont = (typeof eoleGlyphFont === 'function') ? eoleGlyphFont(15) : gdi.Font("Segoe Fluent Icons", 15, 0); } catch (eRFR) { /* 静默忽略 */ }
+}
 var images = {
     glass_reflect: null,
     noart: null,
@@ -130,9 +133,9 @@ var properties = {
     addedRows_end_default: window.GetProperty("属性·末尾空行", 1),
 	panelFontAdjustement: 0,       
 	load_image_from_cache_direct: true,
-	adapt_to_playlist: window.GetProperty("属性·从活动播放列表填充", false),
+	adapt_to_playlist: window.GetProperty("属性·从活动播放列表填充", window.GetProperty("属性·父面板", "") == "Library" ? false : true),
 };
-if(properties.adapt_to_playlist && properties.ParentName=="媒体库") properties.adapt_to_playlist = false;
+if(properties.ParentName=="Library") properties.adapt_to_playlist = false;
 	
 var TF = {
 	genre: fb.TitleFormat('%genre%'),
@@ -1818,7 +1821,7 @@ oBrowser = function(name) {
                     };
                 };
 				this.repaint();
-            } catch(e) {console.log(e)};
+            } catch(e) {eoleLog(e)};
         };
     };
 
@@ -2620,6 +2623,7 @@ oBrowser = function(name) {
 
 											gr.DrawImage(image_to_draw, ax + Math.round((aw - im_w) / 2), coverTop + coverWidth - im_h, im_w, im_h, 0, 0, image_to_draw.Width, image_to_draw.Height);
 										} catch (e) {
+										/* 静默忽略 */
 										}
 										if(!properties.circleMode || properties.displayMode != 1) gr.DrawRect(ax + Math.round((aw - im_w) / 2), coverTop + coverWidth - im_h, im_w - 1, im_h - 1, 1.0, colors.normal_txt & 0x25ffffff);
 									};
@@ -2653,7 +2657,7 @@ oBrowser = function(name) {
 										try{
 											gr.GdiDrawText("所有项目", g_font.normal, txt_color1, ax + Math.round((aw - coverWidth) / 2), (coverTop + 5 + coverWidth), coverWidth, this.firstRowHeight, DT_CENTER | DT_TOP | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 											gr.GdiDrawText(""+(total-1)+" items", g_font.min1, txt_color2, ax + Math.round((aw - coverWidth) / 2), (coverTop + 5 + coverWidth + this.firstRowHeight), coverWidth, this.secondRowHeight, DT_CENTER | DT_TOP | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
-										} catch(e) {console.log(e)}
+										} catch(e) {eoleLog(e)}
 									} else {
 										if(!this.customGroups){
 											if(this.groups[i].album == "?") {
@@ -2693,7 +2697,7 @@ oBrowser = function(name) {
 											  gr.GdiDrawText(this.groups[i].groupkey, font1, colors.normal_txt, ax + Math.round((aw - coverWidth) / 2), (coverTop + 5 + coverWidth), coverWidth, properties.botTextRowHeight + globalProperties.fontAdjustement, DT_CENTER | DT_TOP | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 											  gr.GdiDrawText(''+this.groups[i].count+' tracks', font2, txt_color2, ax + Math.round((aw - coverWidth) / 2), (coverTop + 5 + coverWidth +  + this.firstRowHeight), coverWidth, this.secondRowHeight, DT_CENTER | DT_TOP | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 											};
-										} catch(e) {}
+										} catch (e) { /* 静默忽略 */ }
 									};
 								} else if(this.groups[i].cover_img) { // panelMode = 3 (Grid)
 									// draw text
@@ -2729,7 +2733,7 @@ oBrowser = function(name) {
 
 											if(!properties.displayModeGridNoText)gr.GdiDrawText(this.groups[i].firstRow, font1, txt_color1, ax+10, (coverTop + 5 + coverWidth) - properties.botGridHeight, aw-20, properties.botTextRowHeight + globalProperties.fontAdjustement, DT_LEFT | DT_TOP | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 											if(this.groups[i].tracktype != 3 && !properties.displayModeGridNoText) gr.GdiDrawText(this.groups[i].secondRow, font2, txt_color2, ax+10, (coverTop + 5 + coverWidth + properties.botTextRowHeight) - properties.botGridHeight, aw-20, properties.botTextRowHeight + globalProperties.fontAdjustement, DT_LEFT | DT_TOP | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
-									} catch(e) {}
+									} catch (e) { /* 静默忽略 */ }
 								};
 								break;
 							case 0:
@@ -2821,19 +2825,19 @@ oBrowser = function(name) {
 												gr.GdiDrawText("所有项目", g_font.normal, txt_color1, this.margin_left + ax + coverWidth + this.marginCover*2, ay - properties.textLineHeight, aw - coverWidth - this.marginCover*3-this.textMarginRight - items_counter_width, ah, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 												if(properties.drawItemsCounter) gr.GdiDrawText(items_counter_txt, g_font.min2, txt_color2, this.margin_left + ax + coverWidth + this.marginCover*2, ay - properties.textLineHeight, aw - coverWidth - this.marginCover*3-this.textMarginRight - this.margin_right, ah, DT_RIGHT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 												gr.GdiDrawText("("+(total-1)+(!(properties.tf_groupkey_album == properties.tf_groupkey_album_default && properties.album_customGroup_label == "")?'个分组）':"张专辑）"), g_font.min1, txt_color2, this.margin_left + ax + coverWidth + this.marginCover*2, ay + properties.textLineHeight, aw - coverWidth - this.marginCover*3-this.textMarginRight, ah, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
-											} catch(e) {}
+											} catch (e) { /* 静默忽略 */ }
 											break;
 										case 2: // artist
 											try{
 												gr.GdiDrawText("所有（"+(total-1)+(!(properties.tf_groupkey_artist == properties.tf_groupkey_artist_default && properties.artist_customGroup_label == "")?'个分组）':"个艺术家）"), g_font.normal, txt_color1, this.margin_left + ax + coverWidth + this.marginCover*2, ay, aw - coverWidth - this.marginCover*3-this.textMarginRight - items_counter_width, ah, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 												if(properties.drawItemsCounter) gr.GdiDrawText(items_counter_txt, g_font.min2, txt_color2, this.margin_left + ax + coverWidth + this.marginCover*2, ay, aw - coverWidth - this.marginCover*3-this.textMarginRight - this.margin_right, ah, DT_RIGHT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
-											} catch(e) {}
+											} catch (e) { /* 静默忽略 */ }
 											break;
 										case 3: // genre
 											try{
 												gr.GdiDrawText("所有（"+(total-1)+(!(properties.tf_groupkey_genre == properties.tf_groupkey_genre_default && properties.genre_customGroup_label == "")?'个分组）':"个流派）"), g_font.normal, ((i == this.selectedIndex && plman.GetPlaylistName(plman.ActivePlaylist)==this.name_to_send) ? colors.selected_txt : txt_color1), this.margin_left + ax + coverWidth + this.marginCover*2, ay, aw - coverWidth - this.marginCover*3-this.textMarginRight - items_counter_width, ah, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 												if(properties.drawItemsCounter) gr.GdiDrawText(items_counter_txt, g_font.min2, txt_color2, this.margin_left + ax + coverWidth + this.marginCover*2, ay, aw - coverWidth - this.marginCover*3-this.textMarginRight - this.margin_right, ah, DT_RIGHT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
-											} catch(e) {}
+											} catch (e) { /* 静默忽略 */ }
 											break;
 									};
 								} else {
@@ -2882,7 +2886,7 @@ oBrowser = function(name) {
 												gr.GdiDrawText(this.groups[i].firstRow, font1, txt_color1, this.margin_left + ax + coverWidth + this.marginCover*2, ay - properties.textLineHeight, available_width1, ah, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 												 if(properties.drawItemsCounter) gr.GdiDrawText(items_counter_txt, g_font.min1, txt_color2, this.margin_left + ax + coverWidth + this.marginCover*2, ay - properties.textLineHeight, aw - coverWidth - this.marginCover*3-this.textMarginRight - this.margin_right, ah, DT_RIGHT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 												if(this.groups[i].tracktype != 3) gr.GdiDrawText(this.groups[i].secondRow, font2, txt_color2, this.margin_left + ax + coverWidth + this.marginCover*2, ay + properties.textLineHeight, available_width2, ah, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
-											} catch(e) {}
+											} catch (e) { /* 静默忽略 */ }
 											break;
 										case 2: // artist
 											try{
@@ -2895,7 +2899,7 @@ oBrowser = function(name) {
 
 												gr.GdiDrawText(this.groups[i].groupkey, font, txt_color1, this.margin_left + ax + coverWidth + this.marginCover*2, ay, available_width, ah, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 												 if(properties.drawItemsCounter) gr.GdiDrawText(items_counter_txt, g_font.min1, txt_color2, this.margin_left + ax + coverWidth + this.marginCover*2, ay, aw - coverWidth - this.marginCover*3-this.textMarginRight - this.margin_right, ah, DT_RIGHT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
-											} catch(e) {}
+											} catch (e) { /* 静默忽略 */ }
 											break;
 										case 3: // genre
 											try{
@@ -2908,7 +2912,7 @@ oBrowser = function(name) {
 
 												gr.GdiDrawText(this.groups[i].groupkey, font, ((i == this.selectedIndex && plman.GetPlaylistName(plman.ActivePlaylist)==this.name_to_send) ? colors.selected_txt : txt_color1), this.margin_left + ax + coverWidth + this.marginCover*2, ay, available_width, ah, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 												if(properties.drawItemsCounter) gr.GdiDrawText(items_counter_txt, g_font.min1, txt_color2, this.margin_left + ax + coverWidth + this.marginCover*2, ay, aw - coverWidth - this.marginCover*3-this.textMarginRight - this.margin_right, ah, DT_RIGHT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
-											} catch(e) {}
+											} catch (e) { /* 静默忽略 */ }
 											break;
 									};
 								};
@@ -2938,7 +2942,7 @@ oBrowser = function(name) {
 					gr.FillSolidRect(brw.tt_x, brw.tt_y, brw.tt_w, brw.tt_h, colors.keyboard_search_bg);
 					try {
 						gr.GdiDrawText(cList.search_string, g_font.plus7, cList.inc_search_noresult?colors.keyboard_search_txtred:colors.keyboard_search_txt, brw.tt_x, brw.tt_y , brw.tt_w , brw.tt_h, DT_CENTER | DT_NOPREFIX | DT_CALCRECT | DT_VCENTER);
-					} catch(e) {};
+					} catch (e) { /* 静默忽略 */ };
 				};
 
 				// fill ALL cover image with the 1st four cover art found
@@ -2964,6 +2968,7 @@ oBrowser = function(name) {
 											try{
 												gb.DrawImage(this.groups[ii].cover_img, ii_x1, ii_y1, ii_w, ii_h, 0, 0, this.groups[ii].cover_img.Width, this.groups[ii].cover_img.Height);
 											} catch (e) {
+											/* 静默忽略 */
 											}
 											nb_of_drawn_cover++;
 											break;
@@ -2971,6 +2976,7 @@ oBrowser = function(name) {
 											try{
 												gb.DrawImage(this.groups[ii].cover_img, ii_x2, ii_y1, ii_w, ii_h, 0, 0, this.groups[ii].cover_img.Width, this.groups[ii].cover_img.Height);
 											} catch (e) {
+											/* 静默忽略 */
 											}
 											nb_of_drawn_cover++;
 											break;
@@ -2978,6 +2984,7 @@ oBrowser = function(name) {
 											try{
 												gb.DrawImage(this.groups[ii].cover_img, ii_x1, ii_y2, ii_w, ii_h, 0, 0, this.groups[ii].cover_img.Width, this.groups[ii].cover_img.Height);
 											} catch (e) {
+											/* 静默忽略 */
 											}
 											nb_of_drawn_cover++;
 											break;
@@ -2985,6 +2992,7 @@ oBrowser = function(name) {
 											try{
 												gb.DrawImage(this.groups[ii].cover_img, ii_x2, ii_y2, ii_w, ii_h, 0, 0, this.groups[ii].cover_img.Width, this.groups[ii].cover_img.Height);
 											} catch (e) {
+											/* 静默忽略 */
 											}
 											nb_of_drawn_cover++;
 											break;
@@ -3371,7 +3379,7 @@ oBrowser = function(name) {
 		this.resetTimer();
 		try{
 			this.timerStartTime = Date.now();
-		}catch(e){}
+		}catch (e) { /* 静默忽略 */ }
 		brw.timerCounter = 0;
 		this.g_time = setInterval(function() {
 			brw.timerCounter++;
@@ -3380,7 +3388,7 @@ oBrowser = function(name) {
 				if(Math.abs(brw.timerStartTime+brw.timerCounter*globalProperties.refreshRate-Date.now())>500){
 					brw.startTimer();
 				}
-			}catch(e){}
+			}catch (e) { /* 静默忽略 */ }
 			brw.timerScript();
 		}, globalProperties.refreshRate);
 	}
@@ -3545,7 +3553,7 @@ oBrowser = function(name) {
 			var _rowHeight = window.CreatePopupMenu();
             var idx;
 			
-			if(properties.ParentName!="媒体库"){
+			if(properties.ParentName!="Library"){
 				_menu0.AppendMenuItem(MF_STRING, 50, "媒体库");
 				_menu0.AppendMenuItem(MF_STRING, 51, "播放列表");
 				_menu0.CheckMenuRadioItem(50, 51, 50 + (properties.adapt_to_playlist?1:0));
@@ -3659,19 +3667,13 @@ oBrowser = function(name) {
                 case (idx == 50):
                     properties.adapt_to_playlist = false;
                     window.SetProperty("属性·从活动播放列表填充", properties.adapt_to_playlist);
-					window.NotifyOthers("adapt_to_playlist",properties.adapt_to_playlist);
                     reloadPanelSafe();
                     break;
                 case (idx == 51):
                     properties.adapt_to_playlist = true;
                     window.SetProperty("属性·从活动播放列表填充", properties.adapt_to_playlist);
-					window.NotifyOthers("adapt_to_playlist",properties.adapt_to_playlist);
                     reloadPanelSafe();
                     break;					
-                case (idx == 60):
-                    properties.followFocusChange = !properties.followFocusChange;
-                    window.SetProperty("属性·跟随焦点变化", properties.followFocusChange);
-                    break;
                 case (idx >= 111 && idx <= 113):
                     properties.tagMode = idx - 110;
                     window.SetProperty("属性·标签模式", properties.tagMode);
@@ -3722,7 +3724,8 @@ oBrowser = function(name) {
 													,''
 													,'名称（最多 20 字）：##分组规则（留空恢复默认）：##排序规则（留空恢复默认）：'
 													,properties.album_label+'##'+properties.tf_groupkey_album+'##'+((properties.tf_sort_album=='')?properties.tf_sort_album_default:properties.tf_sort_album));
-							} catch(e) {
+							} catch (e) {
+							/* 静默忽略 */
 							}
                             break;
                         case 2:
@@ -3732,7 +3735,8 @@ oBrowser = function(name) {
 													,''
 													,'名称（最多 20 字）：##分组规则（留空恢复默认）：##排序规则（留空恢复默认）：'
 													,properties.artist_label+'##'+properties.tf_groupkey_artist+'##'+((properties.tf_sort_artist=='')?properties.tf_sort_artist_default:properties.tf_sort_artist));
-							} catch(e) {
+							} catch (e) {
+							/* 静默忽略 */
 							}
                             break;
                         case 3:
@@ -3742,7 +3746,8 @@ oBrowser = function(name) {
 													,''
 													,'名称（最多 20 字）：##分组规则（留空恢复默认）：##排序规则（留空恢复默认）：'
 													,properties.genre_label+'##'+properties.tf_groupkey_genre+'##'+((properties.tf_sort_genre=='')?properties.tf_sort_genre_default:properties.tf_sort_genre));
-							} catch(e) {
+							} catch (e) {
+							/* 静默忽略 */
 							}
                             break;
                     };
@@ -4053,6 +4058,7 @@ var g_rightClickedIndex = -1;
 var PanelToggleButtons_height=0;
 // START
 function on_size(w, h) {
+    rfNowPlayingRefresh();
     window.DlgCode = 0x0004;
 
     ww = Math.max(w,50);
@@ -4091,14 +4097,14 @@ function on_paint(gr) {
 	try {
 		if (typeof fw_sharedOn === 'function' && fw_sharedOn() &&
 			window.SupportPseudoTransparency !== true) window.SupportPseudoTransparency = true;
-	} catch (ePT) {}
+	} catch (ePT) { /* 静默忽略 */ }
 	try {
 		if (typeof fw_sharedOn === 'function' && !fw_sharedOn() && ww >= 10 && wh >= 10) {
 			var bgOwnRF = (colors && colors.normal_bg !== undefined && colors.normal_bg !== null)
 				? colors.normal_bg : ((typeof fw_solidBgColour === 'function') ? fw_solidBgColour() : 0xff1e1e1e);
 			gr.FillSolidRect(0, 0, ww, wh, bgOwnRF);
 		}
-	} catch (eBGOwnRF) {}
+	} catch (eBGOwnRF) { /* 静默忽略 */ }
     if(!ww || !wh || ww < 10 || wh < 10) return;
 	if(update_size) on_size(window.Width, window.Height);
 
@@ -4424,7 +4430,7 @@ function on_drag_enter(action, x, y, mask) {
 	if(brw.drag_moving) {
 		try{
 			action.Text = "Insert";
-		} catch(e){}
+		} catch (e) { /* 静默忽略 */ }
 	}
 }
 function on_drag_leave() {
@@ -4452,7 +4458,7 @@ function on_drag_over(action, x, y, mask) {
 	if(brw.drag_moving && !timers.hidePlaylistManager && !timers.showPlaylistManager) {
 		pman.on_mouse("move", x, y);
 		try{
-		} catch(e){}
+		} catch (e) { /* 静默忽略 */ }
 	}
 
     g_cursor.x = x;
@@ -4882,7 +4888,7 @@ function on_playback_new_track(metadb){
 	}
 	try{
 		playing_track_playcount = TF.play_count.Eval();
-	} catch(e){}
+	} catch (e) { /* 静默忽略 */ }
 }
 function on_playback_stop(reason) {
     g_metadb = null;
@@ -5029,7 +5035,7 @@ function on_metadb_changed(metadbs, fromhook) {
 			playing_track_playcount = playing_track_new_count;
 			return;
 		}
-	} catch(e){}
+	} catch (e) { /* 静默忽略 */ }
 	if(g_avoid_on_metadb_changed || fromhook) {
 		g_avoid_on_metadb_changed = false;
 		return;
@@ -5050,6 +5056,18 @@ function on_metadb_changed(metadbs, fromhook) {
 		};
 	};
 };
+
+function on_item_focus_change(playlist_idx, from, to) {
+    try {
+        if(g_avoid_on_item_focus_change) { g_avoid_on_item_focus_change = false; return; }
+        if(!window.IsVisible || !properties.followFocusChange) return;
+        if(!brw || brw.current_sourceMode != 1) return;
+        if(playlist_idx != g_active_playlist) return;
+        if(to < 0 || !brw.list || to >= brw.list.Count) return;
+        var gid = brw.getItemIndexFromTrackIndex(to);
+        if(gid > -1) brw.showItemFromItemIndex(gid);
+    } catch (e) { /* 静默忽略 */ }
+}
 
 function on_item_selection_change() {
 };
@@ -5092,46 +5110,27 @@ function g_sendResponse() {
     brw.populate(true,13);
 };
 
-function tsDpiRowApply(scale, restore) {
-	if (!(properties.displayMode === 0 || properties.displayMode === 2)) return;
-	var KEY = '屏幕适配·基准行高·最小行高';
-	var baseKey = KEY + properties.tagMode;
-	var suffix = properties.tagMode ? '(标签模式' + properties.tagMode + ')' : '';
-	var base = parseInt(window.GetProperty(baseKey, 0), 10);
-	if (!isFinite(base) || base <= 0) {
-		base = parseInt(window.GetProperty('系统·最小行高' + suffix, 34), 10);
-		if (!isFinite(base) || base <= 0) base = 34;
-		window.SetProperty(baseKey, base);
-	}
-	var n = restore ? base : Math.round(base * scale);
-	if (n < Math.round(g_fsize * 1.2)) n = Math.round(g_fsize * 1.2);
-	properties.default_lineHeightMin = n;
-	properties['default_lineHeightMin' + properties.tagMode] = n;
-	window.SetProperty('系统·最小行高', n);
-	window.SetProperty('系统·最小行高' + suffix, n);
-	try {
-		get_metrics();
-		brw.setList();
-		brw.refresh_all_covers();
-		brw.update();
-	} catch (eDR) {}
+function darkApply(area, val) {
+	var isPL = (properties.ParentName == "Playlists");
+	if (!(area === 'all' || (area === 'playlists' && isPL) || (area === 'library' && !isPL))) return;
+	properties.darklayout = val;
+	try { window.SetProperty("显示·深色布局", val); } catch (eD1) { /* 静默忽略 */ }
+	try { on_colours_changed(); } catch (eD2) { /* 静默忽略 */ }
+	try { window.Repaint(); } catch (eD3) { /* 静默忽略 */ }
 }
 
 function on_notify_data(name, info) {
+	if (name === 'eole_theme_dark') { var _s = String(info === undefined ? '' : info), _i = _s.indexOf('|'), _a = (_i >= 0 ? _s.substring(0, _i) : _s), _v = ((_i >= 0 ? _s.substring(_i + 1) : '') === '1'); darkApply(_a, _v); return; }
 	if (typeof syncStateFromNotify === 'function' && syncStateFromNotify(name, info)) {
-		try { window.Repaint(); } catch (eSyncRp) {}
+		try { window.Repaint(); } catch (eSyncRp) { /* 静默忽略 */ }
 	}
 	if (lxNotify(name, info)) return;
     switch(name) {
-		case "ts_dpi_preset":
-			try { tsDpiRowApply(parseFloat(info && info.scale) || 1, !!(info && info.mode === 'restore')); } catch (eDPI) {}
-			window.Repaint();
-		break;
-		case "fw_values": try { fw_adopt(info); } catch (eFV) {} window.Repaint(); break;
+		case "fw_values": try { fw_adopt(info); } catch (eFV) { /* 静默忽略 */ } window.Repaint(); break;
 		case "fullscreenWallpaper":
 			fw_setOn(info);
-			try { window.SupportPseudoTransparency = !!info; } catch(e) {}
-			try { get_colors(); } catch (eGC) {}
+			try { window.SupportPseudoTransparency = !!info; } catch (e) { /* 静默忽略 */ }
+			try { get_colors(); } catch (eGC) { /* 静默忽略 */ }
 			window.Repaint();
 		break;
 		case "fullscreenWallpaperRepaint":
@@ -5148,13 +5147,6 @@ function on_notify_data(name, info) {
 		case "resetCache":
 			g_image_cache.resetCache();
 		break;			
-		case "adapt_to_playlist":
-			if(properties.ParentName!="媒体库"){
-				properties.adapt_to_playlist = info;
-				window.SetProperty("属性·从活动播放列表填充", properties.adapt_to_playlist);
-				reloadPanelSafe();
-			}
-		break;		
 		case "colors":
 			globalProperties.colorsMainPanel = info;
 			window.SetProperty("全局·主面板配色", globalProperties.colorsMainPanel);
@@ -5171,7 +5163,7 @@ function on_notify_data(name, info) {
 			libraryfilter_state.value=info;
 		break;
 		case "showFiltersTogglerBtn":
-			if(main_panel_state.isEqual(0) && properties.ParentName=="媒体库"){
+			if(main_panel_state.isEqual(0) && properties.ParentName=="Library"){
 				properties.showFiltersTogglerBtn=info;
 				window.SetProperty("属性·显示筛选切换按钮", properties.showFiltersTogglerBtn);
 				window.Repaint();
@@ -5216,7 +5208,7 @@ function on_notify_data(name, info) {
             brw.showItemFromItemHandle(info);
             break;
 		case "libraryFilter_tagMode":
-			if(properties.ParentName=="媒体库" && properties.tagMode != info){
+			if(properties.ParentName=="Library" && properties.tagMode != info){
 				g_tagswitcherbar.activeItem = info;
 				properties.tagMode = info;
 				window.SetProperty("属性·标签模式", properties.tagMode);
@@ -5287,26 +5279,6 @@ function on_notify_data(name, info) {
 		case"LoadAllArtistImgState":
 			globalProperties.load_artist_img_at_startup = info;
 			window.SetProperty("艺术家图片·启动时全部加载", globalProperties.load_artist_img_at_startup);
-		break;
-		case"playlists_dark_theme":
-			if(properties.ParentName=="Playlists"){
-				properties.darklayout = info;
-				window.SetProperty("显示·深色布局", properties.darklayout);
-				on_colours_changed();
-			}
-		break;
-		case"library_dark_theme":
-			if(properties.ParentName!="Playlists"){
-				properties.darklayout = info;
-				window.SetProperty("显示·深色布局", properties.darklayout);
-				on_colours_changed();
-			}
-		break;
-		case"global_dark_theme":
-			properties.darklayout = info;
-			window.SetProperty("显示·深色布局", properties.darklayout);
-			on_colours_changed();
-			window.Repaint();
 		break;
         case "WSH_panels_reload":
 			reloadPanelSafe();
@@ -5566,7 +5538,7 @@ function on_init() {
 			window.SetProperty("显示·深色布局", properties.darklayout);
 			get_colors();
 		}
-	} catch (e) {}
+	} catch (e) { /* 静默忽略 */ }
 	g_resizing = new Resizing("libraryfilter",false,true,g_tagswitcherbar.default_height);
     switch(properties.tagMode) {
         case 1:

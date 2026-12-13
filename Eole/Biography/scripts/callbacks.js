@@ -1,10 +1,20 @@
-﻿﻿var show_lyrics_btns = window.GetProperty("show lyrics btns", false);
+﻿﻿
+var SHOW_LYRICS_BTNS_CFG = fb.ProfilePath + 'Eole\\eole-settings\\show_lyrics_btns.cfg';
+function readShowLyricsBtns() {
+	try {
+		var raw = String(utils.ReadTextFile(SHOW_LYRICS_BTNS_CFG) || '').replace(/[^01]/g, '');
+		if (raw) return raw.charAt(0) === '1';
+	} catch (eRSLB) {}
+	return true;
+}
+function writeShowLyricsBtns(v) {
+	try { utils.WriteTextFile(SHOW_LYRICS_BTNS_CFG, v ? '1' : '0'); } catch (eWSLB) {}
+}
+var show_lyrics_btns = readShowLyricsBtns();
 var ww = 0,
 	wh = 0;
 
-/* Eole 标题栏的深 / 浅。面板自己读不到别的面板的属性，fb2k 的 CUI/DUI 配色也不会
-   跟着那个按钮变，所以启动时向宿主要一次，之后靠广播同步。null = 还没收到，继续按
-   fb2k 配色走（独立使用 biography 时就是这个状态）。 */
+
 var eoleDarkState = null;
 setTimeout(function () {
 	if (typeof ui === 'undefined' || !ui || typeof on_colours_changed !== 'function') return;
@@ -276,9 +286,26 @@ function on_mouse_rbtn_up(x, y) {
 	return true;
 }
 
+function bioTextPadWheel(step) {
+	const dir = step > 0 ? 1 : (step < 0 ? -1 : 0);
+	if (!dir) return;
+	const cur = Math.round(Number(ppt.textPad) || 0);
+	let min = -6;
+	try { min = -Math.round(ui.font.main.Size / 2); } catch (ePad0) { min = -6; }
+	let v = cur + dir;
+	if (v < min) v = min;
+	if (v > 60) v = 60;
+	if (v === cur) return;
+	ppt.textPad = v;
+	try { ui.getParams(); } catch (ePad1) {}
+	try { txt.on_size(); } catch (ePad2) {}
+	window.Repaint();
+}
+
 function on_mouse_wheel(step) {
 	if (!ppt.panelActive) return;
 	txt.deactivateTooltip();
+	if (vk.k('shift') && !vk.k('ctrl') && panel.trace && panel.trace.text) { bioTextPadWheel(step); return; }
 	switch (panel.zoom()) {
 		case false:
 			switch (true) {
@@ -308,7 +335,7 @@ function on_mouse_wheel(step) {
 	}
 }
 
-/* 广播到了：让简介按新的歌手 / 专辑重新取一次 */
+
 
 function lxRefresh() {
 	try {
@@ -322,49 +349,55 @@ function lxRefresh() {
 }
 
 function on_notify_data(name, info) {
-	/* 洛雪音源广播（流播项的歌手 / 歌名）：交给公共文件的统一处理 */
+	
 	if (typeof lxNotify === 'function' && lxNotify(name, info)) return;
+	
+	if (name === 'eole_theme_dark') {
+		const _s = String(info === undefined ? '' : info);
+		const _i = _s.indexOf('|');
+		const _a = (_i >= 0) ? _s.substring(0, _i) : _s;
+		const _v = ((_i >= 0) ? _s.substring(_i + 1) : '') === '1';
+		if (_a === 'bio' || _a === 'all' || _a === 'wall') {
+			if (eoleDarkState !== _v) {
+				eoleDarkState = _v;
+				on_colours_changed();
+				window.Repaint();
+			}
+		}
+		return;
+	}
 	let clone;
 	if (ui.id.local && name.startsWith('opt_')) {
 		clone = typeof info === 'string' ? String(info) : info;
 		on_cui_notify(name, clone);
 	}
 	switch (name) {
-		case 'fw_theme_dark':
-		case 'bio_dark_theme': {
-			/* Eole 的深 / 浅：文字和底色都改由它决定，不再看 fb2k 的 CUI/DUI。 */
-			const d = (info === true || Number(info) === 1);
-			if (eoleDarkState !== d) {
-				eoleDarkState = d;
-				on_colours_changed();
-				window.Repaint();
-			}
+		case 'fullscreenWallpaper': {
+			
+			let fwOn = (info === true || Number(info) === 1);
+			try { if (typeof fw_setOn === 'function') fw_setOn(fwOn); } catch (eFW0) { }
+			try { window.SupportPseudoTransparency = fwOn; } catch (eFW1) { }
+			try { on_colours_changed(); } catch (eFW2) { }
+			window.Repaint();
 			break;
 		}
-		case 'fullscreenWallpaper':
 		case 'fullscreenWallpaperCfg':
 		case 'fullscreenWallpaperRepaint': {
-			/* 和 Eole 其它面板一样的处理：收下开关、立刻改伪透明标记、重绘。
-			   原来这里调 fw_syncNotify，而全仓没有这个函数，等于什么都不做 ——
-			   面板只能等宿主 arrange() 全量重排时才被刷新，切壁纸要等一两秒。 */
 			let fwOn = false;
-			if (name === 'fullscreenWallpaper') {
-				fwOn = (info === true || Number(info) === 1);
-				try { if (typeof fw_setOn === 'function') fw_setOn(fwOn); } catch (eFW1) { }
-			} else {
-				/* Cfg / Repaint 的载荷不是开关值，直接问共享状态（force 绕开 500ms 缓存） */
-				try { fwOn = (typeof fw_sharedOn === 'function') ? fw_sharedOn(true) : false; } catch (eFW2) { fwOn = false; }
-			}
-			try { window.SupportPseudoTransparency = fwOn; } catch (eFW3) { }
+			try { fwOn = (typeof fw_sharedOn === 'function') ? fw_sharedOn(true) : false; } catch (eFW3) { fwOn = false; }
+			try { window.SupportPseudoTransparency = fwOn; } catch (eFW4) { }
 			window.Repaint();
 			break;
 		}
 		case 'show_lyrics_btns':
-			show_lyrics_btns = info;
-			window.SetProperty("show lyrics btns", show_lyrics_btns);
+			show_lyrics_btns = !!info;
+			writeShowLyricsBtns(show_lyrics_btns);
+			btns_manager.enabled = show_lyrics_btns;
+			positionButtons();
 			window.Repaint();
 			break;	
 		case "lyrics_state": lyrics_state.value = info; positionButtons(); break;		
+		case 'bio_heading_geom_req': publishHeadingGeom(true); break;
 		case 'bio_chkTrackRev':
 			if (!$.server && ppt.showTrackRevOptions) {
 				clone = JSON.parse(JSON.stringify(info));
@@ -530,9 +563,11 @@ function bioDrawBottomFade(gr) {
 
 function on_paint(gr) {
 	if (ui.pss.checkOnSize) on_size();
+	publishHeadingGeom(false);
 	ui.draw(gr);
 	if (!ppt.panelActive) {
 		panel.draw(gr);
+		drawLyricsBtns(gr);
 		bioDrawBottomFade(gr);
 		return;
 	}
@@ -544,8 +579,45 @@ function on_paint(gr) {
 	but.draw(gr);
 	resize.drawEd(gr);
 	ui.lines(gr);
-	if(show_lyrics_btns) btns_manager.draw(gr);		
+	drawLyricsBtns(gr);
 	bioDrawBottomFade(gr);
+}
+
+
+function drawLyricsBtns(gr) {
+	if (!show_lyrics_btns || !btns_manager || !btns_manager.buttons) return;
+	try {
+		var col = null;
+		try {
+			if (ui && ui.col) {
+				if (typeof ui.col.headingText === 'number') col = ui.col.headingText;
+				else if (typeof ui.col.txt === 'number') col = ui.col.txt;
+			}
+		} catch (eCol) { col = null; }
+		if (col !== null) {
+			for (var k in btns_manager.buttons) {
+				btns_manager.buttons[k].glyph_col = col;
+				btns_manager.buttons[k].glyph_col_hover = col;
+			}
+		}
+		btns_manager.draw(gr);
+	} catch (eDLB) {}
+}
+
+
+var g_headingGeo = '';
+function publishHeadingGeom(force) {
+	try {
+		if (!ppt || !ppt.heading || !panel || !ui || !ui.heading) return;
+		var fh = Math.round(ui.font.heading_h || 0);
+		if (fh < 1) return;
+		var top = Math.round(panel.text.t - ui.heading.h);
+		var lineY = Math.round(top + (ui.heading.line_y || 0));
+		var geo = lineY + '|' + top + '|' + fh;
+		if (!force && geo === g_headingGeo) return;
+		g_headingGeo = geo;
+		window.NotifyOthers('bio_heading_geom', geo);
+	} catch (eGeoP) { }
 }
 
 function on_playback_dynamic_info_track() {

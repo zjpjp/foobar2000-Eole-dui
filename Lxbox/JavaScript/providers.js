@@ -1,14 +1,4 @@
-﻿/* ==========================================================================
-   NetMusic — 平台搜索
-   洛雪音源脚本只负责「曲目信息 → 直链」，不提供搜索；搜索用各平台公开接口完成，
-   结果归一成统一结构，并补齐脚本取链需要的字段（songmid/mediaMid/hash/rid/…）。
-
-   统一曲目：
-     {
-       uid, source, id, songmid, mediaMid, albumId, hash, rid, copyrightId,
-       title, artist, album, duration(秒), pic(URL), types(各档 hash/size), raw
-     }
-   ========================================================================== */
+﻿
 (function (global) {
   'use strict';
 
@@ -77,7 +67,7 @@
     if (!url) return '';
     url = String(url).trim();
     if (url.indexOf('//') === 0) return 'https:' + url;
-    if (/^http:\/\//i.test(url)) return 'https://' + url.slice(7);   // 页面是 https，避免混合内容被拦
+    if (/^http:\/\//i.test(url)) return 'https://' + url.slice(7);
     if (/^https:\/\//i.test(url)) return url;
     if (base) return base.replace(/\/+$/, '') + '/' + url.replace(/^\/+/, '');
     return url;
@@ -92,9 +82,7 @@
     });
   }
 
-  /* ======================================================================
-     QQ 音乐
-     ====================================================================== */
+  
   function txNormalize(item) {
     if (!item) return null;
     var singer = item.singer || item.singers || [];
@@ -151,8 +139,7 @@
       var q = j && j.req_0;
       if (!q || q.code !== 0) {
         var eBad = new Error('QQ搜索返回 code=' + (q && q.code));
-        /* 只有「接口答了、但答得不对」才值得再去打旧接口。
-           超时 / DNS / 连不上这类网络层错误打旧接口也是白等 12 秒（v1.9.18）。 */
+        
         eBad.fallback = true;
         throw eBad;
       }
@@ -160,7 +147,7 @@
       return (list || []).map(txNormalize).filter(Boolean);
     }).catch(function (e) {
       if (!e || !e.fallback) throw e;
-      // 旧版 Web 接口兜底
+
       var qs = 'ct=24&qqmusic_ver=1298&new_json=1&remoteplace=txt.yqq.song&searchid=0'
         + '&t=0&aggr=1&cr=1&catZhida=1&lossless=0&flag_qc=1'
         + '&p=' + page + '&n=' + size + '&w=' + encodeURIComponent(kw)
@@ -174,7 +161,7 @@
         var list = pick(j, [['data', 'song', 'list']], []);
         if (!Array.isArray(list)) throw e;
         return list.map(function (it) {
-          // 旧接口字段名不同
+
           return txNormalize({
             mid: it.songmid,
             name: it.songname,
@@ -188,22 +175,11 @@
     });
   }
 
-  /* ---------------- QQ 音乐：内置取链（不依赖音源脚本） ----------------
-     腾讯有两套 vkey 接口，差别很关键：
-
-       · vkey.GetVkeyServer / CgiGetVkey —— 只认 songmid。
-         现在已经不给未登录请求下发 purl 了，一律 result=104003。
-       · music.vkey.GetVkey  / UrlGetVkey —— 还必须带上「文件名」。
-         只要文件名拼对，免登录也会给 128k 的 purl，而且拼出来的链接能直接下。
-
-     早先面板和多数音源脚本用的都是第一套，所以永远拿不到 vkey。
-     这里走第二套：一次把 flac / 320k / 128k / m4a 四个文件名都问一遍，
-     谁有 purl 用谁；付费歌只回试听文件，那就退到 RS02 的试听地址。
-     ====================================================================== */
+  
 
   var TX_VKEY_URL = 'https://u.y.qq.com/cgi-bin/musicu.fcg';
 
-  /* guid 是客户端标识，随便一串 10 位数字即可；同一次请求内保持一致 */
+  
   var txGuid = (function () {
     var g = '';
     for (var i = 0; i < 10; i++) g += Math.floor(Math.random() * 10);
@@ -219,7 +195,7 @@
     return 'C400' + media + '.m4a';
   }
 
-  /* 想要的音质排在最前，后面依次降档；'auto' 就从最高开始全试 */
+  
   function txQualityChain(want) {
     var all = ['flac', '320k', '128k', 'm4a'];
     var i = all.indexOf(want);
@@ -232,7 +208,7 @@
          + String(purl).replace(/^\/+/, '');
   }
 
-  /* 曲目详情：只为拿 media_mid（文件名要靠它拼），搜不到时兜底 */
+  
   function txMediaMid(mid) {
     if (txMediaCache[mid]) return Promise.resolve(txMediaCache[mid]);
     return fetchJson({
@@ -261,7 +237,7 @@
     });
   }
 
-  /* 一次问完所有音质 + 试听，返回 midurlinfo 数组 */
+  
   function txVkey(mid, media, qualities) {
     var files = qualities.map(function (q) { return txFileName(q, media); });
     var trialAt = files.length;
@@ -302,8 +278,7 @@
         if (Number(code) === 104009) e0.txDead = true;
         throw e0;
       }
-      /* 104009 / invalidq：腾讯对未登录请求的统一拒绝。既然已经确认这条路
-         在本会话里走不通，就别每首歌都再白问一次，直接换备用接口。 */
+      
       if (Number(d.retcode || 0) === 104009) {
         var e1 = new Error('官方 vkey 接口拒绝未登录请求（104009 invalidq）');
         e1.txDead = true;
@@ -315,17 +290,7 @@
     });
   }
 
-  /* ---------------- QQ 音乐：免登录直链兜底（vkeys） ----------------
-     官方 music.vkey.GetVkey 现在对未登录请求一律回 104009（invalidq），
-     purl 全空。api.vkeys.cn 用自己的票据池换一条能直接下载的 CDN 直链：
-     免费歌给完整的 M500/M800，VIP 歌给 RS02 试听（约 30 秒）。
-
-     quality 是 vkeys 自己的档位编号，不是字节率：
-       6=128k mp3  7=192k ogg  8=320k mp3  10=flac  11=24bit
-       13/14=臻品全景声 / 母带（Q000 开头的 FLAC）
-     它会「降档返回」—— 要 flac 却给 M800.mp3 是常态，所以实际音质必须
-     从返回的文件名里认，不能信请求参数，否则会把 MP3 当 FLAC 缓存成
-     .flac，foobar2000 打开就报「不支持的格式或文件损坏」。 */
+  
   var TX_API_DEFAULT = 'https://api.vkeys.cn/v2/music/tencent/geturl';
   var TX_API_QUALITY = {
     '128k': '6', '192k': '7', '320k': '8',
@@ -334,9 +299,7 @@
   };
   var txNativeBrokenAt = 0;
 
-  /* QQ 音乐加密格式：vkey / 备用接口偶尔会下发 .mflac / .mgg / .qmc*，
-     这种地址下载下来是乱码，foobar2000 播不了。取链层直接当失败处理，
-     让调用方降档或换脚本，别等到下载完才报「不是音频」。 */
+  
   var TX_ENC_RE = /\.(mflac|mgg|qmcflac|qmcogg|qmc0|qmc2|qmc3|qmc4|qmc6|qmc8|mgg1|mflac0|bkcmp3|bkcflac|tm0|tm2|tm3|tm6)$/i;
   function txEncExt(u) {
     var s = String(u || '');
@@ -348,7 +311,7 @@
     return m ? m[0].toLowerCase() : '';
   }
 
-  /* 诊断页要单独一条「撞上加密容器」，这里统一往 NM.lx 的计数器里记 */
+  
   function encNote(where, ext, info) {
     try {
       if (NM.lx && typeof NM.lx.encNote === 'function') NM.lx.encNote(where, ext, info);
@@ -376,7 +339,7 @@
   function txApiUrl(track, want) {
     var mid = track && (track.songmid || track.id);
     if (!mid) return Promise.reject(new Error('缺少 songmid'));
-    var code = TX_API_QUALITY[want] || '10';    /* auto：先按无损问，拿不到会自然降档 */
+    var code = TX_API_QUALITY[want] || '10';    
     var base = txApiBase();
     var url = base + (base.indexOf('?') >= 0 ? '&' : '?')
             + 'mid=' + encodeURIComponent(mid) + '&quality=' + code;
@@ -408,7 +371,7 @@
     });
   }
 
-  /* 官方接口（可能可用，也可能永远 104009） */
+  
   function txNativeUrl(track, want) {
     if (!track) return Promise.reject(new Error('没有曲目'));
     var mid = track.songmid || track.id;
@@ -420,7 +383,7 @@
 
     var qualities = txQualityChain(want);
     var media = track.mediaMid || '';
-    /* 归一化时会把「查不到 media_mid」兜底成 songmid，那种值拼出来的文件名是错的 */
+    
     if (media && media === mid) media = '';
     var prep = media ? Promise.resolve(media) : txMediaMid(mid);
 
@@ -431,7 +394,7 @@
           if (!it.purl) continue;
           var nu = txAbsUrl(r.sip, it.purl);
           var encN = txEncExt(nu);
-          if (encN) {                      /* 加密格式：记一笔，跳过，继续看下一档 */
+          if (encN) {                      
             encNote('内置取链', encN, { source: 'tx', quality: qualities[i] });
             continue;
           }
@@ -456,13 +419,13 @@
     });
   }
 
-  /* 对外：track → { url, quality, trial } —— 官方优先，失败或只给试听时走备用 */
+  
   function txUrl(track, want) {
     return txNativeUrl(track, want).then(function (nat) {
       if (nat && !nat.trial) return nat;
       return txApiUrl(track, want).then(function (fb) {
         if (!fb.trial) return fb;
-        return nat || fb;                 /* 两边都只给试听：优先官方 */
+        return nat || fb;                 
       }, function () {
         if (nat) return nat;
         throw new Error('腾讯没有下发可用直链');
@@ -477,10 +440,7 @@
     });
   }
 
-  /* 音质检测专用：**只问这一档**，不降级、不拿试听兜底。
-     txUrl() 是给播放用的，会 flac→320k→128k 一路退，用它来检测等于
-     「有 128k 就算 FLAC 可用」，整张表会全绿。检测要的是「这一档到底有没有」。
-     备用接口会悄悄降档，所以这里还要核对它返回的文件名。 */
+  
   function txUrlExact(track, want) {
     function accept(r, how) {
       if (!r || !r.url) throw new Error('这一档没有下发直链');
@@ -500,7 +460,7 @@
       try {
         return accept(r, '内置');
       } catch (eNat) {
-        /* 官方只给试听 / 给低了一档：再问一次备用接口，它常常有完整版 */
+        
         return txApiUrl(track, want).then(function (r2) {
           return accept(r2, 'vkeys');
         }, function () {
@@ -512,7 +472,7 @@
     });
   }
 
-  /* ---------------- QQ 音乐：专辑 / 歌单搜索 ---------------- */
+  
   function txAlbumNormalize(it) {
     if (!it) return null;
     var mid = it.albumMID || it.albummid || it.albumMid;
@@ -591,9 +551,7 @@
     });
   }
 
-  /* ======================================================================
-     网易云音乐
-     ====================================================================== */
+  
   function wyNormalize(it) {
     if (!it || !it.id) return null;
     var al = it.al || it.album || {};
@@ -651,7 +609,7 @@
     });
   }
 
-  /* ---------------- 网易云：专辑 / 歌单搜索 ---------------- */
+  
   function wyCollectionSearch(kw, type, page, size, key) {
     var body = 's=' + encodeURIComponent(kw) + '&type=' + type
       + '&offset=' + ((page - 1) * size) + '&limit=' + size + '&total=true';
@@ -719,9 +677,7 @@
     });
   }
 
-  /* ======================================================================
-     酷我音乐
-     ====================================================================== */
+  
   var kwToken = { value: '', at: 0 };
 
   function kwGetToken() {
@@ -777,7 +733,7 @@
     };
   }
 
-  /* 旧接口：search.kuwo.cn/r.s —— 目前唯一免 token 且稳定的入口 */
+  
   function kwSearchOld(kw, page, size) {
     var qs = 'all=' + encodeURIComponent(kw) + '&ft=music&itemset=web_2013&client=kt'
       + '&pn=' + ((page - 1) * size) + '&rn=' + size + '&rformat=json&encoding=utf8';
@@ -792,7 +748,7 @@
     });
   }
 
-  /* 新接口：需要 kw_token（站点已改成别的 cookie，命中率低，作兜底） */
+  
   function kwSearchNew(kw, page, size) {
     return kwGetToken().then(function (token) {
       var qs = 'key=' + encodeURIComponent(kw) + '&pn=' + page + '&rn=' + size + '&httpsStatus=1';
@@ -819,9 +775,7 @@
     });
   }
 
-  /* ======================================================================
-     酷狗音乐
-     ====================================================================== */
+  
   var KG_SECRET = 'NVPh5oo715z5DIWAeQlhMDsWXXQV4hwt';
 
   function kgSign(params) {
@@ -926,9 +880,7 @@
     });
   }
 
-  /* ======================================================================
-     咪咕音乐
-     ====================================================================== */
+  
   function mgNormalize(it) {
     if (!it) return null;
     var id = it.id || it.copyrightId || it.songId;
@@ -976,7 +928,7 @@
     };
   }
 
-  /* 咪咕新版检索接口（app.c.nf.migu.cn）；旧的 scr_search_tag 已改版为网页，不能用 */
+  
   function mgSearch(kw, page, size) {
     var sw = encodeURIComponent(JSON.stringify({ song: 1, album: 0, singer: 0, tag: 0, mv: 0, playlist: 0 }));
     var qs = 'isCopyright=1&isQueryCover=1&pageNo=' + page + '&pageSize=' + size
@@ -997,9 +949,7 @@
     });
   }
 
-  /* ======================================================================
-     对外
-     ====================================================================== */
+  
   var ADAPTERS = {
     tx: txSearch,
     wy: wySearch,
@@ -1014,9 +964,7 @@
 
     function once() { return fn(keyword, page, size); }
 
-    /* 平台接口现在经常「HTTP 200 但 list 为空」（限流 / 风控）。
-       1.9.2 直接把它当成"搜索成功、0 条"，用户只看到「0 首」看不出原因。
-       这里空结果再试一次；还是空就明确告诉用户是接口的问题。 */
+    
     function retryEmpty() {
       return new Promise(function (r) { setTimeout(r, 260); }).then(once).then(function (t2) {
         if (t2 && t2.length) {
@@ -1062,7 +1010,7 @@
     }));
   }
 
-  /* ---------------- 专辑 / 歌单：搜索与详情 ---------------- */
+  
   var COLLECTION_ADAPTERS = {
     tx: { album: txAlbumSearch, playlist: txPlaylistSearch },
     wy: { album: wyAlbumSearch, playlist: wyPlaylistSearch }
@@ -1202,10 +1150,7 @@
     });
   }
 
-  /* ======================================================================
-     排行榜
-     榜单表来自洛雪音乐助手（LX Music）的榜单定义，接口用各平台公开入口。
-     ====================================================================== */
+  
   var BOARDS = {
     tx: [
       { id: '26', name: '热歌榜' }, { id: '27', name: '新歌榜' }, { id: '62', name: '飙升榜' },
@@ -1373,9 +1318,7 @@
     });
   }
 
-  /* ======================================================================
-     评论（网易云 / QQ 音乐）
-     ====================================================================== */
+  
   function wyComments(id, size) {
     var url = 'https://music.163.com/api/v1/resource/comments/R_SO_4_' + encodeURIComponent(id) +
       '?limit=' + (size || 30) + '&offset=0';
@@ -1396,42 +1339,23 @@
       }).filter(function (c) {
         if (!c.text) return false;
         var k = c.user + '|' + c.text.slice(0, 60);
-        if (seen[k]) return false;      /* 热评与最新列表会重叠 */
+        if (seen[k]) return false;      
         seen[k] = 1;
         return true;
       });
     });
   }
 
-  function txComments(mid, size) {
-    var qs = 'g_tk=5381&loginUin=0&hostUin=0&format=json&inCharset=utf8&outCharset=2052&notice=0' +
-      '&platform=yqq.json&needNewCode=0&cid=205360772&reqtype=2&biztype=1&topid=' + encodeURIComponent(mid) +
-      '&cmd=6&needmusiccrit=0&pagenum=0&pagesize=' + (size || 25);
-    return fetchJson({
-      url: 'https://c.y.qq.com/base/fcgi-bin/fcg_global_comment_h5.fcg?' + qs,
-      headers: { 'User-Agent': UA, 'Referer': 'https://y.qq.com/' },
-      timeout: 15000
-    }).then(function (j) {
-      var list = (j.comment && j.comment.commentlist) || [];
-      return list.map(function (c) {
-        return {
-          user: c.nick || c.username || '匿名',
-          text: c.rootcommentcontent || c.content || '',
-          likes: c.praisenum || 0,
-          time: c.time || 0
-        };
-      }).filter(function (c) { return !!c.text; });
-    });
-  }
 
-  /* 比对用：去掉括号备注（Live/翻自…）与标点，只留歌名主体 */
+
+  
   function titleNorm(s) {
     return String(s == null ? '' : s).toLowerCase()
       .replace(/[（(\[【][^）)\]】]*[）)\]】]/g, '')
       .replace(/[\s·・.\-_'’"“”,，、;；\/&＋+!！?？]/g, '');
   }
 
-  /* 按「歌名 + 歌手」找同曲，返回按相似度排序的候选（同名翻唱很多，取最像的） */
+  
   function searchCandidates(platform, track, size) {
     var q = [track.title, track.artist].filter(Boolean).join(' ');
     if (!q) return Promise.resolve([]);
@@ -1448,7 +1372,7 @@
         var tn = titleNorm(t.title);
         if (!tn) return;
         var titleHit = tn === want ? 3 : (tn.indexOf(want) >= 0 ? 2 : (want.indexOf(tn) >= 0 ? 1 : 0));
-        if (!titleHit) return;                       /* 歌名都不沾边就丢掉，避免搜到无关曲 */
+        if (!titleHit) return;                       
         var ta = String(t.artist || '').toLowerCase();
         var artistHit = 0;
         artists.forEach(function (a) { if (a && ta.indexOf(a) >= 0) artistHit = 2; });
@@ -1457,13 +1381,13 @@
       });
       scored.sort(function (x, y) {
         if (y.score !== x.score) return y.score - x.score;
-        return y.pop - x.pop;                        /* 同分取热度高的（正版原曲） */
+        return y.pop - x.pop;                        
       });
       return scored.map(function (s) { return s.t; });
     }, function () { return []; });
   }
 
-  /* 网易云图片 CDN 支持 ?param=宽y高，直接按 600 宽取图 */
+  
   function wyPic600(u) {
     var s = String(u == null ? '' : u).trim();
     if (!s) return '';
@@ -1472,10 +1396,7 @@
     return s + (s.indexOf('?') >= 0 ? '&' : '?') + 'param=600y600';
   }
 
-  /* 封面一律走网易云：
-     - 本身就是网易云的曲目，直接把图换成 600x600
-     - 其它平台 / 本地文件，用「歌名 + 歌手」在网易云匹配同一首，取它的专辑图
-     - 匹配不到才退回原平台封面（面板会再缩放到 600 宽） */
+  
   function wyCover(track) {
     if (!track) return Promise.resolve('');
     var own = String(track.pic || '').trim();
@@ -1486,7 +1407,7 @@
         var t = list[i];
         var p = String(t.pic || '').trim();
         if (!p) continue;
-        /* 歌名要真的对得上，避免给冷门歌配一张无关专辑图 */
+        
         var tn = titleNorm(t.title);
         if (want && tn && tn !== want && tn.indexOf(want) < 0 && want.indexOf(tn) < 0) continue;
         return wyPic600(p);
@@ -1497,109 +1418,48 @@
     });
   }
 
-  /* 按「歌名 + 歌手」在指定平台找最像的一首（本地曲目用） */
+  
   function searchBest(platform, track) {
     return searchCandidates(platform, track, 10).then(function (list) {
       return list.length ? list[0] : null;
     });
   }
 
-  /* 评论：默认链网易云优先失败回退 QQ；force='wy' / 'tx' 强制单源（浮层源切换用） */
-  function getComments(track, force) {
+  
+  function getComments(track) {
     if (!track) return Promise.reject(new Error('没有正在播放的曲目'));
-
-    function txFallback() {
-      if (track.source !== 'tx') throw new Error('没能在网易云匹配到这首歌的评论');
-      return txComments(track.songmid || track.mediaMid, 25);
-    }
-
-    /* 强制 QQ 源：QQ 曲目直接用 songmid，其它平台先按「歌名+歌手」在 QQ 搜到对应歌 */
-    function txOnly() {
-      var mid = track.source === 'tx' ? (track.songmid || track.mediaMid) : '';
-      if (mid) return txComments(mid, 25);
-      return searchCandidates('tx', track, 5).then(function (list) {
-        var hit = (list && list.length && list[0]) || null;
-        var m2 = hit && (hit.songmid || hit.mediaMid || hit.id);
-        if (!m2) throw new Error('没能在 QQ 音乐匹配到这首歌的评论');
-        return txComments(m2, 25);
-      }, function () {
-        throw new Error('没能在 QQ 音乐匹配到这首歌的评论');
-      });
-    }
-
-    /* 强制网易云源：失败直接抛，不回退 QQ（回退是默认链的事） */
-    function wyOnly() {
-      function tryCands(list) {
-        var i = 0;
-        function next() {
-          if (i >= list.length) throw new Error('网易云没有匹配到这首歌的评论');
-          var hit = list[i++];
-          if (!hit || !hit.id) return next();
-          return wyComments(hit.id, 30).then(function (c) {
-            return (c && c.length) ? c : next();
-          }, function () { return next(); });
-        }
-        if (!list.length) throw new Error('网易云没有匹配到这首歌的评论');
-        return next();
-      }
-      function others(cands) {
-        return cands.filter(function (c) { return String(c.id) !== String(track.id); });
-      }
-      if (track.source === 'wy' && track.id) {
-        return wyComments(track.id, 30).then(function (list) {
-          if (list && list.length) return list;
-          return searchCandidates('wy', track, 6).then(function (cands) {
-            return tryCands(others(cands));
-          });
-        }, function () {
-          return searchCandidates('wy', track, 6).then(function (cands) {
-            return tryCands(others(cands));
-          });
-        });
-      }
-      return searchCandidates('wy', track, 6).then(tryCands);
-    }
-
-    if (force === 'tx') return txOnly();
-    if (force === 'wy') return wyOnly();
-
-    /* 同名翻唱 / 钢琴版经常一条评论都没有，按相似度依次试 */
-    function tryCandidates(list) {
+    function tryCands(list) {
       var i = 0;
       function next() {
-        if (i >= list.length) return txFallback();
+        if (i >= list.length) throw new Error('网易云没有匹配到这首歌的评论');
         var hit = list[i++];
         if (!hit || !hit.id) return next();
         return wyComments(hit.id, 30).then(function (c) {
           return (c && c.length) ? c : next();
         }, function () { return next(); });
       }
-      return list.length ? next() : txFallback();
+      if (!list.length) throw new Error('网易云没有匹配到这首歌的评论');
+      return next();
     }
-
     function others(cands) {
       return cands.filter(function (c) { return String(c.id) !== String(track.id); });
     }
-
     if (track.source === 'wy' && track.id) {
       return wyComments(track.id, 30).then(function (list) {
         if (list && list.length) return list;
         return searchCandidates('wy', track, 6).then(function (cands) {
-          return tryCandidates(others(cands));
+          return tryCands(others(cands));
         });
       }, function () {
         return searchCandidates('wy', track, 6).then(function (cands) {
-          return tryCandidates(others(cands));
+          return tryCands(others(cands));
         });
       });
     }
-
-    return searchCandidates('wy', track, 6).then(tryCandidates, function () {
-      return txFallback();
-    });
+    return searchCandidates('wy', track, 6).then(tryCands);
   }
 
-  /* 歌手名可能是「周杰伦、费玉清」「陈奕迅 Eason Chan」「A feat. B」这种组合，拆出候选名逐个查 */
+  
   function artistNameCandidates(name) {
     var out = [];
     function add(s) {
@@ -1609,7 +1469,7 @@
     add(name);
     add(String(name).replace(/[（(\[【][^）)\]】]*[）)\]】]/g, ''));
     String(name).split(/[、,，;；\/&＋+~]|\s+(?:feat\.?|ft\.?|vs\.?|with)\s+/i).forEach(add);
-    /* 「陈奕迅 Eason Chan」这类中英混写：空格再拆一层，长名优先保留 */
+    
     String(name).split(/\s+/).forEach(function (tok) {
       if (tok.length >= 2) add(tok);
     });
@@ -1621,79 +1481,10 @@
       .replace(/[\s·・.\-_'’"“”()（）\[\]【】]/g, '');
   }
 
-  /* Apple Music 艺人简介：iTunes Search 免 key 搜 artistId → 艺人页 ld+json 里拿简介正文和图 */
-  function appleArtistInfo(name) {
-    name = String(name || '').trim();
-    if (!name) return Promise.reject(new Error('不知道歌手是谁'));
-    var H = {
-      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-      'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-      'Accept-Language': 'zh-CN,zh;q=0.9'
-    };
-    /* 候选名逐一在 iTunes 搜（免 key），名字完全相等优先，其次取第一个 */
-    function findId() {
-      var cands = artistNameCandidates(name);
-      var i = 0;
-      function next() {
-        if (i >= cands.length) return Promise.resolve(null);
-        var q = cands[i++];
-        return fetchJson({
-          url: 'https://itunes.apple.com/search?term=' + encodeURIComponent(q) +
-               '&entity=musicArtist&country=CN&limit=5',
-          headers: { 'User-Agent': UA },
-          timeout: 15000
-        }).then(function (j) {
-          var arr = (j && j.results) || [];
-          var want = normArtistName(q);
-          for (var k = 0; k < arr.length; k++) {
-            if (arr[k] && arr[k].artistId && normArtistName(arr[k].artistName) === want) return arr[k];
-          }
-          if (arr.length && arr[0] && arr[0].artistId) return arr[0];
-          return next();
-        }, function () { return next(); });
-      }
-      return next();
-    }
+  
 
-    /* 页面 <script type="application/ld+json"> 里的 MusicGroup：description 是整段简介，image 是艺人图 */
-    function parseLd(html, fallbackId) {
-      var m = /<script[^>]*type="application\/ld\+json"[^>]*>\s*([\s\S]*?)<\/script>/.exec(html);
-      var ld = null;
-      if (m) { try { ld = JSON.parse(m[1]); } catch (eP) { ld = null; } }
-      var desc = String((ld && ld.description) || '').replace(/\r\n?/g, '\n').trim();
-      if (!desc) throw new Error('Apple Music 没有这位歌手的简介');
-      var urlM = (ld && ld.url) ? /\/(\d+)(?:\?|$)/.exec(String(ld.url)) : null;
-      return {
-        id: (urlM ? Number(urlM[1]) : 0) || Number(fallbackId) || 0,
-        name: String((ld && ld.name) || ''),
-        pic: String((ld && ld.image) || ''),
-        brief: desc,
-        sections: [],
-        albums: 0,
-        songs: 0,
-        tracks: [],
-        hotComplete: false,
-        source: 'apple'
-      };
-    }
-
-    return findId().then(function (hit) {
-      if (!hit || !hit.artistId) throw new Error('Apple Music 没有找到这位歌手');
-      return http.request({
-        url: 'https://music.apple.com/cn/artist/-/' + hit.artistId,
-        headers: H,
-        timeout: 20000
-      }).then(function (r) {
-        return parseLd(String((r && r.body) || ''), hit.artistId);
-      }, function () {
-        throw new Error('Apple Music 页面拉取失败');
-      });
-    });
-  }
-
-  /* 歌手信息（网易云：搜索歌手 → 详情/简介，多个接口依次尝试）；force='apple' 走 Apple Music */
-  function artistInfo(name, force) {
-    if (force === 'apple') return appleArtistInfo(name);
+  
+  function artistInfo(name) {
     name = String(name || '').trim();
     if (!name) return Promise.reject(new Error('不知道歌手是谁'));
     var h = { 'User-Agent': UA, 'Referer': 'https://music.163.com/', 'Cookie': 'appver=2.0.2' };
@@ -1701,7 +1492,7 @@
       return fetchJson({ url: url, headers: h, timeout: 15000 }).then(function (j) { return j; }, function () { return null; });
     }
 
-    /* 同名/别名命中里取「作品最多」的那个：避免「Jay Chou」搜到同名的冷门歌手 */
+    
     function searchArtist(q) {
       return tryGet('https://music.163.com/api/search/get?type=100&limit=10&s=' + encodeURIComponent(q))
         .then(function (j) {
@@ -1746,8 +1537,7 @@
       });
     }
 
-    /* v1.9.21：详情接口顺带就给了 hotSongs（热门 50 首），不再单独求一次
-       「歌手歌曲」接口 —— 艺人介绍页左边那 15 首要能马上排出来。 */
+    
     function hotsOf(d) {
       var list = (d && Array.isArray(d.hotSongs)) ? d.hotSongs : [];
       return list.map(wyNormalize).filter(Boolean);
@@ -1787,8 +1577,7 @@
           albums: ar.albumSize || a.albumSize || 0,
           songs: ar.musicSize || a.musicSize || 0,
           source: 'wy',
-          /* 热门歌曲（v1.9.21）：艺人介绍页左下的「热门歌曲 15 首」直接用这份，
-             已经有完整 track（source/id/title/artist/duration），拿到就能点播 */
+          
           tracks: d0.hots || [],
           hotComplete: (d0.hots || []).length >= 15
         };
@@ -1796,8 +1585,7 @@
     });
   }
 
-  /* 热门歌曲（单独取）：艺人资料里带回来的那 50 首不够 / 没有时补一次，
-     两个接口依次试 —— /api/v1/artist/{id} 的 hotSongs、/api/artist/top/song */
+  
   function artistHotSongs(id, limit) {
     id = String(id || '').trim();
     if (!id) return Promise.reject(new Error('缺少歌手 ID'));
@@ -1827,9 +1615,7 @@
     });
   }
 
-  /* ======================================================================
-     歌词（各平台公开接口；失败时用「歌名 + 歌手」在网易云兜底）
-     ====================================================================== */
+  
   var WY_H = { 'User-Agent': UA, 'Referer': 'https://music.163.com/', 'Cookie': 'appver=2.0.2' };
 
   function normalizeLrc(text) {
@@ -1840,7 +1626,7 @@
       .replace(/^\s+|\s+$/g, '');
   }
 
-  /* 部分接口返回 base64（酷狗下载、QQ 旧接口） */
+  
   function maybeBase64(s) {
     s = String(s == null ? '' : s).trim();
     if (!s || /\[\d{1,2}:\d{2}/.test(s) || s.indexOf('\n') >= 0) return s;
@@ -1872,8 +1658,49 @@
     });
   }
 
-  function txLyric(track) {
-    var mid = track.songmid || track.mediaMid || track.id;
+  /* 网易云逐字歌词（yrc）：先走 v1 接口，取不到再退回老接口 */
+  function wyWordLyric(track) {
+    var id = track && (track.id || track.songmid);
+    if (!id) return Promise.resolve('');
+    function yrcOf(j) {
+      var y = pick(j, [['yrc', 'lyric']], '');
+      return String(y || '');
+    }
+    var v1 = 'https://music.163.com/api/song/lyric/v1?id=' + encodeURIComponent(id) +
+             '&cp=false&lv=-1&kv=-1&tv=-1&rv=-1&yv=-1&ytv=-1&yrv=-1';
+    var old = 'https://music.163.com/api/song/lyric?os=pc&id=' + encodeURIComponent(id) +
+              '&lv=-1&kv=-1&tv=-1&yv=-1';
+    return fetchJson({ url: v1, headers: WY_H, timeout: 15000 }).then(function (j) {
+      var y = yrcOf(j);
+      if (y) return y;
+      return fetchJson({ url: old, headers: WY_H, timeout: 15000 })
+        .then(function (j2) { return yrcOf(j2); }, function () { return ''; });
+    }, function () {
+      return fetchJson({ url: old, headers: WY_H, timeout: 15000 })
+        .then(function (j2) { return yrcOf(j2); }, function () { return ''; });
+    });
+  }
+
+  /* 网易云专辑艺术家：/api/v1/album/{id} 里的 album.artist / album.artists[0] */
+  function wyAlbumArtist(id) {
+    if (!id) return Promise.resolve('');
+    return fetchJson({
+      url: 'https://music.163.com/api/v1/album/' + encodeURIComponent(id),
+      headers: WY_H,
+      timeout: 15000
+    }).then(function (j) {
+      var al = (j && j.album) || {};
+      var a = al.artist || {};
+      var n = String(a.name || '').trim();
+      if (!n) {
+        var list = al.artists || [];
+        if (list.length) n = String((list[0] && list[0].name) || '').trim();
+      }
+      return n;
+    }, function () { return ''; });
+  }
+
+  function txLyric(track) {    var mid = track.songmid || track.mediaMid || track.id;
     if (!mid) return Promise.reject(new Error('QQ 歌词缺少 songmid'));
     var url = 'https://c.y.qq.com/lyric/fcgi-bin/fcg_query_lyric_new.fcg?songmid=' +
       encodeURIComponent(mid) + '&format=json&nobase64=1&g_tk=5381';
@@ -1970,9 +1797,7 @@
     });
   }
 
-  /* ======================================================================
-     歌单 / 播客 / 歌手（歌单优先用选中平台，不支持时回退网易云）
-     ====================================================================== */
+  
   function playlistPlatform(platform) {
     return (COLLECTION_ADAPTERS[platform] && COLLECTION_ADAPTERS[platform].playlist) ? platform : 'wy';
   }
@@ -1992,56 +1817,6 @@
   function playlistTracks(item) {
     if (!item) return Promise.reject(new Error('没有选中歌单'));
     return collectionTracks(item.platform || playlistPlatform(item.source), 'playlist', item.id);
-  }
-
-  function wyPodcastSearch(keyword, size) {
-    keyword = String(keyword || '').trim();
-    if (!keyword) return Promise.resolve([]);
-    var url = 'https://music.163.com/api/search/get/web?csrf_token=&s=' + encodeURIComponent(keyword) +
-      '&type=1009&offset=0&total=true&limit=' + (size || 30);
-    return fetchJson({ url: url, headers: WY_H, timeout: 15000 }).then(function (j) {
-      var list = pick(j, [['result', 'djradios']], []);
-      return (list || []).map(function (r) {
-        return {
-          uid: 'wy:podcast:' + r.id,
-          kind: 'podcast',
-          source: 'wy',
-          platform: 'wy',
-          id: String(r.id),
-          name: stripTags(r.name),
-          artist: stripTags((r.dj && r.dj.nickname) || ''),
-          pic: coverUrl(r.picUrl || ''),
-          count: asInt(r.programCount, 0),
-          desc: stripTags(r.desc || ''),
-          raw: r
-        };
-      }).filter(function (x) { return !!x.id && !!x.name; });
-    });
-  }
-
-  function wyPodcastEpisodes(id) {
-    var url = 'https://music.163.com/api/dj/program/byradio?radioId=' + encodeURIComponent(id) +
-      '&limit=100&offset=0&asc=false';
-    return fetchJson({ url: url, headers: WY_H, timeout: 15000 }).then(function (j) {
-      var list = j.programs || [];
-      var radio = (list[0] && list[0].radio) || {};
-      var tracks = list.map(function (p) {
-        var t = wyNormalize(p.mainSong || {});
-        if (!t || !t.id) return null;
-        t.uid = 'wy:program:' + p.id;
-        t.title = stripTags(p.name || t.title);
-        t.artist = stripTags((p.radio && p.radio.name) || t.artist);
-        t.album = stripTags((p.radio && p.radio.name) || t.album || '播客');
-        t.pic = coverUrl(p.coverUrl || t.pic || '');
-        if (p.duration) t.duration = Math.round(asInt(p.duration, 0) / 1000);
-        return t;
-      }).filter(Boolean);
-      return {
-        name: stripTags(radio.name || ''),
-        pic: coverUrl(radio.picUrl || ''),
-        tracks: tracks
-      };
-    });
   }
 
   function wyArtistSearch(keyword, size) {
@@ -2093,10 +1868,7 @@
     });
   }
 
-  /* ======================================================================
-     平台推荐（不需要关键词）：歌单 / 播客 / 歌手
-     全部走网易云公开接口 —— 音源脚本挂了，这三个入口照样能翻
-     ====================================================================== */
+  
   function recLimit(limit) {
     return Math.min(100, Math.max(5, parseInt(limit, 10) || 30));
   }
@@ -2117,7 +1889,7 @@
     };
   }
 
-  /* 推荐歌单：/api/personalized/playlist（失败时退回「热门」关键词搜歌单） */
+  
   function wyTopPlaylists(limit) {
     var n = recLimit(limit);
     return fetchJson({
@@ -2151,38 +1923,7 @@
     });
   }
 
-  /* 推荐播客：/api/djradio/toplist（主播电台榜，无需登录） */
-  function wyTopPodcasts(limit) {
-    var n = recLimit(limit);
-    return fetchJson({
-      url: 'https://music.163.com/api/djradio/toplist?limit=' + n + '&offset=0',
-      headers: WY_H,
-      timeout: 15000
-    }).then(function (j) {
-      var list = pick(j, [['toplist']], []);
-      var items = (Array.isArray(list) ? list : []).map(function (r) {
-        if (!r || !r.id) return null;
-        return recItem({
-          uid: 'wy:podcast:' + r.id,
-          kind: 'podcast',
-          id: r.id,
-          name: r.name,
-          artist: (r.dj && r.dj.nickname) || r.category || '',
-          pic: r.picUrl || '',
-          count: r.programCount,
-          desc: r.rcmdtext || r.category || '',
-          raw: r
-        });
-      }).filter(function (x) { return !!x && !!x.name; });
-      if (items.length) return items;
-      return wyPodcastSearch('播客', n).then(function (list2) {
-        if (list2 && list2.length) return list2;
-        throw new Error('网易云推荐播客为空');
-      });
-    });
-  }
-
-  /* 推荐歌手：/api/artist/list（默认全部地区 / 全部类型，按热度） */
+  
   function wyTopArtists(limit) {
     var n = recLimit(limit);
     function fetchList(type, area) {
@@ -2216,16 +1957,7 @@
     });
   }
 
-  /* ======================================================================
-     推荐：歌单 / 歌手 / 播客 —— 按当前平台取
-     以前这三个列表写死网易云，切到 QQ / 酷我 / 酷狗 / 咪咕 时对不上平台，
-     网易云接口一抽风整页就空。现在各平台取自己的：
-       歌单  QQ 搜「热门」歌单（musicu，UTF-8）；酷我 / 酷狗 / 咪咕用各自的歌单搜索
-       歌手  QQ 歌手列表；酷我 / 酷狗 / 咪咕歌手搜索；网易云歌手榜
-       播客  只有网易云有，其余平台直接报错，页面显示提示而不是空白
-     点击后的曲目：歌单 TX / WY / KG 有详情接口；KW / MG 暂缺，会给出明确提示。
-     歌手歌曲统一按「歌手名」在该平台搜索，省得为五家各写一套详情接口。
-     ====================================================================== */
+  
   function recLimit2(limit) {
     return Math.min(60, Math.max(5, parseInt(limit, 10) || 30));
   }
@@ -2248,11 +1980,11 @@
 
   function recName(p) { return (META[p] && META[p].name) || String(p || ''); }
 
-  /* ---------------- 推荐歌单 ---------------- */
+  
   function txTopPlaylists(limit) {
     var n = recLimit2(limit);
     return txPlaylistSearch('热门', 1, n).catch(function () {
-      return txPlaylistSearch('热歌', 1, n);        /* 接口偶发 2001 频控，换个词再试一次 */
+      return txPlaylistSearch('热歌', 1, n);        
     }).then(function (items) {
       return (items || []).map(function (it) {
         return recMake('tx', 'playlist', {
@@ -2337,7 +2069,7 @@
     });
   }
 
-  /* ---------------- 推荐歌手 ---------------- */
+  
   function txTopArtists(limit) {
     var url = 'https://c.y.qq.com/v8/fcg-bin/v8.fcg?channel=singer&page=list&key=all_all_all'
       + '&pagesize=' + recLimit2(limit) + '&pagenum=1&format=json';
@@ -2362,9 +2094,7 @@
     });
   }
 
-  /* 酷我 / 酷狗 / 咪咕没有「推荐歌手」接口（搜「热门」出来的歌手不成样子），
-     改成拿该平台热歌榜前 100 首、按歌手名去重 —— 就是这份榜上的热门歌手，
-     点进去再按名字搜歌（artistSongsAny 已经这么做了）。 */
+  
   var ARTIST_BOARD = { kw: '16', kg: '8888', mg: '27186466' };
 
   function artistsFromBoard(p, limit) {
@@ -2383,7 +2113,7 @@
     });
   }
 
-  /* ---------------- 分发 ---------------- */
+  
   function topPlaylistsOf(platform, limit) {
     var p = String(platform || 'wy');
     if (p === 'tx') return txTopPlaylists(limit);
@@ -2400,15 +2130,6 @@
     return artistsFromBoard(p, limit);
   }
 
-  function topPodcastsOf(platform, limit) {
-    var p = String(platform || 'wy');
-    if (p !== 'wy') {
-      return Promise.reject(new Error(recName(p) + '不提供播客节目，切到网易云可以看播客'));
-    }
-    return wyTopPodcasts(limit);
-  }
-
-  /* 歌手歌曲：网易云用官方接口，其余平台按「歌手名」搜索（同名歌手也在里面） */
   function songsByArtistName(platform, name, limit) {
     name = String(name || '').trim();
     if (!name) return Promise.reject(new Error('缺少歌手名'));
@@ -2427,7 +2148,7 @@
     return songsByArtistName(p, it.name, 60);
   }
 
-  /* 酷狗歌单曲目（歌单页点开时用） */
+  
   function kgSongOf(it) {
     if (!it) return null;
     var t = it.filename || it.songname || '';
@@ -2476,15 +2197,14 @@
     collectionTracks: collectionTracks,
     collectionPlatforms: COLLECTION_PLATFORMS,
     lyric: getLyric,
+    wordLyric: wyWordLyric,
+    albumArtist: wyAlbumArtist,
     cover: wyCover,
     searchPlaylists: searchPlaylists,
     playlistTracks: playlistTracks,
-    searchPodcasts: wyPodcastSearch,
-    podcastEpisodes: wyPodcastEpisodes,
     searchArtists: wyArtistSearch,
     artistSongs: artistSongsAny,
     topPlaylists: topPlaylistsOf,
-    topPodcasts: topPodcastsOf,
     topArtists: topArtistsOf,
     txUrl: txUrl,
     txUrlExact: txUrlExact,

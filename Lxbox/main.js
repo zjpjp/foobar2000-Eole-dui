@@ -1,35 +1,41 @@
-﻿/* ==========================================================================
-   Lxbox · 洛雪音源 JSplitter 面板
-   发布页：https://github.com/zjpm-commits/foobar-Lxbox-for-jsplitter
-   一、这是什么
-     运行在 foobar2000 的 foo_uie_jsplitter 面板中，用来浏览、搜索和播放
-     多平台在线音乐。数据可来自 QQ、网易云、酷我、酷狗、咪咕；实际播放
-     直链由音源脚本提供，可按加载顺序自动选择，也可为每个平台指定脚本。
-     播放前默认先缓存到本地；同名、同扩展名的音频已存在时直接播放，
-     不重复取链、下载或写入标签。关掉「检测扩展名」后，同名文件不论
-   二、安装与目录
-     1. 将 main.js、crypto.js、lx.js、providers.js 放在同一模块目录，
-        通常为 JSplitter\net；tagwriter.js 可选，建议一起放置以支持
-        更完整的音频标签 / 封面写入。
-     2. 模块目录也可通过面板属性 lx.moduleDir 指定。
-     3. 音源脚本放在自动探测到的 sources 目录；如未识别，在
-        设置 → 音源 → 音源目录 中手动指定，然后重载音源。
-     4. 默认本地目录（均可在设置中修改）：
-          mp3 音频       <profile>\Lxbox\mp3
-          flac 音频      <profile>\Lxbox\flac
-          索引 / 封面等  <profile>\Lxbox\cache
-        <profile> 指 foobar2000 的配置目录。
-   三、快捷键与鼠标
-     Ctrl+V         向搜索框粘贴剪贴板文字
-     F3             开关歌曲评论浮层
-     F4             开关艺人介绍浮层
-     Esc            关闭浮层
-     Shift + 滚轮   调整列表文字行间距（每格 2px，范围 -12～+36）
-     Ctrl + 滚轮    调整面板字号（每格 1px，范围 9～18；改为手动字号）
-     鼠标中键       展开 / 收起左栏（设置、浮层等无左栏界面不适用）
-     Shift + 点击   在曲目多选框中连续选择
-   ========================================================================== */
-var APP_VERSION = '2.2.3';
+﻿/*
+ * Lxbox · main.js 结构索引（JSplitter 面板入口，单文件维护）
+ * 版本 2.2.5 · 15687 行（含本索引 36 行） · 824 个顶层函数 · 2026-12-12
+ * 行号会随改动漂移，检索优先 Grep 函数名；本表给功能域起点与代表函数。
+ * 同目录依赖：JavaScript\crypto.js、tagwriter.js、lx.js、providers.js（loadModule 加载，共享全局作用域）。
+ *
+ * 01 入口与模块加载  APP_VERSION 38 / getP 41 / collectModuleDirs 72 / loadModule 130
+ *     模块清单 MODULE_NAMES 在同段，新增 js 需同步 MODULE_NAMES 与 JavaScript\lx.js 的 MODULE_FILES
+ * 02 主题与配色  initTheme 917 / applyTheme 1102 / applyHueTint 1214
+ *     颜色变量 C、字体 F、图标 NM 的来源
+ * 03 背景与封面特效  buildBackdrop 1279 / queueBackdrop 1353
+ *     模糊/取色/伪透明，改这里要连同 Eole 的 EraseOnRepaint 一起看
+ * 04 布局计算  computeLayout 3132
+ *     所有面板矩形、行高、栏宽的唯一来源
+ * 05 列表与播放  addToFoobar 6003 / playTrack 6312 / downloadTracks 6614 / importSourceScript 6799 / lxSweepStaleUrls 5660
+ *     缓存目录、边下边播、队列、音源脚本导入
+ * 06 搜索  runSearch 3639 / runBrowseSearch 3804 / openSearchAgain 15494
+ *     本地过滤 + 在线搜索两条路径
+ * 07 标签与封面写入  txMetaOf 4945 / tagMetaOf 4997 / prepareTagData 5102 / writeTags 5128
+ *     写 tag 与封面嵌入，含腾讯数据补 %date%/%album%
+ * 08 评论与简介  openOverlay 7235 / showComments 8178 / showBio 8352
+ *     只走网易云，无来源切换
+ * 09 音源检测  probeSaveRes 7391 / probeOneCell 7662 / probeStart 7779 / drawProbeBody 12596
+ *     检测引擎 + 结果表格 + 上次结果落盘
+ * 10 维护与在线桥  openDiagnostics 7298 / buildDiagnosticLines 9257 / bridgeInfo 11227 / nodeDoctor 11558 / pushViaBridge 11718 / pushViaM3u 11852
+ *     Node 安装检测、桥信息、推流外发、诊断文本
+ * 11 设置面板  openSettings 12878 / settingsSections 13012 / lookSections 13022 / tagSections 13172 / maintSections 13204 / srcSections 13254 / settingsSig 13552 / settingsLayout 13563 / drawSettings 13639 / drawSettingRow 13699 / settingsHit 13900 / resetSettingCat 14060 / runSettingsButton 14118
+ *     5 个分类的分区数据按 look/tag/maint/src 顺序排列
+ * 12 绘制  drawHeader 9512 / drawRightPanel 10932 / drawButtons 12049 / drawSearchBox 12003 / drawTrackList 12102 / drawCollList 11050
+ *     纯绘制，不改状态；命中判定在事件段
+ * 13 事件与入口  on_paint 14209 / on_notify_data 14334 / on_mouse_move 14579 / on_mouse_lbtn_up 14907 / on_key_down 15271 / init 15520 / on_playback_new_track 15612 / on_script_unload 15659
+ *     鼠标/键盘分发在 on_mouse_move 与 on_mouse_lbtn_up，最后是 init 与卸载清理
+ *
+ * 改代码时的顺序约定：状态与常量 → 工具 → 布局 → 绘制 → 面板/功能 → 事件入口；
+ * 面板属性靠 getP/setP 存取，新增属性名一律 lx. 前缀。
+ */
+
+var APP_VERSION = '2.2.5';
 window.DefineScript('Lxbox', { version: APP_VERSION });
 
 function getP(k, d) {
@@ -40,15 +46,15 @@ function setP(k, v) {
   try { window.SetProperty(k, v); } catch (e) {}
 }
 
-/* Lxbox 根目录：tools / online / resources / playlists / .probe 等资源与数据都在这一层。
-   模块脚本已移到其下的 JavaScript 子目录，moduleDir 只表示模块代码目录。 */
+
 var lxRoot = '';
 try {
   lxRoot = String(fb.ProfilePath || '').replace(/[\\\/]+$/, '') + '\\Lxbox';
 } catch (eRoot) { lxRoot = ''; }
 
 var MODULE_DIRS = [];
-var MODULE_NAMES = ['crypto.js', 'tagwriter.js', 'apple-tags.js', 'lx.js', 'providers.js', 'main.js'];
+var MODULE_NAMES = ['crypto.js', 'tagwriter.js', 'lx.js', 'providers.js', 'main.js'];
+
 
 function addModuleDir(p) {
   p = String(p || '').replace(/[\\\/]+$/, '');
@@ -64,8 +70,7 @@ function joinPath(a, b) {
 }
 
 function collectModuleDirs() {
-  /* 新结构固定模块目录 Lxbox\JavaScript，优先级最高；旧结构（模块在 Lxbox 根）
-     与客户残留文件靠后面的持久化值/glob 兜底，互不影响。 */
+  
   if (lxRoot) addModuleDir(joinPath(lxRoot, 'JavaScript'));
   addModuleDir(getP('lx.moduleDir', ''));
   try { if (fb.ComponentPath) addModuleDir(joinPath(fb.ComponentPath, 'net')); } catch (e) {}
@@ -162,13 +167,6 @@ try {
 }
 if (!moduleDir && tagWriterDir) moduleDir = tagWriterDir;
 
-var appleSrcDir = '';
-try {
-  appleSrcDir = loadModule('apple-tags.js');
-} catch (eApple) {
-  try { console.log('[LX] apple-tags.js 未加载，苹果标签源不可用：' + ((eApple && eApple.message) || eApple)); } catch (eA) {}
-}
-if (!moduleDir && appleSrcDir) moduleDir = appleSrcDir;
 
 var NM = window.NM;
 if (!NM) {
@@ -180,7 +178,7 @@ if (moduleDir) {
   try { setP('lx.moduleDir', moduleDir); } catch (e) {}
   NM.moduleDir = moduleDir;
 }
-/* 资源/数据根目录（Lxbox），与模块代码目录 moduleDir（Lxbox\JavaScript）分开 */
+
 if (lxRoot) { try { NM.lxRoot = lxRoot; } catch (eRoot2) {} }
 
 var PAD = 10;
@@ -229,10 +227,13 @@ var TAB_DEFS = [
   { key: 'board', label: '排行榜' },
   { key: 'search', label: '搜索' },
   { key: 'playlist', label: '歌单' },
-  { key: 'podcast', label: '播客' },
   { key: 'artist', label: '歌手' }
 ];
 var TAB_GAP = 6;
+var TAB_BOX_PAD = 3;      /* 分段控件容器内边距 */
+var HB_BOX_PAD = 3;       /* 右侧图标容器内边距 */
+var TAB_BOX_ARC = 8;      /* 容器圆角 */
+var TAB_SEG_ARC = 6;      /* 滑块圆角 */
 
 function hdRow1H() { return Math.max(26, FONT_BASE + 8); }
 function hdRow2H() { return clamp(FONT_BASE + 10, 22, 28); }
@@ -241,12 +242,20 @@ function brandW() { return Math.max(58, FONT_BASE * 4 + 12); }
 function tabsX() { return 12 + brandW() + 12; }
 
 function headGrid() {
-  var gap = W >= 400 ? TAB_GAP : 4;
-  var right = Math.min(W - PAD, bioRect().x - 12);
-  var avail = Math.max(0, right - tabsX());
-  var cw = Math.floor((avail - gap * (TAB_DEFS.length - 1)) / TAB_DEFS.length);
+  var right = Math.min(W - PAD, bioRect().x - HB_BOX_PAD - 12);
+  var pb = platformBoxRect();
+  var sb = pb || scriptBoxRect();
+  if (sb) right = Math.min(right, sb.x - 12);
+  var x0 = tabsX() + TAB_BOX_PAD;
+  var avail = Math.max(0, right - TAB_BOX_PAD - x0);
+  var cw = Math.floor(avail / TAB_DEFS.length);
   cw = Math.max(34, Math.min(54, cw));
-  return { x: tabsX(), w: cw, gap: gap };
+  return { x: x0, w: cw, gap: 0 };
+}
+
+function tabsBoxRect() {
+  var g = headGrid();
+  return { x: g.x - TAB_BOX_PAD, y: 8, w: TAB_DEFS.length * g.w + TAB_BOX_PAD * 2, h: hdRow1H() };
 }
 
 function tabRect(i) {
@@ -533,7 +542,7 @@ var H = 0;
 var L = {};
 
 var tab = clampTab(getP('lx.tab', 0));
-var hidePlatformRow = !!Number(getP('lx.hidePlatformRow', 0) || 0);
+var hidePlatformRow = true;
 var fadeBottom = !!Number(getP('lx.fadeBottom', 1) || 0);
 var fixedPlatform = String(getP('lx.fixedPlatform', 'wy') || 'wy');
 
@@ -545,20 +554,13 @@ function platformKnown(p) {
   return order[0] || p;
 }
 
-var platform = platformKnown(hidePlatformRow
-  ? fixedPlatform
-  : String(getP('lx.platform', 'tx') || 'tx'));
+var platform = platformKnown(fixedPlatform);
 fixedPlatform = platformKnown(fixedPlatform);
 var qualityAll = String(getP('lx.quality', '320k') || '320k');
-var qualityHidden = String(getP('lx.qualityHidden', '') || '');
-var quality = qualityEff();
-
-function qualityEff() {
-  return (hidePlatformRow && qualityHidden) ? qualityHidden : qualityAll;
-}
+var quality = qualityAll;
 
 function syncQuality() {
-  quality = qualityEff();
+  quality = qualityAll;
   return quality;
 }
 
@@ -664,7 +666,7 @@ function setCollKeywordOf(kind, kw) {
 }
 
 var overlay = '';          /* '' | 'comments' | 'bio' */
-var overlaySrc = '';
+
 var overlayName = '';
 var overlaySubject = '';
 var overlayHot = '';
@@ -724,7 +726,7 @@ var UI_S = 1;
 var UI_AUTO = 1;
 
 function quantUiScale(v) {
-  var steps = [1, 1.1, 1.25, 1.3, 1.5, 1.6, 1.75, 2, 2.25, 2.5, 2.75, 3];
+  var steps = [1, 1.25, 1.5, 1.75, 2];
   var best = 1, d = 1e9;
   for (var i = 0; i < steps.length; i++) {
     var dd = Math.abs(v - steps[i]);
@@ -754,21 +756,23 @@ function detectUiScale() {
   } catch (e) {}
 
   if (!(s > 0.5)) s = 1;
-  return quantUiScale(clamp(s, 1, 3));
+  return quantUiScale(clamp(s, 1, 2));
 }
+
+var UI_SCALE_STEPS = [100, 125, 150, 175, 200];
 
 function uiScaleProp() {
   var v = String(getP('lx.uiScale', 'auto') || 'auto').toLowerCase();
   if (v === 'auto') return 'auto';
-  var n = parseFloat(v);
-  if (!(n >= 80 && n <= 300)) return 'auto';
-  return String(Math.round(n));
+  var n = Math.round(parseFloat(v));
+  for (var i = 0; i < UI_SCALE_STEPS.length; i++) if (n === UI_SCALE_STEPS[i]) return String(n);
+  return 'auto';
 }
 
 function uiScale() {
   var p = uiScaleProp();
   if (p === 'auto') return detectUiScale();
-  return clamp(parseInt(p, 10) / 100, 0.8, 3);
+  return clamp(parseInt(p, 10) / 100, 1, 2);
 }
 
 var FONT_BASE = 12;
@@ -890,7 +894,13 @@ function scaledGraphics(g) {
     CalcTextHeight: function (t, f) {
       return g.CalcTextHeight(t, f) / s;
     },
-    SetTextRenderingHint: function (v) { return g.SetTextRenderingHint(v); },
+    FillRoundRect: function (x, y, w, h, rw, rh, c) {
+    return g.FillRoundRect(X(x), X(y), X(w), X(h), X(rw), X(rh), c);
+  },
+  DrawRoundRect: function (x, y, w, h, rw, rh, lw, c) {
+    return g.DrawRoundRect(X(x), X(y), X(w), X(h), X(rw), X(rh), LW(lw), c);
+  },
+  SetTextRenderingHint: function (v) { return g.SetTextRenderingHint(v); },
     SetSmoothingMode: function (v) { return g.SetSmoothingMode(v); },
     SetInterpolationMode: function (v) { return g.SetInterpolationMode(v); },
     SetTextContrast: function (v) { return g.SetTextContrast(v); }
@@ -910,7 +920,7 @@ function scaledGraphics(g) {
   return p;
 }
 
-var IC_CLOSE = '\uE8BB';
+var IC_CLOSE = '\uE711';
 
 function initTheme() {
   var name = uiFontName();
@@ -934,8 +944,11 @@ function initTheme() {
   F.tiny = mk(name, false);
   F.hdr = mk(name, false);
 
-  try { F.mdl2 = gdi.Font('Segoe Fluent Icons', Math.max(10, Math.round((FONT_BASE || 12) * 1.25)), 0); }
+  try { F.mdl2 = gdi.Font('Segoe Fluent Icons', Math.max(10, fpx((FONT_BASE || 12) * 1.25)), 0); }
   catch (eM) { F.mdl2 = F.hdr; }
+
+  try { F.knob = gdi.Font('Segoe Fluent Icons', Math.max(10, fpx((FONT_BASE || 12) * 1.05)), 0); }
+  catch (eK) { F.knob = F.mdl2; }
 
   try { F.rowSub = gdi.Font(name, Math.max(9, px - 1), 0); }
   catch (eRS) { F.rowSub = F.small; }
@@ -960,6 +973,10 @@ function luminanceOf(colour) {
   var g = (colour >> 8) & 0xFF;
   var b = colour & 0xFF;
   return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+}
+
+function tableRuleCol(strong) {
+  return mixColour(C.text, C.bg, strong ? 0.30 : 0.60);
 }
 
 function readColour(getter) {
@@ -999,7 +1016,6 @@ function themeLabel(mode) {
 function detectTheme() {
   var mode = themeMode();
   if (mode !== 'auto') return mode;
-  if (eoleTheme === 'dark' || eoleTheme === 'light') return eoleTheme;
   var c = uiBackgroundColour();
   if (c == null) return 'dark';
   return luminanceOf(c) >= 0.5 ? 'light' : 'dark';
@@ -1021,37 +1037,41 @@ function fbUiColours() {
   function dui(t) { return readColour(function () { return window.GetColourDUI(t); }); }
   function cui(t) { return readColour(function () { return window.GetColourCUI(t); }); }
 
-  var bg = null, fg = null, sel = null;
+  
+  var bg = null, fg = null, sel = null, hl = null;
   if (inst === 1) {
-    bg = dui(ColorTypeDUI.background);
-    fg = dui(ColorTypeDUI.text);
-    sel = dui(ColorTypeDUI.selection);
+    fg = dui(ColorTypeDUI.text); bg = dui(ColorTypeDUI.background);
+    hl = dui(ColorTypeDUI.highlight); sel = dui(ColorTypeDUI.selection);
   } else if (inst === 0) {
-    bg = cui(ColorTypeCUI.background);
-    fg = cui(ColorTypeCUI.text);
-    sel = cui(ColorTypeCUI.selection_background);
+    fg = cui(ColorTypeCUI.text); bg = cui(ColorTypeCUI.background);
+    hl = cui(ColorTypeCUI.active_item_frame); sel = cui(ColorTypeCUI.selection_background);
   }
-  if (bg == null) bg = cui(ColorTypeCUI.background);
   if (bg == null) bg = dui(ColorTypeDUI.background);
-  if (fg == null) fg = cui(ColorTypeCUI.text);
+  if (bg == null) bg = cui(ColorTypeCUI.background);
   if (fg == null) fg = dui(ColorTypeDUI.text);
-  if (sel == null) sel = cui(ColorTypeCUI.selection_background);
+  if (fg == null) fg = cui(ColorTypeCUI.text);
+  if (hl == null) hl = dui(ColorTypeDUI.highlight);
+  if (hl == null) hl = cui(ColorTypeCUI.active_item_frame);
   if (sel == null) sel = dui(ColorTypeDUI.selection);
+  if (sel == null) sel = cui(ColorTypeCUI.selection_background);
+  if (hl == null) hl = sel;
   if (bg == null) bg = readColour(function () { return utils.GetSysColour(COLOR_WINDOW); });
   if (bg == null) return null;
 
   bg = bg & 0xFFFFFF;
   if (fg == null) fg = luminanceOf(bg) >= 0.5 ? 0x1B2028 : 0xE8EEF7;
-  return { bg: bg, fg: fg & 0xFFFFFF, sel: sel ? (sel & 0xFFFFFF) : 0 };
-}
 
+  return { bg: bg, fg: fg & 0xFFFFFF, sel: sel ? (sel & 0xFFFFFF) : 0,
+           hl: hl ? (hl & 0xFFFFFF) : 0 };
+}
 function paletteFromFb(fbc) {
   var bg = fbc.bg, fg = fbc.fg;
   var light = luminanceOf(bg) >= 0.5;
 
-  var accent = 0;
-  if (fbc.sel && Math.abs(luminanceOf(fbc.sel) - luminanceOf(bg)) >= 0.12) accent = fbc.sel;
-  if (!accent) accent = light ? 0x0E7BA6 : 0x4CD6FF;
+
+  var accent = (fbc.hl != null && fbc.hl >= 0 && fbc.hl !== 0) ? (fbc.hl & 0xFFFFFF)
+             : ((fbc.sel != null && fbc.sel >= 0 && fbc.sel !== 0) ? (fbc.sel & 0xFFFFFF)
+             : (light ? 0x0E7BA6 : 0x4CD6FF));
 
   return {
     bg: (0xFF000000 | bg) >>> 0,
@@ -1072,8 +1092,6 @@ function paletteFromFb(fbc) {
 
 var THEME_SIG = '';
 
-var eoleTheme = null;
-
 function fbTextColour() {
   var fbc = fbUiColours();
   if (fbc && typeof fbc.fg === 'number' && fbc.fg > 0) return fbc.fg & 0xFFFFFF;
@@ -1093,30 +1111,34 @@ function applyTheme(force) {
   var t = detectTheme();
   THEME = t;
 
-  var eole = (themeMode() === 'auto' && (eoleTheme === 'dark' || eoleTheme === 'light'));
-  var fbc = null;
+  var fbc = fbUiColours();
+  var artOn = bgArtEnabled();
   var sig;
-  if (bgArtEnabled()) {
+  if (artOn) {
     sig = 'art|' + t;
   } else {
-    fbc = fbUiColours();
     sig = fbc ? ('fb|' + fbc.bg + ',' + fbc.fg + ',' + fbc.sel) : ('own|' + t);
   }
   sig += '|h' + bgHue();
   sig += '|t' + fbTextColour();
-  sig += '|e' + (eole ? eoleTheme : '');
   if (!force && sig === THEME_SIG && C.text) return false;
   THEME_SIG = sig;
 
   var p = PALETTE[t] || PALETTE.dark;
   for (var k in p) { if (p.hasOwnProperty(k)) C[k] = p[k]; }
 
-  if (fbc && !eole) {
+  if (fbc) {
     var fp = paletteFromFb(fbc);
-    for (var k2 in fp) { if (fp.hasOwnProperty(k2)) C[k2] = fp[k2]; }
+    if (artOn) {
+
+      C.accent = fp.accent;
+      C.accentDim = fp.accentDim;
+    } else {
+      for (var k2 in fp) { if (fp.hasOwnProperty(k2)) C[k2] = fp[k2]; }
+    }
   }
   applyHueTint();
-  if (!eole) applyFontColour();
+  applyFontColour();
   return true;
 }
 
@@ -1165,21 +1187,6 @@ function bgSat() {
   var v = parseInt(getP('lx.bgSat', 50), 10);
   if (!(v >= 0)) v = 50;
   return clamp(v, 0, 100);
-}
-
-function bgClear() {
-  var v = parseInt(getP('lx.bgClear', -1), 10);
-  if (v >= 0) return clamp(v, 0, 100);
-  var g = parseInt(getP('lx.bgGlass', -1), 10);
-  if (!(g >= 0)) return 0;
-  var glass = 0.35 + clamp(g, 0, 100) / 100 * 0.65;
-  return clamp(Math.round((1 - glass) * 100), 0, 100);
-}
-
-function bgTint() {
-  var v = parseInt(getP('lx.bgTint', 0), 10);
-  if (!(v >= 0)) return 0;
-  return clamp(v, 0, 30);
 }
 
 function hslToRgb(h, s, l) {
@@ -1255,7 +1262,9 @@ function imageSize(img) {
 function backdropKeyOf() {
   return bgArtKey + '@' + W + 'x' + H + '#' + THEME +
          '|b' + bgBlur() + '|h' + bgHue() +
-         '|v' + bgVeil() + '|l' + bgLum() + '|s' + bgSat();
+         '|v' + bgVeil() + '|l' + bgLum() + '|s' + bgSat() +
+         '|g' + (glassOn() ? 1 : 0) +
+         '|c' + ((C && C.bg) ? C.bg : 0);
 }
 
 var artAvg = 0x808080;
@@ -1275,28 +1284,9 @@ function artAverage() {
   return c >= 0 ? c : 0x808080;
 }
 
-function paintFallbackBg(g, w, h) {
-  var hue = bgHue();
-  var top, bot;
-  if (hue >= 0) {
-    top = hslToRgb(hue, THEME === 'light' ? 0.30 : 0.42, THEME === 'light' ? 0.94 : 0.26);
-    bot = hslToRgb((hue + 38) % 360, THEME === 'light' ? 0.34 : 0.46, THEME === 'light' ? 0.86 : 0.13);
-  } else {
-    top = THEME === 'light' ? 0xE8ECF4 : 0x1B2536;
-    bot = THEME === 'light' ? 0xD2DAE8 : 0x0A0F19;
-  }
-  var steps = Math.max(8, Math.min(64, Math.round(h / 6)));
-  for (var i = 0; i < steps; i++) {
-    var t = steps <= 1 ? 0 : i / (steps - 1);
-    var y0 = Math.round(h * i / steps);
-    var y1 = Math.round(h * (i + 1) / steps);
-    var c = mixColour(top, bot, t);
-    g.FillSolidRect(0, y0, w, Math.max(1, y1 - y0), A(c, 255));
-  }
-}
-
 function buildBackdrop() {
   if (!bgArtEnabled() || W <= 0 || H <= 0) { dropBackdrop(); return; }
+  if (!bgArt) { dropBackdrop(); return; }
 
   var bmp = null, small = null, cover = null;
   try {
@@ -1335,7 +1325,11 @@ function buildBackdrop() {
         g.FillSolidRect(0, 0, W, H, A(0xFFFFFF, Math.round((lum - 100) / 60 * 210)));
       }
     } else {
-      paintFallbackBg(g, W, H);
+      bmp.ReleaseGraphics(g);
+      disposeObj(bmp);
+      bmp = null;
+      dropBackdrop();
+      return;
     }
 
     var veil = bgVeil();
@@ -1392,6 +1386,10 @@ function dropBackdrop() {
 function ensureBackdrop() {
   if (!bgArtEnabled()) return;
   if (bgFxTimer) return;
+  if (glassOn() && !bgArt) {
+    if (bgBackdrop) dropBackdrop();
+    return;
+  }
   if (bgBackdropKey !== backdropKeyOf()) buildBackdrop();
 }
 
@@ -2602,7 +2600,7 @@ function nowInfoWrite(obj) {
   if (f2) {
     try { ensureFolder(dirOfFile(f2)); utils.WriteTextFile(f2, txt); } catch (e2) { }
   }
-  /* 写入后让缓存直接指向新内容，避免紧接着再读一次盘 */
+  
   try {
     NOW_INFO_CACHE = obj;
     NOW_INFO_CACHE_AT = Date.now();
@@ -2827,7 +2825,7 @@ function writeCoverSidecar(audioPath, coverFile) {
 }
 
 var TAG_WRITER = (NM && NM.tag) ? NM.tag : null;
-var APPLE = (NM && NM.apple) ? NM.apple : null;
+
 
 function embedCoverToFile(track, path, coverFile, fields) {
   if (!TAG_WRITER) {
@@ -2937,10 +2935,14 @@ var BG_A = {
   fieldHot: 150,
   tabHot: 116,
   chip: 140,
-  btnHot: 208,
-  rowSel: 186,
   rowHot: 140
 };
+
+function btnFill(hot) { return hot ? solidTint(C.btnHot, 200) : solidTint(C.btn, 120); }
+function btnEdge(hot, on) { return on ? A(C.accent, 200) : A(C.line, hot ? 190 : 120); }
+
+/* 胶囊容器底色：与「播放全部」按钮同一套 */
+function cpFill(hot) { return hot ? solidTint(C.btnHot, 200) : solidTint(C.btn, 120); }
 
 var FR = { art: false, hover: false };
 
@@ -2985,147 +2987,25 @@ function drawSelFrame(gr, x, y, w, h, col) {
   selLine(gr, x, y + h - 1, w, col);
 }
 
-function contentVeil() {
-  var r = L.content;
-  if (!r || r.w <= 0 || r.h <= 0) return null;
-  var a = Math.round(255 * (1 - bgClear() / 100));
-  if (a <= 0) return null;
-  var col = C.bg & 0xFFFFFF;
-  var k = bgTint();
-  if (k > 0 && FR.art) col = mixColour(col, artAvg, k / 100);
-  return { x: r.x, y: r.y, w: r.w, h: r.h, colour: A(col, a) };
+function glassOn() {
+  return window.IsTransparent === true;
 }
 
-function paintContentVeil(gr) {
-  var v = contentVeil();
-  if (!v) return;
-  gr.FillSolidRect(v.x, v.y, v.w, v.h, v.colour);
+function paintPanelBg(gr) {
+  if (glassOn()) return;
+  try { gr.FillSolidRect(0, 0, W, H, C.bg); } catch (ePB) {}
 }
 
-var SURF_CLEAR_PROPS = {
-  head:   'lx.clearHead',
-  search: 'lx.clearSearch',
-  side:   'lx.clearSide',
-  right:  'lx.clearRight'
-};
-
-function surfClear(surf) {
-  var k = SURF_CLEAR_PROPS[surf];
-  if (!k) return 0;
-  var v = parseInt(getP(k, -1), 10);
-  if (!(v >= 0)) {
-    if (surf === 'right') return surfClear('side');
-    return 50;
-  }
-  return clamp(v, 0, 100);
-}
-
-function surfA(surf, alpha) {
-  return Math.round(alpha * (1 - surfClear(surf) / 100));
-}
-
-function bgOverlayPct() {
-  var v = parseInt(getP('lx.bgOverlay', 90), 10);
-  if (!(v >= 0)) v = 90;
-  return clamp(v, 0, 100);
-}
-
-function overlayFill(colour, alpha) {
-  var pct = bgOverlayPct() / 100;
-  var a = (alpha === undefined || !(alpha >= 0)) ? 252 : alpha;
-  return solidTint(colour === undefined ? C.bg : colour, Math.round(a * pct));
-}
-
-function bgOverlayScrimPct() {
-  var v = parseInt(getP('lx.bgOverlayScrim', 80), 10);
-  if (!(v >= 0)) v = 80;
-  return clamp(v, 0, 100);
-}
-
-function ovBgSrc() {
-  var v = String(getP('lx.ovBgSrc', 'follow') || 'follow');
-  if (v !== 'solid') v = 'follow';
-  return v;
-}
-
-function ovHue() {
-  var v = parseInt(getP('lx.ovHue', -1), 10);
-  if (!(v >= 0)) v = -1;
-  return clamp(v, -1, 360);
-}
-
-function ovSolidColour() {
-  var c = C.bg & 0xFFFFFF;
-  var hue = ovHue();
-  if (hue >= 0) c = mixColour(c, hueBase(hue), 0.5);
-  return c;
-}
-
-function ovFollowOn() {
-  return propOn('lx.ovFollow', 1);
-}
-
-function overlayScrim(colour) {
-  var op = bgOverlayPct() / 100;
-  return solidTint(colour, Math.round(bgOverlayScrimPct() * 2.55 * op));
-}
-
-function overlayArtOn() {
-  if (ovBgSrc() === 'solid') return false;
-  return !!bgBackdrop;
-}
-
-function blitBackdropRect(gr, x, y, w, h, alpha) {
-  if (w <= 0 || h <= 0) return false;
-  var src = bgBackdrop;
-  if (!src) return false;
-  var a = (alpha === undefined || !(alpha >= 0)) ? 255 : clamp(Math.round(alpha), 0, 255);
-  if (a >= 255) {
-    try {
-      gr.GdiDrawBitmap(src, x, y, w, h, x, y, w, h);
-      return true;
-    } catch (e) {}
-  }
-  try {
-    gr.DrawImage(src, x, y, w, h, x, y, w, h, 0, a);
-    return true;
-  } catch (e2) {}
-  return false;
-}
-
-// ---------------------------------------------------------------------------
-// ---------------------------------------------------------------------------
-var FW_LXB_PROP = 'Lxbox·全屏透明';
-var g_lxHostFw = null, g_lxHostFwAt = 0;
-function lxHostFwOn() {
-  var now = (new Date()).getTime();
-  if (g_lxHostFw !== null && (now - g_lxHostFwAt) < 600) return g_lxHostFw;
-  var v = null;
-  try {
-    var files = utils.Glob(fb.ProfilePath + 'Eole\\eole-settings\\FULLSCREENWALLPAPER_*');
-    if (files && files.length) {
-      var nm = String(files[0]);
-      v = (nm.substring(nm.lastIndexOf('_') + 1) === '1');
-    }
-  } catch (e) { v = null; }
-  if (typeof v !== 'boolean') v = false;
-  g_lxHostFw = v;
-  g_lxHostFwAt = now;
-  return v;
-}
-function lxFwOn() {
-  try { if (!getP(FW_LXB_PROP, false)) return false; } catch (e) { return false; }
-  return lxHostFwOn();
-}
-function lxSetFwOn(v) {
-  try { setP(FW_LXB_PROP, !!v); } catch (e) {}
-  setVer++;
-  setLayoutCache = null;
-  repaint();
+var g_eraseOwn = null;
+function syncEraseMode() {
+  var own = false;
+  try { own = !glassOn() && bgArtEnabled(); } catch (e) { own = false; }
+  if (g_eraseOwn === own) return;
+  g_eraseOwn = own;
+  try { window.EraseOnRepaint = !own; } catch (e2) {}
 }
 
 function drawBackdrop(gr) {
-  if (lxFwOn()) return;
   if (bgArtEnabled()) {
     ensureBackdrop();
     if (bgBackdrop) {
@@ -3137,7 +3017,8 @@ function drawBackdrop(gr) {
       }
     }
   }
-  try { gr.FillSolidRect(0, 0, W, H, C.bg); } catch (e3) {}
+  if (glassOn()) return;
+  paintPanelBg(gr);
 }
 function sideW() {
   return sideCollapsed ? SIDE_RAIL_W : sideWUser;
@@ -3841,11 +3722,11 @@ function promptKeyword(kind) {
 }
 
 function browseKind() {
-  return tab === 2 ? 'playlist' : (tab === 3 ? 'podcast' : 'artist');
+  return tab === 2 ? 'playlist' : 'artist';
 }
 
 function browseLabel() {
-  return tab === 2 ? '歌单' : (tab === 3 ? '播客' : '歌手');
+  return tab === 2 ? '歌单' : '歌手';
 }
 
 function browseHint() {
@@ -3854,7 +3735,7 @@ function browseHint() {
 
 function collTopName(kind) {
   kind = kind || browseKind();
-  return kind === 'playlist' ? '推荐歌单' : (kind === 'podcast' ? '推荐播客' : '推荐歌手');
+  return kind === 'playlist' ? '推荐歌单' : '推荐歌手';
 }
 
 function platformName(p) {
@@ -3864,7 +3745,6 @@ function platformName(p) {
 
 function collTopLoader(kind) {
   if (kind === 'playlist') return NM.providers.topPlaylists(platform, 30);
-  if (kind === 'podcast') return NM.providers.topPodcasts(platform, 30);
   return NM.providers.topArtists(platform, 60);
 }
 
@@ -3943,7 +3823,7 @@ function runBrowseSearch() {
     return;
   }
   if (kind !== 'playlist' && platform !== 'wy') {
-    setStatus(platformName() + (kind === 'podcast' ? '没有播客' : '暂不支持搜索歌手') + '，切到网易云 试试', true);
+    setStatus(platformName() + '暂不支持搜索歌手，切到网易云 试试', true);
     repaint();
     return;
   }
@@ -3969,8 +3849,6 @@ function runBrowseSearch() {
       if (!r || (!r.ok && !(r.items || []).length)) throw new Error((r && r.error) || '没有结果');
       return (r.items || []).map(function (it) { it.platform = it.platform || r.platform; return it; });
     });
-  } else if (kind === 'podcast') {
-    p = NM.providers.searchPodcasts(kw, 30);
   } else {
     p = NM.providers.searchArtists(kw, 30);
   }
@@ -4015,7 +3893,6 @@ function loadCollTracks(i) {
 
   var p;
   if (kind === 'playlist') p = NM.providers.playlistTracks(item);
-  else if (kind === 'podcast') p = NM.providers.podcastEpisodes(item.id);
   else p = NM.providers.artistSongs(item);
 
   Promise.resolve(p).then(function (r) {
@@ -5008,43 +4885,66 @@ function genreOf(track) {
   return '';
 }
 
-var TAG_FIELD_KEYS = ['genre', 'track', 'disc', 'albumartist', 'composer',
-                      'classical', 'copyright', 'album', 'date', 'title', 'artist'];
-var TAG_FIELD_LABEL = {
-  genre: '流派', track: '音轨号', disc: '碟号', albumartist: '专辑艺人',
-  composer: '作曲', classical: '作品/乐章（古典）', copyright: '版权',
-  album: '专辑', date: '年份', title: '标题', artist: '歌手'
-};
+/* ---------------- 标签写入开关 ---------------- */
+function tagOn(key, def) { return propOn('lx.' + key, def) ? true : false; }
 
-function appleOn() { return !!APPLE && propStr('lx.appleTags', '0') !== '0'; }
-function appleAuto() { return !!APPLE && propStr('lx.appleAuto', '0') !== '0'; }
-function appleCoverOn() { return !!APPLE && propStr('lx.appleCover', '0') !== '0'; }
-
-function appleFields() {
-  var csv = propStr('lx.appleFields', '');
-  var out = [];
-  csv.split(',').forEach(function (k) {
-    k = String(k || '').trim();
-    if (k && TAG_FIELD_KEYS.indexOf(k) >= 0 && out.indexOf(k) < 0) out.push(k);
-  });
-  return out;
+function tagFlags() {
+  return {
+    title: tagOn('tagTitle', 1),
+    artist: tagOn('tagArtist', 1),
+    album: tagOn('tagAlbum', 1),
+    albumArtist: tagOn('tagAlbumArtist', 1),
+    date: tagOn('tagDate', 1),
+    genre: tagOn('tagGenre', 1),
+    wordLyric: tagOn('tagWordLyric', 0)
+  };
 }
 
-function setAppleFields(list) {
-  var out = [];
-  (list || []).forEach(function (k) {
-    if (TAG_FIELD_KEYS.indexOf(k) >= 0 && out.indexOf(k) < 0) out.push(k);
-  });
-  setProp('lx.appleFields', out.join(','));
+var albumArtistCache = Object.create(null);
+var ALBUM_ARTIST_TTL = 7 * 24 * 3600 * 1000;
+
+function albumArtistOf(track) {
+  if (!track || track.source !== 'wy') return Promise.resolve('');
+  var raw = track.raw || {};
+  var id = Number(track.albumId || (raw.al && raw.al.id) || (raw.album && raw.album.id) || 0);
+  if (!(id > 0)) return Promise.resolve('');
+  var key = String(id);
+  var hit = albumArtistCache[key];
+  if (hit && (Date.now() - hit.at) < ALBUM_ARTIST_TTL) return Promise.resolve(hit.v);
+  if (!NM.providers || typeof NM.providers.albumArtist !== 'function') return Promise.resolve('');
+
+  var p = null;
+  try { p = NM.providers.albumArtist(id); } catch (e) { return Promise.resolve(''); }
+  if (!p || typeof p.then !== 'function') return Promise.resolve('');
+
+  return p.then(function (v) {
+    v = String(v || '').trim();
+    if (v) albumArtistCache[key] = { at: Date.now(), v: v };
+    return v;
+  }, function () { return ''; });
 }
 
-function appleFieldsText() {
-  var f = appleFields();
-  if (!f.length) return '全不选（只用音源值）';
-  var names = f.map(function (k) { return TAG_FIELD_LABEL[k] || k; });
-  if (names.length <= 3) return names.join('、');
-  return names.slice(0, 3).join('、') + ' 等 ' + names.length + ' 项';
+/* 逐字歌词开着时优先取网易云 yrc，取不到退回普通 LRC */
+function tagLyricText(track) {
+  var f = tagFlags();
+  if (!f.wordLyric) return fetchLyricText(track);
+
+  var p = null;
+  try {
+    if (NM.providers && typeof NM.providers.wordLyric === 'function') {
+      p = NM.providers.wordLyric(track);
+    }
+  } catch (e) { p = null; }
+  if (!p || typeof p.then !== 'function') return fetchLyricText(track);
+
+  return p.then(function (y) {
+    y = String(y || '').trim();
+    if (y) return y;
+    return fetchLyricText(track);
+  }, function () { return fetchLyricText(track); });
 }
+
+
 
 var txMetaCache = Object.create(null);
 var txMetaInflight = Object.create(null);
@@ -5102,23 +5002,18 @@ function txMetaOf(track) {
   return p;
 }
 
-var appleJob = null;
-
-function appleJobText() {
-  if (!APPLE) return '没加载 apple-tags.js，苹果标签源不可用（把它放到和 main.js 同一个目录）。';
-  if (appleJob && appleJob.on) {
-    return '批量补标签：' + appleJob.done + '/' + appleJob.total +
-           ' · 命中 ' + appleJob.hit + ' · 未找到 ' + appleJob.miss +
-           ' · 失败 ' + appleJob.fail + '（点「停止」可中断）';
-  }
-  if (appleJob && appleJob.total) {
-    return '上次批量：' + appleJob.total + ' 首 · 命中 ' + appleJob.hit +
-           ' · 未找到 ' + appleJob.miss + ' · 失败 ' + appleJob.fail;
-  }
-  if (!appleOn()) return '苹果标签开着才生效。关着的时候，写标签只用音源自带的值（默认写入%artist%、%title%、%date%、COVER）。';
-  if (!appleFields().length && !appleCoverOn()) return '勾几个字段再补，否则苹果查了也不会写。';
-  return '只补勾选的字段；查不到就保留原值，不影响播放。';
+function tagMetaOf(track) {
+  var out = { fields: {}, source: '' };
+  if (!track || (track.source !== 'wy' && !track._needTxDate)) return Promise.resolve(out);
+  return txMetaOf(track).then(function (tx) {
+    if (!tx) return out;
+    if (tx.DATE && !dateOf(track)) out.fields.DATE = tx.DATE;
+    if (tx.ALBUM && !String((track && track.album) || '').trim()) out.fields.ALBUM = tx.ALBUM;
+    if (out.fields.DATE || out.fields.ALBUM) out.source = 'tx';
+    return out;
+  }, function () { return out; });
 }
+
 
 function trackOfHandle(handle) {
   function fv(fmt) {
@@ -5158,236 +5053,16 @@ function playlistTagTargets(onlySelected) {
   return { idx: idx, list: list };
 }
 
-function appleTagOne(handle) {
-  var tr = trackOfHandle(handle);
-  if (!tr.title) return Promise.resolve({ ok: false, reason: '没有曲名' });
+var IC_CHECK = '\uE73A';
+var IC_BOX = '\uE739';
 
-  var oldDate = '';
-  try { oldDate = String(fb.TitleFormat('%date%').EvalWithMetadb(handle) || ''); } catch (e) { oldDate = ''; }
-  if (!niceDate(oldDate)) tr._needTxDate = true;
-  return appleMetaOf(tr, true).then(function (m) {
-    var f = (m && m.fields) || {};
-    var hasField = Object.keys(f).length > 0;
-    if (!hasField && !(m && m.cover)) return { ok: false, reason: (m && m.reason) || 'Apple 没找到' };
-    var w = writeTagsByFoobar(handle, tr, { fields: f });
-    if (w && !w.ok) return { ok: false, reason: w.reason || '写入失败' };
-    if (m && m.cover && EMBED_COVER) {
-      coverDownload(m.cover, 1200).then(function (cf) {
-        if (!cf || !fileReady(cf)) return;
-        var path = '';
-        try { path = String(handle.Path || ''); } catch (e) { path = ''; }
-        if (!path) return;
-        try { embedCoverToFile(tr, path, cf, f); } catch (e) {}
-      }, function () {});
-    }
-    return { ok: true, fields: f, match: m && m.match };
-  }, function (e) {
-    return { ok: false, reason: (e && e.message) || '查询失败' };
-  });
-}
-
-function appleTagCurrent() {
-  if (!APPLE) { setStatus('没加载 apple-tags.js', true); return; }
-  if (!appleOn()) { setStatus('先打开「苹果标签」', true); return; }
-  var h = nowPlayingHandle();
-  if (!h) h = null;
-  if (!h) {
-    try {
-      var pl = plman.ActivePlaylist;
-      var fi = plman.GetPlaylistFocusItemIndex(pl);
-      if (fi >= 0) h = plman.GetPlaylistItemHandle(pl, fi);
-    } catch (e) { h = null; }
-  }
-  if (!h) { setStatus('没有正在播放或选中的曲目', true); return; }
-  setStatus('正在问苹果要标签：' + (trackOfHandle(h).title || '') + ' …');
-  appleTagOne(h).then(function (r) {
-    if (r.ok) {
-      var n = Object.keys(r.fields || {}).length;
-      setStatus('已写入 ' + n + ' 个字段' + (r.match ? '（' + r.match.title + '）' : ''));
-      NM.lx.pushLog('ok', '苹果标签已写入：' + (trackOfHandle(h).title || '') + ' · ' + n + ' 项');
-    } else {
-      setStatus('没写成：' + (r.reason || '未知'), true);
-      NM.lx.pushLog('warn', '苹果标签没写成（' + (r.reason || '未知') + '）');
-    }
-    repaint();
-  });
-}
-
-function appleTagBatch(onlySelected) {
-  if (!APPLE) { setStatus('没加载 apple-tags.js', true); return; }
-  if (!appleOn()) { setStatus('先打开「苹果标签」', true); return; }
-  if (!appleFields().length && !appleCoverOn()) { setStatus('先在「苹果补哪些」里勾几个字段', true); return; }
-  if (appleJob && appleJob.on) { setStatus('正在补标签，先点「停止」', true); return; }
-
-  var t = playlistTagTargets(onlySelected);
-  if (t.idx < 0 || !t.list.length) {
-    setStatus(onlySelected ? '播放列表里没有选中的曲目' : '播放列表是空的', true);
-    return;
-  }
-
-  var job = { on: true, total: t.list.length, done: 0, hit: 0, miss: 0, fail: 0 };
-  appleJob = job;
-  setStatus('开始补标签：0/' + job.total);
-  repaint();
-
-  (function next(k) {
-    if (!job.on || k >= t.list.length) {
-      job.on = false;
-      setStatus('补标签结束：命中 ' + job.hit + ' · 未找到 ' + job.miss + ' · 失败 ' + job.fail);
-      NM.lx.pushLog('info', '批量补标签结束：' + job.total + ' 首，命中 ' + job.hit +
-                            '，未找到 ' + job.miss + '，失败 ' + job.fail);
-      repaint();
-      return;
-    }
-    var h = null;
-    try { h = plman.GetPlaylistItemHandle(t.idx, t.list[k]); } catch (e) { h = null; }
-    if (!h) {
-      job.fail++; job.done++; setTimeout(function () { next(k + 1); }, 60); return;
-    }
-    appleTagOne(h).then(function (r) {
-      if (r && r.ok) job.hit++;
-      else if (r && /没找到|没有曲名/.test(String(r.reason || ''))) job.miss++;
-      else job.fail++;
-      job.done++;
-      if (job.done % 5 === 0 || job.done === job.total) {
-        setStatus('补标签：' + job.done + '/' + job.total + ' · 命中 ' + job.hit);
-        repaint();
-      }
-      setTimeout(function () { next(k + 1); }, 120);
-    }, function () {
-      job.fail++; job.done++;
-      setTimeout(function () { next(k + 1); }, 120);
-    });
-  })(0);
-}
-
-function appleFieldHint(k) {
-  if (k === 'genre') return '（音源基本拿不到）';
-  if (k === 'track' || k === 'disc') return '（苹果专辑页的曲序）';
-  if (k === 'albumartist') return '（专辑艺人）';
-  if (k === 'composer') return '（古典才有，取本地化全名）';
-  if (k === 'classical') return '（作品 / 乐章 / 乐章号，走古典站）';
-  if (k === 'copyright') return '（专辑版权行）';
-  if (k === 'title' || k === 'artist') return '（会把苹果写法盖上来）';
-  if (k === 'album') return '（默认用音源）';
-  if (k === 'date') return '（默认用音源）';
-  return '';
-}
-
-function openAppleFieldMenu(x, y) {
-  if (!APPLE) { setStatus('没加载 apple-tags.js', true); return; }
-  var f = appleFields();
-  for (var guard = 0; guard < 40; guard++) {
-    var m = window.CreatePopupMenu();
-    for (var i = 0; i < TAG_FIELD_KEYS.length; i++) {
-      var k = TAG_FIELD_KEYS[i];
-      m.AppendMenuItem(MF_STRING | (f.indexOf(k) >= 0 ? MF_CHECKED : 0), 10 + i,
-                       TAG_FIELD_LABEL[k] + appleFieldHint(k));
-    }
-    try { m.AppendMenuSeparator(); } catch (e) {}
-    m.AppendMenuItem(MF_STRING, 1, '全不选（只用音源值）');
-    m.AppendMenuItem(MF_GRAYED, 2, '勾上的字段会用苹果的值覆盖');
-    var sel = m.TrackPopupMenu(x, y);
-    if (!sel) break;
-    if (sel === 1) { f = []; setAppleFields(f); continue; }
-    var kk = TAG_FIELD_KEYS[sel - 10];
-    if (!kk) break;
-    var at = f.indexOf(kk);
-    if (at >= 0) f.splice(at, 1); else f.push(kk);
-    setAppleFields(f);
-  }
-  repaint();
-}
-
-function tagSourceRows() {
-  if (!APPLE) {
-    return [{ kind: 'note', text: '没找到 apple-tags.js：把它和 main.js 放在同一个目录就能用苹果标签源。' }];
-  }
-  return [
-    { kind: 'seg', id: 'appleTags', label: '苹果标签源', value: appleOn() ? '1' : '0',
-      options: [['1', '开'], ['0', '关']],
-      onPick: function (v) {
-        setProp('lx.appleTags', v);
-        setStatus(v === '1' ? '苹果标签已开（只补你勾的字段）' : '苹果标签已关，只用音源值');
-      } },
-    { kind: 'pick', id: 'appleFields', label: '苹果补哪些', disp: appleFieldsText },
-    { kind: 'seg', id: 'appleCover', label: '1200px封面', value: appleCoverOn() ? '1' : '0',
-      options: [['1', '开'], ['0', '关']],
-      onPick: function (v) {
-        setProp('lx.appleCover', v);
-        setStatus(v === '1' ? '会用苹果 1200×1200封面替换' : '封面保持现在的来源');
-      } },
-    { kind: 'seg', id: 'appleAuto', label: '播放后自动补', value: appleAuto() ? '1' : '0',
-      options: [['1', '开'], ['0', '关']],
-      onPick: function (v) {
-        setProp('lx.appleAuto', v);
-        setStatus(v === '1' ? '每次播放写标签时顺带问苹果（每首多 1~2 次请求）' : '只在手动点「补标签」时问苹果');
-      } },
-    { kind: 'btns', items: [
-      { id: 'appleNow', label: '补当前曲目' },
-      { id: 'appleSel', label: '补选中曲目' }
-    ] },
-    { kind: 'btns', items: [
-      { id: 'appleBatch', label: '批量补播放列表' },
-      { id: 'appleStop', label: '停止' }
-    ] },
-    { kind: 'note', text: appleJobText },
-    { kind: 'btn', id: 'appleClear', label: '清空苹果匹配缓存' },
-    { kind: 'note', text: '只查中国区（music.apple.com/cn）；每首最多 2 次请求，结果缓存 7 天。' +
-        '勾了「作品/乐章」且这张像古典专辑时，会多问一次古典站（classical.music.apple.com）。' +
-        '苹果没有的歌、或匹配分太低时一律不写，保留音源原值。' }
-  ];
-}
-
-var appleCacheReady = false;
-
-function appleEnsureCache() {
-  if (appleCacheReady || !APPLE) return;
-  appleCacheReady = true;
-  try {
-    var dir = cacheDir();
-    if (dir) {
-      NM.appleCacheDir = dir;
-      APPLE.loadCache();
-    }
-  } catch (e) {}
-}
-
-function appleMetaOf(track, useApple) {
-  appleEnsureCache();
-  var out = { fields: {}, cover: '', source: '', reason: '', match: null };
-  var want = useApple ? appleFields() : [];
-  var wantCover = useApple && appleCoverOn();
-  var needTx = !!(track && (track.source === 'wy' || track._needTxDate));
-
-  var p0 = needTx ? txMetaOf(track) : Promise.resolve(null);
-  return p0.then(function (tx) {
-    if (tx) {
-      if (tx.DATE && !dateOf(track)) out.fields.DATE = tx.DATE;
-      if (tx.ALBUM && !String((track && track.album) || '').trim()) out.fields.ALBUM = tx.ALBUM;
-      if (out.fields.DATE || out.fields.ALBUM) out.source = 'tx';
-    }
-    if (!useApple || (!want.length && !wantCover)) return out;
-    if (typeof APPLE.lookup !== 'function') { out.reason = 'apple-tags.js 没加载'; return out; }
-
-    var ask = want.length ? want.slice() : ['cover'];
-    return APPLE.lookup(track, { fields: ask }).then(function (r) {
-      if (!r || !r.ok) { out.reason = (r && r.reason) || 'Apple 没找到'; return out; }
-      var got = r.fields || {};
-      Object.keys(got).forEach(function (k) {
-        if (got[k] == null || got[k] === '') return;
-        if (out.fields[k]) return;
-        out.fields[k] = String(got[k]);
-      });
-      if (wantCover && r.cover) out.cover = r.cover;
-      out.match = r.match || null;
-      out.source = out.source ? (out.source + '+apple') : 'apple';
-      return out;
-    }, function (e) {
-      out.reason = (e && e.message) || 'Apple 查询失败';
-      return out;
-    });
-  }, function () { return out; });
+function drawCheckGlyph(gr, r, on, hot) {
+  if (!r) return;
+  var col = on ? C.accent : (hot ? C.accent : C.text);
+  var sz = Math.max(r.w, r.h) + 8;
+  gr.GdiDrawText(on ? IC_CHECK : IC_BOX, F.mdl2, col,
+                 r.x + Math.round((r.w - sz) / 2), r.y + Math.round((r.h - sz) / 2),
+                 sz, sz, FLAG_CENTER);
 }
 
 function fetchLyricText(track) {
@@ -5433,33 +5108,28 @@ function softTimeout(pr, ms) {
 }
 
 function prepareTagData(track) {
+  var tf = tagFlags();
   var lyr = Promise.resolve('');
   var cov = Promise.resolve('');
-  try { lyr = fetchLyricText(track); } catch (e) { lyr = Promise.resolve(''); }
+  var aa = Promise.resolve('');
+  try { lyr = tagLyricText(track); } catch (e) { lyr = Promise.resolve(''); }
   try { cov = (EMBED_COVER || PUSH_COVER) ? ensureCoverFile(track) : Promise.resolve(''); } catch (e) { cov = Promise.resolve(''); }
+  try { aa = tf.albumArtist ? albumArtistOf(track) : Promise.resolve(''); } catch (e) { aa = Promise.resolve(''); }
   lyr = lyr.then(null, function () { return ''; });
   cov = cov.then(null, function () { return ''; });
+  aa = aa.then ? aa.then(null, function () { return ''; }) : Promise.resolve('');
 
-  var useApple = appleOn() && appleAuto();
-  var wantF = useApple ? appleFields() : [];
-  var needMeta = !!(track && track.source === 'wy') ||
-                 (useApple && (wantF.length > 0 || appleCoverOn()));
-  var budget = (wantF.indexOf('classical') >= 0) ? 6500 : 4500;
-  var metaP = needMeta ? softTimeout(appleMetaOf(track, useApple), budget) : Promise.resolve(null);
+  var needMeta = !!(track && (track.source === 'wy' || track._needTxDate));
+  var metaP = needMeta ? softTimeout(tagMetaOf(track), 4500) : Promise.resolve(null);
 
-  return Promise.all([lyr, cov, metaP]).then(function (a) {
+  return Promise.all([lyr, cov, metaP, aa]).then(function (a) {
     var m = a[2] || null;
     var lyric = String(a[0] || '');
     var cover = String(a[1] || '');
     var fields = (m && m.fields) || {};
-    if (!m || !m.cover) return { lyric: lyric, cover: cover, fields: fields };
-    return coverDownload(m.cover, 1200).then(function (f) {
-      return { lyric: lyric, cover: String(f || cover || ''), fields: fields };
-    }, function () {
-      return { lyric: lyric, cover: cover, fields: fields };
-    });
+    return { lyric: lyric, cover: cover, fields: fields, albumArtist: String(a[3] || '') };
   }, function () {
-    return { lyric: '', cover: '', fields: {} };
+    return { lyric: '', cover: '', fields: {}, albumArtist: '' };
   });
 }
 
@@ -5475,12 +5145,16 @@ function writeTags(track, dest, preset) {
   var lyricFile = work + '\\lyric.txt';
 
   preset = preset || {};
+  var tf = tagFlags();
   var lyrP = (typeof preset.lyric === 'string')
     ? Promise.resolve(preset.lyric)
-    : fetchLyricText(track);
+    : tagLyricText(track);
   var covP = (typeof preset.cover === 'string')
     ? Promise.resolve(preset.cover)
     : (EMBED_COVER ? ensureCoverFile(track) : Promise.resolve(''));
+  var aaP = (typeof preset.albumArtist === 'string')
+    ? Promise.resolve(preset.albumArtist)
+    : (tf.albumArtist ? albumArtistOf(track) : Promise.resolve(''));
 
   return lyrP.then(function (lrc) {
     var lf = '';
@@ -5491,13 +5165,15 @@ function writeTags(track, dest, preset) {
       return { lf: lf, cover: c || '' };
     });
   }).then(function (f) {
+    return (aaP.then ? aaP : Promise.resolve('')).then(function (aa) {
     var job = {
       file: dest,
-      title: String(track.title || ''),
-      artist: artistText(track),
-      album: String(track.album || ''),
-      date: dateOf(track),
-      genre: genreOf(track),
+      title: tf.title ? String(track.title || '') : '',
+      artist: tf.artist ? artistText(track) : '',
+      album: tf.album ? String(track.album || '') : '',
+      albumArtist: tf.albumArtist ? String(aa || '') : '',
+      date: tf.date ? (dateOf(track) || String((preset.fields && preset.fields.DATE) || '')) : '',
+      genre: tf.genre ? genreOf(track) : '',
       lyricFile: f.lf,
       coverFile: f.cover
     };
@@ -5526,6 +5202,7 @@ function writeTags(track, dest, preset) {
       };
     }, function (e) {
       return { ok: false, reason: (e && e.message) || String(e) };
+    });
     });
   });
 }
@@ -5568,17 +5245,20 @@ function fbTagName(k) {
 
 function buildTagFields(track, data) {
   var fields = {};
+  var tf = tagFlags();
   var title = String((track && track.title) || '').trim();
   var artist = artistText(track).trim();
   var album = String((track && track.album) || '').trim();
+  var aa = String((data && data.albumArtist) || '').trim();
   var date = dateOf(track);
   var genre = genreOf(track);
   var lyric = String((data && data.lyric) || '').trim();
-  if (title) fields.TITLE = title;
-  if (artist) fields.ARTIST = artist;
-  if (album) fields.ALBUM = album;
-  if (date) fields.DATE = date;
-  if (genre) fields.GENRE = genre;
+  if (tf.title && title) fields.TITLE = title;
+  if (tf.artist && artist) fields.ARTIST = artist;
+  if (tf.album && album) fields.ALBUM = album;
+  if (tf.albumArtist && aa) fields.ALBUMARTIST = aa;
+  if (tf.date && date) fields.DATE = date;
+  if (tf.genre && genre) fields.GENRE = genre;
   if (lyric) fields.LYRICS = lyric;
 
   var extra = (data && data.fields) || null;
@@ -5625,14 +5305,15 @@ function embedCover(handle, track, dest, data) {
   }
   if (!path) return attachImageAsync(handle, cf, '没有缓存文件路径');
 
-  var fields = {
-    TITLE: String((track && track.title) || ''),
-    ARTIST: artistText(track),
-    ALBUM: String((track && track.album) || ''),
-    DATE: dateOf(track),
-    GENRE: genreOf(track),
-    LYRICS: String((data && data.lyric) || '')
-  };
+  var tf0 = tagFlags();
+  var fields = {};
+  if (tf0.title) fields.TITLE = String((track && track.title) || '');
+  if (tf0.artist) fields.ARTIST = artistText(track);
+  if (tf0.album) fields.ALBUM = String((track && track.album) || '');
+  if (tf0.albumArtist) fields.ALBUMARTIST = String((data && data.albumArtist) || '');
+  if (tf0.date) fields.DATE = dateOf(track);
+  if (tf0.genre) fields.GENRE = genreOf(track);
+  fields.LYRICS = String((data && data.lyric) || '');
   var xf = (data && data.fields) || null;
   if (xf) {
     Object.keys(xf).forEach(function (k) {
@@ -7077,7 +6758,7 @@ function importTargetDir() {
   if (custom) return custom;
   var active = trimDirPath(NM.lx.state && NM.lx.state.dir);
   if (active && /[\\\/](resources|sources)$/i.test(active)) return active;
-  /* 音源脚本固定在 Lxbox\resources（资源根 lxRoot）；模块目录 moduleDir 仅作旧结构兜底 */
+  
   var root = trimDirPath(NM.lxRoot || lxRoot || '');
   if (root) return sourcesDirFor(root);
   var mod = trimDirPath(NM.moduleDir || moduleDir || '');
@@ -7566,7 +7247,6 @@ function openOverlay(kind, name, subject) {
   if (kind !== 'comments') overlayCommentsKey = '';
   if (kind !== 'bio') overlayBioName = '';
   overlay = kind;
-  overlaySrc = '';
   overlayName = name || '';
   overlaySubject = subject || '';
   overlayItems = null;
@@ -7597,6 +7277,7 @@ function resetBioState() {
 }
 
 function closeOverlay() {
+  g_needClear = true;
   if (overlay === 'probe') {
     if (probeBusy) probeCancel();
     probeHot = false;
@@ -7608,7 +7289,6 @@ function closeOverlay() {
   overlayCommentsKey = '';
   overlayBioName = '';
   overlay = '';
-  overlaySrc = '';
   overlayItems = null;
   overlayText = '';
   overlayCols = [];
@@ -8336,7 +8016,7 @@ function probeRowH() {
 }
 
 function probeBlocks(x0, w, top0, stretch) {
-  var nameW = Math.max(46, Math.min(92, Math.round(w * 0.2)));
+  var nameW = Math.max(46, Math.min(112, Math.round(w * 0.22)));
   var colW = Math.floor((w - nameW) / PROBE_Q.length);
   if (stretch) colW = Math.max(PROBE_COL_MIN, Math.min(PROBE_COL_MAX, colW));
   else colW = Math.max(60, Math.min(132, colW));
@@ -8436,10 +8116,9 @@ function probeHeadLabel(gr, g, i) {
 function probePNameRect(g, si) {
   var y = g.top + g.headRowH + si * g.rowH;
   return {
-    box: { x: g.x0 + 8, y: y + Math.round((g.rowH - PROBE_CHECK) / 2),
+    box: { x: g.x0 + g.nameW - 16 - PROBE_CHECK, y: y + Math.round((g.rowH - PROBE_CHECK) / 2),
            w: PROBE_CHECK, h: PROBE_CHECK },
-    label: { x: g.x0 + 8 + PROBE_CHECK + PROBE_CHECK_GAP, y: y,
-             w: Math.max(8, g.nameW - 8 - PROBE_CHECK - PROBE_CHECK_GAP - 2), h: g.rowH },
+    label: { x: g.x0, y: y, w: g.nameW, h: g.rowH },
     hit: { x: g.x0 + 4, y: y + 1, w: Math.max(24, g.nameW - 6), h: g.rowH - 2 }
   };
 }
@@ -8476,7 +8155,6 @@ function showOverlayEmpty(kind, msg) {
 }
 
 function refreshOpenOverlayForPlayback() {
-  if (!ovFollowOn()) return;
   if (overlay !== 'comments' && overlay !== 'bio') return;
 
   var track = null;
@@ -8505,48 +8183,48 @@ function toggleComments() {
   showComments();
 }
 
-function showComments(src) {
+function showComments() {
   var track = targetTrack();
   if (!track || (!track.title && !track.artist)) {
     setStatus('没有正在播放的曲目，先播一首再点「评论」', true);
     return;
   }
-  if (src !== 'wy' && src !== 'tx') src = '';
+
   var cid = ++commentLoadId;
-  openOverlay('comments', '歌曲评论', docBase(track) + ' · ' + commentSrcName(src));
-  overlaySrc = src;
+  openOverlay('comments', '歌曲评论', docBase(track) + ' · 网易云');
+
   overlayCommentsKey = overlayTrackKeyOf(track);
-  setStatus('正在取' + commentSrcName(src) + '评论：' + docBase(track) + ' …');
+  setStatus('正在取网易云评论：' + docBase(track) + ' …');
 
   var file = '';
   var dir = cacheSubDir('review');
-  if (dir) file = dir + '\\' + docBase(track) + (src ? '.' + src : '') + '.json';
+  if (dir) file = dir + '\\' + docBase(track) + '.json';
 
   var cached = readCacheJson(file, COMMENT_TTL);
   if (cached && cached.items && cached.items.length) {
     overlayLoading = false;
     overlayItems = cached.items;
-    overlaySubject = docBase(track) + ' · ' + commentSrcName(src) + ' · 缓存 ' + commentTimeText(cached.at);
+    overlaySubject = docBase(track) + ' · 网易云' + ' · 缓存 ' + commentTimeText(cached.at);
     rebuildOverlayLines(true);
     setStatus('评论（缓存）：' + cached.items.length + ' 条');
     repaint();
     return;
   }
 
-  withTimeout(NM.providers.comments(track, src || undefined), 25000, '取评论').then(function (items) {
+  withTimeout(NM.providers.comments(track, 'wy'), 25000, '取评论').then(function (items) {
     if (cid !== commentLoadId || overlay !== 'comments') return;
     overlayLoading = false;
     overlayItems = items || [];
     writeCacheJson(file, { at: Date.now(), items: overlayItems });
-    overlaySubject = docBase(track) + ' · ' + commentSrcName(src);
+    overlaySubject = docBase(track) + ' · 网易云';
     rebuildOverlayLines(true);
     setStatus('评论：' + overlayItems.length + ' 条');
     repaint();
   }, function (e) {
     if (cid !== commentLoadId || overlay !== 'comments') return;
     overlayLoading = false;
-    overlaySrc = '';
-    overlayError = '取' + commentSrcName(src || 'wy') + '评论失败：' + ((e && e.message) || e);
+
+    overlayError = '取网易云评论失败：' + ((e && e.message) || e);
     rebuildOverlayLines(true);
     setStatus(overlayError, true);
     repaint();
@@ -8679,20 +8357,20 @@ function toggleBio() {
   showBio();
 }
 
-function showBio(src) {
+function showBio() {
   var track = targetTrack();
   var name = String((track && track.artist) || '').trim();
   if (!name) {
     setStatus('不知道歌手是谁，先播一首再按 F4（或点顶栏「简介」）看艺人介绍', true);
     return;
   }
-  if (src !== 'apple' && src !== 'wy') src = '';
+
   bioViewToken++;
   var bioView = bioViewToken;
   overlayBioName = name;
-  openOverlay('bio', '艺人介绍', name + ' · ' + bioSrcName(src));
-  overlaySrc = src;
-  setStatus('正在取' + bioSrcName(src) + '艺人资料：' + name + ' …');
+  openOverlay('bio', '艺人介绍', name + ' · 网易云');
+
+  setStatus('正在取网易云艺人资料：' + name + ' …');
 
   if (bioPic && bioPicFor !== name) {
     disposeObj(bioPic);
@@ -8703,16 +8381,16 @@ function showBio(src) {
   var safeArtist = cleanName(name, 40) || '未知歌手';
   var bioDir = cacheSubDir('bio');
   var artDir = cacheSubDir('artist');
-  var bioFile = bioDir ? bioDir + '\\' + safeArtist + (src ? '.' + src : '') + '.txt' : '';
-  var picFile = artDir ? artDir + '\\' + safeArtist + (src ? '.' + src : '') + '.jpg' : '';
-  var songsFile = artDir ? artDir + '\\' + safeArtist + (src ? '.' + src : '') + '.songs.json' : '';
+  var bioFile = bioDir ? bioDir + '\\' + safeArtist + '.txt' : '';
+  var picFile = artDir ? artDir + '\\' + safeArtist + '.jpg' : '';
+  var songsFile = artDir ? artDir + '\\' + safeArtist + '.songs.json' : '';
   bioSongsFile = songsFile;
 
   var cached = readCacheText(bioFile, BIO_TTL);
   if (cached && cached.trim()) {
     overlayLoading = false;
     overlayText = cached;
-    overlaySubject = name + ' · ' + bioSrcName(src) + ' · 缓存';
+    overlaySubject = name + ' · 网易云 · 缓存';
     loadBioPic(picFile, name);
     if (!loadBioSongs(name, 0, null, songsFile)) ensureBioRemote(name, picFile, songsFile);
     rebuildOverlayLines(true);
@@ -8721,13 +8399,13 @@ function showBio(src) {
     return;
   }
 
-  withTimeout(NM.providers.artistInfo(name, src || undefined), 25000, '取艺人资料').then(function (info) {
+  withTimeout(NM.providers.artistInfo(name), 25000, '取艺人资料').then(function (info) {
     if (bioView !== bioViewToken || overlay !== 'bio' || name !== overlayBioName) return;
     overlayLoading = false;
     var text = formatBio(info);
     overlayText = text;
     writeCacheText(bioFile, text);
-    overlaySubject = String((info && info.name) || name) + ' · ' + bioSrcName(src);
+    overlaySubject = String((info && info.name) || name) + ' · 网易云';
     setStatus('艺人介绍：' + overlaySubject);
 
     bioId = Number((info && info.id) || 0) || bioId;
@@ -8738,8 +8416,8 @@ function showBio(src) {
   }, function (e) {
     if (bioView !== bioViewToken || overlay !== 'bio' || name !== overlayBioName) return;
     overlayLoading = false;
-    overlaySrc = '';
-    overlayError = '取' + bioSrcName(src || 'wy') + '艺人资料失败：' + ((e && e.message) || e);
+
+    overlayError = '取网易云艺人资料失败：' + ((e && e.message) || e);
     rebuildOverlayLines(true);
     setStatus(overlayError, true);
     repaint();
@@ -8768,12 +8446,6 @@ function inRect(r, x, y) {
   return !!r && x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
 }
 
-function platformRect(i) {
-  if (hidePlatformRow) return null;
-  var g = headGrid();
-  return { x: g.x + i * (g.w + g.gap), y: 36, w: g.w, h: hdRow2H() };
-}
-
 function switchPlatform(p) {
   p = platformKnown(p);
   if (platform === p) return;
@@ -8794,43 +8466,6 @@ function switchPlatform(p) {
   repaint();
 }
 
-function applyPlatformMode() {
-  HEAD_H = headHeight();
-  syncPanelSize();
-  computeLayout();
-  syncQuality();
-  if (hidePlatformRow) {
-    switchPlatform(fixedPlatform);
-  } else {
-    var back = String(getP('lx.platform', '') || '');
-    switchPlatform(back || platform);
-  }
-  repaint();
-}
-
-function platformRowStatus() {
-  return hidePlatformRow
-    ? '已隐藏第二排平台，数据来自 ' + platformName(fixedPlatform) +
-      ' · 点左上角 Logo 可恢复'
-    : '已显示第二排平台，音质 ' + qualityName(quality) +
-      ' · 点左上角 Logo 可隐藏';
-}
-
-function setPlatformRowHidden(on) {
-  on = !!on;
-  setProp('lx.hidePlatformRow', on ? 1 : 0);
-  hidePlatformRow = on;
-  syncQuality();
-  applyPlatformMode();
-  applyHeadFeats();
-  setStatus(platformRowStatus());
-  repaint();
-}
-
-function togglePlatformRow() {
-  setPlatformRowHidden(!hidePlatformRow);
-}
-
 function qualityBarW() {
   var k = clamp((FONT_BASE || 12) / 12, 1, 1.6);
   return Math.round(120 * k);
@@ -8840,6 +8475,15 @@ var HB_GAP = 6;
 var SET_W = 50;
 var HEAD_BTN_W = 50;
 var HEAD_BTN_W_COMPACT = 32;
+var headBtnHot = '';
+
+var HEAD_BTNS = [
+  { key: 'settings', label: '设置', icon: '' },
+  { key: 'comments', label: '评论', icon: '' },
+  { key: 'bio', label: '简介', icon: '' }
+];
+
+var HEAD_BTN_GLYPH = { settings: '\uE713', comments: '\uE8BD', bio: '\uE77B' };
 
 function headCompact() { return hidePlatformRow; }
 function headBtnY() { return headCompact() ? 8 : 36; }
@@ -8857,11 +8501,98 @@ function textBtnW() {
 
 function settingsRect() {
   var w = Math.min(headCompact() ? HEAD_BTN_W_COMPACT : SET_W, Math.max(0, W - PAD));
-  return { x: W - PAD - w, y: headBtnY(), w: w, h: headBtnH() };
+  var x = headCompact() ? (W - PAD - HB_BOX_PAD - w) : (W - PAD - w);
+  return { x: x, y: headBtnY(), w: w, h: headBtnH() };
+}
+
+/* 右侧三个图标共用的胶囊容器（与左侧入口同构） */
+function headerButtonsBoxRect() {
+  if (!headCompact()) return null;
+  var s = settingsRect();
+  var left = s.x, seen = 0, i, r;
+  for (i = 0; i < HEAD_BTNS.length; i++) {
+    if (!headerButtonVisible(HEAD_BTNS[i].key)) continue;
+    r = headerButtonRect(HEAD_BTNS[i].key);
+    if (r && r.x < left) left = r.x;
+    seen++;
+  }
+  if (!seen) return null;
+  var right = s.x + s.w + HB_BOX_PAD;
+  return { x: left - HB_BOX_PAD, y: s.y, w: right - (left - HB_BOX_PAD), h: s.h };
+}
+
+function headerButtonActive(key) {
+  if (key === 'settings') return !!setOpen;
+  if (key === 'comments') return overlay === 'comments';
+  if (key === 'bio') return overlay === 'bio';
+  return false;
+}
+
+var HEAD_SEL_W = 56;
+var HEAD_SEL_MIN_W = 540;
+var HEAD_PF_MIN_W = 620;
+
+function headSelOn() {
+  return headCompact() && W >= HEAD_SEL_MIN_W;
+}
+
+function qualityBoxRect() {
+  if (!headSelOn()) return null;
+  var x = bioRect().x - HB_GAP - HEAD_SEL_W;
+  if (x < tabsX() + 60) return null;
+  return { x: x, y: headBtnY(), w: HEAD_SEL_W, h: headBtnH() };
+}
+
+function scriptBoxRect() {
+  var q = qualityBoxRect();
+  if (!q) return null;
+  var x = q.x - HB_GAP - HEAD_SEL_W;
+  if (x < tabsX() + 40) return null;
+  return { x: x, y: headBtnY(), w: HEAD_SEL_W, h: headBtnH() };
+}
+
+function platformBoxRect() {
+  if (!headCompact() || W < HEAD_PF_MIN_W) return null;
+  var s = scriptBoxRect();
+  if (!s) return null;
+  var x = s.x - HB_GAP - HEAD_SEL_W;
+  if (x < tabsX() + 60) return null;
+  return { x: x, y: headBtnY(), w: HEAD_SEL_W, h: headBtnH() };
+}
+
+function platformBoxText() {
+  var m = (NM.providers.meta || {})[platform] || {};
+  return m.short || m.name || String(platform || '');
+}
+
+function platformBoxHot(x, y) {
+  var r = platformBoxRect();
+  return !!(r && inRect(r, x, y));
+}
+
+function openPlatformMenu(x, y) {
+  var order = (NM.providers.order || []).slice();
+  if (!order.length) return;
+  var m = window.CreatePopupMenu();
+  for (var i = 0; i < order.length; i++) {
+    var p = order[i];
+    var mt = NM.providers.meta[p] || {};
+    m.AppendMenuItem(MF_STRING | (p === platform ? MF_CHECKED : 0), 10 + i,
+                     mt.short || mt.name || p);
+  }
+  var sel = m.TrackPopupMenu(x, y);
+  var idx = sel - 10;
+  if (idx >= 0 && idx < order.length) {
+    setP('lx.fixedPlatform', order[idx]);
+    setP('lx.platform', order[idx]);
+    fixedPlatform = order[idx];
+    switchPlatform(order[idx]);
+    repaint();
+  }
 }
 
 function qualityRect() {
-  if (headCompact()) return null;
+  if (headCompact()) return qualityBoxRect();
   var s = settingsRect();
   var w = qualityBarW();
   return { x: s.x - HB_GAP - w, y: 36, w: w, h: hdRow2H() };
@@ -8881,60 +8612,6 @@ function bioRect() {
   return { x: x, y: 8, w: w, h: hdRow1H() };
 }
 
-var HEAD_FEATS = ['none', 'spec', 'ctrl', 'dmk', 'seek'];
-
-function headFeatOf(row) {
-  var v = '';
-  try { v = String(getP(row === 1 ? 'lx.headRow1' : 'lx.headRow2', '') || ''); } catch (e0) { v = ''; }
-  if (HEAD_FEATS.indexOf(v) < 0) v = 'none';
-  if (row === 2 && headCompact()) return 'none';
-  return v;
-}
-
-function headFeatName(v) {
-  if (v === 'spec') return '频谱';
-  if (v === 'ctrl') return '播放控制';
-  if (v === 'dmk') return '评论弹幕';
-  if (v === 'seek') return '播放进度';
-  return '留空';
-}
-
-function headFeatMinW(feat) {
-  if (feat === 'spec') return 80;
-  if (feat === 'ctrl') return 80;
-  if (feat === 'dmk') return 96;
-  if (feat === 'seek') return 64;
-  return 0;
-}
-
-function headRowRect(row) {
-  var feat = headFeatOf(row);
-  if (feat === 'none') return null;
-  var x0 = tabsEnd() + Math.max(6, TAB_GAP);
-  var right = W - PAD;
-  var cand, i, rr;
-  if (row === 1) {
-    cand = [bioRect(), scriptBarRect()];
-    if (headCompact()) cand = cand.concat([commentsRect(), settingsRect()]);
-  } else {
-    cand = [qualityRect(), commentsRect(), settingsRect()];
-    var order = NM.providers.order;
-    for (var p = 0; p < order.length; p++) {
-      var pr = platformRect(p);
-      if (pr && pr.x > x0 && pr.x < right) right = pr.x;
-    }
-  }
-  for (i = 0; i < cand.length; i++) {
-    rr = cand[i];
-    if (rr && rr.x > 0 && rr.x < right) right = rr.x;
-  }
-  var w = right - 6 - x0;
-  if (row === 1 && (headGearRect() || headCycleRect())) w -= 30;
-  if (row === 2 && headCycleRect()) w -= 30;
-  if (w < Math.max(40, headFeatMinW(feat))) return null;
-  return { x: x0, y: row === 1 ? 8 : 36, w: w,
-           h: row === 1 ? hdRow1H() : hdRow2H(), row: row, feat: feat };
-}
 
 function headGearRect() {
   if (headCompact()) return null;
@@ -8956,1016 +8633,7 @@ function openHeadSettings() {
   repaint();
 }
 
-function headCycleRect() {
-  var x0 = tabsEnd() + Math.max(6, TAB_GAP);
-  var right = W - PAD;
-  var cand = [bioRect(), qualityRect(), commentsRect(), settingsRect()];
-  var order = NM.providers.order;
-  for (var p = 0; p < order.length; p++) {
-    var pr = platformRect(p);
-    if (pr && pr.x > x0 && pr.x < right) right = pr.x;
-  }
-  for (var i = 0; i < cand.length; i++) {
-    var rr = cand[i];
-    if (rr && rr.x > 0 && rr.x < right) right = rr.x;
-  }
-  if (right - 6 - x0 < 40) return null;
-  return headCompact()
-    ? { x: right - 30, y: headBtnY(), w: 24, h: headBtnH() }
-    : { x: right - 30, y: 36, w: 24, h: hdRow2H() };
-}
 
-function headCycleRow() {
-  var row = headCompact() ? 1 : 2;
-  var key = row === 1 ? 'lx.headRow1' : 'lx.headRow2';
-  var cur = '';
-  try { cur = String(getP(key, '') || ''); } catch (e0) { cur = ''; }
-  if (HEAD_FEATS.indexOf(cur) < 0) cur = 'none';
-  var next = HEAD_FEATS[(HEAD_FEATS.indexOf(cur) + 1) % HEAD_FEATS.length];
-  setProp(key, next);
-  applyHeadFeats();
-  setStatus('标题栏' + (row === 1 ? '第一排' : '第二排') + '：' + headFeatName(next));
-}
-
-function headRowHit(x, y) {
-  for (var row = 1; row <= 2; row++) {
-    var r = headRowRect(row);
-    if (r && inRect(r, x, y)) return r;
-  }
-  return null;
-}
-
-function repaintHead(r) {
-  try {
-    if (r && window.RepaintRect) {
-      window.RepaintRect(Math.round(r.x * UI_S) - 1, Math.round(r.y * UI_S) - 1,
-                         Math.max(2, Math.round(r.w * UI_S) + 2),
-                         Math.max(2, Math.round(r.h * UI_S) + 2));
-      return;
-    }
-  } catch (e0) { }
-  repaint();
-}
-
-function applyHeadFeats() {
-  setVer++;
-  setLayoutCache = null;
-  dmk.rows[0] = null;
-  dmk.rows[1] = null;
-  if (dmkEnabled()) {
-    if (dmk.items.length) dmkSetItems(dmk.items);
-    else dmkLoadForNow();
-  }
-  hspecEnsure();
-  repaint();
-}
-
-var HSPEC_N = 2048;
-var HSPEC_FMIN = 30, HSPEC_FMAX = 16000;
-var HSPEC_MAXBARS = 96;
-var hspec = null;
-var hspec_cover = { key: null, scheme: null, retry: 0, poll: 0, lastErr: '' };
-
-function hRGB2HSL(c) {
-  var r = ((c >> 16) & 0xff) / 255, g = ((c >> 8) & 0xff) / 255, b = (c & 0xff) / 255;
-  var mx = Math.max(r, g, b), mn = Math.min(r, g, b);
-  var l = (mx + mn) / 2, h = 0, s = 0, d = mx - mn;
-  if (d > 0.00001) {
-    s = (l > 0.5) ? d / (2 - mx - mn) : d / (mx + mn);
-    if (mx === r) h = (g - b) / d + (g < b ? 6 : 0);
-    else if (mx === g) h = (b - r) / d + 2;
-    else h = (r - g) / d + 4;
-    h /= 6;
-  }
-  return [h, s, l];
-}
-function hHSL2RGB(h, s, l) {
-  h = ((h % 1) + 1) % 1;
-  s = clamp(s, 0, 1);
-  var r, g, b;
-  if (s === 0) { r = g = b = l; }
-  else {
-    var q = (l < 0.5) ? l * (1 + s) : l + s - l * s;
-    var p = 2 * l - q;
-    var hue = function (t) {
-      if (t < 0) t += 1;
-      if (t > 1) t -= 1;
-      if (t < 1 / 6) return p + (q - p) * 6 * t;
-      if (t < 1 / 2) return q;
-      if (t > 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
-      return p;
-    };
-    r = hue(h + 1 / 3); g = hue(h); b = hue(h - 1 / 3);
-  }
-  return (0xff000000 | (Math.round(r * 255) << 16) | (Math.round(g * 255) << 8) | Math.round(b * 255)) >>> 0;
-}
-function hMixColour(c1, c2, t) {
-  t = clamp(t, 0, 1);
-  var r = Math.round(((c1 >> 16) & 0xff) + (((c2 >> 16) & 0xff) - ((c1 >> 16) & 0xff)) * t);
-  var g = Math.round(((c1 >> 8) & 0xff) + (((c2 >> 8) & 0xff) - ((c1 >> 8) & 0xff)) * t);
-  var b = Math.round((c1 & 0xff) + ((c2 & 0xff) - (c1 & 0xff)) * t);
-  return (0xff000000 | (r << 16) | (g << 8) | (b)) >>> 0;
-}
-function hspecDark() {
-  try { return luminanceOf(C.bg) < 0.5; } catch (e) { return true; }
-}
-function hspecCoverScheme(img) {
-  if (!img) return null;
-  var size = 15;
-  var dark = hspecDark();
-  try {
-    if (typeof img.GetThemeColourSchemeJSON === 'function') {
-      var cs = JSON.parse(img.GetThemeColourSchemeJSON(size));
-      if (cs && typeof cs === 'object' && Object.keys(cs).length) {
-        var bg = ((cs.backgroundColor >>> 0) & 0xffffff) | 0xff000000;
-        var hl = ((cs.playingBackgroundColor >>> 0) & 0xffffff) | 0xff000000;
-        if (((hl ^ bg) & 0xffffff) === 0)
-          hl = hMixColour(bg, dark ? 0xffffffff : 0xff000000, 0.35);
-        return { hl: hl >>> 0, bg: bg >>> 0 };
-      }
-      hspec_cover.lastErr = '主题配色方案是空对象';
-    } else hspec_cover.lastErr = '没有 GetThemeColourSchemeJSON';
-  } catch (e1) { hspec_cover.lastErr = '取色异常：' + ((e1 && e1.message) || e1); }
-
-  try {
-    if (typeof img.GetColourSchemeJSON === 'function') {
-      var arr = JSON.parse(img.GetColourSchemeJSON(size));
-      if (arr && arr.length) {
-        var hl2 = (arr[0].col >>> 0) & 0xffffff;
-        for (var ai = 0; ai < arr.length && ai < 8; ai++) {
-          var a0 = hRGB2HSL(arr[ai].col >>> 0);
-          if (a0[2] > 0.12 && a0[2] < 0.92 && a0[1] > 0.12) { hl2 = (arr[ai].col >>> 0) & 0xffffff; break; }
-        }
-        hl2 |= 0xff000000;
-        var bg2 = hMixColour(hl2 >>> 0, dark ? 0xff000000 : 0xffffffff, 0.62);
-        return { hl: hl2 >>> 0, bg: bg2 >>> 0 };
-      }
-      hspec_cover.lastErr = '调色板是空数组';
-    }
-  } catch (e2) { hspec_cover.lastErr = '调色板异常：' + ((e2 && e2.message) || e2); }
-  return null;
-}
-function hspecCoverRequest(force) {
-  var key = null;
-  try {
-    var it = fb.GetNowPlaying();
-    if (it) { var p = String(it.Path || ''); if (p) key = p; }
-  } catch (e0) { key = null; }
-  if (!key) {
-    if (hspec_cover.scheme) { hspec_cover.scheme = null; hspecBuildPalette(); }
-    hspec_cover.key = null;
-    return;
-  }
-  if (!force) {
-    if (key === hspec_cover.key) {
-      if (hspec_cover.scheme || hspec_cover.retry >= 5) return;
-      hspec_cover.retry++;
-    } else { hspec_cover.key = key; hspec_cover.retry = 0; }
-  } else { hspec_cover.key = key; hspec_cover.retry = 0; }
-
-  var img = null;
-  try {
-    if (typeof utils.GetAlbumArtV2 === 'function') {
-      var md = null;
-      try { md = fb.GetNowPlaying(); } catch (e1) { md = null; }
-      if (md) {
-        try { img = utils.GetAlbumArtV2(md, 0, false); } catch (eV1) { img = null; }
-        if (!img) { try { img = utils.GetAlbumArtV2(md, 0); } catch (eV2) { img = null; } }
-      }
-    }
-  } catch (eV0) { img = null; }
-  if (!img) { hspec_cover.lastErr = '取不到封面图'; return; }
-  hspec_cover.lastErr = '';
-  var sc = null;
-  try { sc = hspecCoverScheme(img); } catch (eSch) { sc = null; }
-  if (sc || !hspec_cover.scheme) hspec_cover.scheme = sc;
-  hspecBuildPalette();
-}
-function hspecBuildPalette() {
-  if (!hspec) return;
-  var dark = hspecDark();
-  var sc = hspec_cover.scheme;
-  var hh = 0, topS = 0, topL, botL;
-  if (sc) {
-    var th = hRGB2HSL(sc.hl), bh = hRGB2HSL(sc.bg);
-    hh = th[0];
-    topS = th[1];
-    topL = th[2];
-    botL = bh[2] * 0.55 + th[2] * 0.45;
-  } else {
-    topL = dark ? 0.76 : 0.16;
-    botL = dark ? 0.36 : 0.58;
-  }
-  var lift = (dark ? 1 : -1) * 0.6 * 0.16;
-  topL += lift;
-  botL += lift * 0.8;
-  if (topS < 0.10) topS = 0;
-  else topS = Math.min(1, Math.max(0.45, topS));
-  var botS = topS * 0.85;
-  var delta = 0.18;
-  if (dark) {
-    if (topL < 0.58) topL = 0.58;
-    if (topL > 0.95) topL = 0.95;
-    if (botL > topL - delta) botL = topL - delta;
-    if (botL < 0.24) botL = 0.24;
-  } else {
-    if (topL > 0.42) topL = 0.42;
-    if (topL < 0.08) topL = 0.08;
-    if (botL < topL + delta) botL = topL + delta;
-    if (botL > 0.92) botL = 0.92;
-  }
-  hspec.topColour = hHSL2RGB(hh, topS, topL);
-  hspec.botColour = hHSL2RGB(hh, botS, botL);
-  hspec.peakColour = dark
-    ? hMixColour(hspec.topColour, 0xfff7faff, 0.42)
-    : hMixColour(hspec.topColour, 0xff000000, 0.35);
-  hspec.ramp = null;
-}
-function hspecRamp(n) {
-  if (n < 2) n = 2;
-  if (hspec.ramp && hspec.rampKey === n) return hspec.ramp;
-  var a = [];
-  for (var i = 0; i < n; i++) {
-    var t = i / (n - 1);
-    a.push(hMixColour(hspec.botColour, hspec.topColour, Math.pow(t, 0.72)));
-  }
-  hspec.ramp = a;
-  hspec.rampKey = n;
-  return a;
-}
-function hspecInit() {
-  if (hspec) return;
-  hspec = {
-    pcm: new Float32Array(131072),
-    info: { SampleCount: 0, ChannelCount: 0, SampleRate: 0, ChannelConfig: 0 },
-    re: new Float64Array(HSPEC_N),
-    im: new Float64Array(HSPEC_N),
-    mag: new Float64Array((HSPEC_N >> 1) + 1),
-    win: new Float64Array(HSPEC_N),
-    lo: new Int32Array(HSPEC_MAXBARS),
-    hi: new Int32Array(HSPEC_MAXBARS),
-    p0: new Float64Array(HSPEC_MAXBARS),
-    p1: new Float64Array(HSPEC_MAXBARS),
-    level: new Float64Array(HSPEC_MAXBARS),
-    peak: new Float64Array(HSPEC_MAXBARS),
-    pvel: new Float64Array(HSPEC_MAXBARS),
-    hold: new Float64Array(HSPEC_MAXBARS),
-    bands: 0, sr: 0, timer: null, lastTick: 0, quiet: true, ok: false,
-    topColour: 0, botColour: 0, peakColour: 0, ramp: null, rampKey: 0
-  };
-  for (var i = 0; i < HSPEC_N; i++)
-    hspec.win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (HSPEC_N - 1));
-  hspecBuildPalette();
-  hspec_cover.key = null;
-  hspec_cover.retry = 0;
-  hspecCoverRequest(true);
-}
-function hspecFFT(re, im, n) {
-  var i, j, k, len, half, wr, wi, cr, ci, tr, ti, ur, ui, vr, vi, bit, ang, ncr;
-  for (i = 1, j = 0; i < n; i++) {
-    bit = n >> 1;
-    for (; j & bit; bit >>= 1) j ^= bit;
-    j ^= bit;
-    if (i < j) {
-      tr = re[i]; re[i] = re[j]; re[j] = tr;
-      ti = im[i]; im[i] = im[j]; im[j] = ti;
-    }
-  }
-  for (len = 2; len <= n; len <<= 1) {
-    half = len >> 1;
-    ang = -2 * Math.PI / len;
-    wr = Math.cos(ang); wi = Math.sin(ang);
-    for (i = 0; i < n; i += len) {
-      cr = 1; ci = 0;
-      for (k = 0; k < half; k++) {
-        ur = re[i + k]; ui = im[i + k];
-        vr = re[i + k + half] * cr - im[i + k + half] * ci;
-        vi = re[i + k + half] * ci + im[i + k + half] * cr;
-        re[i + k] = ur + vr; im[i + k] = ui + vi;
-        re[i + k + half] = ur - vr; im[i + k + half] = ui - vi;
-        ncr = cr * wr - ci * wi;
-        ci = cr * wi + ci * wr;
-        cr = ncr;
-      }
-    }
-  }
-}
-function hspecConfigBands(count, sr) {
-  if (count > HSPEC_MAXBARS) count = HSPEC_MAXBARS;
-  if (count !== hspec.bands) {
-    for (var z = 0; z < HSPEC_MAXBARS; z++) {
-      hspec.level[z] = 0; hspec.peak[z] = 0; hspec.pvel[z] = 0; hspec.hold[z] = 0;
-    }
-  }
-  var half = HSPEC_N >> 1;
-  var scale = HSPEC_N / (sr || 44100);
-  var ratio = HSPEC_FMAX / HSPEC_FMIN;
-  for (var i = 0; i < count; i++) {
-    var f0 = HSPEC_FMIN * Math.pow(ratio, i / count);
-    var f1 = HSPEC_FMIN * Math.pow(ratio, (i + 1) / count);
-    var a = f0 * scale, b = f1 * scale;
-    hspec.p0[i] = a; hspec.p1[i] = b;
-    var b0 = Math.max(1, Math.floor(a));
-    var b1 = Math.min(half, Math.max(b0 + 1, Math.ceil(b)));
-    hspec.lo[i] = b0; hspec.hi[i] = b1;
-  }
-  hspec.bands = count;
-  hspec.sr = sr || 44100;
-}
-function hspecGrab() {
-  var info = hspec.info;
-  info.SampleCount = 0;
-  try {
-    if (typeof fb.GetAudioChunkTo === 'function') {
-      if (!fb.GetAudioChunkTo(hspec.pcm, 0.05, -0.02, info)) return false;
-    } else if (typeof fb.GetAudioChunk === 'function') {
-      var c = fb.GetAudioChunk(0.05, -0.02);
-      if (!c) return false;
-      info.SampleCount = c.SampleCount || 0;
-      info.ChannelCount = c.ChannelCount || 0;
-      info.SampleRate = c.SampleRate || 0;
-      if (typeof c.CopyDataTo === 'function') {
-        var need = info.SampleCount * info.ChannelCount;
-        if (need > 0) {
-          if (hspec.pcm.length < need) hspec.pcm = new Float32Array(need);
-          if (!c.CopyDataTo(hspec.pcm)) return false;
-        }
-      } else if (c.Data) hspec.pcm = c.Data;
-      else return false;
-    } else return false;
-  } catch (e) { return false; }
-  return info.SampleCount > 0 && info.ChannelCount > 0 && info.SampleRate > 0;
-}
-function hspecAnalyse(dt) {
-  var info = hspec.info, n = HSPEC_N, half = n >> 1;
-  var ch = info.ChannelCount || 2;
-  var used = 0, i, k;
-  if (hspec.ok) {
-    used = Math.min(info.SampleCount, n);
-    if (used < 64) used = 0;
-  }
-  if (used > 0) {
-    var first = info.SampleCount - used;
-    for (i = 0; i < n; i++) { hspec.re[i] = 0; hspec.im[i] = 0; }
-    for (i = 0; i < used; i++) {
-      var sum = 0, off = (first + i) * ch;
-      for (k = 0; k < ch; k++) sum += hspec.pcm[off + k] || 0;
-      hspec.re[i] = (sum / ch) * hspec.win[i];
-    }
-    hspecFFT(hspec.re, hspec.im, n);
-    var gain = 4 / used;
-    for (i = 0; i <= half; i++)
-      hspec.mag[i] = Math.sqrt(hspec.re[i] * hspec.re[i] + hspec.im[i] * hspec.im[i]) * gain;
-  }
-  var attack = 1 - Math.exp(-dt / 0.018);
-  var release = 1 - Math.exp(-dt / 0.095);
-  var gravity = 3.0;
-  for (i = 0; i < hspec.bands; i++) {
-    var target = 0;
-    if (used > 0) {
-      var a = hspec.p0[i], b = hspec.p1[i], mag;
-      if (b - a < 1) {
-        var cPos = Math.max(1, Math.min(half - 1, Math.sqrt(a * b)));
-        var bIdx = Math.floor(cPos), frac = cPos - bIdx;
-        var m0 = hspec.mag[bIdx], m1 = hspec.mag[Math.min(half, bIdx + 1)];
-        mag = m0 + (m1 - m0) * frac;
-      } else {
-        var energy = 0, cnt = 0;
-        for (k = hspec.lo[i]; k < hspec.hi[i] && k <= half; k++) { energy += hspec.mag[k] * hspec.mag[k]; cnt++; }
-        mag = Math.sqrt(energy / Math.max(1, cnt));
-      }
-      var db = 20 * Math.log(Math.max(1e-12, mag)) / Math.LN10;
-      target = (db + 72) / 72;
-      if (target < 0) target = 0; else if (target > 0.98) target = 0.98;
-    }
-    var lv = hspec.level[i];
-    lv += (target - lv) * (target >= lv ? attack : release);
-    if (lv < 0) lv = 0; else if (lv > 0.98) lv = 0.98;
-    hspec.level[i] = lv;
-    var pk = hspec.peak[i];
-    if (lv >= pk) { pk = lv; hspec.pvel[i] = 0; hspec.hold[i] = 0.10; }
-    else {
-      var hd = hspec.hold[i] - dt;
-      if (hd < 0) hd = 0;
-      hspec.hold[i] = hd;
-      if (hd <= 0) {
-        var vel = hspec.pvel[i] + gravity * dt;
-        pk -= vel * dt;
-        hspec.pvel[i] = vel;
-        if (pk <= lv) { pk = lv; hspec.pvel[i] = 0; }
-      }
-    }
-    if (pk < lv) pk = lv; else if (pk > 0.98) pk = 0.98;
-    hspec.peak[i] = pk;
-  }
-}
-function hspecFillBar(gr, px, barW, topY, baseY, bh, plotH, ramp, rampN) {
-  if (bh <= 1) { gr.FillSolidRect(px, topY, barW, 1, ramp[rampN - 1]); return; }
-  var segH = bh >= 30 ? 6 : (bh >= 12 ? 4 : 2);
-  var y = baseY, guard = 0;
-  while (y > topY && guard++ < 64) {
-    var sh = segH;
-    if (sh > y - topY) sh = y - topY;
-    var y2 = y - sh;
-    var tAbs = (baseY - y2) / plotH;
-    var tBar = (baseY - y2) / bh;
-    var t = tAbs * 0.62 + tBar * 0.38;
-    t = clamp(t, 0, 1);
-    var ci = clamp(Math.round(t * (rampN - 1)), 0, rampN - 1);
-    gr.FillSolidRect(px, y2, barW, sh, ramp[ci]);
-    y = y2;
-  }
-  if (barW >= 3) gr.FillSolidRect(px, topY, barW, 1, ramp[rampN - 1]);
-}
-function headSpecDraw(gr, r) {
-  if (!hspec || r.w < 24 || r.h < 10) return;
-  var barW = 3, gap = 2;
-  var count = Math.floor((r.w + gap) / (barW + gap));
-  if (count < 4) return;
-  if (count > HSPEC_MAXBARS) count = HSPEC_MAXBARS;
-  if (count !== hspec.bands || !hspec.sr)
-    hspecConfigBands(count, hspec.info.SampleRate || hspec.sr || 44100);
-  var plotH = r.h - 2;
-  if (plotH < 6) return;
-  var baseY = r.y + r.h - 1;
-  var ramp = hspecRamp(plotH);
-  if (!ramp) return;
-  var rampN = ramp.length;
-  var peakCol = hspec.peakColour || ramp[rampN - 1];
-  for (var i = 0; i < count; i++) {
-    var lv = hspec.level[i];
-    var px = r.x + i * (barW + gap);
-    if (lv > 0.003) {
-      var bh = Math.round(lv * plotH);
-      if (bh < 1) bh = 1;
-      hspecFillBar(gr, px, barW, baseY - bh, baseY, bh, plotH, ramp, rampN);
-    }
-    var pk = hspec.peak[i];
-    if (pk > lv + 0.008 && pk > 0.01)
-      gr.FillSolidRect(px, baseY - Math.round(pk * plotH), barW, 1, peakCol);
-  }
-}
-function hspecTick() {
-  if (!hspec) return;
-  var rows = [];
-  for (var row = 1; row <= 2; row++) {
-    var rr = headRowRect(row);
-    if (rr && rr.feat === 'spec') rows.push(rr);
-  }
-  if (!rows.length) return;
-  var r = rows[0];
-  if (setOpen || overlay) return;
-  var vis = true;
-  try { vis = window.IsVisible !== false; } catch (eVis) { vis = true; }
-  if (!vis) return;
-  var now = Date.now();
-  var dt = hspec.lastTick ? (now - hspec.lastTick) / 1000 : 0.033;
-  hspec.lastTick = now;
-  if (dt < 0.002) dt = 0.002; else if (dt > 0.25) dt = 0.25;
-  hspec.ok = hspecGrab();
-  hspec_cover.poll++;
-  if (hspec_cover.poll >= 30) { hspec_cover.poll = 0; hspecCoverRequest(false); }
-  var cnt = Math.floor((r.w + 2) / 5);
-  if (cnt < 4) cnt = 4;
-  if (cnt > HSPEC_MAXBARS) cnt = HSPEC_MAXBARS;
-  if (cnt !== hspec.bands || !hspec.sr) hspecConfigBands(cnt, hspec.info.SampleRate || 44100);
-  hspecAnalyse(dt);
-  var active = hspec.ok;
-  if (!active) {
-    for (var i = 0; i < hspec.bands; i++) {
-      if (hspec.level[i] > 0.004 || hspec.peak[i] > 0.004) { active = true; break; }
-    }
-  }
-  if (active) {
-    hspec.quiet = false;
-  } else if (!hspec.quiet) {
-    hspec.quiet = true;
-  } else return;
-  for (var ri = 0; ri < rows.length; ri++) repaintHead(rows[ri]);
-}
-function hspecStop() {
-  if (hspec && hspec.timer) { clearInterval(hspec.timer); hspec.timer = null; }
-}
-function hspecStart() {
-  hspecStop();
-  hspecInit();
-  var fps = 60;
-  try { fps = Number(getP('lx.specFps', 60)) || 60; } catch (e0) { fps = 60; }
-  fps = clamp(fps, 5, 60);
-  hspec.lastTick = 0;
-  hspec.quiet = true;
-  hspec.timer = setInterval(hspecTick, Math.round(1000 / fps));
-}
-function hspecEnsure() {
-  var need = false;
-  for (var row = 1; row <= 2; row++) {
-    var r = headRowRect(row);
-    if (r && r.feat === 'spec') need = true;
-  }
-  if (need) {
-    if (!hspec) hspecInit();
-    if (!(hspec && hspec.timer)) hspecStart();
-  } else if (hspec && hspec.timer) hspecStop();
-}
-
-var HEAD_CTRL_IDS = ['prev', 'play', 'next', 'stop', 'loop', 'vol'];
-var HEAD_CTRL_IDS_NOLOOP = ['prev', 'play', 'next', 'stop', 'vol'];
-var HEAD_ICONS = { prev: '\uE760', play: '\uE1D2', pause: '\uECE4',
-                   stop: '\uF12A', next: '\uE761', loop: '\uE8ED',
-                   loopAll: '\uE8EE', vol: '\uF0EE', mute: '\uF0EB',
-                   gear: '\uE15E', cycle: '\uE8AB' };
-var headBtnHot = '';
-var headVolDrag = null;
-var volPrev = -10;
-var headLoopPrev = 0;
-
-function headCtrlRects(r) {
-  var ids = (r.w >= 120) ? HEAD_CTRL_IDS
-          : (r.w >= 110) ? HEAD_CTRL_IDS_NOLOOP
-          : ['prev', 'play', 'next', 'stop'];
-  var zw = clamp(Math.floor(r.w / ids.length), 20, 32);
-  var slW = 0;
-  if (r.w >= 190) slW = clamp(r.w - zw * ids.length - 20, 56, 96);
-  var total = zw * ids.length + (slW ? slW + 6 : 0);
-  if (total > r.w) {
-    zw = clamp(Math.floor((r.w - (slW ? slW + 6 : 0)) / ids.length), 20, 32);
-    total = zw * ids.length + (slW ? slW + 6 : 0);
-    if (total > r.w) return null;
-  }
-  var x0 = r.x + Math.floor((r.w - total) / 2);
-  var out = { ids: ids, zw: zw, sl: null };
-  for (var i = 0; i < ids.length; i++)
-    out[ids[i]] = { x: x0 + i * zw, y: r.y, w: zw, h: r.h };
-  if (slW) out.sl = { x: x0 + zw * ids.length + 6, y: r.y, w: slW, h: r.h, row: r.row };
-  return out;
-}
-
-function drawHeadCtrl(gr, r) {
-  var zs = headCtrlRects(r);
-  if (!zs) return;
-  var playing = false, paused = false;
-  try { playing = !!fb.IsPlaying; paused = !!fb.IsPaused; } catch (e0) { }
-  for (var i = 0; i < zs.ids.length; i++) {
-    var id = zs.ids[i], z = zs[id];
-    var hot = headBtnHot === id + r.row;
-    if (hot) gr.FillSolidRect(z.x + 1, z.y + 2, z.w - 2, z.h - 4, A(C.hover, 70));
-    var muted = false, looping = false;
-    try { muted = Number(fb.Volume) <= -99.5; } catch (eM) { muted = false; }
-    try { looping = Number(plman.PlaybackOrder) === 2; } catch (eO) { }
-    var icon = (id === 'play')
-      ? (playing && !paused ? HEAD_ICONS.pause : HEAD_ICONS.play)
-      : (id === 'vol') ? (muted ? HEAD_ICONS.mute : HEAD_ICONS.vol)
-      : (id === 'loop') ? (looping ? HEAD_ICONS.loop : HEAD_ICONS.loopAll)
-      : HEAD_ICONS[id];
-    var col = hot ? C.accent
-            : (id === 'loop') ? (looping ? C.accent : C.dim)
-            : (id === 'vol') ? C.dim
-            : (playing ? C.text : C.dim);
-    gr.GdiDrawText(icon, F.mdl2, col, z.x, z.y, z.w, z.h, FLAG_CENTER);
-  }
-  if (zs.sl) drawVolSlider(gr, zs.sl);
-}
-
-function headVolGeom(z) {
-  var inset = 4;
-  var tx = z.x + inset;
-  var tw = Math.max(8, z.w - inset * 2);
-  return { tx: tx, tw: tw, cy: z.y + Math.round(z.h / 2) - 1 };
-}
-
-function drawVolSlider(gr, z) {
-  var v = 0;
-  try { v = Number(fb.Volume) || 0; } catch (e0) { v = 0; }
-  if (v < -100) v = -100; else if (v > 0) v = 0;
-  var ratio = (v + 100) / 100;
-  var g = headVolGeom(z);
-  gr.FillSolidRect(g.tx, g.cy, g.tw, 2, A(C.text, 38));
-  var fw = Math.round(g.tw * ratio);
-  if (fw > 0) gr.FillSolidRect(g.tx, g.cy, fw, 2, C.accent);
-  var hot = headVolDrag || (headBtnHot === 'sl' + z.row);
-  var hs = hot ? 8 : 6;
-  gr.FillSolidRect(g.tx + fw - (hs >> 1), g.cy + 1 - (hs >> 1), hs, hs, C.accent);
-}
-
-function headVolTo(z, x) {
-  try {
-    var g = headVolGeom(z);
-    var ratio = clamp((x - g.tx) / Math.max(1, g.tw), 0, 1);
-    var v = Math.round(ratio * 100) - 100;
-    if (v !== Number(fb.Volume)) {
-      fb.Volume = v;
-      setStatus('音量：' + v + ' dB');
-      repaintHead(headRowRect(z.row));
-    }
-  } catch (e0) { }
-}
-
-function headCtrlAction(id) {
-  try {
-    if (id === 'prev') { fb.Prev(); setStatus('上一首'); }
-    else if (id === 'next') { fb.Next(); setStatus('下一首'); }
-    else if (id === 'stop') { fb.Stop(); setStatus('停止'); }
-    else if (id === 'play') {
-      var wasPaused = true;
-      try { wasPaused = !fb.IsPlaying || !!fb.IsPaused; } catch (e0) { }
-      fb.PlayOrPause();
-      setStatus(wasPaused ? '播放' : '暂停');
-    } else if (id === 'loop') {
-      var o = clamp(Number(plman.PlaybackOrder) || 0, 0, 7);
-      if (o === 2) {
-        plman.PlaybackOrder = headLoopPrev;
-        setStatus('单曲循环：关' +
-                  (headLoopPrev === 1 ? '（恢复列表循环）' : ''));
-        headLoopPrev = 0;
-      } else {
-        headLoopPrev = (o !== 2) ? o : 0;
-        plman.PlaybackOrder = 2;
-        setStatus('单曲循环：开');
-      }
-    } else if (id === 'vol') {
-      var v = Number(fb.Volume);
-      if (v > -99.5) {
-        volPrev = v;
-        fb.Volume = -100;
-        setStatus('音量：静音（再点恢复 ' + Math.round(v) + ' dB）');
-      } else {
-        fb.Volume = (volPrev > -99.5 ? volPrev : -10);
-        setStatus('音量：' + Math.round(Number(fb.Volume)) + ' dB');
-      }
-    }
-  } catch (e1) { }
-}
-
-function headVolZone() {
-  for (var row = 1; row <= 2; row++) {
-    var r = headRowRect(row);
-    if (!r || r.feat !== 'ctrl') continue;
-    var zs = headCtrlRects(r);
-    if (!zs) continue;
-    if (zs.sl && inRect(zs.sl, mouseX, mouseY)) return zs.sl;
-    if (zs.vol && inRect(zs.vol, mouseX, mouseY)) return zs.vol;
-  }
-  return null;
-}
-function headVolStep(step) {
-  try {
-    var v = Number(fb.Volume) || 0;
-    v = clamp(v + (step > 0 ? 1 : -1), -100, 0);
-    fb.Volume = v;
-    setStatus('音量：' + Math.round(v) + ' dB');
-  } catch (e0) { }
-  for (var row = 1; row <= 2; row++) {
-    var r = headRowRect(row);
-    if (r && r.feat === 'ctrl') repaintHead(r);
-  }
-}
-
-var DMK_HOLD = 6000;
-var DMK_ROLL = 600;
-var dmk = { items: [], loadId: 0, cursor: 0, timer: 0, key: '',
-            rows: [null, null] };   /* rows[row-1] = { idx, prevIdx, t0 } */
-
-function dmkRowRect(row) {
-  var r = headRowRect(row);
-  return (r && r.feat === 'dmk') ? r : null;
-}
-function dmkEnabled() {
-  return !!(dmkRowRect(1) || dmkRowRect(2));
-}
-function dmkTake() {
-  var n = dmk.items.length;
-  if (!n) return -1;
-  var i = dmk.cursor % n;
-  dmk.cursor++;
-  return i;
-}
-function dmkSetItems(items) {
-  dmk.items = items || [];
-  dmk.cursor = 0;
-  for (var row = 1; row <= 2; row++) {
-    dmk.rows[row - 1] = dmkRowRect(row)
-      ? { idx: dmkTake(), prevIdx: -1, t0: Date.now(), mq: null }
-      : null;
-  }
-  dmkEnsure();
-  for (row = 1; row <= 2; row++) {
-    var r = dmkRowRect(row);
-    if (r) repaintHead(r);
-  }
-}
-function dmkLoadForNow() {
-  if (!dmkEnabled()) return;
-  var track = null;
-  try { track = targetTrack(); } catch (e0) { track = null; }
-  if (!track || (!track.title && !track.artist)) return;
-  var key = '';
-  try { key = docBase(track); } catch (e1) { key = ''; }
-  if (!key || key === dmk.key) { dmkEnsure(); return; }
-  dmk.key = key;
-  var id = ++dmk.loadId;
-
-  var file = '';
-  var dir = cacheSubDir('review');
-  if (dir) file = dir + '\\' + key + '.json';
-  var cached = null;
-  try { cached = readCacheJson(file, COMMENT_TTL); } catch (e2) { cached = null; }
-  if (cached && cached.items && cached.items.length) {
-    if (id === dmk.loadId) dmkSetItems(cached.items);
-    return;
-  }
-  try {
-    withTimeout(NM.providers.comments(track), 25000, '弹幕取评论').then(function (items) {
-      if (id !== dmk.loadId) return;
-      items = (items || []).filter(function (c) { return c && String(c.text || '').trim(); });
-      if (!items.length) return;
-      try { writeCacheJson(file, { at: Date.now(), items: items }); } catch (e3) { }
-      dmkSetItems(items);
-    }, function () { });
-  } catch (e4) { }
-}
-function dmkNextDelay(now) {
-  var delay = -1;
-  for (var row = 1; row <= 2; row++) {
-    var st = dmk.rows[row - 1];
-    if (!st || st.idx < 0) continue;
-    var d;
-    if ((now - st.t0) / DMK_ROLL < 1) {
-      d = 33;
-    } else {
-      var due = DMK_ROLL + DMK_HOLD - (now - st.t0);
-      var mq = st.mq;
-      if (mq && (mq.ph === 1 || mq.ph === 3))
-        d = Math.min(DMK_MQ_STEP - (now - mq.t), due);
-      else if (mq && mq.ph >= 0)
-        d = Math.min(DMK_MQ_HOLD - (now - mq.t), due);
-      else
-        d = due;
-      if (d < 0) d = 0;
-    }
-    if (delay < 0 || d < delay) delay = d;
-  }
-  if (delay < 0) return -1;
-  return clamp(delay, 16, 1000);
-}
-function dmkSchedule() {
-  if (dmk.timer) return;
-  if (!dmkEnabled()) return;
-  var delay = (setOpen || overlay) ? 500
-            : dmkNextDelay(Date.now());
-  if (delay < 0) return;
-  dmk.timer = setTimeout(function () {
-    dmk.timer = 0;
-    try { dmkTick(); } catch (eT) { }
-    dmkSchedule();
-  }, delay);
-}
-function dmkEnsure() {
-  if (!dmkEnabled()) { dmkStop(); return; }
-  dmkSchedule();
-}
-function dmkStop() {
-  if (dmk.timer) { clearTimeout(dmk.timer); dmk.timer = 0; }
-}
-function dmkTick() {
-  if (!dmkEnabled()) return;
-  if (setOpen || overlay) return;
-  var now = Date.now();
-  for (var row = 1; row <= 2; row++) {
-    var r = dmkRowRect(row);
-    var st = dmk.rows[row - 1];
-    if (!r || !st || st.idx < 0) continue;
-    if (now - st.t0 > DMK_ROLL + DMK_HOLD) {
-      st.prevIdx = st.idx;
-      st.idx = dmkTake();
-      st.t0 = now;
-      st.mq = null;
-    }
-    var p = (now - st.t0) / DMK_ROLL;
-    if (p < 1) repaintHead(r);
-    else if (dmkMarquee(r, st, now)) repaintHead(r);
-  }
-}
-var DMK_MQ_HOLD = 3500;
-var DMK_MQ_STEP = 160;
-var dmkImg = null, dmkG = null;
-function dmkMeasureGr() {
-  if (!dmkG) {
-    try { dmkImg = gdi.CreateImage(8, 8); dmkG = dmkImg.GetGraphics(); }
-    catch (e0) { dmkG = null; }
-  }
-  return dmkG;
-}
-function dmkLineParts(r, item) {
-  var pad = 8;
-  var userX0 = r.x + pad;
-  var ux = userX0;
-  var user = String(item && item.user || '').trim();
-  if (user) {
-    var uw = Math.round(r.w * 0.35);
-    var cw = (item._duwK === user) ? item._duw : null;
-    if (cw == null) {
-      cw = 0;
-      var g2 = dmkMeasureGr();
-      if (g2) { try { cw = g2.CalcTextWidth(user, F.small) / UI_S; } catch (e0) { cw = 0; } }
-      item._duwK = user; item._duw = cw;
-    }
-    ux += Math.max(10, Math.min(cw || uw, uw)) + 6;
-  }
-  return { userX0: userX0, ux: ux, txW: Math.max(10, r.x + r.w - pad - ux) };
-}
-function dmkMaxOff(text, pxW) {
-  var g2 = dmkMeasureGr();
-  if (!g2 || pxW <= 4) return 0;
-  var lo = 0, hi = text.length, fit = -1;
-  while (lo <= hi) {
-    var mid = (lo + hi) >> 1;
-    var w = 0;
-    try { w = g2.CalcTextWidth(text.slice(mid), F.small); } catch (e1) { w = pxW + 1; }
-    if (w <= pxW) { fit = mid; hi = mid - 1; } else { lo = mid + 1; }
-  }
-  return Math.max(0, fit);
-}
-function dmkMarquee(r, st, now) {
-  var item = dmk.items[st.idx];
-  if (!item) return false;
-  var text = String(item.text || '').replace(/\s+/g, ' ').trim();
-  if (!text) return false;
-  var parts = dmkLineParts(r, item);
-  var key = Math.round(parts.txW) + '|' + text;
-  var mq = st.mq;
-  if (!mq || mq.key !== key) {
-    var g2 = dmkMeasureGr();
-    var tw = 0;
-    if (g2) { try { tw = g2.CalcTextWidth(text, F.small); } catch (e0) { tw = 0; } }
-    mq = st.mq = { key: key, off: 0, ph: (tw > parts.txW * UI_S) ? 0 : -1,
-                   t: now, tw: tw, maxOff: 0 };
-  }
-  if (mq.ph < 0) return false;
-  if (!mq.maxOff) {
-    mq.maxOff = dmkMaxOff(text, Math.round(parts.txW * UI_S));
-    if (mq.maxOff <= 0) { mq.ph = -1; return false; }
-  }
-  var moved = false;
-  if (mq.ph === 0) {
-    if (now - mq.t >= DMK_MQ_HOLD) { mq.ph = 1; mq.t = now; }
-  } else if (mq.ph === 1) {
-    if (now - mq.t >= DMK_MQ_STEP) {
-      mq.off = Math.min(mq.maxOff, mq.off + 1);
-      mq.t = now;
-      moved = true;
-      if (mq.off >= mq.maxOff) mq.ph = 2;
-    }
-  } else if (mq.ph === 2) {
-    if (now - mq.t >= DMK_MQ_HOLD) { mq.ph = 3; mq.t = now; }
-  } else {
-    if (now - mq.t >= DMK_MQ_STEP) {
-      mq.off = Math.max(0, mq.off - 1);
-      mq.t = now;
-      moved = true;
-      if (mq.off <= 0) mq.ph = 0;
-    }
-  }
-  return moved;
-}
-
-function dmkDrawTextLine(gr, r, idx, alpha, off) {
-  if (idx < 0 || !(alpha > 0)) return;
-  var item = dmk.items[idx];
-  if (!item) return;
-  var text = String(item.text || '').replace(/\s+/g, ' ').trim();
-  if (!text) return;
-  var parts = dmkLineParts(r, item);
-  var user = String(item.user || '').trim();
-  if (user) {
-    var uw = Math.round(r.w * 0.35);
-    gr.GdiDrawText(user, F.small, A(C.dim, alpha), parts.userX0, r.y, uw, r.h, FLAG_LEFT);
-  }
-  if (off > 0) text = text.slice(off);
-  gr.GdiDrawText(text, F.small, A(C.text, alpha), parts.ux, r.y, parts.txW, r.h, FLAG_LEFT);
-}
-function dmkDrawRow(gr, r, row) {
-  var st = dmk.rows[row - 1];
-  if (!st || st.idx < 0) return;
-  var off = (st.mq && st.mq.off > 0) ? st.mq.off : 0;
-  var p = (Date.now() - st.t0) / DMK_ROLL;
-  if (p < 1 && st.prevIdx >= 0) {
-    if (p < 0.5) dmkDrawTextLine(gr, r, st.prevIdx, Math.round(235 * (1 - p * 2)), 0);
-    else dmkDrawTextLine(gr, r, st.idx, Math.round(235 * (p - 0.5) * 2), off);
-  } else {
-    dmkDrawTextLine(gr, r, st.idx, 235, off);
-  }
-}
-
-var headSeekDrag = null;
-var footClickTimer = 0;
-var footDblAt = 0;
-
-function headFmtTime(sec) {
-  sec = Math.max(0, Math.round(Number(sec) || 0));
-  var m = Math.floor(sec / 60), s2 = sec % 60;
-  var h = Math.floor(m / 60);
-  var mm = m % 60;
-  if (h > 0) return h + ':' + (mm < 10 ? '0' : '') + mm + ':' + (s2 < 10 ? '0' : '') + s2;
-  return m + ':' + (s2 < 10 ? '0' : '') + s2;
-}
-function headSeekGeom(r) {
-  var inset = 6, wTime = 42, gap = 6;
-  var tw = r.w - inset * 2 - wTime * 2 - gap * 2;
-  var hasTime = tw >= 24;
-  if (!hasTime) tw = r.w - inset * 2;
-  return { x0: r.x + inset + (hasTime ? wTime + gap : 0), tw: tw,
-           hasTime: hasTime, wTime: wTime, gap: gap,
-           y: r.y + Math.round(r.h / 2) - 1 };
-}
-
-function drawSeekRow(gr, r) {
-  var len = 0, cur = 0;
-  try { len = Number(fb.PlaybackLength) || 0; } catch (e0) { }
-  if (!(len > 0)) return;
-  try { cur = Number(fb.PlaybackTime) || 0; } catch (e1) { }
-  var g = headSeekGeom(r);
-  var ratio = clamp(cur / len, 0, 1);
-  gr.FillSolidRect(g.x0, g.y, g.tw, 2, A(C.text, 38));
-  var fw = Math.round(g.tw * ratio);
-  if (fw > 0) gr.FillSolidRect(g.x0, g.y, fw, 2, C.accent);
-  if (headSeekDrag) {
-    gr.FillSolidRect(g.x0 + fw - 2, g.y - 2, 4, 6, C.accent);
-  }
-  if (g.hasTime) {
-    gr.GdiDrawText(headFmtTime(cur), F.tiny, A(C.text, 200),
-                   r.x + 6, r.y, g.wTime, r.h, FLAG_RIGHT);
-    gr.GdiDrawText(headFmtTime(len), F.tiny, A(C.text, 200),
-                   g.x0 + g.tw + g.gap, r.y, g.wTime, r.h, FLAG_LEFT);
-  }
-}
-function headSeekTo(r, x) {
-  try {
-    var len = Number(fb.PlaybackLength) || 0;
-    if (!(len > 0)) return;
-    var g = headSeekGeom(r);
-    var ratio = clamp((x - g.x0) / Math.max(1, g.tw), 0, 1);
-    fb.PlaybackTime = Math.round(ratio * len);
-    repaintHead(r);
-  } catch (e0) { }
-}
-
-function drawHeadRows(gr) {
-  var gear = headGearRect();
-  if (gear) {
-    var gHot = headBtnHot === 'gear';
-    if (gHot) gr.FillSolidRect(gear.x + 1, gear.y + 2, gear.w - 2, gear.h - 4, A(C.hover, 70));
-    gr.GdiDrawText(HEAD_ICONS.gear, F.mdl2,
-                   gHot ? C.accent : C.dim, gear.x, gear.y, gear.w, gear.h, FLAG_CENTER);
-  }
-  var cyc = headCycleRect();
-  if (cyc) {
-    var cHot = headBtnHot === 'cyc';
-    if (cHot) gr.FillSolidRect(cyc.x + 1, cyc.y + 2, cyc.w - 2, cyc.h - 4, A(C.hover, 70));
-    gr.GdiDrawText(HEAD_ICONS.cycle, F.mdl2,
-                   cHot ? C.accent : C.dim, cyc.x, cyc.y, cyc.w, cyc.h, FLAG_CENTER);
-  }
-  for (var row = 1; row <= 2; row++) {
-    var r = headRowRect(row);
-    if (!r) continue;
-    if (r.feat === 'spec') headSpecDraw(gr, r);
-    else if (r.feat === 'ctrl') drawHeadCtrl(gr, r);
-    else if (r.feat === 'dmk') dmkDrawRow(gr, r, row);
-    else if (r.feat === 'seek') drawSeekRow(gr, r);
-  }
-  hspecEnsure();
-  dmkEnsure();
-}
-
-function headLocateLeft() {
-  if (!tracks || !tracks.length) { setStatus('当前页面没有曲目列表', true); return; }
-  if (!fb.IsPlaying) { setStatus('当前没有在播放', true); return; }
-  var h = nowPlayingHandle();
-  var t = null;
-  try { t = (h && lastTrack && lxCurrentIsOurs(h)) ? lastTrack : targetTrack(); } catch (e0) { t = null; }
-  if (!t) { setStatus('没有正在播放的曲目', true); return; }
-  for (var i = 0; i < tracks.length; i++) {
-    if (tracks[i] === t || sameTrackAs(tracks[i], t)) {
-      selected = i;
-      ensureVisible();
-      repaint();
-      setStatus('已定位到正在播放：' + String(tracks[i].title || ''));
-      return;
-    }
-  }
-  setStatus('正在播放的曲目不在当前列表里', true);
-}
-function headLocateAt(x) {
-  if (L.right && L.right.w > 0 && x >= L.right.x) locatePlayingInRight();
-  else headLocateLeft();
-}
-
-var HEAD_BTNS = [
-  { key: 'settings', label: '设置', icon: '' },
-  { key: 'comments', label: '评论', icon: '' },
-  { key: 'bio', label: '简介', icon: '' }
-];
-
-var HEAD_BTN_GLYPH = { settings: '\uE713', comments: '\uE8BD', bio: '\uE77B' };
 
 function headerButtonRect(key) {
   if (key === 'settings') return settingsRect();
@@ -9993,7 +8661,7 @@ function iconSize() {
 }
 
 function importRect() {
-  return { x: 12, y: 36, w: brandW(), h: hdRow2H() };
+  return { x: PAD, y: 36, w: brandW(), h: hdRow2H() };
 }
 
 function drawVersionTag(gr) {
@@ -10096,34 +8764,7 @@ function overlayCloseRect() {
   return { x: r.x + r.w - 34, y: r.y + 4, w: 24, h: 24 };
 }
 
-function overlaySrcRect() {
-  var r = L.overlay;
-  if (!r) return null;
-  if (overlay !== 'bio' && overlay !== 'comments') return null;
-  var cb = overlayCloseRect();
-  if (!cb) return null;
-  var w = 56;
-  return { x: cb.x - 6 - w, y: cb.y, w: w, h: cb.h };
-}
 
-function overlaySrcIcon() {
-  var src = overlaySrc || 'wy';
-  if (overlay === 'comments') return src === 'tx' ? '腾讯' : '网易云';
-  return src === 'apple' ? '苹果' : '网易云';
-}
-
-function commentSrcName(src) { return src === 'tx' ? 'QQ音乐' : '网易云'; }
-function bioSrcName(src) { return src === 'apple' ? 'Apple Music' : '网易云'; }
-
-function toggleCommentsSrc() {
-  var next = (overlaySrc || 'wy') === 'tx' ? 'wy' : 'tx';
-  showComments(next);
-}
-
-function toggleBioSrc() {
-  var next = (overlaySrc || 'wy') === 'apple' ? 'wy' : 'apple';
-  showBio(next);
-}
 
 function ensureVisible() {
   if (selected < 0) return;
@@ -10139,16 +8780,6 @@ function setQuality(q) {
   setProp('lx.quality', qualityAll);
   syncQuality();
   setStatus('全局音质：' + qualityName(qualityAll));
-}
-
-function setQualityHidden(q) {
-  var v = (q && q !== qualityAll && QUALITIES.indexOf(q) >= 0) ? q : '';
-  qualityHidden = v;
-  setProp('lx.qualityHidden', v);
-  syncQuality();
-  setStatus(v
-    ? '隐藏第二排时音质：' + qualityName(v) + '（顶栏音质条收起后仍按这个走）'
-    : '隐藏第二排时音质：跟随全局（' + qualityName(qualityAll) + '）');
 }
 
 function estimateTextWidth(text, size) {
@@ -10755,25 +9386,60 @@ function drawButtonIcon(gr, kind, b, col) {
 }
 
 function drawHeaderButtons(gr) {
+  var box = headerButtonsBoxRect();
+  if (box) {
+    try { gr.SetSmoothingMode(2); } catch (eB0) {}
+    try {
+      gr.FillRoundRect(box.x, box.y, box.w, box.h, TAB_BOX_ARC, TAB_BOX_ARC, cpFill(false));
+    } catch (eB1) {
+      gr.FillSolidRect(box.x, box.y, box.w, box.h, cpFill(false));
+    }
+    try {
+      gr.DrawRoundRect(box.x + 0.5, box.y + 0.5, box.w - 1, box.h - 1,
+                       TAB_BOX_ARC, TAB_BOX_ARC, 1, A(C.line, 90));
+    } catch (eB2) {}
+  }
+
   for (var i = 0; i < HEAD_BTNS.length; i++) {
     var btn = HEAD_BTNS[i];
     if (!headerButtonVisible(btn.key)) continue;
     var b = headerButtonRect(btn.key);
     var hot = hoverOn(b);
-    if (hot) gr.FillSolidRect(b.x, b.y, b.w, b.h, tint(C.hover, BG_A.rowHot));
+    var active = headerButtonActive(btn.key);
+    if (box) {
+      var sx = b.x + 2, sy = b.y + 3, sw = b.w - 4, sh = b.h - 6;
+      if (active) {
+        try {
+          gr.FillRoundRect(sx, sy, sw, sh, TAB_SEG_ARC, TAB_SEG_ARC, A(C.accent, 40));
+        } catch (eB3) {
+          gr.FillSolidRect(sx, sy, sw, sh, A(C.accent, 40));
+        }
+      } else if (hot) {
+        try {
+          gr.FillRoundRect(sx, sy, sw, sh, TAB_SEG_ARC, TAB_SEG_ARC, tint(C.hover, BG_A.tabHot));
+        } catch (eB4) {
+          gr.FillSolidRect(sx, sy, sw, sh, tint(C.hover, BG_A.tabHot));
+        }
+      }
+    } else if (hot) {
+      gr.FillSolidRect(b.x, b.y, b.w, b.h, tint(C.hover, BG_A.rowHot));
+    }
+    if (box) {
+      ctrText(gr, HEAD_BTN_GLYPH[btn.key], F.mdl2, (active || hot) ? C.accent : C.text, b);
+      continue;
+    }
     if (!headCompact()) {
       gr.DrawRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1, 1, A(C.line, hot ? 235 : 190));
     }
     if (headCompact()) {
-      gr.GdiDrawText(HEAD_BTN_GLYPH[btn.key], F.mdl2, hot ? C.accent : C.text,
-                     b.x, b.y, b.w, b.h, FLAG_CENTER);
+      ctrText(gr, HEAD_BTN_GLYPH[btn.key], F.mdl2, hot ? C.accent : C.text, b);
     } else if (btn.icon) {
       drawButtonIcon(gr, btn.icon, b, hot ? C.accent : C.text);
     } else {
-      gr.GdiDrawText(btn.label, F.hdr, hot ? C.accent : C.text,
-                     b.x, b.y, b.w, b.h, FLAG_CENTER);
+      ctrText(gr, btn.label, F.hdr, hot ? C.accent : C.text, b);
     }
   }
+  if (box) { try { gr.SetSmoothingMode(0); } catch (eB5) {} }
 }
 
 var BRAND = '网络音乐';
@@ -10782,11 +9448,9 @@ var BRAND_ASPECT = 2;          /* 800 × 400 */
 var brandLogo = null;
 var brandLogoChecked = false;
 
-var BRAND_DROP = 4;
 function brandRect() {
   var ir = importRect();
-  var y = 6 + BRAND_DROP;
-  return { x: ir.x, y: y, w: ir.w, h: hdRow1H() };
+  return { x: ir.x, y: 8, w: ir.w, h: hdRow1H() };   /* 与胶囊入口同高同基线 */
 }
 
 function brandLogoRect(r) {
@@ -10794,14 +9458,14 @@ function brandLogoRect(r) {
   var w = Math.round(h * BRAND_ASPECT);
   if (w > r.w) { w = Math.max(6, r.w); h = Math.round(w / BRAND_ASPECT); }
   return {
-    x: r.x + Math.round((r.w - w) / 2),
+    x: r.x,
     y: r.y + Math.round((r.h - h) / 2),
     w: w, h: h
   };
 }
 
 function brandLogoPath() {
-  /* 固定标志：Lxbox\tools\logo.svg（矢量，由 gdi.LoadSVG 栅格化），不再回退 png */
+  
   var root = lxRoot || (NM && NM.lxRoot) || '';
   if (root) {
     var p = root + '\\tools\\logo.svg';
@@ -10817,7 +9481,7 @@ function loadBrandLogo() {
   var p = brandLogoPath();
   if (!p) return null;
   try {
-    /* SVG 走 jsplitter 的 LoadSVG（lunasvg 栅格化），max_width=800 与 viewBox 一致 */
+    
     if (typeof gdi.LoadSVG === 'function') {
       brandLogo = gdi.LoadSVG(p, 800);
     } else {
@@ -10830,36 +9494,12 @@ function loadBrandLogo() {
   return brandLogo;
 }
 
-function brandHitRect() {
-  var r = brandRect();
-  if (!r || !(r.w > 0) || !(r.h > 0)) return null;
-  var lg = loadBrandLogo();
-  if (lg) {
-    var sz = imageSize(lg);
-    if (sz && sz[0] && sz[1]) {
-      var lr = brandLogoRect(r);
-      var pad = 4;
-      var x0 = Math.max(r.x, lr.x - pad);
-      var x1 = Math.min(r.x + r.w, lr.x + lr.w + pad);
-      if (x1 - x0 > 6) return { x: x0, y: r.y, w: x1 - x0, h: r.h };
-    }
-  }
-  return { x: r.x, y: r.y, w: r.w, h: r.h };
-}
-
-var brandHot = false;
-
-var brandClickTimer = 0;
-var brandClickAt = 0;
+var footClickTimer = 0;
+var footDblAt = 0;
 
 function drawBrand(gr) {
   var r = brandRect();
   var lg = loadBrandLogo();
-
-  if (brandHot) {
-    var hr = brandHitRect();
-    if (hr) gr.FillSolidRect(hr.x, hr.y, hr.w, hr.h, A(C.hover, 56));
-  }
 
   if (lg) {
     var sz = imageSize(lg);
@@ -10874,44 +9514,52 @@ function drawBrand(gr) {
     }
   }
 
-  gr.GdiDrawText(BRAND, F.hdrB, C.text, r.x, r.y, r.w, r.h, FLAG_CENTER);
+  gr.GdiDrawText(BRAND, F.hdrB, C.text, r.x, r.y, r.w, r.h, FLAG_LEFT);
 }
 
 function drawHeader(gr) {
-  gr.FillSolidRect(0, 0, W, HEAD_H, tint(C.bg, surfA('head', BG_A.header)));
-
   drawBrand(gr);
   drawVersionTag(gr);
+
+  var tb = tabsBoxRect();
+  try { gr.SetSmoothingMode(2); } catch (eSMt) {}
+  try {
+    gr.FillRoundRect(tb.x, tb.y, tb.w, tb.h, TAB_BOX_ARC, TAB_BOX_ARC, cpFill(false));
+  } catch (eTB) {
+    gr.FillSolidRect(tb.x, tb.y, tb.w, tb.h, cpFill(false));
+  }
+  try {
+    gr.DrawRoundRect(tb.x + 0.5, tb.y + 0.5, tb.w - 1, tb.h - 1,
+                     TAB_BOX_ARC, TAB_BOX_ARC, 1, A(C.line, 90));
+  } catch (eTBR) {}
 
   for (var i = 0; i < TAB_DEFS.length; i++) {
     var r = tabRect(i);
     var active = tab === i;
     var hot = hoverOn(r);
-    if (!active && hot) gr.FillSolidRect(r.x, r.y, r.w, r.h, tint(C.hover, BG_A.tabHot));
-    gr.GdiDrawText(TAB_DEFS[i].label, F.hdr, active ? C.accent : (hot ? C.text : C.dim),
-                   r.x, r.y, r.w, r.h, FLAG_CENTER);
-    if (active) gr.FillSolidRect(r.x, r.y + r.h - 2, r.w, 2, C.accent);
+    var sx = r.x + 2, sy = r.y + 3, sw = r.w - 4, sh = r.h - 6;
+    if (active) {
+      try {
+        gr.FillRoundRect(sx, sy, sw, sh, TAB_SEG_ARC, TAB_SEG_ARC, A(C.accent, 40));
+      } catch (eTBS) {
+        gr.FillSolidRect(sx, sy, sw, sh, A(C.accent, 40));
+      }
+    } else if (hot) {
+      try {
+        gr.FillRoundRect(sx, sy, sw, sh, TAB_SEG_ARC, TAB_SEG_ARC, tint(C.hover, BG_A.tabHot));
+      } catch (eTSH) {
+        gr.FillSolidRect(sx, sy, sw, sh, tint(C.hover, BG_A.tabHot));
+      }
+    }
+    ctrText(gr, TAB_DEFS[i].label, F.hdr, active ? C.accent : C.text, r);
   }
-
-  var order = NM.providers.order;
-  for (var j = 0; j < order.length; j++) {
-    var p = order[j];
-    var pr = platformRect(j);
-    if (!pr) break;
-    var on = platform === p;
-    var phot = hoverOn(pr);
-    if (!on && phot) gr.FillSolidRect(pr.x, pr.y, pr.w, pr.h, tint(C.hover, BG_A.chip));
-    var meta = NM.providers.meta[p] || { short: p };
-    gr.GdiDrawText(meta.short || p, F.hdr, on ? C.accent : (phot ? C.text : C.dim),
-                   pr.x, pr.y, pr.w, pr.h, FLAG_CENTER);
-  }
+  try { gr.SetSmoothingMode(0); } catch (eSMt2) {}
 
   drawQualityBar(gr);
   drawScriptBar(gr);
+  drawPlatformBar(gr);
 
   drawHeaderButtons(gr);
-
-  drawHeadRows(gr);
 }
 
 var sbGeom = {};        /* id -> { x, y, h, total, visible, offset } */
@@ -10955,7 +9603,7 @@ function drawScrollbar(gr, id, x, y, h, total, visible, offset) {
 
 function activeScrollIds() {
   if (overlay) {
-    if (overlay === 'probe') return [];   /* 检测浮层没有滚动条，避免命中上一浮层残留的几何 */
+    if (overlay === 'probe') return [];   
     if (overlay === 'bio' && bioSplitOn()) return ['biosongs', 'overlay'];
     return ['overlay'];
   }
@@ -11007,9 +9655,7 @@ function drawSideToggle(gr) {
   var r = sideToggleRect();
   if (!r) return;
   var hot = sideTogHot;
-  gr.FillSolidRect(r.x, r.y, r.w, r.h,
-                   hot ? solidTint(C.btnHot, 96) : solidTint(C.btn, 52));
-  gr.DrawRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1, 1, A(C.line, hot ? 190 : 120));
+  drawCapsuleBtn(gr, r, hot, false);
 
   var cx = Math.round(r.x + r.w / 2);
   var cy = Math.round(r.y + r.h / 2);
@@ -11021,7 +9667,6 @@ function drawSideToggle(gr) {
 
 function drawSideRail(gr, label) {
   var r = L.board;
-  gr.FillSolidRect(r.x, r.y, r.w, r.h, tint(C.panel, surfA('side', BG_A.side)));
   gr.DrawLine(r.x + r.w - 1, r.y, r.x + r.w - 1, r.y + r.h, 1, A(C.line, 205));
 
   var t = String(label || '');
@@ -12259,21 +10904,17 @@ function drawCacheBtn(gr) {
   var r = cacheBtnRect();
   if (!r) return;
   var hot = rightCacheHot;
-  var bg = solidTint(C.btn, hot ? 84 : 52);
-  var bd = A(C.line, hot ? 190 : 120);
   var fg = hot ? C.text : C.dim;
 
-  gr.FillSolidRect(r.x, r.y, r.w, r.h, bg);
-  gr.DrawRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1, 1, bd);
-  gr.GdiDrawText(cacheBtnLabel(r), F.small, fg, r.x, r.y, r.w, r.h, FLAG_CENTER);
+  drawCapsuleBtn(gr, r, hot, false);
+  ctrText(gr, cacheBtnLabel(r), F.small, fg, r);
 }
 
-function drawRightToggle(gr) {  var r = rightToggleRect();
+function drawRightToggle(gr) {
+  var r = rightToggleRect();
   if (!r) return;
   var hot = rightTogHot;
-  gr.FillSolidRect(r.x, r.y, r.w, r.h,
-                   hot ? solidTint(C.btnHot, 96) : solidTint(C.btn, 52));
-  gr.DrawRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1, 1, A(C.line, hot ? 190 : 120));
+  drawCapsuleBtn(gr, r, hot, false);
 
   var cx = Math.round(r.x + r.w / 2);
   var cy = Math.round(r.y + r.h / 2);
@@ -12285,7 +10926,6 @@ function drawRightToggle(gr) {  var r = rightToggleRect();
 
 function drawRightRail(gr) {
   var r = L.right;
-  gr.FillSolidRect(r.x, r.y, r.w, r.h, tint(C.panel, surfA('right', BG_A.side)));
 
   var t = (rightMode === 'try') ? '试听' : (rightMode === 'playing' ? '当前' : '缓存');
   var lh = clamp(FONT_BASE + 2, 13, 17);
@@ -12304,8 +10944,6 @@ function drawRightPanel(gr) {
   var r = L.right;
   rightEnsure();
   DUR_BUDGET = 10;
-
-  gr.FillSolidRect(r.x, r.y, r.w, r.h, tint(C.panel, surfA('right', BG_A.side)));
 
   var headH = Math.min(24, Math.max(20, FONT_BASE + 4));
   var cbx = cacheBtnRect();
@@ -12391,7 +11029,6 @@ function drawRightPanel(gr) {
 
 function drawBoardList(gr) {
   if (sideCollapsed) { drawSideRail(gr, '榜单'); return; }
-  gr.FillSolidRect(L.board.x, L.board.y, L.board.w, L.board.h, tint(C.panel, surfA('side', BG_A.side)));
   var bh1 = Math.min(24, Math.max(20, FONT_BASE + 4));
   gr.GdiDrawText('榜单', F.small, C.dim, L.board.x + 10, L.board.y + 2,
                  Math.max(30, L.board.w - 20 - 26), bh1, FLAG_LEFT);
@@ -12420,7 +11057,6 @@ function collRecRect() {
 
 function drawCollList(gr) {
   if (sideCollapsed) { drawSideRail(gr, browseLabel()); return; }
-  gr.FillSolidRect(L.board.x, L.board.y, L.board.w, L.board.h, tint(C.panel, surfA('side', BG_A.side)));
   var btn = collRecRect();
   var headW = Math.max(30, L.board.w - 20 - 26 - (btn ? btn.w + 8 : 0));
   var head = (collMode === 'search' ? '搜索' : collTopName()) +
@@ -12431,12 +11067,9 @@ function drawCollList(gr) {
   if (btn) {
     var bhot = hoverOn(btn);
     var active = collMode === 'top';
-    gr.FillSolidRect(btn.x, btn.y, btn.w, btn.h,
-                     bhot ? tint(C.btnHot, BG_A.btnHot) : (active ? tint(C.sel, BG_A.rowSel) : tint(C.btn, BG_A.chip)));
-    gr.DrawRect(btn.x + 0.5, btn.y + 0.5, btn.w - 1, btn.h - 1, 1, A(C.line, bhot ? 235 : 185));
-    gr.GdiDrawText(active ? '刷新' : '推荐', F.small,
-                   (bhot || active) ? C.accent : C.dim,
-                   btn.x, btn.y, btn.w, btn.h, FLAG_CENTER);
+    drawCapsuleBtn(gr, btn, bhot, false);
+    ctrText(gr, active ? '刷新' : '推荐', F.small,
+            (bhot || active) ? C.accent : C.dim, btn);
   }
 
   var vis = visBoardRows();
@@ -12478,10 +11111,8 @@ function drawTrackHeader(gr) {
   var pw = L.hbtnPlay;
   if (pw) {
     var pHot = hOn && hoverOn(pw);
-    gr.FillSolidRect(pw.x, pw.y, pw.w, pw.h, solidTint(C.btn, pHot ? 84 : 52));
-    gr.DrawRect(pw.x + 0.5, pw.y + 0.5, pw.w - 1, pw.h - 1, 1, A(C.line, pHot ? 190 : 120));
-    gr.GdiDrawText('播放全部', F.small, !hOn ? C.dim : (pHot ? C.text : C.dim),
-                   pw.x, pw.y, pw.w, pw.h, FLAG_CENTER);
+    drawCapsuleBtn(gr, pw, pHot, !hOn);
+    ctrText(gr, '播放全部', F.small, !hOn ? C.dim : (pHot ? C.text : C.dim), pw);
     if (tracks.length) {
       gr.GdiDrawText(tracks.length + ' 首', F.small, C.dim,
                      hx, L.trackHeaderY, pw.x - hx - 8, 26, FLAG_RIGHT);
@@ -12579,12 +11210,19 @@ function bridgeKeyOk(k) {
   return typeof k === 'string' && /^[0-9a-f]{32}$/.test(k);
 }
 
+// 内置便携 Node：固定 Lxbox\node\node.exe，只认这一份，不再回退系统安装的 Node。
+var NODE_MISS_LOGGED = false;
+
+function bridgePortableNodePath() {
+  var pp = '';
+  try { pp = String(fb.ProfilePath || '').replace(/[\\/]+$/, ''); } catch (e0) { pp = ''; }
+  if (!pp) return '';
+  return pp + '\\Lxbox\\node\\node.exe';
+}
+
 function bridgeNodeProbe(hint) {
-  if (hint) { try { if (utils.FileExists(hint)) return hint; } catch (e0) { } }
-  var cands = ['C:\\Program Files\\nodejs\\node.exe', 'C:\\Program Files (x86)\\nodejs\\node.exe'];
-  for (var i = 0; i < cands.length; i++) {
-    try { if (utils.FileExists(cands[i])) return cands[i]; } catch (e1) { }
-  }
+  var p = bridgePortableNodePath();
+  try { if (p && utils.FileExists(p)) return p; } catch (e1) { }
   return '';
 }
 
@@ -12622,17 +11260,13 @@ function bridgeInfo() {
   try { if (!utils.IsDirectory(pth.online)) utils.CreateFolder(pth.online); } catch (eD0) { }
   try { if (!utils.IsDirectory(pth.data)) utils.CreateFolder(pth.data); } catch (eD1) { }
 
-  var node = bridgeNodeProbe(old && old.node);
+  var node = bridgeNodeProbe();
   if (!node) {
-    try {
-      var ovNode = nodePathOverride();
-      if (ovNode && utils.FileExists(ovNode)) node = ovNode;
-    } catch (eOv) { }
-  }
-  if (!node) {
-    try { NM.lx.pushLog('warn', '桥：找不到 node.exe，本 profile 桥起不来'); } catch (eN) { }
+    try { if (!NODE_MISS_LOGGED) { NM.lx.pushLog('warn', '桥：缺少内置 node（Lxbox\\node\\node.exe），准备运行环境'); NODE_MISS_LOGGED = true; } } catch (eN) { }
+    try { bridgeAutoPrepareNode(); } catch (eA) { }
     return null;
   }
+  NODE_MISS_LOGGED = false;
 
   var port = 0, key = '';
   if (own) {
@@ -12663,57 +11297,51 @@ function bridgeInfo() {
   return BRIDGE_INFO;
 }
 
-function nodePathOverride() {
-  var v = '';
-  try { v = String(propStr('lx.nodePath', '') || '').trim(); } catch (e) { v = ''; }
-  return v;
-}
-
 var NODE_AUTO_CACHE = { at: 0, path: '' };
+
 function nodeAutoPath() {
-  var now = Date.now();
-  if (NODE_AUTO_CACHE.at && now - NODE_AUTO_CACHE.at < 5000) return NODE_AUTO_CACHE.path;
-  var out = '';
-  var info = bridgeInfo();
-  if (info && info.node && utils.FileExists(info.node)) out = info.node;
-  if (!out) {
-    var cands = [
-      'C:\\Program Files\\nodejs\\node.exe',
-      'C:\\Program Files (x86)\\nodejs\\node.exe'
-    ];
-    for (var i = 0; i < cands.length; i++) {
-      if (utils.FileExists(cands[i])) { out = cands[i]; break; }
-    }
-  }
-  NODE_AUTO_CACHE = { at: now, path: out };
-  return out;
+  var p = bridgePortableNodePath();
+  try { if (p && utils.FileExists(p)) { NODE_AUTO_CACHE = { at: Date.now(), path: p }; return p; } } catch (e) { }
+  NODE_AUTO_CACHE = { at: Date.now(), path: '' };
+  return '';
 }
 
 function nodeEffectivePath() {
-  var ov = nodePathOverride();
-  if (ov && utils.FileExists(ov)) return ov;
   return nodeAutoPath();
 }
 
 var nodePollTimer = 0;
 var nodePollCount = 0;
 
+var NODE_INSTALL_BUSY = false;
+var NODE_INSTALL_FAIL_AT = 0;
+var NODE_AUTO_PREP_DONE = false;
+
 function installNodeAction() {
   var found = nodeEffectivePath();
   if (found) {
-    setStatus('已检测到 Node：' + found + '（不重复安装）');
+    nodeDoctor();
     return;
   }
+  if (NODE_INSTALL_BUSY) { setStatus('内置 Node 正在下载，请稍候…'); return; }
+
   var script = '';
-  try { script = fb.ProfilePath + 'Lxbox\\online\\install-node.ps1'; } catch (e) { script = ''; }
+  try { script = fb.ProfilePath + 'Lxbox\\node\\install-node.ps1'; } catch (e) { script = ''; }
   if (!script || !utils.FileExists(script)) {
-    setStatus('缺少 online\\install-node.ps1，无法自动安装', true);
+    setStatus('缺少 Lxbox\\node\\install-node.ps1，无法自动下载', true);
     return;
   }
-  setStatus('没检测到 Node，正在静默安装 LTS（默认 C:\\Program Files\\nodejs，可能弹一次 UAC）…');
+  NODE_INSTALL_BUSY = true;
+  setStatus('正在下载内置 Node（约 30 MB，无需管理员）…');
+  repaint();
   var ok = runShellOpen('powershell.exe',
     '-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + script + '"');
-  if (!ok) { setStatus('启动安装脚本失败', true); return; }
+  if (!ok) {
+    NODE_INSTALL_BUSY = false;
+    NODE_INSTALL_FAIL_AT = Date.now();
+    setStatus('启动下载脚本失败', true);
+    return;
+  }
 
   if (nodePollTimer) { clearTimeout(nodePollTimer); nodePollTimer = 0; }
   nodePollCount = 0;
@@ -12725,21 +11353,337 @@ function installNodeAction() {
       var p = nodeEffectivePath();
       if (p) {
         nodePollTimer = 0;
-        setStatus('Node 已就绪：' + p + '（已写回 install.json）');
+        NODE_INSTALL_BUSY = false;
+        NODE_INSTALL_FAIL_AT = 0;
+        setStatus('内置 Node 已就绪：' + p);
         repaint();
+        try { bridgeEnsureStarted(); } catch (eS) { }
         return;
       }
-      if (nodePollCount >= 100) {
+      if (nodePollCount >= 200) {
         nodePollTimer = 0;
-        setStatus('装 Node 超时（5 分钟）：可能 UAC 被拒或网络太慢，装好后重跑本按钮', true);
+        NODE_INSTALL_BUSY = false;
+        NODE_INSTALL_FAIL_AT = Date.now();
+        setStatus('内置 Node 下载超时（10 分钟）：请检查网络后点「安装 Node」重试', true);
         repaint();
         return;
       }
-      setStatus('正在安装 Node…（已等 ' + (nodePollCount * 3) + 's）');
+      if (nodePollCount % 5 === 0) {
+        setStatus('正在下载内置 Node…（已等 ' + (nodePollCount * 3) + 's）');
+        repaint();
+      }
       poll();
     }, 3000);
   })();
 }
+
+// 首次发现缺内置 Node：问一次是否下载；失败后 10 分钟内不再自动重试
+function bridgeAutoPrepareNode() {
+  if (NODE_INSTALL_BUSY || NODE_AUTO_PREP_DONE) return;
+  if (NODE_INSTALL_FAIL_AT && Date.now() - NODE_INSTALL_FAIL_AT < 10 * 60000) return;
+  NODE_AUTO_PREP_DONE = true;
+  var yes = true;
+  try {
+    if (typeof utils.MessageBox === 'function') {
+      yes = utils.MessageBox('Lxbox 需要内置 Node 运行环境（约 30 MB）。\n\n' +
+                             '下载后只保留 node.exe，放在 Lxbox\\node，不需要管理员权限。\n\n是否现在下载？',
+                             '准备运行环境', 4, 32) === 6;
+    }
+  } catch (eMB) { yes = true; }
+  if (!yes) {
+    setStatus('已跳过下载：可稍后在「维护」里点「安装 Node」重试');
+    repaint();
+    return;
+  }
+  installNodeAction();
+}
+
+function doctorReport(lines, bad) {
+  var txt = lines.join('\n');
+  try { NM.lx.pushLog(bad ? 'warn' : 'ok', 'Node 体检：' + lines.join(' / ')); } catch (e) {}
+  setStatus(lines[0], !!bad);
+  repaint();
+  if (bad) {
+    try { utils.MessageBox('Node / 在线桥体检', txt, 0, ''); } catch (e2) { }
+  }
+}
+
+var DOCTOR_HEAD_H = 26;
+var DOCTOR_ROW_H = 24;
+var DOCTOR_BTN_H = 28;
+var DOCTOR_BTN_W = 96;
+var DOCTOR_BTN_GAP = 8;
+var DOCTOR_BUSY = false;
+var DOCTOR_RUN = 0;
+var DOCTOR_AT = 0;
+var DOCTOR_LOADED = false;
+var DOCTOR_LIST = [
+  { id: 'node', name: 'Node 位置' },
+  { id: 'run',  name: '能否运行' },
+  { id: 'conf', name: '桥脚本 / 配置' },
+  { id: 'proc', name: '桥进程' },
+  { id: 'src',  name: '音源加载' }
+];
+var DOCTOR_RES = {};
+
+function doctorSet(id, st, text) {
+  DOCTOR_RES[id] = { st: st, text: String(text == null ? '' : text) };
+  repaint();
+}
+
+function doctorDoctorLines() {
+  var out = [];
+  for (var i = 0; i < DOCTOR_LIST.length; i++) {
+    var r = DOCTOR_RES[DOCTOR_LIST[i].id] || { st: '', text: '' };
+    var mark = r.st === 'ok' ? '✓' : (r.st === 'fail' ? '✗' : '·');
+    out.push(mark + ' ' + DOCTOR_LIST[i].name + '：' + (r.text || '未执行'));
+  }
+  return out;
+}
+
+function doctorSavedFile() {
+  var dir = '';
+  try { dir = cacheSubDir('doctor'); } catch (e) { dir = ''; }
+  if (!dir) return '';
+  return dir + '\\last.json';
+}
+
+function doctorSaveRes() {
+  try {
+    var file = doctorSavedFile();
+    if (!file) return;
+    var out = {}, n = 0, i, id, r;
+    for (i = 0; i < DOCTOR_LIST.length; i++) {
+      id = DOCTOR_LIST[i].id;
+      r = DOCTOR_RES[id];
+      if (!r || !r.st) continue;
+      out[id] = { st: r.st, text: String(r.text || '') };
+      n++;
+    }
+    if (!n) return;
+    DOCTOR_AT = Date.now();
+    writeCacheJson(file, { at: DOCTOR_AT, res: out });
+  } catch (e) {}
+}
+
+function doctorLoadSaved() {
+  DOCTOR_LOADED = true;
+  if (DOCTOR_BUSY) return false;
+  var j = readCacheJson(doctorSavedFile(), 0);
+  if (!j || !j.at || !j.res) return false;
+
+  var out = {}, any = false, i, id, r;
+  for (i = 0; i < DOCTOR_LIST.length; i++) {
+    id = DOCTOR_LIST[i].id;
+    r = j.res[id];
+    if (r && r.st) { out[id] = { st: r.st, text: String(r.text || '') }; any = true; }
+    else out[id] = { st: '', text: '未执行' };
+  }
+  if (!any) return false;
+
+  DOCTOR_RES = out;
+  DOCTOR_AT = Number(j.at) || 0;
+  return true;
+}
+
+function doctorWhenStr(at) {
+  if (!at) return '';
+  var d = new Date(at), now = new Date();
+  function p2(n) { return (n < 10 ? '0' : '') + n; }
+  var t = p2(d.getHours()) + ':' + p2(d.getMinutes());
+  var sameDay = d.getFullYear() === now.getFullYear() &&
+                d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+  if (sameDay) return '今天 ' + t;
+  return (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + t;
+}
+
+function drawDoctorTable(gr, it) {
+  var x = it.x, w = Math.min(it.w, SET_CAT_BAR_W), y = it.ay;
+  var nameW = 116, stW = 86;
+  var headH = DOCTOR_HEAD_H, rowH = DOCTOR_ROW_H, n = DOCTOR_LIST.length;
+  var i, ry, r, st, glyph, col;
+
+  gr.FillSolidRect(x, y, w, headH, btnFill(false));
+  gr.FillSolidRect(x, y + headH, nameW, n * rowH, btnFill(false));
+
+  gr.GdiDrawText('检查项', F.small, C.text, x, y, nameW, headH, FLAG_CENTER);
+  gr.GdiDrawText('结果', F.small, C.text, x + nameW, y, stW, headH, FLAG_CENTER);
+  gr.GdiDrawText('说明', F.small, C.text, x + nameW + stW + 10, y,
+                 w - nameW - stW - 12, headH, FLAG_LEFT);
+
+  for (i = 0; i < n; i++) {
+    ry = y + headH + i * rowH;
+    r = DOCTOR_RES[DOCTOR_LIST[i].id] || { st: '', text: '' };
+    glyph = r.st === 'ok' ? '✓' : (r.st === 'fail' ? '✗' : (r.st === 'busy' ? '…' : '—'));
+    col = r.st === 'ok' ? C.accent : (r.st === 'fail' ? C.err : C.text);
+    st = r.st === 'busy' ? '检查中' : (r.st === 'ok' ? '通过' : (r.st === 'fail' ? '失败' : '未执行'));
+    gr.GdiDrawText(DOCTOR_LIST[i].name, F.small, C.text, x, ry, nameW, rowH, FLAG_CENTER);
+    gr.GdiDrawText(glyph + ' ' + st, F.small, col, x + nameW + 10, ry, stW - 12, rowH, FLAG_LEFT);
+    gr.GdiDrawText(probeFitText(r.text || '', w - nameW - stW - 18), F.small, C.text,
+                   x + nameW + stW + 10, ry, w - nameW - stW - 12, rowH, FLAG_LEFT);
+  }
+
+  gr.FillSolidRect(x, y, w, 1, tableRuleCol(true));
+  gr.FillSolidRect(x, y + headH, w, 1, tableRuleCol(true));
+  for (i = 1; i < n; i++) {
+    gr.FillSolidRect(x, y + headH + i * rowH, w, 1, tableRuleCol(false));
+  }
+  gr.FillSolidRect(x, y + headH + n * rowH, w, 1, tableRuleCol(true));
+  gr.FillSolidRect(x + nameW, y, 1, headH + n * rowH, tableRuleCol(false));
+  gr.FillSolidRect(x + nameW + stW, y, 1, headH + n * rowH, tableRuleCol(false));
+}
+
+function nodeVersionProbe(exe, cb) {
+  var dir = '';
+  try { dir = fb.ProfilePath + 'Lxbox\\cache'; } catch (e) { dir = ''; }
+  if (!dir) { cb('', ''); return; }
+  var file = dir + '\\node_ver.txt';
+  try { if (!utils.IsDirectory(dir)) utils.CreateFolder(dir); } catch (e1) { }
+  try { if (utils.FileExists(file)) utils.RemoveFile(file); } catch (e2) { }
+
+  var cmd = '/c ""' + exe + '" -v > "' + file + '" 2>&1"';
+  try {
+    if (typeof utils.RunCmdAsync === 'function') utils.RunCmdAsync('cmd.exe', cmd, '', 0, 4000);
+    else utils.RunCmd('cmd.exe', cmd, '', 0);
+  } catch (e3) { }
+
+  var waited = 0;
+  (function poll() {
+    waited += 250;
+    var raw = '';
+    try {
+      if (utils.FileExists(file)) raw = String(utils.ReadTextFile(file, 65001) || '').replace(/^\uFEFF/, '').trim();
+    } catch (e4) { raw = ''; }
+    if (/^v\d+\.\d+/i.test(raw)) { cb(raw.split(/\s+/)[0], raw); return; }
+    if (/不是内部|无法|error/i.test(raw)) { cb('', raw); return; }
+    if (waited >= 8000) { cb('', raw); return; }
+    setTimeout(poll, 250);
+  })();
+}
+
+function bridgeStatusRaw(info) {
+  return NM.http.getJson('http://127.0.0.1:' + info.port + '/lx/status?k=' + encodeURIComponent(info.key),
+                         { timeout: 3000 }).then(function (j) { return j || null; },
+                                                function () { return null; });
+}
+
+function doctorStart() {
+  if (DOCTOR_BUSY) { setStatus('正在检测，等这一轮跑完'); return; }
+  setStatus('开始检测 Node / 在线桥…');
+  repaint();
+  var found = nodeEffectivePath();
+  if (!found) { installNodeAction(); return; }
+  nodeDoctor();
+}
+
+function doctorStop() {
+  if (!DOCTOR_BUSY) { setStatus('现在没有在检测'); return; }
+  DOCTOR_RUN++;
+  DOCTOR_BUSY = false;
+  var i;
+  for (i = 0; i < DOCTOR_LIST.length; i++) {
+    var r = DOCTOR_RES[DOCTOR_LIST[i].id];
+    if (r && r.st === 'busy') { r.st = ''; r.text = '未执行'; }
+  }
+  setStatus('已停止检测');
+  repaint();
+}
+
+function nodeDoctor() {
+  var i;
+  var run = ++DOCTOR_RUN;
+  DOCTOR_BUSY = true;
+  DOCTOR_RES = {};
+  for (i = 0; i < DOCTOR_LIST.length; i++) DOCTOR_RES[DOCTOR_LIST[i].id] = { st: '', text: '未执行' };
+  setStatus('体检中：检查 Node 与在线桥…');
+  repaint();
+
+  function alive() { return DOCTOR_BUSY && run === DOCTOR_RUN; }
+
+  function done(bad) {
+    if (!alive()) return;
+    DOCTOR_BUSY = false;
+    doctorSaveRes();
+    doctorReport(doctorDoctorLines(), !!bad);
+  }
+
+  function finish(st) {
+    if (!alive()) return;
+    var sc = (st && st.scripts) || [], okN = 0, k, badNames = [];
+    for (k = 0; k < sc.length; k++) if (sc[k] && sc[k].status === 'ok') okN++;
+    doctorSet('proc', 'ok', '端口 ' + info.port + ' 在线');
+    if (!sc.length) {
+      doctorSet('src', 'fail', '桥没加载到音源');
+      done(true);
+      return;
+    }
+    for (k = 0; k < sc.length; k++) {
+      if (!sc[k] || sc[k].status !== 'ok') badNames.push((sc[k] && sc[k].name) ? sc[k].name : '?');
+    }
+    if (badNames.length) doctorSet('src', 'fail', okN + '/' + sc.length + ' 正常 · ' + badNames.join('、'));
+    else doctorSet('src', 'ok', okN + '/' + sc.length + ' 正常');
+    done(badNames.length > 0);
+  }
+
+  var exe = nodeEffectivePath();
+  var info = null;
+  if (!exe) {
+    doctorSet('node', 'fail', '缺少内置 node.exe（Lxbox\\node）');
+    done(true);
+    return;
+  }
+  doctorSet('node', 'ok', exe);
+
+  nodeVersionProbe(exe, function (ver, raw) {
+    if (!alive()) return;
+    if (!ver) {
+      doctorSet('run', 'fail', '执行失败：' + (raw || '无输出'));
+      done(true);
+      return;
+    }
+    doctorSet('run', 'ok', ver);
+
+    info = bridgeInfo();
+    if (!info) {
+      doctorSet('conf', 'fail', '缺 bridge.js / install.json');
+      done(true);
+      return;
+    }
+    doctorSet('conf', 'ok', 'bridge.js 就绪 · port ' + info.port);
+    doctorSet('proc', 'busy', '检查中');
+
+    bridgeStatusRaw(info).then(function (j) {
+      if (!alive()) return;
+      if (j && j.ok) { finish(j); return; }
+
+      doctorSet('proc', 'busy', '正在重起…');
+      setStatus('桥没响应，正在重起…');
+      bridgeKillPort(info.port);
+      setTimeout(function () {
+        if (!alive()) return;
+        if (!bridgeSpawn(info)) {
+          doctorSet('proc', 'fail', '拉进程被拒绝');
+          done(true);
+          return;
+        }
+        var deadline = Date.now() + 20000;
+        (function wait() {
+          bridgeStatusRaw(info).then(function (j2) {
+            if (!alive()) return;
+            if (j2 && j2.ok) { finish(j2); return; }
+            if (Date.now() >= deadline) {
+              doctorSet('proc', 'fail', '20 秒内没响应');
+              done(true);
+              return;
+            }
+            setTimeout(wait, 600);
+          });
+        })();
+      }, 900);
+    });
+  });
+}
+
 function bridgePing(force) {
   var info = bridgeInfo();
   if (!info) return Promise.resolve(false);
@@ -12751,27 +11695,39 @@ function bridgePing(force) {
     return BRIDGE_ALIVE;
   }, function () { BRIDGE_ALIVE = false; return false; });
 }
+function bridgeSpawn(info) {
+  var nodeExe = nodeEffectivePath() || info.node;
+  var bridgeArgs = '"' + info.app + '" --data "' + info.data + '" --key ' +
+                   info.key + ' --sources "' + info.sources + '" --port ' + info.port;
+  try {
+    if (typeof utils.RunCmdAsync === 'function') {
+      var psCmd = "Start-Process -FilePath '" + nodeExe + "' -ArgumentList '" + bridgeArgs + "' -WindowStyle Hidden";
+      utils.RunCmdAsync('powershell.exe',
+        '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command "' + psCmd + '"', '', 0, 4000);
+      return true;
+    }
+  } catch (ePS) {}
+  try {
+    var sh = new ActiveXObject('WScript.Shell');
+    sh.Run('"' + nodeExe + '" ' + bridgeArgs, 0, false);
+    return true;
+  } catch (eSH) {}
+  return false;
+}
+
 function bridgeEnsureStarted() {
   var info = bridgeInfo();
   if (!info) return Promise.resolve(false);
   if (BRIDGE_START_PROMISE) return BRIDGE_START_PROMISE;
 
-  var nodeExe = nodeEffectivePath() || info.node;
-  var cmdline = '"' + nodeExe + '" "' + info.app + '" --data "' + info.data + '" --key ' +
-                info.key + ' --sources "' + info.sources + '" --port ' + info.port;
+  if (info.rebuilt) { bridgeKillPort(info.port); }
   var ok = false;
-  try {
-    var sh = new ActiveXObject('WScript.Shell');
-    if (info.rebuilt) { bridgeKillPort(info.port); }
-    var startDelay = info.rebuilt ? 900 : 0;
-    if (startDelay > 0) {
-      setTimeout(function () { try { sh.Run(cmdline, 0, false); } catch (eDly) { } }, startDelay);
-    } else {
-      sh.Run(cmdline, 0, false);
-    }
+  var startDelay = info.rebuilt ? 900 : 0;
+  if (startDelay > 0) {
+    setTimeout(function () { bridgeSpawn(info); }, startDelay);
     ok = true;
-  } catch (eSH) {
-    try { console.log('[LX-UI] WScript.Shell 拉桥失败：' + ((eSH && eSH.message) || eSH)); } catch (eC) {}
+  } else {
+    ok = bridgeSpawn(info);
   }
   if (!ok) return Promise.resolve(false);
 
@@ -12891,6 +11847,7 @@ function bridgeReadyThenPush(list, opts, onFallback) {
         pushViaBridge(list, opts).then(function (ok) { if (!ok) onFallback(); });
         return;
       }
+      setStatus('在线桥没起来，改走直链取链（音源必须能直出链接）', true);
       onFallback();
     });
   });
@@ -13042,53 +11999,85 @@ setTimeout(function () {
 function drawSearchPlayAll(gr, pw) {
   var on = headButtonsReady();
   var hot = on && hoverOn(pw);
-  gr.FillSolidRect(pw.x, pw.y, pw.w, pw.h, solidTint(C.btn, hot ? 84 : 52));
-  gr.DrawRect(pw.x + 0.5, pw.y + 0.5, pw.w - 1, pw.h - 1, 1, A(C.line, hot ? 190 : 120));
-  gr.GdiDrawText('播放全部', F.small, !on ? C.dim : (hot ? C.text : C.dim),
-                 pw.x, pw.y, pw.w, pw.h, FLAG_CENTER);
+  drawCapsuleBtn(gr, pw, hot, !on);
+  ctrText(gr, '播放全部', F.small, !on ? C.dim : (hot ? C.text : C.dim), pw);
+}
+
+var SEARCH_PAD = 10;
+
+function searchBtnRect() {
+  var r = L.search;
+  if (!r || r.w <= 0) return null;
+  var bh = Math.min(24, Math.max(18, r.h - 10));
+  var bw = Math.min(64, Math.max(42, Math.round(r.w * 0.1)));
+  return { x: r.x + r.w - SEARCH_PAD - bw,
+           y: r.y + Math.round((r.h - bh) / 2), w: bw, h: bh };
+}
+
+function searchInputRect() {
+  var r = L.search;
+  var b = searchBtnRect();
+  if (!r || !b) return null;
+  var bh = Math.min(24, Math.max(18, r.h - 10));
+  var x = r.x + SEARCH_PAD;
+  return { x: x, y: r.y + Math.round((r.h - bh) / 2),
+           w: Math.max(80, b.x - 8 - x), h: bh };
+}
+
+function drawPillEdge(gr, r, a) {
+  if (!r) return;
+  var arc = r.h / 2;
+  try { gr.SetSmoothingMode(2); } catch (eE0) {}
+  try {
+    gr.DrawRoundRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1, arc, arc, 1, A(C.accent, a));
+  } catch (eE1) {}
+  try { gr.SetSmoothingMode(0); } catch (eE2) {}
 }
 
 function drawSearchBox(gr) {
-  var r = L.search;
-  var hot = hoverOn(r);
+  var box = searchInputRect();
+  var btn = searchBtnRect();
   var editing = !!editKind;
-  gr.FillSolidRect(r.x, r.y, r.w, r.h,
-                   (hot || editing) ? tint(C.panel2, surfA('search', BG_A.fieldHot))
-                                    : tint(C.bg, surfA('search', BG_A.field)));
 
   if (L.hbtnSearch) drawSearchPlayAll(gr, L.hbtnSearch);
+
+  var boxHot = hoverOn(box);
+  var btnHot = hoverOn(btn);
+  drawPillBox(gr, box, boxHot, editing ? 150 : 90);
+  drawPillBox(gr, btn, btnHot, 90);
+  if (editing) drawPillEdge(gr, box, 200);
 
   if (editing) {
     var ph = tab === 1 ? '输入关键词，回车搜索'
                        : ('输入' + browseLabel() + '关键词，回车搜索');
-    var tx = r.x + 12;
-    var tw = Math.max(36, r.w - 94);
-    if (editText) gr.GdiDrawText(editText, F.normal, C.text, tx, r.y, tw, r.h, FLAG_LEFT);
-    else gr.GdiDrawText(ph, F.normal, C.dim, tx, r.y, tw, r.h, FLAG_LEFT);
+    var tx = box.x + 11;
+    var tw = Math.max(36, box.w - 96);
+    if (editText) gr.GdiDrawText(editText, F.normal, C.text, tx, box.y, tw, box.h, FLAG_LEFT);
+    else gr.GdiDrawText(ph, F.normal, C.dim, tx, box.y, tw, box.h, FLAG_LEFT);
 
     if (editBlinkOn) {
       var cx = tx + (editText ? textWidthOf(gr, editText.slice(0, editPos), F.normal) : 0);
-      cx = Math.min(cx, r.x + r.w - 78);
-      gr.FillSolidRect(cx, r.y + 7, 1, Math.max(6, r.h - 14), C.accent);
+      cx = Math.min(cx, box.x + box.w - 76);
+      gr.FillSolidRect(cx, box.y + 5, 1, Math.max(6, box.h - 10), C.accent);
     }
-    var subHot = hoverOn(r) && mouseX >= r.x + r.w - 76;
-    gr.GdiDrawText('回车搜索', F.small, subHot ? C.text : C.accent, r.x + r.w - 74, r.y, 66, r.h, FLAG_RIGHT);
-    return;
+    var subHot = boxHot && mouseX >= box.x + box.w - 74;
+    gr.GdiDrawText('回车搜索', F.small, subHot ? C.text : C.accent,
+                   box.x + box.w - 72, box.y, 64, box.h, FLAG_RIGHT);
+  } else {
+    var kw = isBrowseTab() ? collKeyword : searchKeyword;
+    var browsing = isBrowseTab();
+    var prefix = browsing ? browseLabel() + '：' : '搜索：';
+    var text;
+    if (browsing && collMode === 'top') {
+      text = kw ? (prefix + kw) : ('网易云 · ' + collTopName() + '　（点击输入' + browseLabel() + '关键词）');
+    } else {
+      text = kw ? (prefix + kw) : ('点击输入' + (browsing ? browseLabel() : '') + '关键词…');
+    }
+    gr.GdiDrawText(text, F.normal, kw ? C.text : C.dim,
+                   box.x + 11, box.y, Math.max(40, box.w - 24), box.h, FLAG_LEFT);
   }
 
-  var kw = isBrowseTab() ? collKeyword : searchKeyword;
-  var browsing = isBrowseTab();
-  var prefix = browsing ? browseLabel() + '：' : '搜索：';
-  var text;
-  if (browsing && collMode === 'top') {
-    text = kw ? (prefix + kw) : ('网易云 · ' + collTopName() + '　（点击输入' + browseLabel() + '关键词）');
-  } else {
-    text = kw ? (prefix + kw) : ('点击输入' + (browsing ? browseLabel() : '') + '关键词…');
-  }
-  gr.GdiDrawText(text, F.normal, kw ? C.text : C.dim,
-                 r.x + 12, r.y, Math.max(40, r.w - 80), r.h, FLAG_LEFT);
-  gr.GdiDrawText('搜索', F.small, hot ? C.accent : C.dim,
-                 r.x + r.w - 60, r.y, 50, r.h, FLAG_RIGHT);
+  ctrText(gr, '搜索', F.small, btnHot ? C.text : C.dim, btn);
 }
 
 function drawButtons(gr, i) {
@@ -13244,6 +12233,7 @@ function overlayBottomY() {
 var SCRIPT_BAR_MIN_W = 520;
 var scriptHot = false;
 var qBarHot = false;
+var platformHot = false;
 
 function scriptRuntimes() {
   var out = [];
@@ -13284,17 +12274,109 @@ function qualityBarHot(x, y) {
   return inRect(qualityRect(), x, y);
 }
 
+/* 胶囊底的下拉框：与标题栏入口同一套圆角观感 */
+/* 一排控件的外包胶囊：按命中矩形取并集 */
+function hitsBox(hits, pad) {
+  if (!hits || !hits.length) return null;
+  var x0 = 1e9, x1 = -1e9, y0 = 1e9, hh = 0, n = 0, i, r;
+  for (i = 0; i < hits.length; i++) {
+    r = hits[i] && hits[i].rect;
+    if (!r || !(r.w > 0) || !(r.h > 0)) continue;
+    n++;
+    if (r.x < x0) x0 = r.x;
+    if (r.x + r.w > x1) x1 = r.x + r.w;
+    if (r.y < y0) y0 = r.y;
+    if (r.h > hh) hh = r.h;
+  }
+  if (!n) return null;
+  return { x: x0 - pad, y: y0, w: (x1 - x0) + pad * 2, h: hh };
+}
+
+function drawGroupBox(gr, box, arc, off) {
+  if (!box) return;
+  var fill = off ? A(C.btn, 70) : cpFill(false);
+  try { gr.SetSmoothingMode(2); } catch (eG0) {}
+  try {
+    gr.FillRoundRect(box.x, box.y, box.w, box.h, arc, arc, fill);
+  } catch (eG1) {
+    gr.FillSolidRect(box.x, box.y, box.w, box.h, fill);
+  }
+  try {
+    gr.DrawRoundRect(box.x + 0.5, box.y + 0.5, box.w - 1, box.h - 1,
+                     arc, arc, 1, A(C.line, 90));
+  } catch (eG2) {}
+  try { gr.SetSmoothingMode(0); } catch (eG3) {}
+}
+
+/* 段内滑块：容器里的一格 */
+function drawSegSlider(gr, r, fill, arc) {
+  if (!fill) return;
+  var x = r.x + 2, y = r.y + 3, w = r.w - 4, h = r.h - 6;
+  if (!(w > 4) || !(h > 4)) return;
+  try { gr.SetSmoothingMode(2); } catch (eS0) {}
+  try {
+    gr.FillRoundRect(x, y, w, h, arc, arc, fill);
+  } catch (eS1) {
+    gr.FillSolidRect(x, y, w, h, fill);
+  }
+  try { gr.SetSmoothingMode(0); } catch (eS2) {}
+}
+
+/* 胶囊按钮：单颗按钮的通用外观 */
+/* 胶囊 / 按钮内文字：按实测字高居中，避免缩放后上下留白不等 */
+function ctrText(gr, t, f, col, r, fl) {
+  if (!r) return;
+  var th = 0;
+  try { th = Number(gr.CalcTextHeight(t ? String(t) : 'Ag', f)) || 0; } catch (eCT) { th = 0; }
+  if (!(th > 0) || th > r.h) th = r.h;
+  var yy = r.y + Math.round((r.h - th) / 2);
+  gr.GdiDrawText(t, f, col, r.x, yy, r.w, th, fl == null ? FLAG_CENTER : fl);
+}
+
+function drawCapsuleBtn(gr, r, hot, off) {
+  if (!r) return;
+  var arc = r.h / 2;
+  var fill = off ? A(C.btn, 70) : btnFill(hot);
+  var edge = off ? A(C.line, 120) : btnEdge(hot, false);
+  try { gr.SetSmoothingMode(2); } catch (eK0) {}
+  try {
+    gr.FillRoundRect(r.x, r.y, r.w, r.h, arc, arc, fill);
+  } catch (eK1) {
+    gr.FillSolidRect(r.x, r.y, r.w, r.h, fill);
+  }
+  try {
+    gr.DrawRoundRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1, arc, arc, 1, edge);
+  } catch (eK2) {}
+  try { gr.SetSmoothingMode(0); } catch (eK3) {}
+}
+
+function drawPillBox(gr, r, hot, lineA) {
+  var arc = r.h / 2;
+  var fill = cpFill(!!hot);
+  try { gr.SetSmoothingMode(2); } catch (eP0) {}
+  try {
+    gr.FillRoundRect(r.x, r.y, r.w, r.h, arc, arc, fill);
+  } catch (eP1) {
+    gr.FillSolidRect(r.x, r.y, r.w, r.h, fill);
+  }
+  try {
+    gr.DrawRoundRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1,
+                     arc, arc, 1, A(C.line, lineA));
+  } catch (eP2) {}
+  try { gr.SetSmoothingMode(0); } catch (eP3) {}
+}
+
 function drawQualityBar(gr) {
   if (W < 440) return;
   var r = qualityRect();
   if (!r) return;
   var hot = qBarHot || hoverOn(r);
-  if (hot) gr.FillSolidRect(r.x, r.y, r.w, r.h, tint(C.hover, BG_A.rowHot));
-  gr.DrawRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1, 1, A(C.line, hot ? 235 : 190));
+  drawPillBox(gr, r, hot, hot ? 235 : 190);
 
   var col = hot ? C.accent : C.text;
-  gr.GdiDrawText('音质 ' + qualityName(qualityAll), F.hdr, col,
-                 r.x + 8, r.y, Math.max(20, r.w - 24), r.h, FLAG_LEFT);
+  var qLabel = headCompact() ? qualityName(qualityAll) : ('音质 ' + qualityName(qualityAll));
+  ctrText(gr, qLabel, headCompact() ? F.small : F.hdr, col,
+          { x: r.x + 8, y: r.y, w: Math.max(16, r.w - 24), h: r.h }, FLAG_LEFT);
 
   var ax = r.x + r.w - 14, ay = r.y + Math.round(r.h / 2) - 2;
   gr.DrawLine(ax, ay, ax + 4, ay + 4, 1, col);
@@ -13307,22 +12389,20 @@ function qualityPickText(q) {
   return d ? (n + ' · ' + d) : n;
 }
 
-function openQualityMenu(x, y, forHidden) {
-  var cur = forHidden ? (qualityHidden || qualityAll) : qualityAll;
+function openQualityMenu(x, y) {
+  var cur = qualityAll;
   var m = window.CreatePopupMenu();
   for (var i = 0; i < QUALITIES.length; i++) {
     var q = QUALITIES[i];
     var label = (q === 'auto')
       ? '自动（按脚本能力挑最高的）'
       : (qualityName(q) + (qualityHint(q) ? '　' + qualityHint(q) : ''));
-    if (forHidden && q === qualityAll) label += '　← 跟全局一样';
     m.AppendMenuItem(MF_STRING | (q === cur ? MF_CHECKED : 0), 10 + i, label);
   }
   var sel = m.TrackPopupMenu(x, y);
   var idx = sel - 10;
   if (idx >= 0 && idx < QUALITIES.length) {
-    if (forHidden) setQualityHidden(QUALITIES[idx]);
-    else setQuality(QUALITIES[idx]);
+    setQuality(QUALITIES[idx]);
     repaint();
   }
 }
@@ -13336,7 +12416,7 @@ function scriptBarOn() {
 }
 
 function scriptBarRect() {
-  if (headCompact()) return null;
+  if (headCompact()) return scriptBoxRect();
   if (!scriptBarOn()) return null;
   var x = bioRect().x + bioRect().w + HB_GAP;
   var minX = tabsEnd() + 8;
@@ -13358,15 +12438,26 @@ function drawScriptBar(gr) {
   var pin = scriptPrefId(platform);
   var hot = scriptHot || hoverOn(r);
 
-  if (hot && !pin) gr.FillSolidRect(r.x, r.y, r.w, r.h, tint(C.hover, BG_A.rowHot));
-
-  gr.DrawRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1, 1,
-              A(C.line, pin ? 220 : (hot ? 235 : 190)));
+  drawPillBox(gr, r, hot && !pin, pin ? 220 : (hot ? 235 : 190));
 
   var col = pin ? C.accent : (hot ? C.text : C.dim);
-  gr.GdiDrawText(scriptBarText(), F.hdr, col,
-                 r.x + 8, r.y, Math.max(20, r.w - 24), r.h, FLAG_LEFT);
+  var sbText = headCompact() ? scriptShort(platform) : scriptBarText();
+  ctrText(gr, sbText, headCompact() ? F.small : F.hdr, col,
+          { x: r.x + 8, y: r.y, w: Math.max(16, r.w - 24), h: r.h }, FLAG_LEFT);
 
+  var ax = r.x + r.w - 14, ay = r.y + Math.round(r.h / 2) - 2;
+  gr.DrawLine(ax, ay, ax + 4, ay + 4, 1, col);
+  gr.DrawLine(ax + 8, ay, ax + 4, ay + 4, 1, col);
+}
+
+function drawPlatformBar(gr) {
+  var r = platformBoxRect();
+  if (!r) return;
+  var hot = platformHot || hoverOn(r);
+  drawPillBox(gr, r, hot, hot ? 235 : 190);
+  var col = hot ? C.accent : C.text;
+  ctrText(gr, platformBoxText(), F.small, col,
+          { x: r.x + 8, y: r.y, w: Math.max(16, r.w - 24), h: r.h }, FLAG_LEFT);
   var ax = r.x + r.w - 14, ay = r.y + Math.round(r.h / 2) - 2;
   gr.DrawLine(ax, ay, ax + 4, ay + 4, 1, col);
   gr.DrawLine(ax + 8, ay, ax + 4, ay + 4, 1, col);
@@ -13429,26 +12520,6 @@ function openScriptMenu(x, y) {
   if (ids[sel]) { applyScript(ids[sel]); return; }
   if (sel === 3) { reloadSources('音源脚本已重新加载'); repaint(); return; }
   if (sel === 4) { openScriptDirAction(); return; }
-}
-
-function paintOverlayBg(gr, r) {
-  var op = bgOverlayPct() / 100;
-  if (overlayArtOn() && blitBackdropRect(gr, r.x, r.y, r.w, r.h, Math.round(255 * op))) {
-    gr.FillSolidRect(r.x, r.y, r.w, r.h, overlayScrim(C.bg));
-    return;
-  }
-  gr.FillSolidRect(r.x, r.y, r.w, r.h, overlayFill(ovSolidColour(), 252));
-}
-
-function paintOverlayTail(gr, r, y, h) {
-  if (h <= 0) return;
-  var x = r.x + 1, w = r.w - 2;
-  if (w <= 0) return;
-  if (overlayArtOn() && blitBackdropRect(gr, x, y, w, h, Math.round(255 * bgOverlayPct() / 100))) {
-    gr.FillSolidRect(x, y, w, h, overlayScrim(C.bg));
-    return;
-  }
-  gr.FillSolidRect(x, y, w, h, overlayFill(ovSolidColour(), 252));
 }
 
 function drawBioPic(gr, g) {
@@ -13553,16 +12624,7 @@ function probeFitText(s, maxW) {
 
 function drawProbeCheck(gr, r, on, hot) {
   if (!r) return;
-  gr.FillSolidRect(r.x, r.y, r.w, r.h,
-                   on ? A(C.accent, hot ? 78 : 58) : (hot ? tint(C.btnHot, 215) : tint(C.panel2, 200)));
-  gr.DrawRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1, 1,
-              on ? A(C.accent, hot ? 255 : 225) : A(C.line, hot ? 240 : 185));
-  if (!on) return;
-  var x1 = r.x + 3, y1 = r.y + Math.round(r.h / 2);
-  var x2 = r.x + Math.round(r.w * 0.42), y2 = r.y + r.h - 4;
-  var x3 = r.x + r.w - 3.5, y3 = r.y + 4;
-  gr.DrawLine(x1, y1, x2, y2, 2, C.accent);
-  gr.DrawLine(x2, y2, x3, y3, 2, C.accent);
+  drawCheckGlyph(gr, r, on, hot);
 }
 
 function drawProbeBody(gr, g, o) {
@@ -13574,9 +12636,7 @@ function drawProbeBody(gr, g, o) {
   var pr = probePickRectOf(g);
   if (pr && vis(pr.y, pr.h)) {
     var ph = hoverOn(pr);
-    gr.FillSolidRect(pr.x, pr.y, pr.w, pr.h, ph ? tint(C.btnHot, 220) : tint(C.panel2, 215));
-    gr.DrawRect(pr.x + 0.5, pr.y + 0.5, pr.w - 1, pr.h - 1, 1,
-                ph ? C.accent : A(C.line, 185));
+    drawPillBox(gr, pr, ph, ph ? 235 : 190);
     var avail = Math.max(20, pr.w - 28);
     var plab = '检测音源：' + probeScriptLabel();
     if (btnTextNeed(plab) > avail && btnTextNeed(probeScriptLabel()) <= avail) {
@@ -13594,13 +12654,13 @@ function drawProbeBody(gr, g, o) {
   var qi, qj, si, vi;
 
   if (vis(g.top, g.headRowH)) {
-    gr.FillSolidRect(g.x0, g.top, g.tw, g.headRowH, tint(C.panel, 210));
-    gr.GdiDrawText('音源', F.small, C.dim, g.x0 + 8, g.top, g.nameW - 10, g.headRowH, FLAG_LEFT);
+    gr.FillSolidRect(g.x0, g.top, g.tw, g.headRowH, btnFill(false));
+    gr.GdiDrawText('音源设置', F.small, C.text, g.x0, g.top, g.nameW, g.headRowH, FLAG_CENTER);
     for (qi = 0; qi < PROBE_Q.length; qi++) {
       var hq = probeQHeadRect(g, qi);
       var qon = probeQOn(PROBE_Q[qi]);
       var qhot = hoverOn(hq.hit);
-      var qcol = qon ? C.dim : A(C.dim, 140);
+      var qcol = C.text;
       var qbx = g.x0 + g.nameW + qi * g.colW;
       if (hq.twoLine) {
         var qslab = PROBE_Q_SHORT[PROBE_Q[qi]] || PROBE_Q_LABEL[PROBE_Q[qi]] || PROBE_Q[qi];
@@ -13620,6 +12680,10 @@ function drawProbeBody(gr, g, o) {
     }
   }
 
+  if (vis(g.top + g.headRowH, g.tableH - g.headRowH)) {
+    gr.FillSolidRect(g.x0, g.top + g.headRowH, g.nameW, Math.max(0, g.tableH - g.headRowH), btnFill(false));
+  }
+
   var y = g.top + g.headRowH;
   for (si = 0; si < PROBE_SRC.length; si++) {
     if (vis(y, g.rowH)) {
@@ -13627,18 +12691,24 @@ function drawProbeBody(gr, g, o) {
       var pon = probePOn(p);
       var np = probePNameRect(g, si);
       var nhot = hoverOn(np.hit);
-      if (si % 2 === 0) gr.FillSolidRect(g.x0, y, g.tw, g.rowH, tint(C.panel2, 90));
-      drawProbeCheck(gr, np.box, pon, nhot);
-      gr.GdiDrawText(probeName(p), F.small,
-                     pon ? (nhot ? C.accent : C.text) : A(C.dim, 145),
-                     np.label.x, np.label.y, np.label.w, np.label.h, FLAG_LEFT);
+      var nmS = probeFitText(probeName(p), g.nameW - 24 - PROBE_CHECK);
+      var nmTw = btnTextNeed(nmS);
+      var nmGap = 6;
+      var nmTot = nmTw + nmGap + PROBE_CHECK;
+      var nmX = Math.round(g.x0 + (g.nameW - nmTot) / 2);
+      if (nmX < g.x0 + 2) nmX = g.x0 + 2;
+      var nmBy = y + Math.round((g.rowH - PROBE_CHECK) / 2);
+      gr.GdiDrawText(nmS, F.small,
+                     pon ? (nhot ? C.accent : C.text) : C.text,
+                     nmX, y, nmTw + 4, g.rowH, FLAG_LEFT);
+      drawProbeCheck(gr, { x: nmX + nmTw + nmGap, y: nmBy, w: PROBE_CHECK, h: PROBE_CHECK }, pon, nhot);
       for (qj = 0; qj < PROBE_Q.length; qj++) {
         var c = probeCell(p, PROBE_Q[qj]);
         var off = !pon || !probeQOn(PROBE_Q[qj]);
-        var col = off ? A(C.dim, 120)
+        var col = off ? C.text
                 : c.st === 'ok' ? C.accent
                 : c.st === 'fail' ? C.err
-                : A(C.dim, 175);
+                : C.text;
         gr.GdiDrawText(off ? '—' : (g.colW < 68 ? probeCellTextShort(c) : probeCellText(c)),
                        F.small, col,
                        g.x0 + g.nameW + qj * g.colW, y, g.colW, g.rowH, FLAG_CENTER);
@@ -13647,18 +12717,29 @@ function drawProbeBody(gr, g, o) {
     y += g.rowH;
   }
 
-  for (si = 0; si <= PROBE_SRC.length; si++) {
-    var ly = si === 0 ? g.top : g.top + g.headRowH + (si - 1) * g.rowH;
+  var hy = g.top + g.headRowH;
+  if (g.top >= cTop - 1 && g.top <= cBot + 1) {
+    gr.FillSolidRect(g.x0, g.top, g.tw, 1, tableRuleCol(true));
+  }
+  if (hy >= cTop - 1 && hy <= cBot + 1) {
+    gr.FillSolidRect(g.x0, hy, g.tw, 1, tableRuleCol(true));
+  }
+  for (si = 1; si < PROBE_SRC.length; si++) {
+    var ly = hy + si * g.rowH;
     if (ly >= cTop - 1 && ly <= cBot + 1) {
-      gr.DrawLine(g.x0, ly, g.x0 + g.tw, ly, 1, A(C.line, si <= 1 ? 200 : 150));
+      gr.FillSolidRect(g.x0, ly, g.tw, 1, tableRuleCol(false));
     }
+  }
+  var by2 = g.top + g.tableH;
+  if (by2 >= cTop - 1 && by2 <= cBot + 1) {
+    gr.FillSolidRect(g.x0, by2, g.tw, 1, tableRuleCol(true));
   }
   var vy0 = Math.max(g.top, cTop);
   var vy1 = Math.min(g.top + g.tableH, cBot);
   if (vy1 > vy0) {
-    for (vi = 0; vi <= PROBE_Q.length; vi++) {
+    for (vi = 0; vi < PROBE_Q.length; vi++) {
       var vx = g.x0 + g.nameW + vi * g.colW;
-      gr.DrawLine(vx, vy0, vx, vy1, 1, A(C.line, 150));
+      gr.FillSolidRect(vx, vy0, 1, vy1 - vy0, tableRuleCol(false));
     }
   }
 
@@ -13666,36 +12747,39 @@ function drawProbeBody(gr, g, o) {
   for (si = 0; si < lg.length; si++) {
     var lyy = g.legendY + si * PROBE_LEGEND_H;
     if (!vis(lyy, PROBE_LEGEND_H)) continue;
-    gr.GdiDrawText(lg[si], F.tiny, A(C.dim, 225),
+    gr.GdiDrawText(lg[si], F.tiny, C.text,
                    g.x0, lyy, g.w, PROBE_LEGEND_H, FLAG_LEFT);
   }
   var nl = probeNoteLines(g.w);
   for (si = 0; si < nl.length; si++) {
     var ny = g.legendY + g.legendH + 6 + si * PROBE_LEGEND_H;
     if (!vis(ny, PROBE_LEGEND_H)) continue;
-    gr.GdiDrawText(nl[si].t, F.tiny, probeNote ? A(C.err, 225) : A(C.dim, 195),
+    gr.GdiDrawText(nl[si].t, F.tiny, probeNote ? C.err : C.text,
                    g.x0, ny, g.w, PROBE_LEGEND_H, FLAG_LEFT);
   }
 
   var b = probeRunRectOf(g);
+  var sb = probeStopRectOf(g);
+  var pairBox = (b && sb && Math.abs(b.y - sb.y) <= 1 &&
+                 Math.abs(sb.x - (b.x + b.w)) <= 10)
+    ? hitsBox([{ rect: b }, { rect: sb }], 3) : null;
+  if (pairBox && vis(pairBox.y, pairBox.h)) drawGroupBox(gr, pairBox, 8, false);
+
   if (b && vis(b.y, b.h)) {
     var bhot = hoverOn(b);
-    gr.FillSolidRect(b.x, b.y, b.w, b.h, bhot ? tint(C.btnHot, 220) : tint(C.btn, 170));
-    gr.DrawRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1, 1, A(C.line, bhot ? 240 : 180));
+    if (pairBox) drawSegSlider(gr, b, btnFill(bhot), 6);
+    else drawCapsuleBtn(gr, b, bhot, probeBusy);
     gr.GdiDrawText(probeBusy ? '检测中…' : (probeAt ? '重新检测' : '开始检测'), F.small,
-                   probeBusy ? C.dim : (bhot ? C.accent : C.text),
+                   probeBusy ? C.text : (bhot ? C.accent : C.text),
                    b.x, b.y, b.w, b.h, FLAG_CENTER);
   }
 
-  var sb = probeStopRectOf(g);
   if (sb && vis(sb.y, sb.h)) {
     var sOn = probeBusy && hoverOn(sb);
-    gr.FillSolidRect(sb.x, sb.y, sb.w, sb.h,
-                     sOn ? tint(C.btnHot, 220) : tint(C.btn, probeBusy ? 170 : 110));
-    gr.DrawRect(sb.x + 0.5, sb.y + 0.5, sb.w - 1, sb.h - 1, 1,
-                A(C.line, probeBusy ? 180 : 120));
+    if (pairBox) drawSegSlider(gr, sb, probeBusy ? btnFill(sOn) : 0, 6);
+    else drawCapsuleBtn(gr, sb, sOn, !probeBusy);
     gr.GdiDrawText('停止检测', F.small,
-                   !probeBusy ? A(C.dim, 165) : (sOn ? C.err : C.dim),
+                   !probeBusy ? C.text : (sOn ? C.err : C.text),
                    sb.x, sb.y, sb.w, sb.h, FLAG_CENTER);
   }
 
@@ -13703,7 +12787,7 @@ function drawProbeBody(gr, g, o) {
   for (si = 0; si < il.length; si++) {
     var iy = g.infoY + si * PROBE_LEGEND_H;
     if (!vis(iy, PROBE_LEGEND_H)) continue;
-    gr.GdiDrawText(il[si].t, F.tiny, probeBusy ? A(C.accent, 235) : A(C.dim, 235),
+    gr.GdiDrawText(il[si].t, F.tiny, probeBusy ? C.accent : C.text,
                    g.x0, iy, g.w, PROBE_LEGEND_H, FLAG_LEFT);
   }
 }
@@ -13720,7 +12804,7 @@ function drawProbeOverlay(gr, r) {
 
   gr.GdiDrawText('音源音质检测', F.head, C.accent,
                  r.x + 14, r.y + 6, Math.max(40, r.w - 70), 24, FLAG_LEFT);
-  gr.GdiDrawText(scopeLine(), F.small, C.dim, r.x + 14, r.y + 28,
+  gr.GdiDrawText(scopeLine(), F.small, C.text, r.x + 14, r.y + 28,
                  Math.max(40, r.w - 60), 20, FLAG_LEFT);
   gr.DrawLine(r.x + 10, r.y + 50, r.x + r.w - 10, r.y + 50, 1, A(C.line, 220));
 
@@ -13737,8 +12821,6 @@ function drawOverlay(gr) {
   if (!overlay) return;
   var r = L.overlay;
   if (!r || r.h < 60) return;
-
-  paintOverlayBg(gr, r);
 
   if (overlay === 'probe') {
     drawProbeOverlay(gr, r);
@@ -13805,23 +12887,13 @@ function drawOverlay(gr) {
     }
   }
 
-  var over = bottom + vis * lineH;
-  if (over > bottom) {
-    paintOverlayTail(gr, r, bottom, Math.max(0, r.y + r.h - bottom - 1));
-  }
-
   drawScrollbar(gr, 'overlay', r.x + r.w - 7, top, bottom - top, overlayRowCount(), vis, overlayScroll);
-
   var cb = overlayCloseRect();
   if (cb) {
     var chot = hoverOn(cb);
     gr.GdiDrawText(IC_CLOSE, F.mdl2, chot ? C.err : C.dim, cb.x, cb.y, cb.w, cb.h, FLAG_CENTER);
   }
-  var sb = overlaySrcRect();
-  if (sb) {
-    var shot = hoverOn(sb);
-    gr.GdiDrawText(overlaySrcIcon(), F.small, shot ? C.accent : C.dim, sb.x, sb.y, sb.w, sb.h, FLAG_CENTER);
-  }
+
 }
 
 var setVer = 0;
@@ -13850,7 +12922,9 @@ function openSettings() {
 
 function closeSettings() {
   if (editKind) endEdit();
+
   setOpen = false;
+  g_needClear = true;
   setDrag = '';
   setHot = '';
   repaint();
@@ -13862,8 +12936,8 @@ var setDrag = '';
 var setCat = 'look';
 var setHot = '';
 
-var SET_NAV_W = 70;
-var SET_HEAD_H = 46;
+var SET_HEAD_H = 62;
+var SET_CAT_BAR_W = 480;
 var SET_SEC_H = 26;
 var SET_ROW_SEG = 38;
 var SET_ROW_SLIDER = 46;
@@ -13896,13 +12970,11 @@ var HUE_PRESETS = [
 ];
 
 var SET_CATS = [
-  { id: 'look', name: '外观', hint: '缩放、字号、配色、曲目清单行数、第二排平台、隐藏时的音质。改完立刻生效。' },
-  { id: 'bg', name: '背景', hint: '两段：背景效果（底图）、五个区块（标题栏 / 搜索栏 / 左侧栏 / 右侧栏 / 内容区的蒙版）。' },
-  { id: 'ov', name: '浮层', hint: '设置 / 简介 / 评论三个浮层统一占左栏、搜索栏和内容区。遮罩、不透明度、背景来源（跟随主界面 / 纯色）、纯色时的色调，以及切歌时浮层是否自动跟随刷新。' },
+  { id: 'look', name: '外观', hint: '缩放、字号、配色、封面背景与底图参数、曲目清单行数、音源平台、音质。改完立刻生效。' },
   { id: 'src', name: '音源', hint: '播放方式（在线流播 / 边下边播 / 下完再播）、流播封面挂载、曲目信息广播（把歌手 / 歌名推给皮肤面板）、让 ESLyric 代搜歌词、缓存 / 音源目录、扩展名检测、播放音源、全局音质、在线音源网址。目录留空用默认。' },
   { id: 'tag', name: '标签', hint: '封面嵌入音频、同时写同名 jpg；苹果标签源（可选，逐字段勾选，含古典作品 / 乐章）。播放方式与流播封面推送在「音源」页。' },
   { id: 'probe', name: '检测', hint: '音源音质检测：各平台到底能出哪几档。左栏不用关，右栏勾平台 / 档位、选脚本、开始 / 停止检测。' },
-  { id: 'maint', name: '维护', hint: '刷新列表 / 重载音源 / 导入音源 / 重嵌封面 / 清缓存 / 诊断日志 / 界面发布页地址。' }
+  { id: 'maint', name: '维护', hint: '刷新列表 / 清缓存 / 诊断日志 / Node 下载地址。' }
 ];
 
 function propStr(k, d) {
@@ -13947,6 +13019,7 @@ function setBgArt(on) {
     dropBackdrop();
   }
   setStatus(on ? '已开启封面背景' : '已关闭封面背景（配色跟随 foobar2000）');
+  syncEraseMode();
   repaint();
 }
 
@@ -13958,17 +13031,11 @@ function refreshCurrentPage() {
   else if (isBrowseTab()) runBrowseSearch();
 }
 
-var LXBOX_RELEASE_URL = 'https://github.com/zjpm-commits/foobar-Lxbox-for-jsplitter';
-
-function openReleasePage() {
-  var ok = openUrlWithShell(LXBOX_RELEASE_URL);
-  setStatus(ok ? '已打开发布页：' + LXBOX_RELEASE_URL
-               : '打不开发布页，地址：' + LXBOX_RELEASE_URL, !ok);
-  repaint();
-}
+var NODE_DOWNLOAD_URL = 'https://npmmirror.com/mirrors/node/';
 
 function setSlider(o) {
   return { kind: 'slider', inline: true, id: o.id, label: o.label,
+           off: !!o.off,
            min: o.min === undefined ? 0 : o.min,
            max: o.max === undefined ? 100 : o.max,
            value: o.value(),
@@ -13979,21 +13046,19 @@ function setSlider(o) {
 function settingsSections() {
   return [].concat(
     lookSections(),
-    bgSections(),
-    ovSections(),
     srcSections(),
     tagSections(),
-    [{ cat: 'probe', title: '检测', rows: [] }],
+    [{ cat: 'probe', rows: [] }],
     maintSections()
   );
 }
 
 function lookSections() {
   var secs = [
-    { cat: 'look', title: '外观', rows: [
+    { cat: 'look', rows: [
       { kind: 'seg', id: 'uiscale', label: '界面缩放', value: uiScaleProp(),
         options: [['auto', '自动'], ['100', '100%'], ['125', '125%'],
-                  ['150', '150%'], ['200', '200%']],
+                  ['150', '150%'], ['175', '175%'], ['200', '200%']],
         onPick: function (v) {
           setProp('lx.uiScale', v);
           applyUiScale();
@@ -14005,7 +13070,7 @@ function lookSections() {
         fmt: function (v) { return v + ' px'; },
         onSet: function (v) {
           setProp('lx.fontSize', v);
-          applyUiScale({ quiet: true });
+          applyUiScale();
           setStatus('字体字号：' + v + ' px');
         } },
       { kind: 'seg', id: 'fontsrc', label: '字体样式', value: fontSrcMode(),
@@ -14034,16 +13099,15 @@ function lookSections() {
             }
             setProp('lx.fontCustom', cand);
             setProp('lx.fontSrc', 'custom');
-            applyUiScale({ quiet: true });
+            applyUiScale();
             setStatus('字体样式：自定义「' + cand + '」');
           } else {
             setProp('lx.fontSrc', v);
-            applyUiScale({ quiet: true });
+            applyUiScale();
             setStatus('字体样式：' + fontSrcName(v));
           }
         } },
-      { kind: 'note', text: '默认 = 微软雅黑 UI（主题内置）；跟随 DUI = 用 foobar2000 界面字体；自定义 = 点了弹系统字体选择窗口。字号三态通用：默认 12 号，滑杆或 Ctrl + 滚轮可调。' },
-      { kind: 'seg', id: 'theme', label: '配色', value: themeMode(),
+      { kind: 'seg', id: 'theme', label: '配色', value: themeMode(), hide: !bgArtEnabled(),
         options: [['auto', '跟随系统'], ['dark', '深色'], ['light', '浅色']],
         onPick: function (v) {
           setProp('lx.theme', v);
@@ -14059,309 +13123,155 @@ function lookSections() {
           setStatus(fadeBottom ? '底部渐隐带：开' : '底部渐隐带：关');
           repaint();
         } },
-      { kind: 'note', text: '列表最后几行在底部状态条上方渐隐，深浅与 Eole 其它列表面板一致。' },
       { kind: 'seg', id: 'rowlines', label: '曲目清单', value: String(rowLines()),
         options: [['2', '双行'], ['1', '单行']],
         onPick: function (v) {
           if (String(rowLines()) !== String(v)) toggleRowLines();
           repaint();
         } },
-      { kind: 'seg', id: 'hideplat', label: '第二排音源平台',
-        value: hidePlatformRow ? '1' : '0',
-        options: [['0', '显示'], ['1', '隐藏']],
-        onPick: function (v) {
-          setPlatformRowHidden(v === '1');
-          repaint();
-        } },
-      { kind: 'note', text: function () {
-          return hidePlatformRow
-            ? '顶栏已收成一行，数据来自 ' + platformName(fixedPlatform) + '；想换一家点上面的「数据来自」。'
-            : '隐藏后顶栏只剩一行（版本号 / 音源 / 音质一起收起），数据固定来自所选平台。';
-        } },
-      { kind: 'pick', id: 'qualityHidden', label: '隐藏时音质',
-        disp: function () {
-          if (!qualityHidden) return '跟随全局（' + qualityName(qualityAll) + '）';
-          return qualityPickText(qualityHidden);
-        },
-        short: function () {
-          return qualityHidden ? qualityName(qualityHidden)
-                               : '跟随全局（' + qualityName(qualityAll) + '）';
-        } },
-      { kind: 'note', text: function () {
-          return '只管「隐藏第二排平台」之后的播放：那时顶栏只剩一行、音质条收起，就按这里走，' +
-                 '现在生效 ' + qualityName(quality) +
-                 (qualityHidden ? '（单独设的）' : '（跟全局一致）') +
-                 '。全局音质在「音源」页。';
-        } },
-      { kind: 'note', text: function () {
-          var m = fontSrcMode();
-          var src = fontSrcName(m);
-          if (m === 'custom') src = customFontName() ? '自定义' : '回退跟随DUI';
-          var manual = false;
-          try { var nv = parseInt(getP('lx.fontSize', -1), 10); manual = nv >= FONT_MIN && nv <= FONT_MAX; } catch (eN) { manual = false; }
-          return '当前字体：' + uiFontName() + '  ' + (manual ? FONT_BASE + ' 号（手动）' : FONT_DEF + ' 号（默认）') +
-                 ' · 来源：' + src +
-                 ' · 缩放 ' + Math.round(UI_S * 100) + '%（探测 ' + Math.round(UI_AUTO * 100) + '%）';
-        } },
-      { kind: 'note', text: '字号只动字（Ctrl + 滚轮可调）；整体放大调「界面缩放」。文字色跟 foobar2000 走。' },
-      { kind: 'seg', id: 'mbtn', label: '鼠标中键', value: mbtnMode(),
+      { kind: 'seg', id: 'mbtn', label: '鼠标中键功能', value: mbtnMode(),
         options: [['left', '弹左栏'], ['right', '弹右栏'], ['none', '都不弹'], ['off', '禁用']],
         onPick: function (v) {
           setProp('lx.mbtn', v);
-          setStatus('鼠标中键：' + mbtnLabel(v));
+          setStatus('鼠标中键功能：' + mbtnLabel(v));
           repaint();
-        } },
-      { kind: 'note', text: function () {
-          var m = mbtnMode();
-          if (m === 'off') {
-            return '已禁用：中键完全不响应，事件原样放过去，留给别的面板' +
-                   '（jsplaylist 那套列表也用了中键）。';
-          }
-          if (m === 'none') {
-            return '中键会被面板吞掉，但什么也不做 —— 注意别的面板同样收不到。' +
-                   '要和其它面板共存，选「禁用」。';
-          }
-          return '中键切换' + (m === 'right' ? '右侧播放列表栏' : '左侧栏') +
-                 '的展开 / 收起；每一栏自己也有小箭头按钮。';
-        } },
-      { kind: 'note', text: function () {
-          return '右侧播放列表栏显示 foobar2000 当前播放列表（序号 / 歌手 / 歌名 / 时长），' +
-                 '单击选中、双击播放。窗口宽度小于 ' + RIGHT_MIN_W + ' 时自动隐藏。';
-        } }
-    ] },
-    { cat: 'look', title: '标题栏空白区', rows: [
-      { kind: 'seg', id: 'headRow1', label: '第一排（页签行）', value: headFeatOf(1),
-        options: [['none', '留空'], ['spec', '频谱'], ['ctrl', '播放控制'],
-                  ['dmk', '评论弹幕'], ['seek', '播放进度']],
-        onPick: function (v) {
-          setProp('lx.headRow1', v);
-          applyHeadFeats();
-          setStatus('标题栏第一排：' + headFeatName(v));
-        } },
-      { kind: 'seg', id: 'headRow2', label: '第二排（音源行）', value: headFeatOf(2),
-        options: [['none', '留空'], ['spec', '频谱'], ['ctrl', '播放控制'],
-                  ['dmk', '评论弹幕'], ['seek', '播放进度']],
-        onPick: function (v) {
-          setProp('lx.headRow2', v);
-          applyHeadFeats();
-          setStatus('标题栏第二排：' + headFeatName(v));
-        } },
-      { kind: 'note', text: function () {
-          var t = '两排各自独立。「隐藏第二排平台」时只剩一排，第二排的设置自动失效；' +
-                  '面板窄于该功能的最小宽度时那一排不画。频谱柱色跟随正在播放的封面，' +
-                  '帧率 60（lx.specFps 可调 5-60）。' +
-                  '原来的「单击定位」在：双击底部状态栏（左半定位左列表、右半定位右侧播放列表），' +
-                  '右栏右键菜单里也有「定位播放曲目」。';
-          if (headCompact()) t += '当前顶栏已收成一行，只有第一排设置生效。';
-          return t;
         } }
     ] }
   ];
 
-  if (hidePlatformRow) {
-    var rows = secs[0].rows;
-    var platRow = {
-      kind: 'seg', id: 'fixedplat', label: '数据来自', value: fixedPlatform,
-      options: platformChipOptions(),
-      onPick: function (v) {
-        setProp('lx.fixedPlatform', v);
-        fixedPlatform = v;
-        switchPlatform(v);
-        setStatus('第二排已隐藏：各页数据来自 ' + platformName(v));
-        repaint();
-      }
-    };
-    var at = 0;
-    for (var i = 0; i < rows.length; i++) if (rows[i].id === 'hideplat') { at = i + 1; break; }
-    rows.splice(at, 0, platRow);
+  var lrows = secs[0].rows;
+  var atTheme = lrows.length;
+  for (var lt = 0; lt < lrows.length; lt++) if (lrows[lt].id === 'theme') { atTheme = lt; break; }
+  lrows.splice.apply(lrows, [atTheme, 0].concat(bgRows()));
+
+  var platRow = {
+    kind: 'seg', id: 'fixedplat', label: '音源平台', value: fixedPlatform,
+    options: platformChipOptions(),
+    onPick: function (v) {
+      setProp('lx.fixedPlatform', v);
+      fixedPlatform = v;
+      switchPlatform(v);
+      setStatus('音源平台：' + platformName(v));
+      repaint();
+    }
+  };
+  var rows0 = secs[0].rows;
+  var at = rows0.length;
+  for (var i = 0; i < rows0.length; i++) if (rows0[i].id === 'mbtn') { at = i; break; }
+  rows0.splice(at, 0, platRow);
+
+  for (var hs = 0; hs < secs.length; hs++) {
+    secs[hs].rows = secs[hs].rows.filter(function (r) { return !r.hide; });
   }
   return secs;
 }
 
-function bgSections() {
+function bgRows() {
   var hue = bgHue();
-  return [
-    { cat: 'bg', title: '背景效果', rows: [
-      { kind: 'seg', id: 'fwall', label: '全屏透明', value: lxFwOn() ? '1' : '0',
-        options: [['1', '开'], ['0', '关']],
-        onPick: function (v) {
-          lxSetFwOn(v === '1');
-          setStatus(v === '1' ? '已开启全屏透明（需 Eole主题 的[显示·全屏壁纸]同时打开）'
-                              : '已关闭全屏透明');
-        } },
-      { kind: 'note', text: '[全屏透明即伪透明] 打开后与其他伪透明的主题界面搭配使用效果协调。' },
-      { kind: 'seg', id: 'bgart', label: '封面背景', value: bgArtEnabled() ? '1' : '0',
-        options: [['1', '开'], ['0', '关']],
+  var artOn = bgArtEnabled();
+  var artOff = !artOn;
+  var rows = [
+      { kind: 'switch', id: 'bgart', label: '封面背景', value: artOn ? '1' : '0',
         onPick: function (v) { setBgArt(v === '1'); } },
-      { kind: 'note', text: '上面两项是总闸。下面六项调的是铺在整块面板底下的那张封面图——' +
-                            '五个区块和浮层都盖在它上面，所以图一变，全局都跟着变。' },
-      { kind: 'swatch', id: 'hue', label: '背景调色', value: hue,
+      { kind: 'swatch', id: 'hue', label: '背景调色', value: hue, off: artOff,
         options: HUE_PRESETS,
         onPick: function (v) {
           setProp('lx.bgHue', v);
           refreshBgFx(true);
           setStatus('背景调色：' + hueName(v));
         } },
-      setSlider({ id: 'veil', label: '背景遮罩', key: 'lx.bgVeil', value: bgVeil,
+      setSlider({ id: 'veil', label: '背景遮罩', key: 'lx.bgVeil', value: bgVeil, off: artOff,
                   after: function () { queueBackdrop(90); } }),
-      setSlider({ id: 'blur', label: '背景模糊', key: 'lx.bgBlur', value: bgBlur, max: 40,
+      setSlider({ id: 'blur', label: '背景模糊', key: 'lx.bgBlur', value: bgBlur, max: 40, off: artOff,
                   fmt: function (v) { return v === 0 ? '不模糊' : v + ' px'; },
                   after: function () { queueBackdrop(90); } }),
-      setSlider({ id: 'lum', label: '背景亮度', key: 'lx.bgLum', value: bgLum, min: 40, max: 160,
+      setSlider({ id: 'lum', label: '背景亮度', key: 'lx.bgLum', value: bgLum, min: 40, max: 160, off: artOff,
                   after: function () { queueBackdrop(90); } }),
-      setSlider({ id: 'sat', label: '背景饱和度', key: 'lx.bgSat', value: bgSat,
+      setSlider({ id: 'sat', label: '背景饱和度', key: 'lx.bgSat', value: bgSat, off: artOff,
                   after: function () { queueBackdrop(90); } })
-    ] },
-
-    { cat: 'bg', title: '五个区块（标题栏 / 搜索栏 / 左侧栏 / 右侧栏 / 内容区）', rows: [      { kind: 'note', text: '对应主界面的五块：最上面一条是标题栏，标题栏下面一条是搜索栏，' +
-                            '左下那一列是左侧栏，右边那一列是右侧栏（播放列表 / 缓存），' +
-                            '左右两栏中间那整片是内容区。五条各管自己那层蒙版，互不影响；' +
-                            '最底下的状态栏（点一下看诊断日志那行）没有单独的滑杆，它和标题栏同色，' +
-                            '跟着「标题栏透明度」一起变。' },
-      setSlider({ id: 'clearhead', label: '标题栏透明度', key: 'lx.clearHead',
-                  value: function () { return surfClear('head'); } }),
-      setSlider({ id: 'clearsearch', label: '搜索栏透明度', key: 'lx.clearSearch',
-                  value: function () { return surfClear('search'); } }),
-      setSlider({ id: 'clearside', label: '左侧栏透明度', key: 'lx.clearSide',
-                  value: function () { return surfClear('side'); } }),
-      setSlider({ id: 'clearright', label: '右侧栏透明度', key: 'lx.clearRight',
-                  value: function () { return surfClear('right'); } }),
-      setSlider({ id: 'clear', label: '内容区透明度', key: 'lx.bgClear', value: bgClear }),
-      setSlider({ id: 'tint', label: '内容区染色', key: 'lx.bgTint', value: bgTint, max: 30,
-                  fmt: function (v) { return v === 0 ? '不染色' : v + '%'; } }),
-      { kind: 'note', text: function () {
-          return '五条同一套算法：0% = 原样，越大越透，100% = 这一层完全不盖（字、按钮、列表照旧，只没了底）。' +
-                 '左右两栏各管各的，右栏收起成窄条时也照这条走；' +
-                 '内容区只盖左右两栏之间那一块，和状态栏、前面四块都互不影响；染色也只掺内容区这一层。' +
-                 (bgArtEnabled() ? '' : '（封面背景关着，五条和染色都看不出效果）');
-        } }
-    ] }
   ];
+  return artOn ? rows : rows.filter(function (r) { return !r.off; });
 }
 
-function ovSections() {
-  return [
-    { cat: 'ov', title: '浮层（设置界面 / 简介界面 / 评论界面）', rows: [
-      { kind: 'note', text: '三个浮层统一只占左栏、搜索栏和内容区，标题栏、右栏、状态栏露出来，' +
-                            '浮层底下不再画列表（露出干净背景）。下面各项对三个浮层整体生效。' },
-      setSlider({ id: 'ovscrim', label: '浮层遮罩', key: 'lx.bgOverlayScrim', value: bgOverlayScrimPct,
-                  after: function () { queueBackdrop(90); },
-                  fmt: function (v) { return v === 0 ? '透出底图' : v + '%'; } }),
-      { kind: 'note', text: '浮层遮罩：浮层底下垫主界面那张虚化底图，这一项调上面盖多厚。' +
-                            '越小越透出那张图，0% 就只剩字浮在图上；纯色模式下垫在实色层上。' },
-      setSlider({ id: 'overlay', label: '浮层不透明度', key: 'lx.bgOverlay', value: bgOverlayPct,
-                  after: function () { queueBackdrop(90); } }),
-      { kind: 'note', text: '浮层不透明度：整个浮层的整体透明度——底图、遮罩、实色层三层统一乘它。' +
-                            '0% 浮层完全透明（透出宿主壁纸 / 主界面），100% 全部拉满。' },
-      { kind: 'seg', id: 'ovbgsrc', label: '浮层背景来源', value: ovBgSrc(),
-        options: [['follow', '跟随主界面'], ['solid', '纯色']],
-        onPick: function (v) {
-          setProp('lx.ovBgSrc', v);
-          queueBackdrop(90);
-          setStatus('浮层背景来源：' + (v === 'follow' ? '跟随主界面（用主界面的虚化底图）' : '纯色（不垫图）'));
-        } },
-      { kind: 'note', text: '跟随主界面：垫图和主界面背景同一张（糊度跟着「背景模糊」走）；纯色：不垫图，只有实色层。' },
-      { kind: 'swatch', id: 'ovhue', label: '浮层色调', value: ovHue(),
-        options: HUE_PRESETS,
-        onPick: function (v) {
-          setProp('lx.ovHue', v);
-          setStatus(ovBgSrc() === 'solid'
-            ? '浮层色调：' + hueName(v) + '（纯色层已染色）'
-            : '浮层色调：' + hueName(v) + '（背景来源是「跟随主界面」，切到「纯色」才生效）');
-        } },
-      { kind: 'note', text: '浮层色调：只染纯色模式的实色层，和「背景」里的「背景调色」互相独立；' +
-                            '跟随主界面时不生效。' },
-      { kind: 'seg', id: 'ovfollow', label: '浮层跟随切歌', value: ovFollowOn() ? '1' : '0',
-        options: [['1', '开'], ['0', '关']],
-        onPick: function (v) {
-          setProp('lx.ovFollow', v === '1' ? 1 : 0);
-          setStatus(v === '1' ? '浮层跟随切歌：开（评论每曲刷新，简介只在换歌手时刷新）'
-                              : '浮层跟随切歌：关（切歌时浮层保持原内容）');
-        } },
-      { kind: 'note', text: '切歌时：评论浮层按曲目身份自动刷新；简介浮层只在歌手变化时刷新，' +
-                            '同歌手换歌不重载。新曲没有可用信息时显示空状态。' }
-    ] }
-  ];
+function tagSwitchRow(id, key, label, def) {
+  return { kind: 'switch', id: id, label: label,
+    value: propOn(key, def) ? '1' : '0',
+    onPick: function (v) {
+      setProp(key, v);
+      setStatus(label + '：' + (v === '1' ? '开' : '关'));
+      repaint();
+    } };
 }
 
 function tagSections() {
   return [
-    { cat: 'tag', title: '标签', rows: [
-      { kind: 'seg', id: 'embed', label: '封面嵌入音频', value: propOn('lx.embedCover', 1) ? '1' : '0',
-        options: [['1', '开'], ['0', '关']],
+    { cat: 'tag', rows: [
+      { kind: 'switch', id: 'embed', label: '封面嵌入音频', value: propOn('lx.embedCover', 1) ? '1' : '0',
         onPick: function (v) {
           setProp('lx.embedCover', v);
           EMBED_COVER = embedCoverEnabled();
           setStatus(v === '1' ? '封面会写进 mp3 / flac 标签' : '封面只写同名 jpg，不写进音频');
           repaint();
         } },
-      { kind: 'seg', id: 'push', label: '同时写同名 jpg', value: propOn('lx.pushCover', 0) ? '1' : '0',
-        options: [['1', '开'], ['0', '关']],
+      { kind: 'switch', id: 'push', label: '同时写同名 jpg', value: propOn('lx.pushCover', 0) ? '1' : '0',
         onPick: function (v) {
           setProp('lx.pushCover', v);
           PUSH_COVER = pushCoverEnabled();
           setStatus(v === '1' ? '缓存目录里额外放一份同名 jpg' : '不再写同名 jpg');
           repaint();
         } },
-      { kind: 'note', text: '嵌入 / 写 jpg 都改缓存目录里的文件；同名同扩展名的音频已在缓存里时直接播，不再下载。' }
-    ].concat(tagSourceRows()) }
+      tagSwitchRow('tgTitle', 'lx.tagTitle', '写入曲目标题', 1),
+      tagSwitchRow('tgArtist', 'lx.tagArtist', '写入艺术家', 1),
+      tagSwitchRow('tgAlbum', 'lx.tagAlbum', '写入专辑名称', 1),
+      tagSwitchRow('tgAlbumArtist', 'lx.tagAlbumArtist', '写入专辑艺术家', 1),
+      tagSwitchRow('tgDate', 'lx.tagDate', '写入发行日期', 1),
+      tagSwitchRow('tgGenre', 'lx.tagGenre', '写入曲目流派', 1),
+      tagSwitchRow('tgWord', 'lx.tagWordLyric', '写入逐字歌词', 0),
+      { kind: 'note', text: '嵌入 / 写 jpg 都改缓存目录里的文件；同名同扩展名的音频已在缓存里时直接播，不再下载。' },
+      { kind: 'note', text: '逐字歌词写进 LYRICS 字段：优先取网易云 yrc，取不到退回逐行 LRC。' +
+        '专辑艺术家取自网易云专辑详情，专辑 ID 缺失时留空。' },
+      { kind: 'note', text: '关掉某项只是这次不写该字段，不会清掉文件里已有的旧值。' }
+    ] }
   ];
 }
 
 function maintSections() {
   return [
-    { cat: 'maint', title: '维护', rows: [
+    { cat: 'maint', rows: [
+      { kind: 'btns', fixedW: 96, items: [
+        { id: 'doctorStart', label: function () { return DOCTOR_BUSY ? '检测中…' : '开始检测'; } },
+        { id: 'doctorStop', label: '停止检测' }
+      ] },
+      { kind: 'doctor' },
+      { kind: 'note', text: function () {
+        if (DOCTOR_BUSY) return '正在检测…';
+        if (!DOCTOR_AT) return '还没有检测记录：点上面「开始检测」跑一次，结果会保存下来。';
+        return '上次检测：' + doctorWhenStr(DOCTOR_AT) + '（结果已保存，重启后仍在）';
+      } },
+      { kind: 'note', text: '提示：清空缓存只删音频与 index.json（mp3 / flac 两个目录一起清），评论 / 艺人资料保留。' },
+      { kind: 'note', text: function () {
+        var p = bridgePortableNodePath();
+        var okNode = false;
+        try { okNode = !!p && utils.FileExists(p); } catch (eN) { okNode = false; }
+        return '内置 Node：' + (p || 'Lxbox\\node\\node.exe') + (okNode ? '（已就绪）' : '（未下载）');
+      } },
+      { kind: 'note', text: '提示：在线桥只用内置便携 Node（Lxbox\\node\\node.exe），不再依赖系统安装的 Node。' +
+        '首次打开缺失时自动询问并下载（约 30 MB，无需管理员）；点「开始检测」可重新检查或重新下载。' },
+      { kind: 'link', id: 'nodeDownload', label: '手动下载地址：', url: NODE_DOWNLOAD_URL },
       { kind: 'btns', items: [
         { id: 'refresh', label: '刷新列表' },
-        { id: 'reload', label: '重载音源', close: true }
-      ] },
-      { kind: 'btns', items: [
-        { id: 'import', label: '导入音源…', close: true },
-        { id: 'reembed', label: '重嵌封面' }
-      ] },
-      { kind: 'btns', items: [
         { id: 'clearcache', label: '清空缓存' },
+        { id: 'clearhw', label: '清空搜索历史' },
         { id: 'logs', label: '诊断 / 日志', close: true }
-      ] },
-      { kind: 'note', text: '提示：清空缓存只删音频与 index.json（mp3 / flac 两个目录一起清），评论 / 艺人资料保留。' },
-      { kind: 'btn', id: 'clearhw', label: '清空搜索历史（关键词记录）' },
-      { kind: 'btns', items: [
-        { id: 'installNode', label: '安装 / 检测 Node…' }
-      ] },
-      { kind: 'text', id: 'nodePath', label: 'Node.js 路径',
-        value: propStr('lx.nodePath', ''),
-        disp: function () {
-          var ov = nodePathOverride();
-          if (ov) return utils.FileExists(ov) ? ov : (ov + '（文件不存在）');
-          var auto = nodeAutoPath();
-          return auto ? (auto + '（自动检测）') : '（自动检测，未找到）';
-        },
-        onCommit: function (t) {
-          var v = String(t || '').trim();
-          if (v && !utils.FileExists(v)) {
-            setStatus('这个路径下没有 node.exe：' + v, true);
-            return;
-          }
-          setProp('lx.nodePath', v);
-          BRIDGE_INFO = null;
-          NODE_AUTO_CACHE = { at: 0, path: '' };
-          setStatus(v ? '已指定 Node：' + v + '（重启桥后生效）' : 'Node 路径已恢复自动检测');
-          repaint();
-        },
-        resetId: 'defNodePath' },
-      { kind: 'note', text: '提示：Node 用于在线桥。留空 = 自动检测（C:\\Program Files\\nodejs、' +
-        'Program Files (x86)\\nodejs、%LOCALAPPDATA%\\Programs\\nodejs、PATH）。' +
-        '「安装 / 检测 Node…」找不到时才静默安装 LTS，默认装到 C:\\Program Files\\nodejs。' },
-      { kind: 'link', id: 'releasePage', label: 'Lxbox 界面发布页：', url: LXBOX_RELEASE_URL }
+      ] }
     ] }
   ];
 }
 
 function srcSections() {
   var secs = [
-    { cat: 'src', title: '音源', rows: [
-      { kind: 'seg', id: 'bioAuto', label: '后台预存取简介', value: bioAutoOn() ? '1' : '0',
-        options: [['1', '开'], ['0', '关']],
+    { cat: 'src', rows: [
+      { kind: 'switch', id: 'bioAuto', label: '后台预存取简介', value: bioAutoOn() ? '1' : '0',
         onPick: function (v) {
           setProp('lx.bioAuto', v);
           setStatus(v === '1' ? '已开启：切歌后后台补歌手简介/头像' : '已关闭后台预取');
@@ -14407,11 +13317,6 @@ function srcSections() {
             : '不再检测扩展名：同名文件不管 .mp3 / .flac / .m4a，找到就直接播');
           repaint();
         } },
-      { kind: 'note', text: function () {
-          return checkExtOn()
-            ? '本地已有检测：要「艺人 - 曲名」和扩展名都对上才算命中，扩展名不同会当成新歌重新下载。'
-            : '不检测扩展名：缓存里只要有「艺人 - 曲名」这个文件名（.mp3 / .flac / .m4a… 都算），直接播它，不再取链下载。';
-        } },
       { kind: 'seg', id: 'playmode', label: '播放方式', value: playMode(),
         options: [['stream', '在线流播'], ['hybrid', '边下边播'], ['cache', '下完再播']],
         onPick: function (v) {
@@ -14422,23 +13327,6 @@ function srcSections() {
                      : (v === 'hybrid' ? '先响，后台攒缓存，下次播本地'
                                        : '缓存并写完标签再播')) + '）');
           repaint();
-        } },
-      { kind: 'note', text: function () {
-          var m = playMode();
-          if (m === 'stream') {
-            return '在线流播：只播直链，不落盘，也就没有标签 / 封面（面板自己的封面照常显示）；' +
-                   '音源直链过期或断网就播不了，Lxbox将 http 直链交给foobar自己播放，没有本地缓存。';
-          }
-          if (m === 'hybrid') {
-            return '边下边播：点下去立刻响，同时后台落一份缓存并补标签，下次播这首直接走本地文件；' +
-                   '后台那条下载是另开的连接，会多花一份流量，网络差时也不影响本次播放。';
-          }
-          return '下完再播：先把整首缓存到本地、写完标签和封面再播，起播慢几秒，' +
-                 '换来断网能重播、播放列表里看到的就是整理好的曲目信息。';
-        } },
-      { kind: 'note', text: function () {
-          return '流播封面自动挂载、曲目信息广播（皮肤/歌词共享歌手歌名）、ESLyric 代搜词：' +
-                 '均默认开启并自动执行，不再提供设置项。';
         } },
       { kind: 'text', id: 'scriptDir', label: '音源目录',
         value: propStr('lx.scriptDir', ''),
@@ -14451,7 +13339,11 @@ function srcSections() {
           repaint();
         },
         resetId: 'defScriptDir' },
-      { kind: 'btn', id: 'openScriptDir', label: '打开音源目录（资源管理器）…', close: true, ctl: true }
+      { kind: 'btns', label: '其他…', items: [
+        { id: 'openScriptDir', label: '打开音源目录…', close: true },
+        { id: 'reload', label: '重载音源', close: true },
+        { id: 'import', label: '导入音源…', close: true }
+      ] }
     ] }
   ];
 
@@ -14462,7 +13354,7 @@ function srcSections() {
     }
   };
   var onlineRow = {
-    kind: 'text', id: 'onlineScriptUrl', label: '在线音源网址',
+    kind: 'text', id: 'onlineScriptUrl', label: '在线音源',
     value: propStr('lx.onlineScriptUrl', ''),
     disp: function () { return '（.js 直链）'; },
     onCommit: function (t) {
@@ -14487,25 +13379,10 @@ function srcSections() {
     kind: 'note',
     text: '启动时检查；有变化就下载到音源目录并重载。留空不检查，同名会覆盖。'
   };
-  var dirNote = {
-    kind: 'note',
-    text: '目录留空 = 用默认：mp3 → <profile>\\Lxbox\\mp3，flac → <profile>\\Lxbox\\flac，' +
-          '缓存 / 索引 / 封面 → <profile>\\Lxbox\\cache；音源目录自动探测。'
-  };
-
   var qualityRow = {
     kind: 'pick', id: 'quality', label: '全局音质',
     disp: function () { return qualityPickText(qualityAll); },
     short: function () { return qualityName(qualityAll); }
-  };
-  var qualityNote = {
-    kind: 'note',
-    text: function () {
-      return '顶栏「音质」按钮改的就是这一档。' +
-             (qualityHidden
-               ? '隐藏第二排平台时会换成「外观」页里单独设的 ' + qualityName(qualityHidden) + '。'
-               : '隐藏第二排平台时也用它（想单独设去「外观」页）。');
-    }
   };
 
   var srcRows = secs[0].rows;
@@ -14514,8 +13391,7 @@ function srcSections() {
     for (var rj = 0; rj < srcRows.length; rj++) {
       if (srcRows[rj].id === 'scriptDir') { atSrc = rj + 1; break; }
     }
-    srcRows.splice(atSrc, 0, playRow, qualityRow, qualityNote, onlineRow, onlineNote);
-    srcRows.push(dirNote);
+    srcRows.splice(atSrc, 0, playRow, qualityRow, onlineRow, onlineNote);
   }
 
   return secs;
@@ -14560,6 +13436,10 @@ function rowHeightOf(row, w) {
   if (row.kind === 'note') {
     return Math.max(SET_ROW_NOTE, noteLinesOf(row, w).length * noteLineH() + 2);
   }
+  if (row.kind === 'switch') return 32;
+  if (row.kind === 'doctor') {
+    return DOCTOR_HEAD_H + DOCTOR_LIST.length * DOCTOR_ROW_H;
+  }
   return SET_ROW_SEG;
 }
 
@@ -14577,6 +13457,11 @@ function btnTextNeed(s) {
   return w;
 }
 
+function btnLabelOf(b) {
+  var l = b && b.label;
+  return (typeof l === 'function') ? String(l()) : String(l == null ? '' : l);
+}
+
 function rowHits(it) {
   var row = it.row, x = it.x, w = it.w, y = it.ay, h = it.h;
   var out = [];
@@ -14587,13 +13472,22 @@ function rowHits(it) {
 
   if (row.kind === 'seg') {
     n = row.options.length;
-    gap = 6;
-    ow = Math.floor((cw - gap * (n - 1)) / n);
+    gap = 0;
+    var spad = 3;
+    ow = Math.floor((cw - spad * 2 - gap * (n - 1)) / n);
     oy = y + Math.round((h - 26) / 2);
     for (i = 0; i < n; i++) {
       out.push({ k: 'opt', v: row.options[i][0],
-                 rect: { x: cx + i * (ow + gap), y: oy, w: ow, h: 26 } });
+                 rect: { x: cx + spad + i * (ow + gap), y: oy, w: ow, h: 26 } });
     }
+  } else if (row.kind === 'switch') {
+    var b2 = ctlBox(x, w);
+    var oy2 = y + Math.round((h - 26) / 2);
+    var segW = Math.floor((b2[1] - 6) / 2);
+    out.push({ k: 'opt', v: '1', txt: '启用',
+               rect: { x: b2[0] + 3, y: oy2, w: segW, h: 26 } });
+    out.push({ k: 'opt', v: '0', txt: '关闭',
+               rect: { x: b2[0] + 3 + segW, y: oy2, w: b2[1] - 6 - segW, h: 26 } });
   } else if (row.kind === 'swatch') {
     n = row.options.length;
     var sg = 8;
@@ -14619,42 +13513,53 @@ function rowHits(it) {
   } else if (row.kind === 'link') {
     out.push({ k: 'link', id: row.id, url: row.url, rect: linkRowGeom(x, w, y, h) });
   } else if (row.kind === 'btn' || row.kind === 'btns') {
+    if (row.kind === 'btn' && row.center) {
+      var cbarW = Math.min(w, SET_CAT_BAR_W);
+      var cbw = Math.min(cbarW, btnTextNeed(row.label) + 48);
+      out.push({ k: 'btn', id: row.id, close: row.close, label: row.label,
+                 rect: { x: x + Math.round((cbarW - cbw) / 2), y: y + 2, w: cbw, h: h - 4 } });
+      return out;
+    }
     var rowBtns = (row.kind === 'btns') ? row.items : [row];
     var bgap = 8;
     var bn = rowBtns.length || 1;
     var need = 0;
     for (i = 0; i < bn; i++) {
-      var nw = btnTextNeed(rowBtns[i].label) + 18;
+      var nw = btnTextNeed(btnLabelOf(rowBtns[i])) + 18;
       if (nw > need) need = nw;
     }
     var fitCtl = cw >= bn * need + bgap * (bn - 1);
-    var bx0 = fitCtl ? cx : x;
-    var bwid = Math.floor(((fitCtl ? cw : w) - bgap * (bn - 1)) / bn);
+    var bx0, bwid;
+    if (row.fixedW) {
+      bx0 = x;
+      bwid = row.fixedW;
+    } else {
+      bx0 = fitCtl ? cx : x;
+      bwid = Math.floor(((fitCtl ? cw : Math.min(w, SET_CAT_BAR_W)) - bgap * (bn - 1)) / bn);
+    }
     for (i = 0; i < bn; i++) {
       out.push({ k: 'btn', id: rowBtns[i].id, close: rowBtns[i].close,
-                 label: rowBtns[i].label,
+                 label: btnLabelOf(rowBtns[i]),
                  rect: { x: bx0 + i * (bwid + bgap), y: y + 2, w: bwid, h: h - 4 } });
     }
   }
   return out;
 }
 
-function settingsCloseW() {
-  var k = clamp((FONT_BASE || 12) / 12, 1, 1.4);
-  return Math.round(76 * k);
-}
-
-function settingsResetRect() {
-  if (!setOpen) return null;
-  var O = settingsCard();
-  return { x: Math.max(O.x + 60, O.x + O.w - 8 - settingsCloseW() - 10 - 96), y: O.y + 10, w: 96, h: 26 };
+function settingsBarY() {
+  return settingsCard().y + 30;
 }
 
 function settingsCloseRect() {
   if (!setOpen) return null;
   var O = settingsCard();
-  var w = settingsCloseW();
-  return { x: O.x + O.w - 8 - w, y: O.y + 10, w: w, h: 26 };
+  return { x: O.x + O.w - 8 - 24, y: O.y + 1, w: 24, h: 24 };
+}
+
+function settingsResetRect() {
+  if (!setOpen) return null;
+  var O = settingsCard();
+  return { x: O.x + O.w - 8 - 96, y: O.y + O.h - 8 - 26, w: 96, h: 26 };
 }
 
 function settingsCard() {
@@ -14664,16 +13569,12 @@ function settingsCard() {
 function settingsSig() {
   var O = settingsCard();
   return O.x + ',' + O.y + '|' + O.w + 'x' + O.h + '|' + setCat + '|' + setScroll + '|' + setVer +
-         '|q' + quality + '|r' + rowLines() +
-         '|hp' + (hidePlatformRow ? 1 : 0) +
-         '|h1' + headFeatOf(1) + '|h2' + headFeatOf(2) +
+         '|q' + quality + '|r' + rowLines() + '|g' + rowGap() +
          '|e' + (EMBED_COVER ? 1 : 0) + '|p' + (PUSH_COVER ? 1 : 0) +
          '|cx' + (checkExtOn() ? 1 : 0) +
          '|pb' + (probeBusy ? 'b' : '') + (probeAt || 0) +
-         '|ps' + probeQTiers().join('.') + probePSrcs().join('.') +
-         '|ap' + (appleOn() ? 1 : 0) + (appleAuto() ? 1 : 0) + (appleCoverOn() ? 1 : 0) +
-         appleFields().join('.') +
-         (appleJob ? ('j' + appleJob.done + '/' + appleJob.total + (appleJob.on ? 'r' : '')) : '');
+         '|db' + (DOCTOR_BUSY ? 1 : 0) + (DOCTOR_RUN % 1000) + '|da' + DOCTOR_AT +
+         '|ps' + probeQTiers().join('.') + probePSrcs().join('.');
 }
 
 function settingsLayout() {
@@ -14681,24 +13582,21 @@ function settingsLayout() {
   if (setLayoutCache && setLayoutKey === key0) return setLayoutCache;
 
   var O = settingsCard();
-  var wide = O.w >= 430;
   var padX = 16;
-  var navW = wide ? Math.round(SET_NAV_W * UI_S) : 0;
-  var catBarH = wide ? 0 : 32;
 
   var secs = settingsSections();
   var cur = [], i;
   for (i = 0; i < secs.length; i++) if (secs[i].cat === setCat) cur.push(secs[i]);
   if (!cur.length) { setCat = secs[0].cat; cur = [secs[0]]; }
 
-  var availW = O.w - (padX + navW) - padX;
-  var wantW = Math.min(900, Math.max(700, Math.round(availW * 0.66)));
-  var contentW = Math.max(150, Math.min(wantW, Math.max(160, availW - 12)));
-  var contentX = O.x + padX + navW + 8;
-  var top = O.y + SET_HEAD_H + catBarH + 8;
-  var bottom = Math.max(top + 20, O.y + O.h - 6);
+  var contentX = O.x + padX;
+  var contentW = Math.min(900, Math.max(120, O.x + O.w - padX - contentX));
+  var barW = Math.min(contentW, SET_CAT_BAR_W);
+  var top = O.y + SET_HEAD_H + 8;
+  var bottom = Math.max(top + 20, O.y + O.h - 8 - 26 - 10);
 
   var items = [], y = 0, k, sec, row, rh;
+  var gapR = Math.max(0, 4 + rowGap());
   for (k = 0; k < cur.length; k++) {
     sec = cur[k];
     if (sec.title) {
@@ -14706,16 +13604,16 @@ function settingsLayout() {
       y += SET_SEC_H;
     }
     if (sec.cat === 'probe') {
-      var ph = probeBlocks(contentX, contentW, 0, true).h;
+      var ph = probeBlocks(contentX, barW, 0, true).h;
       items.push({ kind: 'probe', h: ph, rel: y });
-      y += ph + 4;
+      y += ph + gapR;
       continue;
     }
     for (i = 0; i < sec.rows.length; i++) {
       row = sec.rows[i];
-      rh = rowHeightOf(row, contentW);
+      rh = rowHeightOf(row, row.kind === 'note' ? barW : contentW);
       items.push({ kind: 'row', row: row, h: rh, rel: y });
-      y += rh + 4;
+      y += rh + gapR;
     }
   }
   y += 6;
@@ -14726,32 +13624,25 @@ function settingsLayout() {
 
   var out = {
     card: O,
-    wide: wide, navW: navW, catBarH: catBarH, padX: padX,
+    padX: padX,
     panel: O,
     contentX: contentX, contentW: contentW,
     top: top, bottom: bottom, maxScroll: maxScroll, contentH: y,
-    items: [], navs: [], cats: []
+    items: [], cats: []
   };
 
-  if (wide) {
-    var ny = O.y + SET_HEAD_H + 10;
-    for (i = 0; i < SET_CATS.length; i++) {
-      out.navs.push({ id: SET_CATS[i].id, name: SET_CATS[i].name,
-                      rect: { x: O.x + 8, y: ny + i * 36, w: navW - 16, h: 32 } });
-    }
-  } else {
-    var bw = Math.floor((O.w - padX * 2 - 6 * (SET_CATS.length - 1)) / SET_CATS.length);
-    var by = O.y + SET_HEAD_H + 3;
-    for (i = 0; i < SET_CATS.length; i++) {
-      out.cats.push({ id: SET_CATS[i].id, name: SET_CATS[i].name,
-                      rect: { x: O.x + padX + i * (bw + 6), y: by, w: bw, h: 26 } });
-    }
+  var cgap = 6;
+  var cw = Math.floor((barW - cgap * (SET_CATS.length - 1)) / SET_CATS.length);
+  if (cw < 34) cw = 34;
+  for (i = 0; i < SET_CATS.length; i++) {
+    out.cats.push({ id: SET_CATS[i].id, name: SET_CATS[i].name,
+                    rect: { x: contentX + i * (cw + cgap), y: settingsBarY(), w: cw, h: 26 } });
   }
 
   for (i = 0; i < items.length; i++) {
     var it = items[i];
     it.x = contentX;
-    it.w = contentW;
+    it.w = (it.kind === 'probe' || (it.row && it.row.kind === 'note')) ? barW : contentW;
     it.ay = top + it.rel - setScroll;
     if (it.kind === 'row') it.hits = rowHits(it);
     out.items.push(it);
@@ -14768,46 +13659,29 @@ function drawSettings(gr) {
   var O = P.card || settingsCard();
   var i;
 
-  paintOverlayBg(gr, O);
-
-  gr.GdiDrawText('面板设置', F.head, C.accent, O.x + 16, O.y + 1, Math.max(60, O.w - 200), 24, FLAG_LEFT);
-  gr.GdiDrawText('改动即时生效，并写进面板属性', F.tiny, C.dim, O.x + 17, O.y + 21, Math.max(60, O.w - 210), 24, FLAG_LEFT);
-
-  var rb = settingsResetRect();
-  var rhot = hoverOn(rb);
-  gr.FillSolidRect(rb.x, rb.y, rb.w, rb.h, rhot ? tint(C.btnHot, 220) : tint(C.btn, 170));
-  gr.DrawRect(rb.x + 0.5, rb.y + 0.5, rb.w - 1, rb.h - 1, 1, A(C.line, rhot ? 235 : 180));
-  gr.GdiDrawText('恢复默认', F.small, rhot ? C.accent : C.dim, rb.x, rb.y, rb.w, rb.h, FLAG_CENTER);
+  var hx0 = O.x + 16;
+  var hw0 = textWidthOf(gr, '面板设置', F.head);
+  gr.GdiDrawText('面板设置', F.head, C.accent, hx0, O.y + 1, Math.max(60, O.w - 200), 24, FLAG_LEFT);
+  gr.GdiDrawText('改动即时生效，并写进面板属性', F.tiny, C.text,
+                 hx0 + hw0 + 10, O.y + 1, Math.max(40, O.w - hw0 - 116), 24, FLAG_LEFT);
 
   var cb = settingsCloseRect();
   var chot = hoverOn(cb);
-  gr.FillSolidRect(cb.x, cb.y, cb.w, cb.h, chot ? A(C.err, 60) : tint(C.btn, 150));
-  gr.DrawRect(cb.x + 0.5, cb.y + 0.5, cb.w - 1, cb.h - 1, 1, A(C.line, 190));
-  gr.GdiDrawText('退出设置', F.small, chot ? C.err : C.dim, cb.x, cb.y, cb.w, cb.h, FLAG_CENTER);
+  gr.GdiDrawText(IC_CLOSE, F.mdl2, chot ? C.err : C.dim, cb.x, cb.y, cb.w, cb.h, FLAG_CENTER);
 
-  if (P.wide) {
-    for (i = 0; i < P.navs.length; i++) {
-      var nv = P.navs[i], nr = nv.rect;
-      var non = nv.id === setCat;
-      var nhot = hoverOn(nr);
-      if (non) gr.FillSolidRect(nr.x, nr.y, nr.w, nr.h, A(C.accent, 38));
-      else if (nhot) gr.FillSolidRect(nr.x, nr.y, nr.w, nr.h, tint(C.btnHot, 150));
-      if (non) gr.FillSolidRect(nr.x, nr.y + 4, 3, nr.h - 8, C.accent);
-      gr.GdiDrawText(nv.name, F.small, non ? C.accent : (nhot ? C.text : C.dim),
-                     nr.x + 12, nr.y, nr.w - 16, nr.h, FLAG_LEFT);
-    }
-  } else {
-    for (i = 0; i < P.cats.length; i++) {
-      var cv = P.cats[i], cr = cv.rect;
-      var con = cv.id === setCat;
-      var chot2 = hoverOn(cr);
-      gr.FillSolidRect(cr.x, cr.y, cr.w, cr.h,
-                       con ? A(C.accent, 46) : (chot2 ? tint(C.btnHot, 190) : tint(C.btn, 150)));
-      gr.DrawRect(cr.x + 0.5, cr.y + 0.5, cr.w - 1, cr.h - 1, 1, con ? A(C.accent, 220) : A(C.line, 170));
-      gr.GdiDrawText(cv.name, F.small, con ? C.accent : (chot2 ? C.text : C.dim),
-                     cr.x, cr.y, cr.w, cr.h, FLAG_CENTER);
-    }
+  drawGroupBox(gr, hitsBox(P.cats.map(function (c) { return { rect: c.rect }; }), 3), 8, false);
+  for (i = 0; i < P.cats.length; i++) {
+    var cv = P.cats[i], cr = cv.rect;
+    var con = cv.id === setCat;
+    var chot2 = hoverOn(cr);
+    var cfill = con ? A(C.accent, 40) : (chot2 ? tint(C.hover, BG_A.tabHot) : 0);
+    drawSegSlider(gr, cr, cfill, 6);
+    ctrText(gr, cv.name, F.small, con ? C.accent : C.text, cr);
   }
+
+  var divY = settingsBarY() + 26 + 8;
+  var divW = Math.min(P.contentW, SET_CAT_BAR_W);
+  gr.FillSolidRect(P.contentX, divY, divW, 1, C.accent);
 
   for (i = 0; i < P.items.length; i++) {
     var it = P.items[i];
@@ -14826,6 +13700,12 @@ function drawSettings(gr) {
   if (P.maxScroll > 0) {
     drawScrollbar(gr, 'set', O.x + O.w - 9, P.top, P.bottom - P.top, P.contentH, P.bottom - P.top, setScroll);
   }
+
+  var rb = settingsResetRect();
+  var rhot = hoverOn(rb);
+  drawCapsuleBtn(gr, rb, rhot, false);
+  ctrText(gr, '此页恢复默认', F.small, rhot ? C.accent : C.text, rb);
+
 }
 
 function drawProbePanel(gr, it, P) {
@@ -14837,23 +13717,30 @@ function drawSettingRow(gr, it) {
   var row = it.row, x = it.x, w = it.w, y = it.ay, h = it.h;
   var i;
 
+  if (row.kind === 'doctor') { drawDoctorTable(gr, it); return; }
+
   if (row.kind === 'note') {
     var nl = noteLinesOf(row, w);
     var nlh = noteLineH();
     for (i = 0; i < nl.length; i++) {
-      gr.GdiDrawText(nl[i].t, F.tiny, A(C.dim, 225),
+      gr.GdiDrawText(nl[i].t, F.tiny, C.text,
                      x + 1, y + i * nlh, w - 2, nlh, FLAG_LEFT);
     }
     return;
   }
 
   if (row.kind === 'btn' || row.kind === 'btns') {
+    if (row.label && !(row.kind === 'btn' && row.center)) {
+      gr.GdiDrawText(row.label, F.small, C.text, x + 1, y, SET_CTL_X - 12, h, FLAG_LEFT);
+    }
+    var multiB = it.hits.length > 1;
+    if (multiB) drawGroupBox(gr, hitsBox(it.hits, 3), 8, false);
     for (i = 0; i < it.hits.length; i++) {
       var bb = it.hits[i], br = bb.rect;
       var bhot = hoverOn(br);
-      gr.FillSolidRect(br.x, br.y, br.w, br.h, bhot ? tint(C.btnHot, 220) : tint(C.btn, 170));
-      gr.DrawRect(br.x + 0.5, br.y + 0.5, br.w - 1, br.h - 1, 1, A(C.line, bhot ? 240 : 180));
-      gr.GdiDrawText(bb.label, F.small, bhot ? C.accent : C.text, br.x, br.y, br.w, br.h, FLAG_CENTER);
+      if (multiB) drawSegSlider(gr, br, btnFill(bhot), 6);
+      else drawCapsuleBtn(gr, br, bhot, false);
+      ctrText(gr, bb.label, F.small, bhot ? C.accent : C.text, br);
     }
     return;
   }
@@ -14867,7 +13754,7 @@ function drawSettingRow(gr, it) {
     var urlW = Math.min(textWidthOf(gr, url, F.small), Math.max(10, lgr.w - preW));
 
     if (pre) {
-      gr.GdiDrawText(pre, F.small, lkhot ? C.text : C.dim,
+      gr.GdiDrawText(pre, F.small, C.text,
                      lgr.x, lgr.y, lgr.w, lgr.h, FLAG_LEFT);
     }
     gr.GdiDrawText(url, F.small, C.accent,
@@ -14881,23 +13768,38 @@ function drawSettingRow(gr, it) {
   var swLh = Math.max(18, FONT_BASE + 6);
   var lh = row.kind === 'swatch' ? swLh : h;
   var ly = row.kind === 'swatch' ? (y + Math.round((h - swLh) / 2)) : y;
-  gr.GdiDrawText(row.label, F.small, C.dim, x + 1, ly, SET_CTL_X - 12, lh, FLAG_LEFT);
+  gr.GdiDrawText(row.label, F.small, C.text, x + 1, ly, SET_CTL_X - 12, lh, FLAG_LEFT);
+
+  if (row.kind === 'switch') {
+    if (it.hits && it.hits.length) {
+      drawGroupBox(gr, hitsBox(it.hits, 3), 8, !!row.off);
+      for (i = 0; i < it.hits.length; i++) {
+        var sh2 = it.hits[i], sr2 = sh2.rect;
+        var son2 = String(sh2.v) === String(row.value);
+        var shot2 = !row.off && hoverOn(sr2);
+        var fill2 = row.off ? 0 : (son2 ? A(C.accent, 40) : (shot2 ? tint(C.hover, BG_A.tabHot) : 0));
+        drawSegSlider(gr, sr2, fill2, 6);
+        var txt2 = String(sh2.txt || (String(sh2.v) === '1' ? '启用' : '关闭'));
+        ctrText(gr, txt2, F.small,
+                row.off ? C.dim : (son2 ? C.accent : (shot2 ? C.text : C.dim)), sr2);
+      }
+    }
+    return;
+  }
 
   if (row.kind === 'pick') {
     var pb = ctlBox(x, w);
     var ph = Math.max(20, h - 12), py = y + 6;
     var pr = { x: pb[0], y: py, w: pb[1], h: ph };
     var phot = hoverOn(pr);
-    gr.FillSolidRect(pr.x, pr.y, pr.w, pr.h, phot ? tint(C.btnHot, 220) : tint(C.panel2, 215));
-    gr.DrawRect(pr.x + 0.5, pr.y + 0.5, pr.w - 1, pr.h - 1, 1,
-                phot ? C.accent : A(C.line, 185));
+    drawPillBox(gr, pr, phot, phot ? 235 : 190);
     var pv = row.disp ? row.disp() : String(row.value || '');
     if (row.short && textWidthOf(gr, pv, F.small) > Math.max(20, pr.w - 30)) {
       pv = row.short();
     }
     var pac = phot ? C.accent : C.dim;
-    gr.GdiDrawText(pv, F.small, C.text, pr.x + 8, pr.y,
-                   Math.max(20, pr.w - 26), pr.h, FLAG_LEFT);
+    ctrText(gr, pv, F.small, C.text,
+            { x: pr.x + 8, y: pr.y, w: Math.max(20, pr.w - 26), h: pr.h }, FLAG_LEFT);
     var pax = pr.x + pr.w - 15, pay = pr.y + Math.round(pr.h / 2) - 2;
     gr.DrawLine(pax, pay, pax + 4, pay + 4, 1, pac);
     gr.DrawLine(pax + 8, pay, pax + 4, pay + 4, 1, pac);
@@ -14909,18 +13811,19 @@ function drawSettingRow(gr, it) {
     var tb = ctlBox(x, w);
     var eh = Math.max(20, h - 12), ey = y + 6;
     var ew = Math.max(40, tb[1] - 66);
-    gr.FillSolidRect(tb[0], ey, ew, eh, editing ? tint(C.hover, 240) : tint(C.panel2, 215));
-    gr.DrawRect(tb[0] + 0.5, ey + 0.5, ew - 1, eh - 1, 1, editing ? C.accent : A(C.line, 185));
+    var tbBox = { x: tb[0], y: ey, w: ew, h: eh };
+    drawPillBox(gr, tbBox, editing, 185);
+    if (editing) drawPillEdge(gr, tbBox, 200);
 
     var shown = editing ? String(editText || '') : String(row.value || '');
     var empty = !shown;
     if (empty) shown = row.disp ? row.disp() : '（默认）';
-    gr.GdiDrawText(shown, F.small, (empty && !editing) ? A(C.dim, 200) : C.text,
-                   tb[0] + 6, ey, ew - 12, eh, FLAG_LEFT);
+    ctrText(gr, shown, F.small, C.text,
+            { x: tb[0] + 10, y: ey, w: ew - 20, h: eh }, FLAG_LEFT);
 
     if (editing && editBlinkOn) {
       var kx2 = textWidthOf(gr, String(editText || '').slice(0, editPos), F.small);
-      var cx2 = tb[0] + 6 + Math.min(kx2, ew - 14);
+      var cx2 = tb[0] + 10 + Math.min(kx2, ew - 22);
       gr.FillSolidRect(cx2, ey + 4, 1, eh - 8, C.accent);
     }
 
@@ -14929,25 +13832,22 @@ function drawSettingRow(gr, it) {
       if (tb.k !== 'btn') continue;
       var tr = tb.rect;
       var thot = hoverOn(tr);
-      gr.FillSolidRect(tr.x, tr.y, tr.w, tr.h, thot ? tint(C.btnHot, 220) : tint(C.btn, 160));
-      gr.DrawRect(tr.x + 0.5, tr.y + 0.5, tr.w - 1, tr.h - 1, 1, A(C.line, thot ? 235 : 175));
-      gr.GdiDrawText(tb.label, F.small, thot ? C.accent : C.dim, tr.x, tr.y, tr.w, tr.h, FLAG_CENTER);
+      drawCapsuleBtn(gr, tr, thot, false);
+      ctrText(gr, tb.label, F.small, thot ? C.accent : C.text, tr);
     }
     return;
   }
 
   if (row.kind === 'seg') {
+    drawGroupBox(gr, hitsBox(it.hits, 3), 8, !!row.off);
     for (i = 0; i < it.hits.length; i++) {
       var seg = it.hits[i], sr = seg.rect;
       var on = String(seg.v) === String(row.value);
-      var shot = hoverOn(sr);
-      gr.FillSolidRect(sr.x, sr.y, sr.w, sr.h,
-                       on ? A(C.accent, 56) : (shot ? tint(C.btnHot, 210) : tint(C.btn, 150)));
-      gr.DrawRect(sr.x + 0.5, sr.y + 0.5, sr.w - 1, sr.h - 1, 1,
-                  on ? A(C.accent, 225) : A(C.line, 175));
-      gr.GdiDrawText(row.options[i][1], F.small,
-                     on ? C.accent : (shot ? C.text : C.dim),
-                     sr.x, sr.y, sr.w, sr.h, FLAG_CENTER);
+      var shot = !row.off && hoverOn(sr);
+      var sfill = row.off ? 0 : (on ? A(C.accent, 40) : (shot ? tint(C.hover, BG_A.tabHot) : 0));
+      drawSegSlider(gr, sr, sfill, 6);
+      ctrText(gr, row.options[i][1], F.small,
+              row.off ? C.dim : (on ? C.accent : (shot ? C.text : C.dim)), sr);
     }
     return;
   }
@@ -14957,15 +13857,16 @@ function drawSettingRow(gr, it) {
       var sw = it.hits[i], wr = sw.rect;
       var son = sw.v === row.value;
       var col = sw.v < 0 ? (THEME === 'light' ? 0xF2F4F8 : 0x2A3444) : hueSwatch(sw.v);
-      gr.FillSolidRect(wr.x, wr.y, wr.w, wr.h, A(col, son ? 255 : 200));
+      gr.FillSolidRect(wr.x, wr.y, wr.w, wr.h, A(col, row.off ? 60 : (son ? 255 : 200)));
       gr.DrawRect(wr.x + 0.5, wr.y + 0.5, wr.w - 1, wr.h - 1, 1,
-                  son ? C.accent : A(C.line, 190));
+                  row.off ? A(C.line, 90) : (son ? C.accent : A(C.line, 190)));
       if (sw.v < 0) {
         if (FONT_BASE <= 13) {
-          gr.GdiDrawText('自', F.tiny, son ? C.accent : C.dim, wr.x, wr.y, wr.w, wr.h, FLAG_CENTER);
+          gr.GdiDrawText('自', F.tiny, row.off ? C.text : (son ? C.accent : C.text),
+                         wr.x, wr.y, wr.w, wr.h, FLAG_CENTER);
         } else {
           gr.FillSolidRect(wr.x + Math.round(wr.w / 2) - 3, wr.y + Math.round(wr.h / 2) - 3,
-                           6, 6, A(C.bg, 235));
+                           6, 6, A(C.bg, row.off ? 110 : 235));
         }
       }
     }
@@ -14980,20 +13881,29 @@ function drawSettingRow(gr, it) {
     if (row.inline) {
       var sb = ctlBox(x, w);
       tw = Math.max(30, sb[1] - 58);
-      gr.GdiDrawText(valText, F.small, C.accent, sb[0] + tw + 10, y,
+      gr.GdiDrawText(valText, F.small, row.off ? C.text : C.accent, sb[0] + tw + 10, y,
                      Math.max(24, sb[1] - tw - 10), h, FLAG_RIGHT);
       tx = sb[0];
       by = y + Math.round(h / 2) - 2;
     } else {
-      gr.GdiDrawText(valText, F.small, C.accent, x + w - 92, y, 92, 18, FLAG_RIGHT);
+      gr.GdiDrawText(valText, F.small, row.off ? C.text : C.accent, x + w - 92, y, 92, 18, FLAG_RIGHT);
       tx = x + 1;
       tw = w - 2;
       by = y + 30;
     }
-    gr.FillSolidRect(tx, by, tw, 4, A(C.line, 210));
-    gr.FillSolidRect(tx, by, Math.max(2, Math.round(tw * t)), 4, A(C.accent, 225));
-    var kx = tx + Math.round(tw * t) - 5;
-    gr.FillSolidRect(kx, by - 6, 10, 16, C.accent);
+    gr.FillSolidRect(tx, by, tw, 4, A(C.line, row.off ? 110 : 210));
+    gr.FillSolidRect(tx, by, Math.max(2, Math.round(tw * t)), 4, A(row.off ? C.dim : C.accent, row.off ? 110 : 225));
+    var kcx = tx + Math.round(tw * t);
+    var kcol = row.off ? C.dim : C.accent;
+    var ks = '\uE91F';
+    var kw = 0, kh = 0;
+    try { kw = textWidthOf(gr, ks, F.knob); } catch (eKW) { kw = 0; }
+    try { kh = gr.CalcTextHeight(ks, F.knob); } catch (eKH) { kh = 0; }
+    if (!(kw > 0)) kw = Math.max(10, Math.round((FONT_BASE || 12) * 1.05));
+    if (!(kh > 0)) kh = kw;
+    gr.GdiDrawText(ks, F.knob, kcol,
+                   Math.round(kcx - kw / 2), Math.round(by + 2 - kh / 2),
+                   Math.ceil(kw) + 2, Math.ceil(kh), FLAG_CENTER);
     return;
   }
 }
@@ -15005,6 +13915,7 @@ function sliderValueAt(row, rect, mx) {
 }
 
 function settingsHit(x, y) {
+
   var cb = settingsCloseRect();
   if (cb && inRect(cb, x, y)) return { k: 'close' };
   var rb = settingsResetRect();
@@ -15013,9 +13924,6 @@ function settingsHit(x, y) {
   var P = settingsLayout();
   var i, j;
 
-  for (i = 0; i < P.navs.length; i++) {
-    if (inRect(P.navs[i].rect, x, y)) return { k: 'cat', v: P.navs[i].id };
-  }
   for (i = 0; i < P.cats.length; i++) {
     if (inRect(P.cats[i].rect, x, y)) return { k: 'cat', v: P.cats[i].id };
   }
@@ -15042,11 +13950,12 @@ function settingsHit(x, y) {
       break;
     }
     if (it.kind !== 'row' || !it.hits) continue;
-    if (it.ay < P.top - 2 || it.ay + it.h > P.bottom + 2) continue;
+    if (it.row.off) continue;
     for (j = 0; j < it.hits.length; j++) {
       var hh = it.hits[j];
-      if (inRect(hh.rect, x, y))
-        return { k: hh.k, row: it.row, v: hh.v, rect: hh.rect, id: hh.id, close: hh.close };
+      if (!inRect(hh.rect, x, y)) continue;
+      if (y < P.top - 1 || y > P.bottom + 1) continue;
+      return { k: hh.k, row: it.row, v: hh.v, rect: hh.rect, id: hh.id, close: hh.close };
     }
   }
   return { k: 'panel' };
@@ -15062,6 +13971,7 @@ function applySliderDrag(mx) {
       var hh = it.hits[j];
       if (hh.k !== 'slider') continue;
       var row = it.row;
+      if (row.off) return;
       var v = sliderValueAt(row, hh.rect, mx);
       if (v === row.value) return;
       row.value = v;
@@ -15111,6 +14021,7 @@ function settingsMouseUp(x, y) {
   if (hit.k === 'close') { closeSettings(); return; }
   if (hit.k === 'reset') { resetSettingCat(); return; }
   if (hit.k === 'cat') {
+
     if (hit.v !== setCat) { setCat = hit.v; setScroll = 0; }
     repaint();
     return;
@@ -15129,11 +14040,11 @@ function settingsMouseUp(x, y) {
   }
   if (hit.k === 'probeQT') { probeToggleQ(hit.v); return; }
   if (hit.k === 'probePT') { probeToggleP(hit.v); return; }
+
   if (hit.k === 'pick') {
     if (hit.id === 'playScript') openScriptMenu(x, y);
-    else if (hit.id === 'appleFields') openAppleFieldMenu(x, y);
-    else if (hit.id === 'quality') openQualityMenu(x, y, false);
-    else if (hit.id === 'qualityHidden') openQualityMenu(x, y, true);
+
+    else if (hit.id === 'quality') openQualityMenu(x, y);
     return;
   }
   if (hit.k === 'edit') {
@@ -15146,8 +14057,11 @@ function settingsMouseUp(x, y) {
     return;
   }
   if (hit.k === 'link') {
+    var lu = String((hit.row && hit.row.url) || '');
     closeSettings();
-    openReleasePage();
+    if (!lu) return;
+    var lok = openUrlWithShell(lu);
+    setStatus(lok ? '已打开：' + lu : '打不开，地址：' + lu, !lok);
     return;
   }
   if (hit.k === 'btn') {
@@ -15171,36 +14085,15 @@ function resetSettingCat() {
     setProp('lx.rowLines', '2');
     setProp('lx.rowGap', 0);
     setProp('lx.rightRowGap', 0);
-    setQualityHidden('');
-    setProp('lx.headRow1', '');
-    setProp('lx.headRow2', '');
-    setProp('lx.specFps', 60);
-    if (NM.lx && typeof NM.lx.clearResolveCache === 'function') NM.lx.clearResolveCache();
-    ui = true;
-  } else if (setCat === 'bg') {
     setProp('lx.bgArt', '1');
     setProp('lx.bgHue', -1);
     setProp('lx.bgVeil', 50);
     setProp('lx.bgBlur', 20);
     setProp('lx.bgLum', 100);
     setProp('lx.bgSat', 50);
-    setProp('lx.bgClear', 0);
-    setProp('lx.bgGlass', '');
-    setProp('lx.bgTint', 0);
-    setProp('lx.clearHead', 50);
-    setProp('lx.clearSearch', 50);
-    setProp('lx.clearSide', 50);
-    setProp('lx.clearRight', 50);
-    setProp('lx.bgOverlay', 90);
-    setProp('lx.bgOverlayScrim', 80);
     setProp('lx.bgArtAlpha', '');
-    bg = true;
-  } else if (setCat === 'ov') {
-    setProp('lx.bgOverlay', 90);
-    setProp('lx.bgOverlayScrim', 80);
-    setProp('lx.ovBgSrc', 'follow');
-    setProp('lx.ovHue', -1);
-    setProp('lx.ovFollow', 1);
+    if (NM.lx && typeof NM.lx.clearResolveCache === 'function') NM.lx.clearResolveCache();
+    ui = true;
     bg = true;
   } else if (setCat === 'src') {
     setProp('lx.cacheDir', '');
@@ -15221,10 +14114,7 @@ function resetSettingCat() {
     setProp('lx.streamAttach', 1);
     setProp('lx.streamCover', 1);
     setProp('lx.streamWake', 0);
-    setProp('lx.appleTags', 0);
-    setProp('lx.appleAuto', 0);
-    setProp('lx.appleCover', 0);
-    setProp('lx.appleFields', '');
+
     ATTACH_KEY = '';
     NOWPLAY_KEY = '';
     EMBED_COVER = embedCoverEnabled();
@@ -15236,8 +14126,7 @@ function resetSettingCat() {
   }
   setStatus('已恢复「' + SET_CATS[catIndexOf(setCat)].name + '」的默认值');
   applyTheme(true);
-  applyHeadFeats();
-  if (bg) { bgArtKey = ''; refreshBackground(true); }
+  if (bg) { bgArtKey = ''; syncEraseMode(); refreshBackground(true); }
   if (ui) { applyUiScale(); return; }
   buildBackdrop();
   repaint();
@@ -15255,18 +14144,7 @@ function runSettingsButton(id, close) {
   else if (id === 'openNowPlay') openNowPlayDir();
   else if (id === 'eslreqNow') eslRequestNow();
   else if (id === 'lxcastNow') lxBroadcastNow();
-  else if (id === 'appleNow') { appleTagCurrent(); }
-  else if (id === 'appleSel') { appleTagBatch(true); }
-  else if (id === 'appleBatch') { appleTagBatch(false); }
-  else if (id === 'appleStop') {
-    if (appleJob && appleJob.on) { appleJob.on = false; setStatus('已停止补标签'); }
-    else setStatus('现在没有在补标签');
-  }
-  else if (id === 'appleClear') {
-    if (APPLE && typeof APPLE.clearCache === 'function') APPLE.clearCache();
-    txMetaCache = Object.create(null);
-    setStatus('苹果 / 腾讯的匹配缓存已清空');
-  }
+
   else if (id === 'defCacheDir') {
     setProp('lx.cacheDir', '');
     resetCachePaths();
@@ -15291,7 +14169,6 @@ function runSettingsButton(id, close) {
   else if (id === 'clearhw') {
     setProp('lx.keyword', '');
     setProp('lx.collKeyword.playlist', '');
-    setProp('lx.collKeyword.podcast', '');
     setProp('lx.collKeyword.artist', '');
     searchKeyword = '';
     collKeyword = '';
@@ -15299,12 +14176,8 @@ function runSettingsButton(id, close) {
     setStatus('已清空搜索历史');
   }
   else if (id === 'installNode') { installNodeAction(); }
-  else if (id === 'defNodePath') {
-    setProp('lx.nodePath', '');
-    BRIDGE_INFO = null;
-    NODE_AUTO_CACHE = { at: 0, path: '' };
-    setStatus('Node 路径已恢复自动检测');
-  }
+  else if (id === 'doctorStart') { doctorStart(); }
+  else if (id === 'doctorStop') { doctorStop(); }
   repaint();
 }
 
@@ -15323,7 +14196,6 @@ function drawBottomFade(gr) {
 
 function drawFooter(gr) {
   var y = H - FOOT_H;
-  gr.FillSolidRect(0, y, W, FOOT_H, tint(C.bg, surfA('head', BG_A.header)));
 
   var isErr = statusIsError;
 
@@ -15348,11 +14220,20 @@ var WATCH_BOOTED = false;
 function on_paint(gr) {
   if (W <= 0 || H <= 0) return;
 
+  syncEraseMode();
+
   if (!WATCH_BOOTED) {    WATCH_BOOTED = true;
     try { if (fb.IsPlaying && !fb.IsPaused) ensureProgressTimer(); } catch (ePT0) { }
   }
 
   gr = scaledGraphics(gr);
+
+  if (setOpen || overlay) {
+    paintPanelBg(gr);
+  } else if (g_needClear) {
+    g_needClear = false;
+    paintPanelBg(gr);
+  }
 
   gr.SetTextRenderingHint(5);
   gr.SetSmoothingMode(4);
@@ -15363,8 +14244,6 @@ function on_paint(gr) {
   drawHeader(gr);
 
   var uiHidden = !!(setOpen || overlay);
-
-  if (!uiHidden) paintContentVeil(gr);
 
   if (uiHidden) {
   } else if (tab === 0) {
@@ -15408,19 +14287,66 @@ function syncPanelSize() {
 }
 
 function on_size() {
-  var changed = refreshUiScale();
+  refreshUiScale();
   syncPanelSize();
+  syncEraseMode();
   computeLayout();
   clampScroll();
   if (overlay) rebuildOverlayLines(true);
   buildBackdrop();
   sbGeom = {};
   sbDrag = null;
-  if (changed) logUiScale();
   repaint();
 }
 
+function on_colours_changed() {
+  applyTheme(true);
+  if (W > 0 && H > 0) {
+    if (bgFxTimer) { try { clearTimeout(bgFxTimer); } catch (eBC) {} bgFxTimer = 0; }
+    if (bgSchedTimer) { try { clearTimeout(bgSchedTimer); } catch (eBC2) {} bgSchedTimer = 0; }
+    syncEraseMode();
+    buildBackdrop();
+    repaint();
+  }
+}
+
+var bgSchedTimer = 0;
+var g_needClear = false;
+function scheduleBackdrop() {
+  if (setOpen || overlay) return;
+  if (bgSchedTimer) { clearTimeout(bgSchedTimer); bgSchedTimer = 0; }
+  bgSchedTimer = setTimeout(function () {
+    bgSchedTimer = 0;
+    if (setOpen || overlay) return;
+    if (W <= 0 || H <= 0) return;
+    buildBackdrop();
+    repaint();
+  }, 0);
+}
+
+var lxWallTimer = 0;
+var lxWallLeadAt = 0;
+function lxWallpaperChanged() {
+  var now = Date.now();
+  syncEraseMode();
+  if (now - lxWallLeadAt > 80) {
+    lxWallLeadAt = now;
+    try { window.Repaint(true); } catch (eW1) {}
+  }
+  if (lxWallTimer) { try { clearTimeout(lxWallTimer); } catch (eW2) {} }
+  lxWallTimer = setTimeout(function () {
+    lxWallTimer = 0;
+    lxWallLeadAt = Date.now();
+    syncEraseMode();
+    try { window.Repaint(true); } catch (eW3) {}
+  }, 60);
+}
+
 function on_notify_data(name, info) {
+  if (name === 'fullscreenWallpaperRepaint' || name === 'fullscreenWallpaper' || name === 'fw_values') {
+    lxWallpaperChanged();
+    return;
+  }
   if (name === 'lx_play_url') {
     var uu = (info && (info.url || info.path)) || (typeof info === 'string' ? info : '');
     var tr = uu ? lxUrlMapGet(uu) : null;
@@ -15449,36 +14375,9 @@ function on_notify_data(name, info) {
     try { NOW_INFO_KEY = ''; lxPublishNow(0); } catch (eRR) {}
     return;
   }
-  if (name === 'fw_theme_dark' || name === 'bio_dark_theme') {
-    var m = (info === true || Number(info) === 1) ? 'dark' : 'light';
-    if (eoleTheme !== m) {
-      eoleTheme = m;
-      applyTheme(true);
-      buildBackdrop();
-      repaint();
-    }
-    return;
-  }
-  if (name === 'fullscreenWallpaper' ||
-      name === 'fullscreenWallpaperCfg' ||
-      name === 'fullscreenWallpaperRepaint') {
-    setLayoutCache = null;
-    repaint();
-    return;
-  }
 }
 
-function logUiScale() {
-  try {
-    console.log('[LX-UI] 界面缩放 ' + Math.round(UI_S * 100) + '%' +
-                '（自动探测 ' + Math.round(UI_AUTO * 100) + '%' +
-                '），统一字号 ' + FONT_BASE + 'px' +
-                '，面板 ' + W + '×' + H + ' 逻辑像素');
-  } catch (e) {}
-}
-
-function applyUiScale(opts) {
-  opts = opts || {};
+function applyUiScale() {
   if (!refreshUiScale()) initTheme();
   var w0 = W, h0 = H;
   syncPanelSize();
@@ -15486,7 +14385,6 @@ function applyUiScale(opts) {
   clampScroll();
   if (overlay) rebuildOverlayLines(true);
   sbGeom = {};
-  if (!opts.quiet) logUiScale();
   if (W !== w0 || H !== h0) buildBackdrop();
   repaint();
 }
@@ -15522,7 +14420,8 @@ function toLogical(v) { return (Number(v) || 0) / UI_S; }
 function overlayZoneAt(x, y) {
   if (L.right && L.right.w > 0 && x >= L.right.x - 2 && x <= L.right.x + 3 &&
       y >= L.right.y && y <= L.right.y + L.right.h) return 'right';
-  if (L.overlay && inRect(L.overlay, x, y)) return 'card';
+  var ovR = L.overlay || ((setOpen || overlay) ? { x: 0, y: 0, w: W, h: H } : null);
+  if (ovR && inRect(ovR, x, y)) return 'card';
   if (y < L.bodyTop) return 'title';
   return 'out';
 }
@@ -15556,10 +14455,10 @@ function clearRightRailHots() {
 
 function clearTitleBarHots() {
   var dirty = false;
-  if (brandHot) { brandHot = false; dirty = true; }
   if (headBtnHot) { headBtnHot = ''; dirty = true; }
   if (qBarHot) { qBarHot = false; dirty = true; }
   if (scriptHot) { scriptHot = false; dirty = true; }
+  if (platformHot) { platformHot = false; dirty = true; }
   if (dirty) repaint();
 }
 
@@ -15583,51 +14482,29 @@ function rightRailHover(x, y) {
 function titleBarHover(x, y) {
   clearRightRailHots();
   var hand = false;
-  var bhr = brandHitRect();
-  if (bhr && inRect(bhr, x, y)) hand = true;
   var i;
   for (i = 0; i < TAB_DEFS.length; i++) if (inRect(tabRect(i), x, y)) hand = true;
   if (W >= 440 && qualityRect() && inRect(qualityRect(), x, y)) hand = true;
   if (scriptBarRect() && inRect(scriptBarRect(), x, y)) hand = true;
+  if (platformBoxHot(x, y)) hand = true;
   var b;
   for (b = 0; b < HEAD_BTNS.length; b++) {
     if (headerButtonVisible(HEAD_BTNS[b].key) && inRect(headerButtonRect(HEAD_BTNS[b].key), x, y)) hand = true;
   }
-  var hrz = headRowHit(x, y);
-  if (hrz && (hrz.feat === 'ctrl' || hrz.feat === 'seek')) hand = true;
   var gz = headGearRect();
   if (gz && inRect(gz, x, y)) hand = true;
-  var cz = headCycleRect();
-  if (cz && inRect(cz, x, y)) hand = true;
   setCursorHand(hand);
 
-  var brHot = !!(bhr && inRect(bhr, x, y));
-  if (brHot !== brandHot) { brandHot = brHot; repaint(); }
-
   var hbHot = '';
-  for (var row = 1; row <= 2; row++) {
-    var hr2 = headRowRect(row);
-    if (hr2 && hr2.feat === 'ctrl') {
-      var zc2 = headCtrlRects(hr2);
-      if (zc2) {
-        for (var zi = 0; zi < zc2.ids.length; zi++) {
-          if (inRect(zc2[zc2.ids[zi]], x, y)) { hbHot = zc2.ids[zi] + row; break; }
-        }
-        if (!hbHot && zc2.sl && inRect(zc2.sl, x, y)) hbHot = 'sl' + row;
-      }
-    }
-    if (hbHot) break;
-  }
-  if (!hbHot) {
-    if (headGearRect() && inRect(headGearRect(), x, y)) hbHot = 'gear';
-    if (headCycleRect() && inRect(headCycleRect(), x, y)) hbHot = 'cyc';
-  }
+  if (headGearRect() && inRect(headGearRect(), x, y)) hbHot = 'gear';
   if (hbHot !== headBtnHot) { headBtnHot = hbHot; repaint(); }
 
   var barHot = scriptBarHot(x, y);
   if (barHot !== scriptHot) { scriptHot = barHot; repaint(); }
   var qHot = qualityBarHot(x, y);
   if (qHot !== qBarHot) { qBarHot = qHot; repaint(); }
+  var pHot = platformBoxHot(x, y);
+  if (pHot !== platformHot) { platformHot = pHot; repaint(); }
 }
 
 function rightRailClick(x, y) {
@@ -15667,39 +14544,6 @@ function titleBarClick(x, y) {
   }
   var gearHit = headGearRect();
   if (gearHit && inRect(gearHit, x, y)) { openHeadSettings(); return true; }
-  var bhr = brandHitRect();
-  if (bhr && inRect(bhr, x, y)) {
-    if (Date.now() - brandClickAt < 500) return true;
-    dismissOverlay();
-    if (brandClickTimer) clearTimeout(brandClickTimer);
-    brandClickTimer = setTimeout(function () {
-      brandClickTimer = 0;
-      brandClickAt = Date.now();
-      togglePlatformRow();
-    }, 240);
-    return true;
-  }
-  var cycHit = headCycleRect();
-  if (cycHit && inRect(cycHit, x, y)) { headCycleRow(); return true; }
-  for (var row = 1; row <= 2; row++) {
-    var hr = headRowRect(row);
-    if (!hr || hr.feat !== 'ctrl') continue;
-    var zs = headCtrlRects(hr);
-    if (!zs) continue;
-    for (var zi = 0; zi < zs.ids.length; zi++) {
-      if (inRect(zs[zs.ids[zi]], x, y)) { headCtrlAction(zs.ids[zi]); return true; }
-    }
-  }
-  var order = NM.providers.order;
-  for (var j = 0; j < order.length; j++) {
-    if (inRect(platformRect(j), x, y)) {
-      if (platform !== order[j]) {
-        setP('lx.platform', order[j]);
-        switchPlatform(order[j]);
-      } else repaint();
-      return true;
-    }
-  }
   var sbr = scriptBarRect();
   if (sbr && inRect(sbr, x, y)) { openScriptMenu(sbr.x, sbr.y + sbr.h); return true; }
   if (W >= 440 && qualityRect() && inRect(qualityRect(), x, y)) {
@@ -15713,11 +14557,6 @@ function titleBarClick(x, y) {
 function overlayCardClick(x, y) {
   var cbr = overlayCloseRect();
   if (cbr && inRect(cbr, x, y)) { closeOverlay(); return true; }
-  var sbr = overlaySrcRect();
-  if (sbr && inRect(sbr, x, y)) {
-    if (overlay === 'comments') toggleCommentsSrc(); else toggleBioSrc();
-    return true;
-  }
 
   if (overlay === 'probe') {
     var pkr = probePickRect();
@@ -15768,8 +14607,6 @@ function on_mouse_move(x, y, mask) {
       if (!heldO) sbDrag = null;
       else { scrollDragTo(y); setCursorHand(true); return; }
     }
-    if (headSeekDrag) { headSeekTo(headSeekDrag, x); return; }
-    if (headVolDrag) { headVolTo(headVolDrag, x); return; }
     var ozv = overlayZoneAt(x, y);
     if (ozv === 'out') {
       clearTitleBarHots();
@@ -15843,8 +14680,7 @@ function on_mouse_move(x, y, mask) {
   if (overlay) {
     var cb = overlayCloseRect();
     var hotClose = !!(cb && inRect(cb, x, y));
-    var sbHot = overlaySrcRect();
-    var hotSrc = !!(sbHot && inRect(sbHot, x, y));
+
     var hotSb = !!scrollbarHit(x, y);
     updateScrollbarHot(x, y);
 
@@ -15893,18 +14729,15 @@ function on_mouse_move(x, y, mask) {
       return;
     }
 
-    setCursorHand(hotClose || hotSrc || hotSb || bIdx >= 0 || bMore || barOnHere || qOnHere ||
+    setCursorHand(hotClose || hotSb || bIdx >= 0 || bMore || barOnHere || qOnHere ||
                   (overlay === 'bio' && !!bioPicAt(x, y)));
 
     if (drawHover) {
-      var okey = overlay + '|' + (hotClose ? 1 : 0) + (hotSrc ? 1 : 0) + (hotSb ? 1 : 0);
+      var okey = overlay + '|' + (hotClose ? 1 : 0) + (hotSb ? 1 : 0);
       if (okey !== overlayHot) { overlayHot = okey; repaint(); }
     }
     return;
   }
-
-  if (headSeekDrag) { headSeekTo(headSeekDrag, x); return; }
-  if (headVolDrag) { headVolTo(headVolDrag, x); return; }
 
   var ti = trackAt(x, y);
   var bi = tab === 0 ? boardAt(x, y) : -1;
@@ -15915,7 +14748,6 @@ function on_mouse_move(x, y, mask) {
   var newBtn = newKind === 'track' ? buttonAt(x, y) : '';
 
   var hand = false;
-  var bhr = brandHitRect();
   if (scrollbarHit(x, y)) hand = true;
   else if (y >= H - FOOT_H) hand = true;
   else if (newBtn) hand = true;
@@ -15929,48 +14761,23 @@ function on_mouse_move(x, y, mask) {
   else if (sideToggleRect() && inRect(sideToggleRect(), x, y)) hand = true;
   else if (rightToggleRect() && inRect(rightToggleRect(), x, y)) hand = true;
   else if (cacheBtnRect() && inRect(cacheBtnRect(), x, y)) hand = true;
-  else if (bhr && inRect(bhr, x, y)) hand = true;
   else {
     for (var i = 0; i < TAB_DEFS.length; i++) if (inRect(tabRect(i), x, y)) hand = true;
-    for (var j = 0; j < NM.providers.order.length; j++) if (inRect(platformRect(j), x, y)) hand = true;
     if (W >= 440 && inRect(qualityRect(), x, y)) hand = true;
     if (scriptBarRect() && inRect(scriptBarRect(), x, y)) hand = true;
+    if (platformBoxHot(x, y)) hand = true;
     for (var b = 0; b < HEAD_BTNS.length; b++) {
       if (headerButtonVisible(HEAD_BTNS[b].key) && inRect(headerButtonRect(HEAD_BTNS[b].key), x, y)) hand = true;
     }
     if (newKind === 'board' || newKind === 'coll') hand = true;
-    var hrz = headRowHit(x, y);
-    if (hrz && (hrz.feat === 'ctrl' || hrz.feat === 'seek')) hand = true;
     var gzHand = headGearRect();
     if (gzHand && inRect(gzHand, x, y)) hand = true;
-    var czHand = headCycleRect();
-    if (czHand && inRect(czHand, x, y)) hand = true;
   }
   setCursorHand(hand);
 
-  var brHot = !!(bhr && inRect(bhr, x, y));
-  if (brHot !== brandHot) { brandHot = brHot; repaint(); }
-
   var hbHot = '';
-  for (var row = 1; row <= 2; row++) {
-    var hr2 = headRowRect(row);
-    if (hr2 && hr2.feat === 'ctrl') {
-      var zc2 = headCtrlRects(hr2);
-      if (zc2) {
-        for (var zi2 = 0; zi2 < zc2.ids.length; zi2++) {
-          if (inRect(zc2[zc2.ids[zi2]], x, y)) { hbHot = zc2.ids[zi2] + row; break; }
-        }
-        if (!hbHot && zc2.sl && inRect(zc2.sl, x, y)) hbHot = 'sl' + row;
-      }
-    }
-    if (hbHot) break;
-  }
-  if (!hbHot) {
-    var gz = headGearRect();
-    if (gz && inRect(gz, x, y)) hbHot = 'gear';
-    var cz = headCycleRect();
-    if (cz && inRect(cz, x, y)) hbHot = 'cyc';
-  }
+  var gz = headGearRect();
+  if (gz && inRect(gz, x, y)) hbHot = 'gear';
   if (hbHot !== headBtnHot) { headBtnHot = hbHot; repaint(); }
 
   var togR = sideToggleRect();
@@ -15988,6 +14795,11 @@ function on_mouse_move(x, y, mask) {
   var qHot = qualityBarHot(x, y);
   if (qHot !== qBarHot) {
     qBarHot = qHot;
+    repaint();
+  }
+  var pHot = platformBoxHot(x, y);
+  if (pHot !== platformHot) {
+    platformHot = pHot;
     repaint();
   }
 
@@ -16016,8 +14828,6 @@ function on_mouse_move(x, y, mask) {
 
 function on_mouse_leave() {
   if (colDrag) endColDrag();
-  if (headSeekDrag) { var rSD = headSeekDrag; headSeekDrag = null; repaintHead(rSD); }
-  if (headVolDrag) headVolDrag = null;
   if (colHotEdge) {
     colHotEdge = '';
     try { window.SetCursor(32512); } catch (eCL) { }
@@ -16030,7 +14840,6 @@ function on_mouse_leave() {
   if (rightHoverRow >= 0) { rightHoverRow = -1; repaint(); }
   if (scriptHot) { scriptHot = false; repaint(); }
   if (headBtnHot) { headBtnHot = ''; repaint(); }
-  if (brandHot) { brandHot = false; repaint(); }
   if (qBarHot) { qBarHot = false; repaint(); }
   if (probeHot) { probeHot = false; repaint(); }
   if (bioMoreHot) {
@@ -16075,17 +14884,7 @@ function on_mouse_lbtn_down(x, y) {
   if (setOpen || overlay) {
     var oz = overlayZoneAt(x, y);
     if (oz === 'out') { if (setOpen) closeSettings(); else closeOverlay(); return true; }
-    if (oz === 'title') {
-      if (y < HEAD_H) {
-        var hdO = headRowHit(x, y);
-        if (hdO && hdO.feat === 'seek') { headSeekDrag = hdO; headSeekTo(hdO, x); return true; }
-        if (hdO && hdO.feat === 'ctrl') {
-          var zcO = headCtrlRects(hdO);
-          if (zcO && zcO.sl && inRect(zcO.sl, x, y)) { headVolDrag = zcO.sl; headVolTo(zcO.sl, x); return true; }
-        }
-      }
-      return true;
-    }
+    if (oz === 'title') return true;
     if (oz === 'right') {
       var edgR = colEdgeAt(x, y);
       if (edgR) {
@@ -16110,20 +14909,7 @@ function on_mouse_lbtn_down(x, y) {
   }
 
   if (!overlay && y < HEAD_H) {
-    var hd = headRowHit(x, y);
-    if (hd && hd.feat === 'seek') {
-      headSeekDrag = hd;
-      headSeekTo(hd, x);
-      return true;
-    }
-    if (hd && hd.feat === 'ctrl') {
-      var zc = headCtrlRects(hd);
-      if (zc && zc.sl && inRect(zc.sl, x, y)) {
-        headVolDrag = zc.sl;
-        headVolTo(zc.sl, x);
-        return true;
-      }
-    }
+    return true;
   }
 
   return startScrollbarDragAt(x, y);
@@ -16135,8 +14921,6 @@ function on_mouse_lbtn_up(x, y) {
 
   if (setOpen || overlay) {
     if (colDrag) { endColDrag(); return true; }
-    if (headSeekDrag) { var rSDo = headSeekDrag; headSeekDrag = null; repaintHead(rSDo); return true; }
-    if (headVolDrag) { headVolDrag = null; return true; }
     sbDrag = null;
     if (sbGuard) { sbGuard = false; return true; }
     var ozU = overlayZoneAt(x, y);
@@ -16148,8 +14932,6 @@ function on_mouse_lbtn_up(x, y) {
   }
 
   if (colDrag) { endColDrag(); return true; }
-  if (headSeekDrag) { var rSD = headSeekDrag; headSeekDrag = null; repaintHead(rSD); return true; }
-  if (headVolDrag) { headVolDrag = null; return true; }
   sbDrag = null;
   if (sbGuard) {
     sbGuard = false;
@@ -16181,18 +14963,6 @@ function on_mouse_lbtn_up(x, y) {
     }
   }
 
-  var bhrU = brandHitRect();
-  if (bhrU && inRect(bhrU, x, y)) {
-    if (Date.now() - brandClickAt < 500) return true;
-    if (brandClickTimer) clearTimeout(brandClickTimer);
-    brandClickTimer = setTimeout(function () {
-      brandClickTimer = 0;
-      brandClickAt = Date.now();
-      togglePlatformRow();
-    }, 240);
-    return true;
-  }
-
   if (y >= H - FOOT_H) {
     if (Date.now() - footDblAt < 600) {
       footDblAt = 0;
@@ -16206,8 +14976,11 @@ function on_mouse_lbtn_up(x, y) {
   }
 
   if (editKind) {
+    var sbox = searchInputRect();
+    var sbtn = searchBtnRect();
     if (inRect(L.search, x, y)) {
-      if (x >= L.search.x + L.search.w - 76) commitEdit();
+      if (inRect(sbtn, x, y)) { commitEdit(); return; }
+      if (sbox && inRect(sbox, x, y) && x >= sbox.x + sbox.w - 74) { commitEdit(); return; }
       return;
     }
     commitEdit();
@@ -16243,26 +15016,6 @@ function on_mouse_lbtn_up(x, y) {
     return true;
   }
 
-  var cycHit = headCycleRect();
-  if (cycHit && inRect(cycHit, x, y)) {
-    headCycleRow();
-    return true;
-  }
-
-  for (var row = 1; row <= 2; row++) {
-    var hr = headRowRect(row);
-    if (!hr || hr.feat !== 'ctrl') continue;
-    var zs = headCtrlRects(hr);
-    if (!zs) continue;
-    for (var zi = 0; zi < zs.ids.length; zi++) {
-      var zid = zs.ids[zi];
-      if (inRect(zs[zid], x, y)) {
-        headCtrlAction(zid);
-        return true;
-      }
-    }
-  }
-
   var togRect = sideToggleRect();
   if (togRect && inRect(togRect, x, y)) {
     toggleSide();
@@ -16275,15 +15028,10 @@ function on_mouse_lbtn_up(x, y) {
     return;
   }
 
-  var order = NM.providers.order;
-  for (var j = 0; j < order.length; j++) {
-    if (inRect(platformRect(j), x, y)) {
-      if (platform !== order[j]) {
-        setP('lx.platform', order[j]);
-        switchPlatform(order[j]);
-      } else repaint();
-      return;
-    }
+  var pbr = platformBoxRect();
+  if (pbr && inRect(pbr, x, y)) {
+    openPlatformMenu(pbr.x, pbr.y + pbr.h);
+    return;
   }
 
   var sbr = scriptBarRect();
@@ -16370,13 +15118,7 @@ function on_mouse_lbtn_dblclk(x, y) {
   if (setOpen || overlay) {
     var ozD = overlayZoneAt(x, y);
     if (ozD === 'title') {
-      var bhrD = brandHitRect();
-      if (bhrD && inRect(bhrD, x, y)) {
-        if (brandClickTimer) { clearTimeout(brandClickTimer); brandClickTimer = 0; }
-        brandClickAt = Date.now();
-        dismissOverlay();
-        togglePlatformRow();
-      }
+      dismissOverlay();
       return true;
     }
     if (ozD === 'card' && overlay === 'bio' && bioSplitOn() && !scrollbarHit(x, y)) {
@@ -16400,19 +15142,10 @@ function on_mouse_lbtn_dblclk(x, y) {
   if (y >= H - FOOT_H) {
     if (footClickTimer) { clearTimeout(footClickTimer); footClickTimer = 0; }
     footDblAt = Date.now();
-    headLocateAt(x);
     return;
   }
 
   if (scrollbarHit(x, y)) return;
-
-  var bhrD = brandHitRect();
-  if (bhrD && inRect(bhrD, x, y)) {
-    if (brandClickTimer) { clearTimeout(brandClickTimer); brandClickTimer = 0; }
-    brandClickAt = Date.now();
-    togglePlatformRow();
-    return;
-  }
 
   if (L.right) {
     var cbD = cacheBtnRect();
@@ -16445,7 +15178,7 @@ function nudgeFontSize(delta) {
     return;
   }
   setProp('lx.fontSize', v);
-  applyUiScale({ quiet: true });
+  applyUiScale();
   setStatus('字号：' + v + ' px（Ctrl + 滚轮调节）');
 }
 
@@ -16486,9 +15219,6 @@ function nudgeRightRowGap(delta) {
 function on_mouse_wheel(step) {
   step = Number(step) || 0;
   if (!step) return;
-
-  var vz = headVolZone();
-  if (vz && inRect(vz, mouseX, mouseY)) { headVolStep(step); return; }
 
   if (keyPressed(0x11)) { nudgeFontSize(step > 0 ? 1 : -1); return; }
   if (keyPressed(0x10)) {
@@ -16799,7 +15529,9 @@ function openSearchAgain() {
 }
 
 function init() {
-  ['lx.keyword', 'lx.collKeyword.playlist', 'lx.collKeyword.podcast', 'lx.collKeyword.artist']
+  syncEraseMode();
+
+  ['lx.keyword', 'lx.collKeyword.playlist', 'lx.collKeyword.artist']
     .forEach(function (k) { try { setP(k, ''); } catch (e) {} });
 
   refreshUiScale();
@@ -16808,16 +15540,15 @@ function init() {
   enableCharInput();
   applyTheme(true);
   if (!F.head) initTheme();
-  logUiScale();
 
   if (NM.providers.order.indexOf(platform) < 0) platform = 'tx';
   if (QUALITIES.indexOf(qualityAll) < 0) qualityAll = '320k';
-  if (qualityHidden && QUALITIES.indexOf(qualityHidden) < 0) qualityHidden = '';
   syncQuality();
 
   refreshBoards();
   computeLayout();
   try { probeLoadSaved(); } catch (e) {}
+  try { doctorLoadSaved(); } catch (eD) {}
 
   NM.lx.onChange(function () {
     repaint();
@@ -16829,7 +15560,6 @@ function init() {
 
   refreshBackground(true);
   setTimeout(function () { try { attachLastTrack('启动'); } catch (eA0) {} }, 0);
-  try { if (fb.IsPlaying) dmkLoadForNow(); } catch (eI) { }
   setTimeout(function () { refreshBackground(false); }, 900);
 
   startThemeWatch();
@@ -16920,8 +15650,6 @@ function on_playback_new_track(handle) {
   setTimeout(function () { try { prefetchNextCover(); } catch (ePF) {} }, 300);
   setTimeout(function () { try { prefetchNextCover(); } catch (ePF2) {} }, 2500);
   publishCacheDir();
-  setTimeout(function () { try { hspecCoverRequest(true); } catch (eSp) {} }, 0);
-  setTimeout(function () { try { dmkLoadForNow(); } catch (eDm) {} }, 0);
   repaint();
 }
 
@@ -16935,37 +15663,8 @@ function on_playback_stop(reason) {
   repaint();
 }
 
-function on_playback_time(time) {
-  if (setOpen || overlay) return;
-  for (var row = 1; row <= 2; row++) {
-    var r = headRowRect(row);
-    if (r && r.feat === 'seek') repaintHead(r);
-  }
-}
-
 function on_playback_pause(state) {
   if (state) stopProgressTimer(); else ensureProgressTimer();
-  if (setOpen || overlay) return;
-  for (var row = 1; row <= 2; row++) {
-    var r = headRowRect(row);
-    if (r && r.feat === 'ctrl') repaintHead(r);
-  }
-}
-
-function on_volume(value) {
-  if (setOpen || overlay) return;
-  for (var row = 1; row <= 2; row++) {
-    var r = headRowRect(row);
-    if (r && r.feat === 'ctrl') repaintHead(r);
-  }
-}
-
-function on_playback_order_changed(new_order) {
-  if (setOpen || overlay) return;
-  for (var row = 1; row <= 2; row++) {
-    var r = headRowRect(row);
-    if (r && r.feat === 'ctrl') repaintHead(r);
-  }
 }
 
 function on_script_unload() {
@@ -16974,17 +15673,13 @@ function on_script_unload() {
   if (BIO_PREFETCH_TIMER) { clearTimeout(BIO_PREFETCH_TIMER); BIO_PREFETCH_TIMER = 0; }
   if (PROG_TIMER) { clearInterval(PROG_TIMER); PROG_TIMER = 0; }
   if (bgFxTimer) { clearTimeout(bgFxTimer); bgFxTimer = 0; }
+  if (bgSchedTimer) { clearTimeout(bgSchedTimer); bgSchedTimer = 0; }
+  if (lxWallTimer) { clearTimeout(lxWallTimer); lxWallTimer = 0; }
+  lxWallLeadAt = 0;
   if (themeTimer) { clearTimeout(themeTimer); themeTimer = 0; }
-  if (brandClickTimer) { clearTimeout(brandClickTimer); brandClickTimer = 0; }
   if (footClickTimer) { clearTimeout(footClickTimer); footClickTimer = 0; }
   if (bioPicClickTimer) { clearTimeout(bioPicClickTimer); bioPicClickTimer = 0; }
   if (nodePollTimer) { clearTimeout(nodePollTimer); nodePollTimer = 0; }
-  if (hspec && hspec.timer) { clearInterval(hspec.timer); hspec.timer = 0; }
-  dmkStop();
-  dmk.rows[0] = null;
-  dmk.rows[1] = null;
-  disposeObj(dmkImg);
-  dmkImg = null; dmkG = null;
   if (coverMemSaveTimer) {
     clearTimeout(coverMemSaveTimer);
     coverMemSaveTimer = 0;

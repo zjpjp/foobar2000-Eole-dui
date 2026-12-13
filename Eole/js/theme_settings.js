@@ -12,7 +12,7 @@ try {
         version: globalProperties.theme_version,
         features: { drag_n_drop: false }
     });
-} catch (eDefine) {}
+} catch (eDefine) { /* 静默忽略 */ }
 
 var ww = 0, wh = 0;
 
@@ -31,39 +31,23 @@ var properties = {
 };
 
 
-var TS_PROP_NAVW = '设置·左栏宽度';    
-var TS_NAV_W0 = 150;          
-function tsNavW() { return tsPropInt(TS_PROP_NAVW, TS_NAV_W0, 110, 320); }
 var TS_PAD = 24;              
-var TS_HEADER_H = 86;         
 
-var TS_PANES = [
-    { id: 'layout', title: '布局与面板', sub: '分栏设置与主区选项' },
-    { id: 'theme',  title: '主题配色',   sub: '深浅色、配色与全屏壁纸' },
-    { id: 'cache',  title: '封面与缓存', sub: '内存策略与封面缓存' },
-    { id: 'chrome', title: '窗口外观',   sub: '边框、菜单栏、状态栏与屏幕显示' },
-    { id: 'about',  title: '组件信息',   sub: '版本与已安装组件' },
-    { id: 'maint',  title: '维护',       sub: '重载界面、目录与开源地址' }
-];
+
 
 var g_ts = {
-    page: 0,
     scroll: 0,
     contentH: 0,
     hits: [],
-    navHover: -1,
     rowHover: '',
     hoverKey: '',
     downRow: '',
     scrollDrag: false,
     sbHot: false,
-    exitBtn: null,
-    exitHot: false,
     sbGrab: 0,
     mouse: { x: -1, y: -1 },
     collapsed: {},
-    rows: null,
-    rowsPage: -1
+    rows: null
 };
 
 
@@ -77,25 +61,6 @@ function tsClamp(v, lo, hi) {
 }
 
 var TS_PROP_ROWH  = '设置·行高';
-var TS_PROP_LYRICW = '设置·歌词面板宽度记忆';    
-var TS_LYRIC_STEPS = [20, 30, 40, 50, 60, 70, 80, 100];
-var TS_LYRIC_PCTS  = ['20%', '30%', '40%', '50%', '60%', '70%', '80%', '铺满'];
-function tsLyricPctIndex() {
-    var st = tsInt(lyrics_state.value, 5);
-    if (st <= 0) st = tsInt(window.GetProperty(TS_PROP_LYRICW, 5), 5);
-    st = tsClamp(st, 1, 11);
-    var pct = (st >= 11) ? 100 : st * 10;
-    var best = 0, bd = 1e9;
-    for (var i = 0; i < TS_LYRIC_STEPS.length; ++i) {
-        var d = Math.abs(TS_LYRIC_STEPS[i] - pct);
-        if (d < bd) { bd = d; best = i; }
-    }
-    return best;
-}
-function tsLyricSetPct(i) {
-    var pct = TS_LYRIC_STEPS[tsClamp(tsInt(i, 3), 0, TS_LYRIC_STEPS.length - 1)];
-    lyrics_state.setValue(pct >= 100 ? 11 : tsClamp(Math.round(pct / 10), 1, 11));
-}
 var TS_BASE_ROWH  = 48;       
 
 function tsPropInt(name, def, lo, hi) {
@@ -112,11 +77,6 @@ function tsRowHNormalize() {
     try { fix = !!window.GetProperty(TS_PROP_ROWH_ONCE, false); } catch (e0) { return; }
     if (fix) return;
     try {
-        var s0 = tsDpiSnap();
-        if (s0 && s0.scale > 1.001) { window.SetProperty(TS_PROP_ROWH_ONCE, true); return; }
-        if (s0) { s0.rowh = TS_BASE_ROWH; tsDpiSaveSnap(s0); }
-    } catch (e1s) {}
-    try {
         window.SetProperty(TS_PROP_ROWH, TS_BASE_ROWH);
         window.SetProperty(TS_PROP_ROWH_ONCE, true);
     } catch (e1) { return; }
@@ -130,7 +90,7 @@ var TS_MDL2 = 'Segoe Fluent Icons';
 function tsFont(kind) {
     var d = tsFontDelta();
     var base = 13;
-    try { if (typeof g_fsize === 'number' && isFinite(g_fsize)) base = g_fsize; } catch (eB0) { base = 13; }
+    try { if (typeof g_fsize === 'number' && isFinite(g_fsize)) base = (typeof g_fdsize === 'number' && g_fdsize > 0) ? g_fdsize : g_fsize; } catch (eB0) { base = 13; }
     if (!tsFont._f || tsFont._d !== d || tsFont._b !== base) {
         var fam = 'Microsoft YaHei UI';
         try { if (typeof g_fname === 'string' && g_fname) fam = g_fname; } catch (eF) { fam = 'Microsoft YaHei UI'; }
@@ -144,8 +104,20 @@ function tsFont(kind) {
     return tsFont._f;
 }
 
+function tsHeadingFont() {
+    var sz = Math.max(9, Math.round(tsFontPx() + 2));
+    var fam = 'Microsoft YaHei UI';
+    try { if (typeof g_fname === 'string' && g_fname) fam = g_fname; } catch (eHF) { fam = 'Microsoft YaHei UI'; }
+    if (!tsHeadingFont._f || tsHeadingFont._s !== sz || tsHeadingFont._m !== fam) {
+        try { tsHeadingFont._f = gdi.Font(fam, sz, 0); } catch (eHF2) { tsHeadingFont._f = null; }
+        tsHeadingFont._s = sz;
+        tsHeadingFont._m = fam;
+    }
+    return tsHeadingFont._f || tsFont('normal');
+}
+
 function tsMdl2Font() {
-    var gs = Math.round(36 * tsK());
+    var gs = eoleFontPx(Math.round(36 * tsK()));
     if (!tsMdl2Font._f || tsMdl2Font._s !== gs) {
         try { tsMdl2Font._f = gdi.Font(TS_MDL2, gs); } catch (e) { tsMdl2Font._f = null; }
         tsMdl2Font._s = gs;
@@ -154,7 +126,7 @@ function tsMdl2Font() {
 }
 
 function tsMdl2Small() {
-    var gs = Math.round(12 * tsK());
+    var gs = eoleFontPx(Math.round(12 * tsK()));
     if (!tsMdl2Small._f || tsMdl2Small._s !== gs) {
         try { tsMdl2Small._f = gdi.Font(TS_MDL2, gs); } catch (e) { tsMdl2Small._f = null; }
         tsMdl2Small._s = gs;
@@ -177,7 +149,7 @@ function tsText(gr, text, font, color, x, y, w, h, flags) {
     try {
         gr.GdiDrawText(String(text), font, color, Math.round(x), Math.round(y),
             Math.max(1, Math.round(w)), Math.max(1, Math.round(h)), flags);
-    } catch (e) {}
+    } catch (e) { /* 静默忽略 */ }
 }
 
 function tsMouseIn(x, y, w, h) {
@@ -189,7 +161,7 @@ function tsTextW(gr, text, font) {
     try {
         var w = gr.CalcTextWidth(String(text), font);
         if (w > 0) return w;
-    } catch (e) {}
+    } catch (e) { /* 静默忽略 */ }
     return String(text).length * 7;
 }
 
@@ -209,7 +181,7 @@ function tsDarkTxt() {
             typeof darkcolors.normal_txt === 'number' && darkcolors.normal_txt) {
             tsDarkTxtCache = darkcolors.normal_txt;
         }
-    } catch (e) {}
+    } catch (e) { /* 静默忽略 */ }
     if (!tsDarkTxtCache) tsDarkTxtCache = GetGrey(200);
     return tsDarkTxtCache;
 }
@@ -273,41 +245,29 @@ function tsCfgPath() {
     return SettingsPath + 'THEME.cfg';
 }
 
-function tsLoadPage() {
-    var page = 0;
+function tsLoadCfg() {
     try {
         var t = utils.ReadTextFile(tsCfgPath());
         if (t) {
             var o = JSON.parse(String(t).replace(/^\uFEFF/, ''));
-            if (o && typeof o.page === 'number') {
-                page = tsClamp(Math.round(o.page), 0, TS_PANES.length - 1);
-            }
             if (o && o.collapsed && typeof o.collapsed === 'object') {
-                g_ts.collapsed = o.collapsed;
+                var col = {};
+                for (var k in o.collapsed) {
+                    if (!o.collapsed.hasOwnProperty(k)) continue;
+                    col[String(k).replace(/@\d+$/, '')] = o.collapsed[k];   // 兼容旧的分页节 id（s0@0 → s0）
+                }
+                g_ts.collapsed = col;
             }
         }
-    } catch (e) { page = 0; }
-    g_ts.page = page;
+    } catch (e) { /* 静默忽略 */ }
 }
 
-function tsSavePage() {
+function tsSaveCfg() {
     try {
-        if (typeof writeCfgAtomic === 'function') {
-            writeCfgAtomic(tsCfgPath(), JSON.stringify({ page: g_ts.page, collapsed: g_ts.collapsed }));
-        } else {
-            utils.WriteTextFile(tsCfgPath(), JSON.stringify({ page: g_ts.page, collapsed: g_ts.collapsed }));
-        }
-    } catch (e) {}
-}
-
-
-
-function tsComponent(name) {
-    var v = false;
-    try { v = utils.CheckComponent(name, true); } catch (e) { v = false; }
-    if (!v) return '未安装';
-    if (typeof v === 'string' && v.length) return '已安装 ' + v;
-    return '已安装';
+        var body = JSON.stringify({ collapsed: g_ts.collapsed });
+        if (typeof writeCfgAtomic === 'function') writeCfgAtomic(tsCfgPath(), body);
+        else utils.WriteTextFile(tsCfgPath(), body);
+    } catch (e) { /* 静默忽略 */ }
 }
 
 function tsRun(cmd) {
@@ -315,8 +275,8 @@ function tsRun(cmd) {
         var sh = new ActiveXObject('WScript.Shell');
         sh.Run(cmd);
         return true;
-    } catch (e) {}
-    try { utils.Run(cmd); return true; } catch (e2) {}
+    } catch (e) { /* 静默忽略 */ }
+    try { utils.Run(cmd); return true; } catch (e2) { /* 静默忽略 */ }
     return false;
 }
 
@@ -327,50 +287,43 @@ function tsOpenFolder(path) {
 
 
 
-function tsSetColorsControls(v) {
-    v = tsInt(v, 0);
-    globalProperties.colorsControls = v;
-    window.SetProperty('全局·控制栏配色', v);
-    try { window.NotifyOthers('colorsControls', v); } catch (e) {}
-    window.Repaint();
-}
 
 function tsSetDiskCache(v) {
     globalProperties.enableDiskCache = !!v;
     window.SetProperty('封面·磁盘缓存', globalProperties.enableDiskCache);
-    try { window.NotifyOthers('DiskCacheState', globalProperties.enableDiskCache); } catch (e) {}
+    try { window.NotifyOthers('DiskCacheState', globalProperties.enableDiskCache); } catch (e) { /* 静默忽略 */ }
     window.Repaint();
 }
 
 function tsSetDeleteCache(v) {
     globalProperties.deleteDiskCache = !!v;
     window.SetProperty('封面·下次启动时删除缓存', globalProperties.deleteDiskCache);
-    try { window.NotifyOthers('DeleteCacheState', globalProperties.deleteDiskCache); } catch (eDC) {}
+    try { window.NotifyOthers('DeleteCacheState', globalProperties.deleteDiskCache); } catch (eDC) { /* 静默忽略 */ }
     window.Repaint();
 }
 
 
 function tsFwApply() {
-    try { fw_cfgWrite(); } catch (e0) {}
-    try { fw_publish(); } catch (eP) {}       
-    try { fw_broadcast(fw_enabled()); } catch (eB) {}
-    try { window.NotifyOthers('fullscreenWallpaperRefit', true); } catch (e1) {}
-    try { fw_setOn(fw_enabled()); } catch (e2) {}
+    try { fw_cfgWrite(); } catch (e0) { /* 静默忽略 */ }
+    try { fw_publish(); } catch (eP) { /* 静默忽略 */ }       
+    try { fw_broadcast(fw_enabled()); } catch (eB) { /* 静默忽略 */ }
+    try { window.NotifyOthers('fullscreenWallpaperRefit', true); } catch (e1) { /* 静默忽略 */ }
+    try { fw_setOn(fw_enabled()); } catch (e2) { /* 静默忽略 */ }
     window.Repaint();
 }
 
 function tsSetWallEnabled(v) {
-    try { fw_broadcast(!!v); } catch (e) {}
+    try { fw_broadcast(!!v); } catch (e) { /* 静默忽略 */ }
     tsFwApply();
 }
 
 function tsSetWallSource(v) {
-    try { window.SetProperty(FW_PROP_SOURCE, tsInt(v, 0)); } catch (e) {}
+    try { window.SetProperty(FW_PROP_SOURCE, tsInt(v, 0)); } catch (e) { /* 静默忽略 */ }
     tsFwApply();
 }
 
 function tsSetWallQuality(v) {
-    try { window.SetProperty(FW_PROP_QUALITY, tsClamp(tsInt(v, 1), 1, 3)); } catch (e) {}
+    try { window.SetProperty(FW_PROP_QUALITY, tsClamp(tsInt(v, 1), 1, 3)); } catch (e) { /* 静默忽略 */ }
     tsFwApply();
 }
 
@@ -390,7 +343,7 @@ function tsWallPickImage() {
     if (inp === null || inp === undefined) return;
     var p = String(inp).replace(/^\s+|\s+$/g, '').replace(/^"|"$/g, '');
     if (p === cur) return;
-    if (!p) { try { fw_setImagePath(''); } catch (e2) {} tsFwApply(); return; }
+    if (!p) { try { fw_setImagePath(''); } catch (e2) { /* 静默忽略 */ } tsFwApply(); return; }
     var abs = '';
     try { abs = fw_absImagePath(p); } catch (e3) { abs = ''; }
     if (!abs) {
@@ -398,8 +351,8 @@ function tsWallPickImage() {
             '\n\n可以填绝对路径，或用 %profile%\\ 开头的路径。', '全屏壁纸');
         return;
     }
-    try { fw_setImagePath(abs); } catch (e4) {}
-    try { if (fw_source() === 0) window.SetProperty(FW_PROP_SOURCE, 1); } catch (e5) {}
+    try { fw_setImagePath(abs); } catch (e4) { /* 静默忽略 */ }
+    try { if (fw_source() === 0) window.SetProperty(FW_PROP_SOURCE, 1); } catch (e5) { /* 静默忽略 */ }
     tsFwApply();
 }
 
@@ -413,7 +366,7 @@ function tsWallPresetMenu(x, y) {
     }
     var menu = window.CreatePopupMenu();
     var curLow = '';
-    try { curLow = String(fw_imagePath() || '').toLowerCase(); } catch (e1) {}
+    try { curLow = String(fw_imagePath() || '').toLowerCase(); } catch (e1) { /* 静默忽略 */ }
     var paths = [];
     var count = 0;
     for (var i = 0; i < presets.length && count < 60; ++i) {
@@ -431,14 +384,14 @@ function tsWallPresetMenu(x, y) {
     if (!(idx >= 2000)) return;
     var pick = paths[idx - 2000];
     if (!pick) return;
-    try { fw_setImagePath(pick); } catch (e2) {}
-    try { if (fw_source() === 0) window.SetProperty(FW_PROP_SOURCE, 1); } catch (e3) {}
+    try { fw_setImagePath(pick); } catch (e2) { /* 静默忽略 */ }
+    try { if (fw_source() === 0) window.SetProperty(FW_PROP_SOURCE, 1); } catch (e3) { /* 静默忽略 */ }
     tsFwApply();
 }
 
 
 function tsHeading(text, h, noFold) {
-    return { kind: 'heading', text: text, h: h || 40, fold: (noFold ? false : true) };
+    return { kind: 'heading', text: text, h: h || tsRowH(), fold: (noFold ? false : true) };
 }
 
 
@@ -453,15 +406,8 @@ var g_ctrl = {
 function tsQueryControl() {
     g_ctrl.querying = true;
     g_ctrl.valid = false;
-    try { window.NotifyOthers('ts_control_get', 1); } catch (e) {}
+    try { window.NotifyOthers('ts_control_get', 1); } catch (e) { /* 静默忽略 */ }
     g_ctrl.querying = false;
-}
-
-function tsSetControl(key, value) {
-    try { window.NotifyOthers('ts_control', { key: key, value: value }); } catch (e) {}
-    if (g_ctrl[key] !== undefined) g_ctrl[key] = tsInt(value, 0);
-    g_ctrl.valid = true;
-    window.Repaint();
 }
 
 
@@ -474,76 +420,9 @@ var g_tb = {
 
 function tsQueryTitlebar() {
     g_tb.valid = false;
-    try { window.NotifyOthers('ts_titlebar_get', 1); } catch (e) {}
+    try { window.NotifyOthers('ts_titlebar_get', 1); } catch (e) { /* 静默忽略 */ }
 }
 
-function tsSetTitlebar(key, value) {
-    try { window.NotifyOthers('ts_titlebar', { key: key, value: value }); } catch (e) {}
-    if (g_tb[key] !== undefined) g_tb[key] = tsInt(value, 0);
-    g_tb.valid = true;
-    window.Repaint();
-}
-
-var TS_PROP_DPI      = '屏幕显示·适配快照';
-var TS_PROP_DPI_FORCE = '屏幕显示·适配倍率';
-var TS_DPI_FORCE = [0, 100, 125, 150, 175, 200];    
-
-function tsScreenDpi() {
-    var d = 96;
-    try { d = (typeof window.DPI !== 'undefined' && window.DPI) ? tsInt(window.DPI, 96) : 96; } catch (eSD) { d = 96; }
-    if (d <= 0) d = 96;
-    return d;
-}
-function tsDpiForceIndex() { return tsPropInt(TS_PROP_DPI_FORCE, 0, 0, 5); }
-function tsScreenScale() {
-    var i = tsDpiForceIndex();
-    if (i > 0) return TS_DPI_FORCE[i] / 100;
-    var s = tsScreenDpi() / 96;
-    return (s >= 1) ? s : 1;
-}
-
-function tsDpiBaseFont() {
-    var base = 14;
-    try {
-        var cur = (typeof g_fsize === 'number' && isFinite(g_fsize)) ? g_fsize : 0;
-        if (cur > 8) base = cur - tsInt(globalProperties.fontAdjustement, 0);
-    } catch (eBF) { base = 14; }
-    if (!(base > 8)) base = 14;
-    return base;
-}
-function tsDpiFontTarget(scale) {
-    var base = tsDpiBaseFont();
-    var v = Math.round(base * scale) - base;
-    return tsClamp(v, globalProperties.fontAdjustement_min, globalProperties.fontAdjustement_max);
-}
-
-function tsDpiSnap() {
-    var raw = '';
-    try { raw = String(window.GetProperty(TS_PROP_DPI, '')); } catch (e0) { raw = ''; }
-    if (!raw) return null;
-    var p = raw.split('|');
-    if (p.length < 5) return null;
-    return {
-        compact: tsInt(p[0], 0), mini: tsInt(p[1], 1), font: tsInt(p[2], 0),
-        rowh: tsInt(p[3], TS_BASE_ROWH), scale: parseFloat(p[4]) || 0
-    };
-}
-function tsDpiSaveSnap(o) {
-    try {
-        window.SetProperty(TS_PROP_DPI, [o.compact, o.mini, o.font, o.rowh, o.scale].join('|'));
-    } catch (eSS) {}
-}
-
-function tsDpiSetFont(v) {
-    v = tsClamp(tsInt(v, 0), globalProperties.fontAdjustement_min, globalProperties.fontAdjustement_max);
-    globalProperties.fontAdjustement = v;
-    try { window.SetProperty('全局·字体调整', v); } catch (eF1) {}
-    try { window.NotifyOthers('set_font', v); } catch (eF2) {}
-    try { if (typeof get_font === 'function') get_font(); } catch (eF3) {}
-    tsFont._f = null;       
-    tsMdl2Font._f = null;
-    tsMdl2Small._f = null;
-}
 
 var TS_PROP_FONT_MODE = '全局·字体样式';
 var TS_PROP_FONT_NAME = '全局·字体名称';
@@ -551,7 +430,7 @@ function tsFontModeGet() {
 	try {
 		var st = (typeof tsReadFontState === 'function') ? tsReadFontState() : null;
 		if (st && st.mode >= 0) return tsClamp(st.mode, 0, 2);
-	} catch (eFM1) {}
+	} catch (eFM1) { /* 静默忽略 */ }
 	var v = 0;
 	try { v = tsInt(window.GetProperty(TS_PROP_FONT_MODE, 0), 0); } catch (eFM0) { v = 0; }
 	return tsClamp(v, 0, 2);
@@ -570,7 +449,7 @@ function tsFamilyOfMode(mode) {
 		try {
 			var f = (window.InstanceType == 0) ? window.GetFontCUI(FontTypeCUI.items) : window.GetFontDUI(FontTypeDUI.playlists);
 			if (f) { var nm = String(f.Name || ''); if (nm) return nm; }
-		} catch (eFN2) {}
+		} catch (eFN2) { /* 静默忽略 */ }
 	}
 	return 'Microsoft YaHei UI';
 }
@@ -584,7 +463,7 @@ function tsFontInfo() {
 	var mode = tsFontModeGet();
 	var src = (mode === 0) ? '默认' : (mode === 1 ? '跟随DUI' : '自定义');
 	var size = 13;
-	try { if (typeof g_fsize === 'number' && isFinite(g_fsize)) size = g_fsize; } catch (eFZ) {}
+	try { if (typeof g_fsize === 'number' && isFinite(g_fsize)) size = g_fsize; } catch (eFZ) { /* 静默忽略 */ }
 	return fam + '　' + size + ' 号　来源：' + src + (ok ? '' : '（系统里没有该字体，已回退微软雅黑 UI）');
 }
 function tsSetFontMode(v) {
@@ -593,13 +472,13 @@ function tsSetFontMode(v) {
 	if (v === 2) {
 		var fam = tsFontFamilyNow();
 		var fsz = 13, fst = 0;
-		try { if (typeof g_fsize === 'number' && isFinite(g_fsize)) fsz = Math.round(g_fsize); } catch (eFS0) {}
-		try { if (typeof g_fstyle === 'number' && isFinite(g_fstyle)) fst = g_fstyle; } catch (eFST0) {}
+		try { if (typeof g_fsize === 'number' && isFinite(g_fsize)) fsz = Math.round((typeof g_fdsize === 'number' && g_fdsize > 0) ? g_fdsize : g_fsize); } catch (eFS0) { /* 静默忽略 */ }
+		try { if (typeof g_fstyle === 'number' && isFinite(g_fstyle)) fst = g_fstyle; } catch (eFST0) { /* 静默忽略 */ }
 		var def = null;
 		try { def = (window.DrawMode === 1) ? d2d.Font(fam, fsz, fst) : gdi.Font(fam, fsz, fst); } catch (eFD0) { def = null; }
 		var picked = null;
 		try { picked = utils.FontPicker(def); } catch (eFP0) {
-			try { fb.ShowPopupMessage('打开系统字体对话框失败：' + eFP0, '字体样式'); } catch (eFPX) {}
+			try { fb.ShowPopupMessage('打开系统字体对话框失败：' + eFP0, '字体样式'); } catch (eFPX) { /* 静默忽略 */ }
 			return;
 		}
 		if (!picked || picked === def) return;       
@@ -608,517 +487,85 @@ function tsSetFontMode(v) {
 		var ok = false;
 		try { ok = utils.CheckFont(cand); } catch (eFP2) { ok = false; }
 		if (!ok) {
-			try { fb.ShowPopupMessage('系统里找不到字体「' + cand + '」，已放弃。', '字体样式'); } catch (eFP3) {}
+			try { fb.ShowPopupMessage('系统里找不到字体「' + cand + '」，已放弃。', '字体样式'); } catch (eFP3) { /* 静默忽略 */ }
 			return;
 		}
-		try { window.SetProperty(TS_PROP_FONT_NAME, cand); } catch (eFP4) {}
+		try { window.SetProperty(TS_PROP_FONT_NAME, cand); } catch (eFP4) { /* 静默忽略 */ }
 	}
-	try { window.SetProperty(TS_PROP_FONT_MODE, v); } catch (eFP4) {}
+	try { window.SetProperty(TS_PROP_FONT_MODE, v); } catch (eFP4) { /* 静默忽略 */ }
 	var famSave = (v === 2) ? cand : tsFamilyOfMode(v);
-	try { utils.WriteTextFile(TS_FONT_STATE_PATH, String(v) + '|' + famSave, false); } catch (eFW0) {}
-	try { if (typeof get_font === 'function') get_font(); } catch (eFP5) {}
+	try { utils.WriteTextFile(TS_FONT_STATE_PATH, String(v) + '|' + famSave, false); } catch (eFW0) { /* 静默忽略 */ }
+	try { if (typeof get_font === 'function') get_font(); } catch (eFP5) { /* 静默忽略 */ }
 	tsFont._f = null;
 	tsMdl2Font._f = null;
 	tsMdl2Small._f = null;
 	g_ts.rows = null;
-	try { window.NotifyOthers('set_font', globalProperties.fontAdjustement); } catch (eFP6) {}
+	try { window.NotifyOthers('set_font', globalProperties.fontAdjustement); } catch (eFP6) { /* 静默忽略 */ }
 	window.Repaint();
 }
-function tsDpiSetRowH(base, scale) {
-    var want = Math.round(tsInt(base, TS_BASE_ROWH) * ((scale && scale > 0) ? scale : 1));
-    try { window.SetProperty(TS_PROP_ROWH, tsClamp(want, 40, 120)); } catch (eRH) {}
-    tsMdl2Font._f = null;       
-    tsMdl2Small._f = null;
-    g_ts.rows = null;
-    try {
-        var cr = tsContentRect();
-        g_ts.scroll = Math.round(tsClamp(g_ts.scroll, 0, Math.max(0, g_ts.contentH - cr.h)));
-    } catch (eRS2) {}
+// ===== 界面缩放（DPI）=====
+var TS_SCALING_LABELS = ['跟随系统（ DPI ）', '100%（重启生效）', '125%（重启生效）', '150%（重启生效）', '175%（重启生效）', '200%（重启生效）'];
+
+var g_tsScalingCached = -1;
+
+function tsScalingModeNow() {
+	if (g_tsScalingCached >= 0) return g_tsScalingCached;
+	var v = 0;
+	try {
+		// oPanelSetting 的 value 构造时是默认值，必须先按文件名读一次真实档位
+		if (typeof interface_scaling_mode !== 'undefined' && typeof interface_scaling_mode.getFileValue === 'function') {
+			try { interface_scaling_mode.getFileValue(); } catch (eGFV) { /* 静默忽略 */ }
+		}
+		if (typeof EoleScaling !== 'undefined' && EoleScaling && typeof EoleScaling.getMode === 'function') {
+			v = EoleScaling.getMode();
+		} else if (typeof interface_scaling_mode !== 'undefined') {
+			v = interface_scaling_mode.getValue();
+		}
+	} catch (eSM0) { v = 0; }
+	g_tsScalingCached = tsClamp(tsInt(v, 0), 0, 5);
+	return g_tsScalingCached;
 }
 
-function tsDpiSetCompact(v) {
-    v = tsClamp(tsInt(v, 0), 0, 3);
-    if (tsInt(compact_titlebar.value, 0) === v) return;
-    try { compact_titlebar.setValue(v); } catch (eC1) {}
-    tsSetTitlebar('compacttitlebar', v);
+function tsScalingModeSet(i) {
+	var v = tsClamp(tsInt(i, 0), 0, 5);
+	if (v === tsScalingModeNow()) return;
+	var ok = false;
+	try {
+		if (typeof EoleScaling !== 'undefined' && EoleScaling && typeof EoleScaling.setMode === 'function') {
+			EoleScaling.setMode(v);
+			ok = true;
+		}
+	} catch (eSM1) { ok = false; }
+	if (!ok) {
+		try {
+			interface_scaling_mode.getFileValue();
+			interface_scaling_mode.setValue(v, false);
+		} catch (eSM2) { /* 静默忽略 */ }
+	}
+	window.Repaint();
+	g_tsScalingCached = v;
 }
-function tsDpiSetMini(v) {
-    v = tsClamp(tsInt(v, 1), 0, 1);
-    if (tsInt(mini_controlbar.value, 1) === v) return;
-    try { mini_controlbar.setValue(v); } catch (eM1) {}
-}
-function tsDpiSetRailWide(on) {
-    try { if (typeof railWidePrefSet === 'function') railWidePrefSet(on ? 1 : 0); } catch (eRW) {}
-    try { window.NotifyOthers('eole_layout', true); } catch (eRW2) {}
-}
-
-function tsDpiApply() {
-    var scale = tsScreenScale();
-    var snap = tsDpiSnap();
-    if (!snap) {
-        snap = {
-            compact: tsInt(compact_titlebar.value, 0),
-            mini: tsInt(mini_controlbar.value, 1),
-            font: tsInt(globalProperties.fontAdjustement, 0),
-            rowh: tsRowH(),
-            scale: 0
-        };
-        tsDpiSaveSnap(snap);
-    }
-    var curCompact = tsInt(compact_titlebar.value, 0);
-    var isRail = curCompact === 3;
-    if (isRail) snap.compact = 3;
-    var snapCompact = tsInt(snap.compact, 0);
-    snap.scale = scale;
-    tsDpiSaveSnap(snap);
-    if (scale <= 1.001) {
-        if (isRail) tsDpiSetRailWide(false);
-        else if (snapCompact !== 3) tsDpiSetCompact(snapCompact);
-        tsDpiSetMini(tsInt(snap.mini, 1));
-    } else {
-        if (isRail) tsDpiSetRailWide(true);
-        else if (curCompact === 1) tsDpiSetCompact(2);
-        tsDpiSetMini(0);
-    }
-    tsDpiSetFont(tsDpiFontTarget(scale));
-    try { window.NotifyOthers('ts_dpi_preset', { mode: 'apply', scale: scale }); } catch (eN4) {}
-    var rowBase = tsInt(snap.rowh, TS_BASE_ROWH);
-    if (scale <= 1.001) rowBase = TS_BASE_ROWH;
-    tsDpiSetRowH(rowBase, scale);
-    window.Repaint();
-}
-
-function tsDpiRestore() {
-    var snap = tsDpiSnap();
-    if (!snap) {
-        fb.ShowPopupMessage('还没有做过屏幕适配，没有可还原的内容。', '屏幕显示');
-        return;
-    }
-    if (tsInt(snap.compact, 0) === 3) {
-        tsDpiSetRailWide(false);
-        tsDpiSetCompact(3);
-    } else {
-        tsDpiSetCompact(tsInt(snap.compact, 0));
-    }
-    tsDpiSetMini(tsInt(snap.mini, 1));
-    tsDpiSetFont(tsInt(snap.font, 0));
-    try { window.NotifyOthers('ts_dpi_preset', { mode: 'restore', scale: 1 }); } catch (eR3) {}
-    tsDpiSetRowH(tsInt(snap.rowh, TS_BASE_ROWH), 1);
-    try { window.SetProperty(TS_PROP_DPI, ''); } catch (eR4) {}
-    window.Repaint();
-}
-
-
 
 var g_ti = { val: 0, valid: false, timer: 0 };
 
-function tsInfoStates() {
-    return [trackinfoslib_state, trackinfosplaylist_state, trackinfosbio_state,
-        trackinfoslxbox_state, trackinfosmdrop_state, trackinfosmpv_state, trackinfostheme_state];
-}
-
 function tsQueryInfo() {
     g_ti.timer = 0;
-    try { window.NotifyOthers('ts_info_get', 1); } catch (e) {}
+    try { window.NotifyOthers('ts_info_get', 1); } catch (e) { /* 静默忽略 */ }
 }
 
 function tsQueryInfoLater() {
-    if (g_ti.timer) { try { window.ClearTimeout(g_ti.timer); } catch (e0) {} }
+    if (g_ti.timer) { try { window.ClearTimeout(g_ti.timer); } catch (e0) { /* 静默忽略 */ } }
     g_ti.timer = window.SetTimeout(tsQueryInfo, 0);
-}
-
-function tsSetInfo(raw) {
-    g_ti.val = tsInt(raw, 0);
-    g_ti.valid = true;
-    try { window.NotifyOthers('ts_info_set', g_ti.val); } catch (e) {}
-    window.Repaint();
-}
-
-
-function tsAllDarkOn() {
-    try { if (typeof fw_themeDark === 'function') return !!fw_themeDark(); } catch (e0) {}
-    try {
-        return darklib_state.isActive() && darkplaylist_state.isActive() &&
-            darkbio_state.isActive() && darklxbox_state.isActive();
-    } catch (e) { return false; }
 }
 
 var g_dark = { val: 0, valid: false };
 
-function tsSetAllDark(v) {
-    v = !!v;
-    g_dark.val = v ? 1 : 0;
-    g_dark.valid = true;
-    try { window.NotifyOthers('ts_lightswitch', v); } catch (e) {}
-    window.Repaint();
-}
-
-
-var g_ts_presetDir = null;
-var g_ts_presetTitles = {};
-
-function tsPresetDir() {
-    if (g_ts_presetDir !== null) return g_ts_presetDir;
-    var base = '';
-    try { base = String(fb.ComponentPath || '').replace(/[\\/]+$/, ''); } catch (e) { base = ''; }
-    if (!base) {
-        try { base = ProfilePath.replace(/[\\/]+$/, '') + '\\user-components-x64\\foo_uie_jsplitter'; } catch (e2) { base = ''; }
-    }
-    g_ts_presetDir = base + '\\samples\\vis\\MilkDrop\\';
-    return g_ts_presetDir;
-}
-
-function tsPresetTitle(dir, id) {
-    if (g_ts_presetTitles[id] !== undefined) return g_ts_presetTitles[id];
-    var t = '';
-    try {
-        var txt = String(utils.ReadTextFile(dir + id + '.js') || '');
-        var m = /MilkDrop\s*\d{4}\s*[\u2014\u2013-]\s*([^\r\n]+)/.exec(txt.slice(0, 400));
-        if (m) t = m[1].replace(/[.。]\s*$/, '');
-    } catch (e) { t = ''; }
-    g_ts_presetTitles[id] = t;
-    return t;
-}
-
-function tsPresetMenu(x, y) {
-    var dir = tsPresetDir();
-    var files = [];
-    try { files = utils.Glob(dir + '*.js'); } catch (e) { files = []; }
-    if (!files || !files.length) {
-        fb.ShowPopupMessage('没有找到 MilkDrop 预设目录：\n' + dir +
-            '\n\n请确认 foo_uie_jsplitter 的 samples\\vis\\MilkDrop 目录还在。', 'MilkDrop 预设');
-        return;
-    }
-    var menu = window.CreatePopupMenu();
-    var idByMenu = {};
-    var count = 0;
-    for (var i = 0; i < files.length; ++i) {
-        var m = /(\d{4})\.js$/i.exec(files[i]);
-        if (!m) continue;
-        var id = m[1];
-        var title = tsPresetTitle(dir, id);
-        idByMenu[1000 + i] = id;
-        count++;
-        menu.AppendMenuItem(MF_STRING, 1000 + i, id + (title ? ('  ' + title) : ''));
-        if (tsInt(milkdropvis_state.value, -1) === tsInt(id, -2)) menu.CheckMenuItem(1000 + i, true);
-    }
-    if (!count) {
-        fb.ShowPopupMessage('预设目录里没有 4 位编号的 .js 预设：\n' + dir, 'MilkDrop 预设');
-        menu = null;
-        return;
-    }
-    var idx = menu.TrackPopupMenu(x, y, 0x0020);
-    menu = null;
-    var pick = idByMenu[idx];
-    if (pick) milkdropvis_state.setValue(tsInt(pick, 14));
-}
-
-
-function tsFixFilterSpace() {
-    if (!filter1_state.isActive() && !filter2_state.isActive() && !filter3_state.isActive()) {
-        filters_panel_state.setValue(0);
-    } else if (!filters_panel_state.isActive()) {
-        filters_panel_state.setValue(1);
-    }
-}
-
-function tsStateRow(id, label, desc, kind, st, labels, extra) {
-    var row = {
-        id: id, label: label, desc: desc, kind: kind,
-        labels: labels,
-        get: function () { return tsInt(st.value, 0); },
-        set: function (v) { st.setValue(tsInt(v, 0)); }
-    };
-    if (extra) for (var k in extra) if (extra.hasOwnProperty(k)) row[k] = extra[k];
-    return row;
-}
-
 function tsRows() {
-    if (g_ts.rows && g_ts.rowsPage === g_ts.page) return g_ts.rows;
+    if (g_ts.rows) return g_ts.rows;
     var R = [];
 
-    if (g_ts.page === 0) {
-        R.push(tsHeading('标题栏设置'));
-        R.push({
-            id: 'titlebar', label: '标题栏形态',
-            desc: '紧凑标题栏会把主区整体上移',
-            kind: 'choice',
-            labels: ['标准两行', '常规紧凑', '加宽紧凑', '折叠侧边栏'],
-            get: function () { return tsInt(compact_titlebar.value, 0); },
-            set: function (v) {
-                var vv = tsClamp(tsInt(v, 0), 0, 3);
-                compact_titlebar.setValue(vv);
-                tsSetTitlebar('compacttitlebar', vv);
-            }
-        });
-        R.push({
-            id: 'tb_titleinfo', label: '标题栏显示曲目信息', desc: '标题栏右侧显示正在播放的歌名',
-            kind: 'toggle',
-            get: function () { return g_tb.valid ? tsInt(g_tb.titleinfo, 0) : 0; },
-            set: function (v) { tsSetTitlebar('titleinfo', v ? 1 : 0); }
-        });
-        R.push({
-            id: 'tb_titleformat', label: '正在播放曲目标题格式', desc: '使用完整的 foobar 标题格式化语法',
-            kind: 'button', button: '编辑格式…',
-            get: function () { return 0; }, set: function () {},
-            action: function () { tsSetTitlebar('titleformat', 1); }
-        });
-        R.push({
-            id: 'tb_uppercase', label: '面板按钮文字大写', desc: '标题栏与面板按钮的文字转大写',
-            kind: 'toggle',
-            get: function () { return g_tb.valid ? tsInt(g_tb.uppercase, 0) : 0; },
-            set: function (v) { tsSetTitlebar('uppercase', v ? 1 : 0); }
-        });
-        R.push({
-            id: 'tb_minimenu', label: '迷你主菜单按钮', desc: '用一个小按钮代替完整主菜单栏',
-            kind: 'toggle',
-            get: function () { return g_tb.valid ? tsInt(g_tb.minimenu, 0) : 0; },
-            set: function (v) { tsSetTitlebar('minimenu', v ? 1 : 0); }
-        });
-        R.push({
-            id: 'tb_search', label: '始终显示搜索框', desc: '紧凑标题栏下由标题栏自动决定',
-            kind: 'toggle',
-            get: function () { return g_tb.valid ? tsInt(g_tb.search, 0) : 0; },
-            set: function (v) { tsSetTitlebar('search', v ? 1 : 0); }
-        });
-        R.push({
-            id: 'tb_remember', label: '启动时恢复面板状态', desc: '重新打开时回到上次停留的主区模式（MilkDrop、MPV、主题设置除外）',
-            kind: 'toggle',
-            get: function () { return g_tb.valid ? tsInt(g_tb.remember, 0) : 0; },
-            set: function (v) { tsSetTitlebar('remember', v ? 1 : 0); }
-        });
-        R.push({
-            id: 'tb_hidelxbox', label: '隐藏洛雪音源面板', desc: '隐藏后标题栏菜单里不再出现洛雪音源',
-            kind: 'toggle',
-            get: function () { return g_tb.valid ? tsInt(g_tb.hide_lxbox, 0) : 0; },
-            set: function (v) { tsSetTitlebar('hide_lxbox', v ? 1 : 0); }
-        });
-
-        R.push({
-            id: 'tbbtns', label: '标题栏按钮', desc: '点亮的显示、变暗的隐藏；选中的图标下方有下划线',
-            kind: 'iconbar',
-            icons: [
-                { key: 'btn_nowplaying',    name: '右侧栏可见性按钮', glyph: 'nowplaying' },
-                { key: 'btn_configlayout',  name: '面板布局按钮',     glyph: '\uE8C0' },
-                { key: 'btn_themesettings', name: '主题设置按钮',     glyph: '\uE713' },
-                { key: 'btn_rightsidebar',  name: '右侧栏功能按钮',   glyph: '\uE77B' },
-                { key: 'btn_lightswitch',   name: '明暗切换按钮',     glyph: 'lightswitch' },
-                { key: 'btn_fullscreen',    name: '全屏按钮',         glyph: '\uE9E3' },
-                { key: 'btn_search',        name: '搜索按钮',         glyph: '\uE721' }
-            ],
-            get: function (k) { return g_tb.valid ? tsInt(g_tb[k], 0) : 0; },
-            set: function (k, v) { tsSetTitlebar(k, v ? 1 : 0); }
-        });
-        R.push(tsHeading('控制栏设置'));
-        R.push({
-            id: 'controlbar', label: '控制栏高度',
-            desc: '「加宽」即控制栏右键的加宽控制栏；迷你高度更省纵向空间',
-            kind: 'choice',
-            labels: ['迷你', '加宽'],
-            get: function () { return mini_controlbar.isActive() ? 0 : 1; },
-            set: function (v) {
-                mini_controlbar.setValue(tsInt(v, 0) === 1 ? 0 : 1);
-            }
-        });
-        R.push({
-            id: 'trackinfo', label: '曲目详情显示',
-            desc: '控制栏进度条上方那行歌名与歌手；与右键「曲目详情」3015 同源',
-            kind: 'toggle',
-            get: function () { return g_ctrl.valid ? tsInt(g_ctrl.trackinfo, 0) : (showtrackinfo_big.isActive() ? 1 : 0); },
-            set: function (v) { tsSetControl('trackinfo', v ? 1 : 0); }
-        });
-        R.push({
-            id: 'tdlines', label: '曲目详情行数', desc: '对应控制栏右键「曲目详情 → 双行显示」',
-            kind: 'choice',
-            labels: ['单行', '双行'],
-            get: function () { return g_ctrl.valid ? tsInt(g_ctrl.rows, 0) : 0; },
-            set: function (v) { tsSetControl('rows', tsInt(v, 0)); }
-        });
-        R.push({
-            id: 'tdprefix', label: '曲目标题前缀', desc: '在曲名前加「碟号.音轨号」前缀',
-            kind: 'toggle',
-            get: function () { return g_ctrl.valid ? tsInt(g_ctrl.prefix, 0) : 0; },
-            set: function (v) { tsSetControl('prefix', v ? 1 : 0); }
-        });
-        R.push({
-            id: 'cover', label: '显示当前播放封面',
-            desc: '控制栏最左侧的方形封面；完整/迷你各有一份状态，照右键菜单的规则走',
-            kind: 'toggle',
-            get: function () {
-                return (layout_state.isEqual(0) ? coverpanel_state_big.isActive() : coverpanel_state_mini.isActive()) ? 1 : 0;
-            },
-            set: function (v) {
-                if (layout_state.isEqual(0)) coverpanel_state_big.setValue(v ? 1 : 0);
-                else coverpanel_state_mini.setValue(v ? 1 : 0);
-            }
-        });
-        R.push({
-            id: 'volume', label: '始终显示音量条', desc: '控制栏右键里的同名选项',
-            kind: 'toggle',
-            get: function () { return g_ctrl.valid ? tsInt(g_ctrl.volume, 0) : 0; },
-            set: function (v) { tsSetControl('volume', v ? 1 : 0); }
-        });
-        R.push({
-            id: 'cursor', label: '滑块光标', desc: '进度条滑块的外观',
-            kind: 'choice',
-            labels: ['圆形', '实心圆盘', '悬停时显示实心圆盘'],
-            get: function () { return g_ctrl.valid ? tsClamp(tsInt(g_ctrl.cursor, 0), 0, 2) : 0; },
-            set: function (v) { tsSetControl('cursor', tsInt(v, 0)); }
-        });
-        R.push({
-            id: 'ctlbtns', label: '控制栏按钮', desc: '点亮的显示、变暗的隐藏；选中的图标下方有下划线',
-            kind: 'iconbar',
-            icons: [
-                { key: 'btn_stop',      name: '停止按钮',        glyph: '\uE71A' },
-                { key: 'btn_repeat',    name: '循环按钮',        glyph: '\uE8EE' },
-                { key: 'btn_shuffle',   name: '乱序按钮',        glyph: '\uE8AB' },
-                { key: 'btn_random',    name: '随机按钮',        glyph: '\uEA69' },
-                { key: 'btn_open',      name: '打开文件按钮',    glyph: '\uE838' },
-                { key: 'btn_desktoplyric', name: '桌面歌词按钮', glyph: '\uE775' },
-                { key: 'btn_device',    name: '输出设备与 DSP',  glyph: '\uE839' },
-                { key: 'btn_equalizer', name: '均衡器',          glyph: '\uE9D2' },
-                { key: 'btn_rating',    name: '评级',            glyph: '\uE735' },
-                { key: 'btn_scheduler', name: '电源计划',        glyph: '\uE7E8' }
-            ],
-            get: function (k) { return g_ctrl.valid ? tsInt(g_ctrl[k], 0) : 0; },
-            set: function (k, v) { tsSetControl(k, v ? 1 : 0); }
-        });
-        R.push(tsHeading('左侧栏设置'));
-        R.push(tsStateRow('libwidth', '媒体库左栏宽度', '模式 0 左侧筛选栏（100-900）', 'step', libraryfilter_width,
-            null, { step: 10, min: 100, max: 900, format: function (v) { return v + ' px'; } }));
-        R.push({
-            id: 'libfilter', label: '显示左侧栏菜单（媒体库或筛选器）',
-            desc: '关闭后模式 0 的左栏整体隐藏，主区更宽',
-            kind: 'toggle',
-            get: function () { return libraryfilter_state.isActive() ? 1 : 0; },
-            set: function (v) { libraryfilter_state.setValue(v ? 1 : 0); }
-        });
-        R.push({
-            id: 'libstyle', label: '左侧栏菜单样式',
-            desc: '树形目录 LibraryTree；筛选面板 LibraryFilter',
-            kind: 'choice',
-            labels: ['筛选样式', '树形目录'],
-            get: function () { return librarytree.isActive() ? 1 : 0; },
-            set: function (v) { librarytree.setValue(tsInt(v, 0)); }
-        });
-        R.push(tsStateRow('plwidth', '播放列表管理器宽度', '模式 1 左侧列表管理器（100-900）', 'step', playlistpanel_width,
-            null, { step: 10, min: 100, max: 900, format: function (v) { return v + ' px'; } }));
-
-        R.push(tsHeading('右侧栏设置'));
-        R.push(tsStateRow('rightwidth', '右侧栏宽度', '所有模式共用的右侧播放列表（100-900）', 'step', rightplaylist_width,
-            null, { step: 10, min: 100, max: 900, format: function (v) { return v + ' px'; } }));
-        R.push({
-            id: 'infopos', label: '曲目详情（封面/属性）位置',
-            desc: '右侧栏上方的封面与属性面板；选顶部或底部会自动显示右栏',
-            kind: 'choice',
-            labels: ['顶部', '底部', '隐藏'],
-            get: function () {
-                var raw = 0;
-                if (g_ti.valid) raw = tsInt(g_ti.val, 0);
-                else { try { var ii = tsClamp(tsInt(main_panel_state.value, 0), 0, 6); raw = tsInt(tsInfoStates()[ii].value, 0); } catch (eIG) { raw = 0; } }
-                return (raw === 1) ? 0 : (raw === 2 ? 1 : 2);
-            },
-            set: function (v) {
-                var map = [1, 2, 0];
-                tsSetInfo(map[tsClamp(tsInt(v, 0), 0, 2)]);
-                g_ts.rows = null;
-            }
-        });
-
-        R.push(tsHeading('主区内容设置'));
-        R.push({
-            id: 'filters3', label: '播放列表视图筛选器',
-            desc: '左侧下拉是筛选区占播放列表的高度比例，右侧三个按钮依次为左 / 中 / 右',
-            kind: 'menu_tri',
-            menuPrefix: '筛选器比例',
-            menuLabels: ['隐藏', '20%', '30%', '40%', '60%', '满高'],
-            labels: ['左', '中', '右'],
-            menuGet: function () { return tsInt(filters_panel_state.value, 0); },
-            menuSet: function (v) {
-                var hv = tsInt(v, 0);
-                if (hv > 0 && !filter1_state.isActive() && !filter2_state.isActive() && !filter3_state.isActive()) {
-                    filter1_state.setValue(1);
-                }
-                filters_panel_state.setValue(hv);
-            },
-            get: function (i) {
-                var k = ['filter1', 'filter2', 'filter3'][tsClamp(tsInt(i, 0), 0, 2)];
-                return panelSetting(k + '_state').isActive() ? 1 : 0;
-            },
-            set: function (i, v) {
-                var k = ['filter1', 'filter2', 'filter3'][tsClamp(tsInt(i, 0), 0, 2)];
-                panelSetting(k + '_state').setValue(v ? 1 : 0);
-                tsFixFilterSpace();
-            }
-        });
-        R.push({
-            id: 'lyricsvis', label: '歌词面板比例与开关', desc: '第 3 模式（简介歌词）右侧歌词面板；左侧为歌词宽度比例',
-            kind: 'menu_toggle',
-            menuPrefix: '歌词宽度比例',
-            menuLabels: TS_LYRIC_PCTS,                   
-            menuGet: function () { return tsLyricPctIndex(); },
-            menuSet: function (i) { tsLyricSetPct(tsInt(i, 3)); },
-            get: function () { return lyrics_state.isActive() ? 1 : 0; },
-            set: function (v) {
-                if (v) {
-                    var w = tsInt(window.GetProperty(TS_PROP_LYRICW, 5), 5);
-                    lyrics_state.setValue(tsClamp(w > 0 ? w : 5, 1, 11));
-                } else {
-                    var cur = tsInt(lyrics_state.value, 0);
-                    if (cur > 0) { try { window.SetProperty(TS_PROP_LYRICW, cur); } catch (eLW) {} }
-                    lyrics_state.setValue(0);
-                }
-            }
-        });
-        R.push({
-            id: 'mdfps', label: 'MilkDrop帧率与预设',
-            desc: '模式和预设由 MilkDrop 面板自己维持；左侧按钮从 samples\\vis\\MilkDrop 选预设',
-            kind: 'button_choice',
-            button: '选择预设…',
-            labels: ['30 fps', '60 fps', '120 fps'],
-            get: function () { return tsInt(milkdropfps_state.value, 0); },
-            set: function (v) { milkdropfps_state.setValue(tsInt(v, 0)); },
-            action: function () { tsPresetMenu(g_ts.mouse.x, g_ts.mouse.y); }
-        });
-
-    } else if (g_ts.page === 1) {
-        R.push(tsHeading('配色', 0, true));
-        R.push({
-            id: 'darkall', label: '深色与浅色',
-            desc: '与标题栏右上角的明暗切换按钮同源：一处控制四个主区（媒体库 / 播放列表 / 艺术家简介 / 可视化）',
-            kind: 'choice',
-            labels: ['浅色', '深色'],
-            get: function () {
-                if (g_dark.valid) return g_dark.val ? 1 : 0;
-                return tsAllDarkOn() ? 1 : 0;
-            },
-            set: function (i) {
-                var want = tsInt(i, 0) === 1;
-                g_dark.val = want ? 1 : 0;
-                g_dark.valid = true;
-                tsSetAllDark(want);
-            }
-        });
-        R.push({
-            id: 'duifollow', label: '监视 DUI 深浅色',
-            desc: '跟随 DUI 的配色自动切换本主题深浅（全屏壁纸菜单里的同一项）',
-            kind: 'toggle',
-            get: function () { return g_tb.valid ? tsInt(g_tb.duifollow, 0) : 0; },
-            set: function (v) { tsSetTitlebar('duifollow', v ? 1 : 0); }
-        });
-        R.push({
-            id: 'ctrlpalette', label: '控制栏配色', desc: '「跟随面板」会随当前模式的深浅走',
-            kind: 'choice',
-            labels: ['跟随面板', '浅色', '深色'],
-            get: function () {
-                var v = tsInt(globalProperties.colorsControls, 0);
-                if (v === 0 || v === 1) return 1;
-                if (v === 2 || v === 3) return 2;
-                return 0;
-            },
-            set: function (i) { tsSetColorsControls([4, 0, 2][tsInt(i, 0)]); }
-        });
-        R.push(tsHeading('全屏壁纸', 0, true));
+    {
+        R.push(tsHeading('全屏壁纸'));
         R.push({
             id: 'wallon', label: '启用全屏壁纸', desc: '整窗背景使用壁纸（主菜单「全屏壁纸」的开关）',
             kind: 'toggle',
@@ -1156,14 +603,14 @@ function tsRows() {
             id: 'wallblur', label: '模糊强度', desc: '全屏壁纸全局项（与主菜单「全屏壁纸」同源），深浅主题各一份',
             kind: 'slider', step: 5, min: 0, max: 90,
             get: function () { return tsClamp(Math.round(fw_blurValue()), 0, 90); },
-            set: function (v) { try { fw_setBlur(tsInt(v, 0)); } catch (e2) {} tsFwApply(); },
+            set: function (v) { try { fw_setBlur(tsInt(v, 0)); } catch (e2) { /* 静默忽略 */ } tsFwApply(); },
             format: function (v) { return String(v); }
         });
         R.push({
             id: 'wallmask', label: '蒙版浓度', desc: '全屏壁纸全局项：压在壁纸上的一层底色，越深文字越清楚',
             kind: 'slider', step: 10, min: 0, max: 255,
             get: function () { return tsClamp(Math.round(fw_maskRaw()), 0, 255); },
-            set: function (v) { try { fw_setMask(tsInt(v, 0)); } catch (e3) {} tsFwApply(); },
+            set: function (v) { try { fw_setMask(tsInt(v, 0)); } catch (e3) { /* 静默忽略 */ } tsFwApply(); },
             format: function (v) { return String(v); }
         });
         R.push({
@@ -1178,16 +625,14 @@ function tsRows() {
             kind: 'button', button: '刷新',
             get: function () { return 0; }, set: function () {},
             action: function () {
-                try { window.NotifyOthers('fullscreenWallpaperRefit', true); } catch (e4) {}
+                try { window.NotifyOthers('fullscreenWallpaperRefit', true); } catch (e4) { /* 静默忽略 */ }
                 window.Repaint();
             }
         });
-        R.push({
-            kind: 'note',
-            text: '提示：壁纸每一项与标题栏右键「全屏壁纸」菜单同源，两边实时同步。'
-        });
 
-    } else if (g_ts.page === 2) {
+    }
+    {
+        R.push(tsHeading('封面与缓存'));
         R.push({
             id: 'mem', label: '内存占用策略', desc: '改动会重载所有面板，请稍等一两秒',
             kind: 'menu',
@@ -1234,12 +679,10 @@ function tsRows() {
             get: function () { return globalProperties.deleteDiskCache ? 1 : 0; },
             set: function (v) { tsSetDeleteCache(v); }
         });
-        R.push({
-            kind: 'note',
-            text: '提示：封面缓存按专辑建立，第一次显示某张封面会稍慢，第二次就快了。'
-        });
 
-    } else if (g_ts.page === 3) {
+    }
+    {
+        R.push(tsHeading('窗口与字体'));
         R.push({
             id: 'frame', label: '隐藏原生边框与标题栏',
             desc: '打开为隐藏，由自绘标题栏拖动窗口（主题默认隐藏）',
@@ -1261,11 +704,6 @@ function tsRows() {
             set: function (v) { var s = chromeRead(); s.status = !v; chromeApply(s); window.Repaint(); }
         });
         R.push({
-            kind: 'note',
-            text: '提示：边框/菜单栏/状态栏统一由 uie_jsplitter 负责；改完会立即重排窗口，如边框没变，点击下方「重载所有面板」。'
-        });
-        R.push({ id: 'font_div', kind: 'divider', h: Math.round(14 * tsK()) });
-        R.push({
             id: 'fontmode', label: '字体样式',
             desc: '默认＝微软雅黑 UI（主题内置）；跟随DUI＝用 foobar2000 播放列表字体；自定义＝系统字体对话框里选',
             kind: 'choice',
@@ -1286,113 +724,18 @@ function tsRows() {
             get: function () { return 0; },           
             set: function (i) { tsFontStepGlobal(i === 0 ? -1 : (i === 1 ? 0 : 1)); }
         });
-        R.push({ id: 'dpi_div', kind: 'divider', h: Math.round(16 * tsK()) });
         R.push({
-            id: 'dpiinfo', label: '当前屏幕 DPI', kind: 'info',
-            desc: '自动档按这个比例换算；手动倍率选了什么就按什么放大',
-            get: function () {
-                var real = Math.round(tsScreenDpi() / 96 * 100);
-                var n = tsInt(window.DPI, 0);
-                var head = (isFinite(n) && n > 0)
-                    ? (tsScreenDpi() + ' DPI（' + real + '%）')
-                    : '未读到 DPI（按 100%）';
-                var eff = Math.round(tsScreenScale() * 100);
-                return head + (eff !== real ? '　当前按 ' + eff + '% 适配' : '');
-            }
-        });
-        R.push({
-            id: 'dpistate', label: '适配状态', kind: 'info',
-            desc: '适配会同时改标题栏、控制栏、全主题字号与列表行高',
-            get: function () {
-                var s = tsDpiSnap();
-                if (!s) return '未适配　字号 +' + tsInt(globalProperties.fontAdjustement, 0) + '　行高 ' + tsRowH();
-                return '已适配 ×' + (Math.round((s.scale || 1) * 100) / 100) +
-                    '　字号 +' + tsInt(globalProperties.fontAdjustement, 0) + '　行高 ' + tsRowH();
-            }
-        });
-        R.push({
-            id: 'dpiforce', label: '适配倍率', kind: 'choice',
-            desc: '1080P 显示器选 100% 就是原尺寸，想放大就往上选；点选后立即生效',
-            labels: ['自动', '100%', '125%', '150%', '175%', '200%'],
-            get: function () { return tsDpiForceIndex(); },
-            set: function (v) {
-                try { window.SetProperty(TS_PROP_DPI_FORCE, tsClamp(tsInt(v, 0), 0, 5)); } catch (eDF) {}
-                tsDpiApply();
-            }
-        });
-        R.push({
-            id: 'dpiapply', label: '一键适配本屏',
-            desc: '两行标题栏保持不变，紧凑标题栏升为加宽；折叠侧边栏保持模式只切高度；控制栏升为加宽；字号与行高按 DPI 同比放大',
-            kind: 'button', button: '适配',
-            get: function () { return 0; }, set: function () {},
-            action: function () { tsDpiApply(); }
-        });
-        R.push({
-            id: 'dpirestore', label: '还原适配前状态',
-            desc: '标题栏、控制栏、字号、行高一起退回适配前的值',
-            kind: 'button', button: '还原',
-            get: function () { return 0; }, set: function () {},
-            action: function () { tsDpiRestore(); }
-        });
-        R.push({
-            kind: 'note',
-            text: '提示：适配只改标题栏形态、控制栏宽度、全主题字号与列表行高；随时点「还原」退回。'
+            id: 'uiscale', label: '界面缩放',
+            desc: '跟随系统＝按系统DPI自动设置；改档后需重启 foobar2000 才完全生效（栏高与侧栏宽度在启动时计算）',
+            kind: 'menu',
+            menuW: 160,
+            labels: TS_SCALING_LABELS,
+            get: function () { return tsScalingModeNow(); },
+            set: function (i) { tsScalingModeSet(i); }
         });
 
-    } else if (g_ts.page === 4) {
-        R.push({
-            id: 'ver', label: '主题版本', kind: 'info',
-            get: function () { return 'Eole ' + String(globalProperties.theme_version || '?'); }
-        });
-        R.push({ id: 'c1', label: 'foo_uie_jsplitter（窗口与脚本）', kind: 'info', get: function () { return tsComponent('foo_uie_jsplitter'); } });
-        R.push({ id: 'c2', label: 'foo_ui_webview2（视频面板）', kind: 'info', get: function () { return tsComponent('foo_ui_webview2'); } });
-        R.push({ id: 'c3', label: 'foo_uie_eslyric（歌词）', kind: 'info', get: function () { return tsComponent('foo_uie_eslyric'); } });
-        R.push({ id: 'c5', label: 'foo_playcount（播放统计）', kind: 'info', get: function () { return tsComponent('foo_playcount'); } });
-        R.push({ id: 'prof', label: '配置目录', desc: 'profile 路径', kind: 'info', get: function () { return String(fb.ProfilePath); } });
-        R.push({
-            kind: 'note',
-            text: '提示：模式 5 的画面由 caption 为 video 的 foo_ui_webview2 面板提供，布局里没有这个面板时模式 5 是一片空白。视频画面无声，声音由 foobar2000 播放。'
-        });
-
-    } else {
-        R.push({
-            id: 'reload', label: '重载所有面板',
-            desc: '先切回媒体库模式，再让所有 JSplitter 面板重新载入脚本',
-            kind: 'button', button: '立即重载',
-            get: function () { return 0; }, set: function () {},
-            action: function () { tsReloadAll(); }
-        });
-        R.push({
-            id: 'opensettings', label: '设置文件夹', desc: '所有状态文件，包括本页的 THEME.cfg',
-            kind: 'button', button: '打开',
-            get: function () { return 0; }, set: function () {},
-            action: function () { tsOpenFolder(SettingsPath); }
-        });
-        R.push({
-            id: 'opentheme', label: '主题文件夹', desc: 'js / img / html',
-            kind: 'button', button: '打开',
-            get: function () { return 0; }, set: function () {},
-            action: function () { tsOpenFolder(skin_global_path); }
-        });
-        R.push({
-            id: 'opencache', label: '封面缓存文件夹', desc: '删掉里面的文件等于重建缓存',
-            kind: 'button', button: '打开',
-            get: function () { return 0; }, set: function () {},
-            action: function () { tsOpenFolder(cover_img_cache); }
-        });
-        R.push({
-            id: 'openprofile', label: '配置文件夹', desc: 'foobar2000 profile',
-            kind: 'button', button: '打开',
-            get: function () { return 0; }, set: function () {},
-            action: function () { tsOpenFolder(fb.ProfilePath); }
-        });
-        R.push({
-            id: 'openmpv', label: 'WebView2 模板目录', desc: 'webview-ui 下的模板，视频面板的 index.html 就放这里',
-            kind: 'button', button: '打开',
-            get: function () { return 0; }, set: function () {},
-            action: function () { tsOpenFolder(fb.ProfilePath + 'webview-ui'); }
-        });
-
+    }
+    {
         R.push(tsHeading('在线更新'));
         R.push({
             id: 'upd_check', label: '检查更新',
@@ -1423,32 +766,12 @@ function tsRows() {
             get: function () { return 0; }, set: function () {},
             action: function () { tsOpenFolder(fb.ProfilePath + '_update_backup'); }
         });
-
-        R.push(tsHeading('开源地址'));
         R.push({
-            id: 'gh_eole_x64', label: 'Eole x64 开源地址',
-            desc: 'https://github.com/zjpm-commits/Eole-foobar-theme-x64-chs',
-            kind: 'button', button: '打开',
-            get: function () { return 0; }, set: function () {},
-            action: function () { tsRun('https://github.com/zjpm-commits/Eole-foobar-theme-x64-chs'); }
-        });
-		    R.push({
             id: 'gh_eole_x64_蓝奏云', label: 'Eole x64 蓝奏云下载（验证码：hobt）',
             desc: 'https://wwbgz.lanzouu.com/b02z38ft7g',
             kind: 'button', button: '打开',
             get: function () { return 0; }, set: function () {},
             action: function () { tsRun('https://wwbgz.lanzouu.com/b02z38ft7g'); }
-        });
-        R.push({
-            id: 'gh_Eole-foobar-theme', label: 'Eole-foobar-theme 开源地址',
-            desc: 'https://github.com/Ottodix/Eole-foobar-theme',
-            kind: 'button', button: '打开',
-            get: function () { return 0; }, set: function () {},
-            action: function () { tsRun('https://github.com/Ottodix/Eole-foobar-theme'); }
-        });
-        R.push({
-            kind: 'note',
-            text: '重载只重启面板脚本，不重启 foobar2000；播放不会中断。'
         });
     }
 
@@ -1459,7 +782,7 @@ function tsRows() {
     var secIdx = 0, curSec = null, withSec = [];
     for (var k = 0; k < R.length; ++k) {
         if (R[k].kind === 'heading') {
-            curSec = 's' + (secIdx++) + '@' + g_ts.page;
+            curSec = 's' + (secIdx++);
             R[k].sec = curSec;
             R[k].id = 'sec_' + curSec;
         } else if (curSec) {
@@ -1478,7 +801,6 @@ function tsRows() {
     R = V;
 
     g_ts.rows = R;
-    g_ts.rowsPage = g_ts.page;
     return R;
 }
 
@@ -1491,90 +813,17 @@ function tsRowById(id) {
 
 function tsFontPx() {
     var base = 13;
-    try { if (typeof g_fsize === 'number' && isFinite(g_fsize)) base = g_fsize; } catch (eFP) { base = 13; }
+    try { if (typeof g_fsize === 'number' && isFinite(g_fsize)) base = (typeof g_fdsize === 'number' && g_fdsize > 0) ? g_fdsize : g_fsize; } catch (eFP) { base = 13; }
     return Math.max(9, Math.round(base + tsFontDelta()));
 }
-function tsNavLineH() {
-    return Math.max(Math.round(22 * tsK()), Math.round(tsFontPx() * 1.55));
-}
-function tsNavY() { return Math.round(18 * tsK()) + tsNavLineH() * 3 + Math.round(8 * tsK()) + Math.round(16 * tsK()); }
-function tsNavItemH() { return tsNavLineH() * 2 + Math.round(4 * tsK()); }
-function tsHeaderH() { return Math.round(TS_HEADER_H * tsK()); }
+function tsHeaderH() { return Math.round(eoleFontPx(Math.round(12 * tsK()))); }
 
 function tsContentRect() {
-    var x = tsNavW() + TS_PAD;
+    var x = TS_PAD;
     var w = Math.max(1, ww - x - TS_PAD);
     var y = tsHeaderH();
     var h = Math.max(1, wh - y - 12);
     return { x: x, y: y, w: w, h: h };
-}
-
-function tsDrawNav(gr, c) {
-    var nw = tsNavW();
-    gr.FillSolidRect(nw - 1, 0, 1, wh, c.rowLine);
-    if (g_ts.navDrag || tsMouseIn(nw - 4, 0, 8, wh)) {
-        gr.FillSolidRect(nw - 2, 0, 3, wh, c.accent);
-    }
-
-    var k = tsK();
-    var lh = tsNavLineH();
-    var pad = Math.round(18 * k);
-    var x0 = 22, tw = tsNavW() - 44;
-
-    var brand = 'Eole简体中文版';
-    var brandFont = tsFont('min1');
-    if (tsTextW(gr, brand, brandFont) > tw) brandFont = tsFont('min2');
-    tsText(gr, brand, brandFont, c.sub, x0, pad, tw, lh, DT_LEFT | DT_VCENTER);
-    tsText(gr, '主题设置', tsFont('boldplus1'), c.text, x0, pad + lh, tw, lh, DT_LEFT | DT_VCENTER);
-    tsText(gr, 'v' + String(globalProperties.theme_version || ''), tsFont('min2'), c.sub2,
-        x0, pad + lh * 2, tw, lh, DT_LEFT | DT_VCENTER);
-
-    gr.FillSolidRect(x0, pad + lh * 3 + Math.round(8 * k), tw, 1, c.rowLine);
-
-    var y = tsNavY();
-    for (var i = 0; i < TS_PANES.length; ++i) {
-        var p = TS_PANES[i];
-        var active = (i === g_ts.page);
-        tsText(gr, p.title, active ? tsFont('bold') : tsFont('normal'),
-            active ? c.on : c.text, x0, y, tw, lh, DT_LEFT | DT_VCENTER);
-        tsText(gr, p.sub, tsFont('min2'), active ? c.sub : c.sub2,
-            x0, y + lh, tw, lh, DT_LEFT | DT_VCENTER);
-        y += tsNavItemH();
-    }
-}
-
-function tsDrawHeader(gr, c) {
-    var page = TS_PANES[g_ts.page];
-    if (!page) return;
-    var k = tsK();
-    var x = tsNavW() + TS_PAD;
-    var w = Math.max(1, ww - x - TS_PAD);
-    var lh = tsNavLineH();
-
-    var bs = Math.max(18, Math.round(24 * k));
-    var by = Math.round(16 * k) + Math.round((lh * 2 - bs) / 2);
-    var ef = tsMdl2Icon(Math.max(13, Math.round(bs * 0.72)));
-    var lf = null;
-    try { lf = tsFont('min1'); } catch (eLF) { lf = null; }
-    var exitLabel = '退出设置';
-    var gap = Math.round(6 * k);
-    var lw = (lf && ef) ? tsTextW(gr, exitLabel, lf) : 0;
-    var bx = ww - TS_PAD - bs;
-    var totalW = bs + (lw > 0 ? gap + lw : 0);
-    g_ts.exitBtn = { x: ww - TS_PAD - totalW, y: by, w: totalW, h: bs };
-
-    var tw = Math.max(1, w - totalW - Math.round(8 * k));
-    tsText(gr, page.title, tsFont('boldplus1'), c.text, x, Math.round(16 * k), tw, lh, DT_LEFT | DT_VCENTER);
-    tsText(gr, page.sub, tsFont('min1'), c.sub, x, Math.round(16 * k) + lh, tw, lh, DT_LEFT | DT_VCENTER);
-    gr.FillSolidRect(x, tsHeaderH() - Math.round(8 * k), w, 1, c.rowLine);
-
-    var exCol = g_ts.exitHot ? c.accent : c.sub;
-    if (lw > 0) {
-        tsText(gr, exitLabel, lf, exCol, bx - gap - lw, by, lw, bs, DT_RIGHT | DT_VCENTER | DT_NOPREFIX);
-    }
-    if (ef) {
-        tsText(gr, '\uEB96', ef, exCol, bx, by, bs, bs, DT_CENTER | DT_VCENTER | DT_NOPREFIX);
-    }
 }
 
 function tsDrawRows(gr, c) {
@@ -1591,7 +840,7 @@ function tsDrawRows(gr, c) {
     var y = cr.y - g_ts.scroll;
     g_ts.hits = [];
 
-    try { gr.PushClip(cr.x - TS_PAD, cr.y, cr.w + TS_PAD * 2, cr.h); } catch (eClip) {}
+    try { gr.PushClip(cr.x - TS_PAD, cr.y, cr.w + TS_PAD * 2, cr.h); } catch (eClip) { /* 静默忽略 */ }
 
     for (var i = 0; i < rows.length; ++i) {
         var row = rows[i];
@@ -1600,7 +849,7 @@ function tsDrawRows(gr, c) {
         y += row.h;
     }
 
-    try { gr.PopClip(); } catch (eClip2) {}
+    try { gr.PopClip(); } catch (eClip2) { /* 静默忽略 */ }
 
     tsDrawScrollbar(gr, c, cr);
 }
@@ -1615,7 +864,7 @@ function tsDrawRow(gr, c, row, cr, y) {
             tsText(gr, folded ? '\uE76C' : '\uE70D', ar, c.sub,
                 cr.x, y, 14, row.h, DT_CENTER | DT_VCENTER | DT_NOPREFIX);
         }
-        tsText(gr, row.text, tsFont('normal'), c.accent, cr.x + (canFold ? 16 : 2), y, cr.w - (canFold ? 16 : 2), row.h,
+        tsText(gr, row.text, tsHeadingFont(), c.text, cr.x + (canFold ? 16 : 2), y, cr.w - (canFold ? 16 : 2), row.h,
             DT_LEFT | DT_VCENTER | DT_NOPREFIX);
         gr.FillSolidRect(cr.x, y + row.h - 1, cr.w, 1, c.rowLine);
         if (row.id && canFold) g_ts.hits.push({ id: row.id, y: y, h: row.h, ctrl: null, kind: 'heading' });
@@ -1633,15 +882,16 @@ function tsDrawRow(gr, c, row, cr, y) {
     }
 
     if (row.kind === 'note') {
-        tsText(gr, row.text, tsFont('min1'), c.sub, cr.x, y + 8, cr.w, row.h - 10,
+        tsText(gr, row.text, tsFont('min1'), c.sub, cr.x + 16, y + 8, cr.w - 16, row.h - 10,
             DT_LEFT | DT_TOP | DT_WORDBREAK | DT_NOPREFIX);
         return;
     }
 
     var geo = tsDrawControl(gr, c, row, cr, y);
 
+    var textX = cr.x + 16;
     var ctrlW = geo ? geo.w : 0;
-    var labelW = Math.max(120, cr.w - ctrlW - 28);
+    var labelW = Math.max(120, cr.w - 16 - ctrlW - 28);
     if (row.kind === 'info') labelW = Math.round(cr.w * 0.44);
 
     if (row.desc) {
@@ -1649,20 +899,20 @@ function tsDrawRow(gr, c, row, cr, y) {
         var lh1 = Math.round(22 * lk), lh2 = Math.round(16 * lk);
         var lh = lh1 + lh2;
         var ly = y + Math.max(0, Math.round((row.h - lh) / 2));
-        tsText(gr, row.label, tsFont('normal'), c.text, cr.x, ly, labelW, lh1,
+        tsText(gr, row.label, tsFont('normal'), c.text, textX, ly, labelW, lh1,
             DT_LEFT | DT_VCENTER | DT_NOPREFIX | DT_END_ELLIPSIS);
-        tsText(gr, row.desc, tsFont('min2'), c.sub, cr.x, ly + lh1, labelW, lh2,
+        tsText(gr, row.desc, tsFont('min2'), c.sub, textX, ly + lh1, labelW, lh2,
             DT_LEFT | DT_TOP | DT_NOPREFIX | DT_END_ELLIPSIS);
     } else {
-        tsText(gr, row.label, tsFont('normal'), c.text, cr.x, y, labelW, row.h,
+        tsText(gr, row.label, tsFont('normal'), c.text, textX, y, labelW, row.h,
             DT_LEFT | DT_VCENTER | DT_NOPREFIX | DT_END_ELLIPSIS);
     }
 
     if (row.kind === 'info') {
         var val = '';
         try { val = String(row.get ? row.get() : ''); } catch (eInfo) { val = ''; }
-        tsText(gr, val, tsFont('min1'), c.value, cr.x + Math.round(cr.w * 0.44),
-            y, Math.round(cr.w * 0.56), row.h,
+        tsText(gr, val, tsFont('min1'), c.value, textX + Math.round((cr.w - 16) * 0.44),
+            y, Math.round((cr.w - 16) * 0.56), row.h,
             DT_RIGHT | DT_VCENTER | DT_NOPREFIX | DT_END_ELLIPSIS);
     }
 
@@ -1760,7 +1010,7 @@ function tsIconGlyph(it) {
     return g;
 }
 function tsIconGlyphFont() {
-    var px = Math.max(12, Math.round(20 * tsK()));
+    var px = eoleFontPx(Math.max(12, Math.round(20 * tsK())));
     if (!tsIconGlyphFont._f || tsIconGlyphFont._s !== px) {
         try { tsIconGlyphFont._f = gdi.Font(TS_MDL2, px); } catch (eIG) { tsIconGlyphFont._f = null; }
         tsIconGlyphFont._s = px;
@@ -1793,7 +1043,7 @@ function tsDrawControl(gr, c, row, cr, y) {
         };
 
     } else if (row.kind === 'menu') {
-        var mw = Math.min(230, Math.max(140, Math.round(cr.w * 0.42)));
+        var mw = row.menuW ? Math.round(row.menuW * tsK()) : Math.min(230, Math.max(140, Math.round(cr.w * 0.42)));
         var mx = right - mw;
         var mh = Math.round(30 * tsK());
         var my = y + Math.round((row.h - mh) / 2);
@@ -2020,28 +1270,6 @@ function tsDrawScrollbar(gr, c, cr) {
 }
 
 
-function tsNavAt(x, y) {
-    if (x < 0 || x >= tsNavW()) return -1;
-    var top = tsNavY(), hgt = tsNavItemH();
-    if (y < top) return -1;
-    var idx = Math.floor((y - top) / hgt);
-    return (idx >= 0 && idx < TS_PANES.length) ? idx : -1;
-}
-
-function tsSetPage(i) {
-    i = tsClamp(tsInt(i, 0), 0, TS_PANES.length - 1);
-    if (i === g_ts.page) return;
-    g_ts.page = i;
-    g_ts.rows = null;
-    g_ts.scroll = 0;
-    g_ts.rowHover = '';
-    g_ts.hoverKey = '';
-    if (i === 0) { tsQueryControl(); tsQueryTitlebar(); tsQueryInfo(); }
-    if (i === 1) { tsQueryTitlebar(); }
-    tsSavePage();
-    window.Repaint();
-}
-
 function tsHitAt(x, y) {
     var cr = tsContentRect();
     if (x < cr.x - 4 || x > cr.x + cr.w + 4) return null;
@@ -2111,7 +1339,7 @@ function tsOpenChoiceMenu(row, x, y) {
     if (!(idx >= 100)) return;
     var pick = idx - 100;
     if (pick < 0 || pick >= labels.length) return;
-    try { row.set(pick); } catch (e2) {}
+    try { row.set(pick); } catch (e2) { /* 静默忽略 */ }
     window.Repaint();
 }
 
@@ -2141,7 +1369,7 @@ function tsSliderValueAt(row, ctrl, x) {
 function tsSliderCommit(row, v, immediate) {
     g_ts.sliderPend = { id: row.id, v: v };
     if (g_ts_sldTimer) {
-        try { window.ClearTimeout(g_ts_sldTimer); } catch (eCL) {}
+        try { window.ClearTimeout(g_ts_sldTimer); } catch (eCL) { /* 静默忽略 */ }
         g_ts_sldTimer = null;
     }
     var doApply = function () {
@@ -2149,7 +1377,7 @@ function tsSliderCommit(row, v, immediate) {
         if (!g_ts.sliderPend || g_ts.sliderPend.id !== row.id) return;
         var nv = g_ts.sliderPend.v;
         g_ts.sliderPend = null;
-        try { row.set(nv); } catch (eAp) {}
+        try { row.set(nv); } catch (eAp) { /* 静默忽略 */ }
         window.Repaint();
     };
     if (immediate) doApply();
@@ -2193,7 +1421,7 @@ function tsOpenListMenu(labels, cur, x, y, onPick) {
     var idx = menu.TrackPopupMenu(x, y, 0x0020);
     menu = null;
     if (!(idx >= 100)) return;
-    try { onPick(idx - 100); } catch (eP) {}
+    try { onPick(idx - 100); } catch (eP) { /* 静默忽略 */ }
 }
 
 function tsApplyClick(hit, row, x, y) {
@@ -2203,7 +1431,7 @@ function tsApplyClick(hit, row, x, y) {
         var key = row.sec || row.id;
         g_ts.collapsed[key] = !g_ts.collapsed[key];
         g_ts.rows = null;
-        tsSavePage();
+        tsSaveCfg();
         window.Repaint();
         return;
     }
@@ -2215,7 +1443,7 @@ function tsApplyClick(hit, row, x, y) {
             if (x >= sl.x - 4 && x < sl.x + sl.w + 4 && y >= sl.y - 4 && y < sl.y + sl.h + 4) {
                 var cv = 1;
                 try { cv = row.get(sl.i) ? 0 : 1; } catch (eGT2) { cv = 1; }
-                try { row.set(sl.i, cv); } catch (eST) {}
+                try { row.set(sl.i, cv); } catch (eST) { /* 静默忽略 */ }
                 window.Repaint();
                 return;
             }
@@ -2227,7 +1455,7 @@ function tsApplyClick(hit, row, x, y) {
         var cb = hit.ctrl || {};
         if (cb.button && x >= cb.button.x && x < cb.button.x + cb.button.w &&
             y >= cb.button.y && y < cb.button.y + cb.button.h) {
-            try { if (row.action) row.action(); } catch (eBS) {}
+            try { if (row.action) row.action(); } catch (eBS) { /* 静默忽略 */ }
             window.Repaint();
             return;
         }
@@ -2239,7 +1467,7 @@ function tsApplyClick(hit, row, x, y) {
             if (d2 < bd2) { bd2 = d2; pick2 = s2.i; }
         }
         if (pick2 >= 0 && bd2 <= 6) {
-            try { row.set(pick2); } catch (eP2) {}
+            try { row.set(pick2); } catch (eP2) { /* 静默忽略 */ }
             window.Repaint();
         }
         return;
@@ -2250,7 +1478,7 @@ function tsApplyClick(hit, row, x, y) {
         for (var k3 = 0; k3 < ib3.length; ++k3) {
             var s3 = ib3[k3];
             if (x >= s3.x - 4 && x < s3.x + s3.w + 4 && y >= s3.y - 4 && y < s3.y + s3.h + 4) {
-                try { row.set(s3.i); } catch (eB3) {}
+                try { row.set(s3.i); } catch (eB3) { /* 静默忽略 */ }
                 window.Repaint();
                 return;
             }
@@ -2266,9 +1494,9 @@ function tsApplyClick(hit, row, x, y) {
             if (x >= sI.x && x < sI.x + sI.w && y >= sI.y && y < sI.y + sI.h) {
                 var onV = 1;
                 try { onV = row.get(sI.key) ? 0 : 1; } catch (eGI2) { onV = 1; }
-                try { row.set(sI.key, onV); } catch (eSI) {}
-                try { if (g_tb.hasOwnProperty(sI.key)) g_tb[sI.key] = onV; } catch (eS1) {}
-                try { if (g_ctrl.hasOwnProperty(sI.key)) g_ctrl[sI.key] = onV; } catch (eS2) {}
+                try { row.set(sI.key, onV); } catch (eSI) { /* 静默忽略 */ }
+                try { if (g_tb.hasOwnProperty(sI.key)) g_tb[sI.key] = onV; } catch (eS1) { /* 静默忽略 */ }
+                try { if (g_ctrl.hasOwnProperty(sI.key)) g_ctrl[sI.key] = onV; } catch (eS2) { /* 静默忽略 */ }
                 window.Repaint();
                 return;
             }
@@ -2292,7 +1520,7 @@ function tsApplyClick(hit, row, x, y) {
             if (x >= sl4.x - 4 && x < sl4.x + sl4.w + 4 && y >= sl4.y - 4 && y < sl4.y + sl4.h + 4) {
                 var cv4 = 1;
                 try { cv4 = row.get(sl4.i) ? 0 : 1; } catch (eGT4) { cv4 = 1; }
-                try { row.set(sl4.i, cv4); } catch (eST4) {}
+                try { row.set(sl4.i, cv4); } catch (eST4) { /* 静默忽略 */ }
                 window.Repaint();
                 return;
             }
@@ -2307,7 +1535,7 @@ function tsApplyClick(hit, row, x, y) {
             y >= ctl2.toggle.y && y < ctl2.toggle.y + ctl2.toggle.h) {
             var tv = 1;
             try { tv = row.get() ? 0 : 1; } catch (eTV) { tv = 1; }
-            try { row.set(tv); } catch (eTS) {}
+            try { row.set(tv); } catch (eTS) { /* 静默忽略 */ }
             window.Repaint();
             return;
         }
@@ -2330,7 +1558,7 @@ function tsApplyClick(hit, row, x, y) {
             if (d < best) { best = d; pick = s.i; }
         }
         if (pick < 0 || best > 6) return;
-                try { row.set(pick); } catch (e1) {}
+                try { row.set(pick); } catch (e1) { /* 静默忽略 */ }
         window.Repaint();
         return;
     }
@@ -2351,7 +1579,7 @@ function tsApplyClick(hit, row, x, y) {
         if (row.min !== undefined) nv = Math.max(row.min, nv);
         if (row.max !== undefined) nv = Math.min(row.max, nv);
         if (nv === cur) return;
-        try { row.set(nv); } catch (e3) {}
+        try { row.set(nv); } catch (e3) { /* 静默忽略 */ }
         window.Repaint();
         return;
     }
@@ -2359,24 +1587,24 @@ function tsApplyClick(hit, row, x, y) {
     if (row.kind === 'toggle') {
         var v = 0;
         try { v = row.get() ? 0 : 1; } catch (e4) { v = 1; }
-        try { row.set(v); } catch (e5) {}
+        try { row.set(v); } catch (e5) { /* 静默忽略 */ }
         window.Repaint();
         return;
     }
 
     if (row.kind === 'button') {
-        try { if (row.action) row.action(); } catch (e6) {}
+        try { if (row.action) row.action(); } catch (e6) { /* 静默忽略 */ }
         window.Repaint();
         return;
     }
 }
 
 function tsReloadAll() {
-    try { main_panel_state.setValue(0); } catch (e0) {}
+    try { main_panel_state.setValue(0); } catch (e0) { /* 静默忽略 */ }
     window.SetTimeout(function () {
-        try { window.NotifyOthers('WSH_panels_reload', true); } catch (e1) {}
-        try { window.NotifyOthers('eole_layout', true); } catch (e2) {}
-        try { reloadPanelSafe(); } catch (e3) {}
+        try { window.NotifyOthers('WSH_panels_reload', true); } catch (e1) { /* 静默忽略 */ }
+        try { window.NotifyOthers('eole_layout', true); } catch (e2) { /* 静默忽略 */ }
+        try { reloadPanelSafe(); } catch (e3) { /* 静默忽略 */ }
     }, 350);
 }
 
@@ -2389,8 +1617,7 @@ function tsPollStart() {
             var inSettings = true;
             try { inSettings = main_panel_state.isEqual(6); } catch (eMS) { inSettings = true; }
             if (!inSettings) return;
-            if (g_ts.page !== 0 && g_ts.page !== 1) return;
-            if (g_ts.page === 0) tsQueryControl();
+            tsQueryControl();
             tsQueryTitlebar();
         }, 800);
     } catch (ePS) { g_ts_poll = 0; }
@@ -2407,7 +1634,7 @@ function tsPseudoOn() {
     try {
         if (window.SupportPseudoTransparency !== true &&
             window.SupportPseudoTransparency !== true) window.SupportPseudoTransparency = true;
-    } catch (ePT) {}
+    } catch (ePT) { /* 静默忽略 */ }
 }
 
 function on_paint(gr) {
@@ -2423,32 +1650,17 @@ function on_paint(gr) {
                     : ((typeof fw_solidBgColour === 'function') ? fw_solidBgColour() : 0xff1e1e1e));
             gr.FillSolidRect(0, 0, ww, wh, bgOwnTS);
         }
-    } catch (eBGOwnTS) {}
-    tsDrawNav(gr, c);
-    tsDrawHeader(gr, c);
+    } catch (eBGOwnTS) { /* 静默忽略 */ }
     tsDrawRows(gr, c);
-}
-
-function tsSetNavW(v) {
-    v = tsClamp(tsInt(v, TS_NAV_W0), 110, 320);
-    if (v === tsNavW()) return;
-    try { window.SetProperty(TS_PROP_NAVW, v); } catch (eNW) {}
-    window.Repaint();
-}
-function tsNavSplitterHit(x, y) {
-    var nw = tsNavW();
-    return (x >= nw - 4 && x <= nw + 4);
 }
 
 function on_mouse_move(x, y, m) {
     g_ts.mouse.x = x;
     g_ts.mouse.y = y;
 
-    if (g_ts.navDrag) { tsSetNavW(x - 1); window.SetCursor(IDC_SIZEWE); return; }
     if (g_ts.sliderDrag) { tsSliderDragTo(x); window.SetCursor(IDC_HAND); return; }
     if (g_ts.scrollDrag) { tsScrollTo(y); window.SetCursor(IDC_HAND); return; }
 
-    var nav = tsNavAt(x, y);
     var hit = tsHitAt(x, y);
     var rowHover = hit ? hit.id : '';
 
@@ -2458,22 +1670,14 @@ function on_mouse_move(x, y, m) {
     var crS = tsContentRect();
     var sbHot = (g_ts.contentH > crS.h) && (x >= ww - 16) && (y >= crS.y) && (y <= crS.y + crS.h);
 
-    var eb = g_ts.exitBtn;
-    var exitHot = !!(eb && x >= eb.x && x < eb.x + eb.w && y >= eb.y && y < eb.y + eb.h);
-
-    var changed = (nav !== g_ts.navHover) || (rowHover !== g_ts.rowHover) || (key !== g_ts.hoverKey) ||
-        (sbHot !== !!g_ts.sbHot) || (exitHot !== !!g_ts.exitHot);
+    var changed = (rowHover !== g_ts.rowHover) || (key !== g_ts.hoverKey) ||
+        (sbHot !== !!g_ts.sbHot);
     g_ts.sbHot = sbHot;
-    g_ts.exitHot = exitHot;
 
-    g_ts.navHover = nav;
     g_ts.rowHover = rowHover;
     g_ts.hoverKey = key;
 
-    if (tsNavSplitterHit(x, y)) window.SetCursor(IDC_SIZEWE);
-    else if (g_ts.exitHot) window.SetCursor(IDC_HAND);
-    else if (x < tsNavW()) window.SetCursor(IDC_HAND);
-    else window.SetCursor(overCtrl ? IDC_HAND : IDC_ARROW);
+    window.SetCursor(overCtrl ? IDC_HAND : IDC_ARROW);
 
     if (changed) window.Repaint();
 }
@@ -2482,18 +1686,14 @@ function on_mouse_leave() {
     tsSliderFlush();           
     g_ts.mouse.x = -1;
     g_ts.mouse.y = -1;
-    g_ts.navHover = -1;
     g_ts.rowHover = '';
     g_ts.hoverKey = '';
     g_ts.scrollDrag = false;
-    g_ts.navDrag = false;
     g_ts.sbHot = false;
-    g_ts.exitHot = false;
     window.Repaint();
 }
 
 function on_mouse_lbtn_down(x, y, m) {
-    if (tsNavSplitterHit(x, y)) { g_ts.navDrag = true; window.SetCursor(IDC_SIZEWE); return; }
     var cr = tsContentRect();
     if (x >= ww - 16 && y >= cr.y && y <= cr.y + cr.h && g_ts.contentH > cr.h) {
         var gms = tsScrollGeom(cr);
@@ -2514,34 +1714,26 @@ function on_mouse_lbtn_down(x, y, m) {
     window.Repaint();
 }
 
+function tsExitSettings() {
+    var asked = false;
+    try { window.NotifyOthers('ts_exit_theme_settings', 1); asked = true; } catch (eAsk) { asked = false; }
+    try {
+        window.SetTimeout(function () {
+            try {
+                if (Number(main_panel_state.value) === 6) main_panel_state.setValue(0);
+            } catch (eFB) { /* 静默忽略 */ }
+        }, 400);
+    } catch (eTmr) {
+        if (!asked) { try { main_panel_state.setValue(0); } catch (eExit0) { /* 静默忽略 */ } }
+    }
+}
+
 function on_mouse_lbtn_up(x, y, m) {
-    if (g_ts.navDrag) { g_ts.navDrag = false; tsSetNavW(x - 1); return; }
     if (g_ts.sliderDrag) { tsSliderFlush(); return; }
     if (g_ts.scrollDrag) { g_ts.scrollDrag = false; g_ts.sbGrab = 0; window.Repaint(); return; }
 
     g_ts.mouse.x = x;
     g_ts.mouse.y = y;
-
-    var nav = tsNavAt(x, y);
-    if (nav >= 0) { tsSetPage(nav); g_ts.downRow = ''; return; }
-    if (x < tsNavW()) { g_ts.downRow = ''; return; }
-
-    var eb = g_ts.exitBtn;
-    if (eb && x >= eb.x && x < eb.x + eb.w && y >= eb.y && y < eb.y + eb.h && y < tsHeaderH()) {
-        g_ts.downRow = '';
-        var asked = false;
-        try { window.NotifyOthers('ts_exit_theme_settings', 1); asked = true; } catch (eAsk) { asked = false; }
-        try {
-            window.SetTimeout(function () {
-                try {
-                    if (Number(main_panel_state.value) === 6) main_panel_state.setValue(0);
-                } catch (eFB) {}
-            }, 400);
-        } catch (eTmr) {
-            if (!asked) { try { main_panel_state.setValue(0); } catch (eExit0) {} }
-        }
-        return;
-    }
 
     var hit = tsHitAt(x, y);
     var downId = g_ts.downRow;
@@ -2561,7 +1753,7 @@ function on_mouse_lbtn_dblclk(x, y) {
 
 function tsSetRowH(v) {
     v = tsClamp(tsInt(v, TS_BASE_ROWH), 40, 120);
-    try { window.SetProperty(TS_PROP_ROWH, v); } catch (eA2) {}
+    try { window.SetProperty(TS_PROP_ROWH, v); } catch (eA2) { /* 静默忽略 */ }
     tsMdl2Font._f = null;       
     tsMdl2Small._f = null;
     g_ts.rows = null;           
@@ -2596,12 +1788,17 @@ function on_mouse_wheel(step, stepstrait, delta) {
 function on_mouse_rbtn_up(x, y) {
     var menu = window.CreatePopupMenu();
     menu.AppendMenuItem(MF_STRING, 9001, '重载所有面板');
+    menu.AppendMenuItem(MF_STRING, 9004, '重载设置面板');
     menu.AppendMenuItem(MF_STRING, 9002, '打开设置文件夹');
     menu.AppendMenuItem(MF_GRAYED, 0, 'Eole主题设置');
+    menu.AppendMenuItem(MF_SEPARATOR, 0, '');
+    menu.AppendMenuItem(MF_STRING, 9003, '退出主题设置');
     var idx = menu.TrackPopupMenu(x, y, 0x0020);
     menu = null;
     if (idx === 9001) tsReloadAll();
     else if (idx === 9002) tsOpenFolder(SettingsPath);
+    else if (idx === 9003) tsExitSettings();
+    else if (idx === 9004) { try { reloadPanelSafe(); } catch (eRL) { /* 静默忽略 */ } }
     return true;
 }
 
@@ -2610,14 +1807,27 @@ function on_colours_changed() {
 }
 
 function on_font_changed() {
-    try { get_font(); } catch (e) {}
+    try { get_font(); } catch (e) { /* 静默忽略 */ }
     tsFont._f = null;       
     tsMdl2Font._f = null;
     tsMdl2Small._f = null;
     window.Repaint();
 }
 
+function darkApply(area, val) {
+	var v = val ? 1 : 0;
+	try {
+		if (area === 'library' || area === 'all') darklib_state.value = v;
+		if (area === 'playlists' || area === 'all') darkplaylist_state.value = v;
+		if (area === 'bio' || area === 'all') darkbio_state.value = v;
+		if (area === 'visualization' || area === 'all') darklxbox_state.value = v;
+		if (area === 'all') { g_dark.val = v; g_dark.valid = true; }
+	} catch (eD1) { /* 静默忽略 */ }
+	try { window.Repaint(); } catch (eD2) { /* 静默忽略 */ }
+}
+
 function on_notify_data(name, info) {
+	if (name === 'eole_theme_dark') { var _s = String(info === undefined ? '' : info), _i = _s.indexOf('|'), _a = (_i >= 0 ? _s.substring(0, _i) : _s), _v = ((_i >= 0 ? _s.substring(_i + 1) : '') === '1'); darkApply(_a, _v); return; }
     if (/^(trackinfos|nowplaying)/.test(name)) { g_ti.valid = false; tsQueryInfoLater(); }
     if (/^dark(lib|playlist|bio|lxbox)_state$/.test(name)) g_dark.valid = false;
     var st = (typeof panelSetting === 'function') ? panelSetting(name) : null;
@@ -2636,10 +1846,10 @@ function on_notify_data(name, info) {
         case 'ts_panel_query':
             tsAnnounce();
             break;
-        case 'fw_values': try { fw_adopt(info); } catch (eFV) {} window.Repaint(); break;
+        case 'fw_values': try { fw_adopt(info); } catch (eFV) { /* 静默忽略 */ } window.Repaint(); break;
         case 'set_font':
-            try { globalProperties.fontAdjustement = tsInt(info, 0); } catch (eSF0) {}
-            try { if (typeof get_font === 'function') get_font(); } catch (eSF1) {}
+            try { globalProperties.fontAdjustement = tsInt(info, 0); } catch (eSF0) { /* 静默忽略 */ }
+            try { if (typeof get_font === 'function') get_font(); } catch (eSF1) { /* 静默忽略 */ }
             tsFont._f = null;
             g_ts.rows = null;
             window.Repaint();
@@ -2648,7 +1858,7 @@ function on_notify_data(name, info) {
             try {
                 window.SupportPseudoTransparency = (typeof fw_sharedOn === 'function' && fw_sharedOn());
                 if (typeof get_colors_global === 'function') get_colors_global();
-            } catch (eFW) {}
+            } catch (eFW) { /* 静默忽略 */ }
             window.Repaint();
             break;
         case 'fullscreenWallpaperRepaint':
@@ -2656,12 +1866,12 @@ function on_notify_data(name, info) {
             break;
         case 'ts_control_refresh':
             tsQueryControl();
-            if (g_ts.page === 0) g_ts.rows = null;
+            g_ts.rows = null;
             window.Repaint();
             break;
         case 'ts_titlebar_refresh':
             tsQueryTitlebar();
-            if (g_ts.page === 0 || g_ts.page === 1) g_ts.rows = null;
+            g_ts.rows = null;
             window.Repaint();
             break;
         case 'ts_control_state':
@@ -2688,21 +1898,15 @@ function on_notify_data(name, info) {
                 setC('btn_scheduler', info.btn_scheduler);
                 g_ctrl.valid = true;
                 if (chC) {
-                    if (g_ts.page === 0) g_ts.rows = null;
+                    g_ts.rows = null;
                     window.Repaint();
                 }
             }
             break;
-        case 'global_dark_theme':
-            g_dark.val = info ? 1 : 0;
-            g_dark.valid = true;
-            if (g_ts.page === 1) g_ts.rows = null;
-            window.Repaint();
-            break;
         case 'ts_info_state':
             g_ti.val = tsInt(info, 0);
             g_ti.valid = true;
-            if (g_ts.page === 0) g_ts.rows = null;
+            g_ts.rows = null;
             window.Repaint();
             break;
         case 'ts_titlebar_state':
@@ -2715,26 +1919,10 @@ function on_notify_data(name, info) {
                 }
                 g_tb.valid = true;
                 if (chT) {
-                    if (g_ts.page === 0) g_ts.rows = null;
+                    g_ts.rows = null;
                     window.Repaint();
                 }
             }
-            break;
-        case 'library_dark_theme':
-            try { darklib_state.value = info ? 1 : 0; } catch (e1) {}
-            window.Repaint();
-            break;
-        case 'playlists_dark_theme':
-            try { darkplaylist_state.value = info ? 1 : 0; } catch (e2) {}
-            window.Repaint();
-            break;
-        case 'bio_dark_theme':
-            try { darkbio_state.value = info ? 1 : 0; } catch (e3) {}
-            window.Repaint();
-            break;
-        case 'visualization_dark_theme':
-            try { darklxbox_state.value = info ? 1 : 0; } catch (e4) {}
-            window.Repaint();
             break;
         case 'colors':
             globalProperties.colorsMainPanel = Number(info) || 0;
@@ -2774,29 +1962,29 @@ function on_notify_data(name, info) {
 }
 
 
-try { get_font(); } catch (eFont) {}
+try { get_font(); } catch (eFont) { /* 静默忽略 */ }
 
-tsLoadPage();
+tsLoadCfg();
 g_ts.loaded = true;
-try { tsQueryControl(); } catch (eQC) {}
-try { tsQueryTitlebar(); } catch (eQT) {}
-try { tsQueryInfo(); } catch (eQI) {}
+try { tsQueryControl(); } catch (eQC) { /* 静默忽略 */ }
+try { tsQueryTitlebar(); } catch (eQT) { /* 静默忽略 */ }
+try { tsQueryInfo(); } catch (eQI) { /* 静默忽略 */ }
 
-window.SetTimeout(function () { try { window.Repaint(); } catch (e) {} }, 300);
+window.SetTimeout(function () { try { window.Repaint(); } catch (e) { /* 静默忽略 */ } }, 300);
 
 function tsAnnounce() {
-    try { window.NotifyOthers('ts_panel_ready', 1); } catch (eA) {}
+    try { window.NotifyOthers('ts_panel_ready', 1); } catch (eA) { /* 静默忽略 */ }
 }
 try {
     tsAnnounce();
     window.SetTimeout(tsAnnounce, 800);
     window.SetTimeout(tsAnnounce, 2500);
-} catch (eAnn) {}
+} catch (eAnn) { /* 静默忽略 */ }
 
 
 var TS_UPD_MANIFEST_URLS = [
-    'https://raw.githubusercontent.com/zjpm-commits/Eole-foobar-theme-x64-chs/main/update_manifest.json',
-    'https://cdn.jsdelivr.net/gh/zjpm-commits/Eole-foobar-theme-x64-chs@main/update_manifest.json'
+    'https://raw.githubusercontent.com/zjpjp/foobar2000-Eole-dui/main/update_manifest.json',
+    'https://cdn.jsdelivr.net/gh/zjpjp/foobar2000-Eole-dui@main/update_manifest.json'
 ];
 var tsUpdState = { checked: false, version: '', upd: 0, add: 0, del: 0,
     msg: '尚未检查更新。检查只读取远端清单，不会改动任何文件。' };
@@ -2811,7 +1999,7 @@ function tsUpdAutoRestartGet() {
             var p = String(files[0]);
             return parseInt(p.substr(p.lastIndexOf('_') + 1), 10) ? 1 : 0;
         }
-    } catch (e) {}
+    } catch (e) { /* 静默忽略 */ }
     return 1;
 }
 function tsUpdAutoRestartSet(v) {
@@ -2825,11 +2013,11 @@ function tsUpdAutoRestartSet(v) {
                 try {
                     var fso = new ActiveXObject('Scripting.FileSystemObject');
                     fso.DeleteFile(String(files[i]), true);
-                } catch (e1) {}
+                } catch (e1) { /* 静默忽略 */ }
             }
         }
         utils.WriteTextFile(target, '1');
-    } catch (e) {}
+    } catch (e) { /* 静默忽略 */ }
 }
 
 function tsHttpGet(url) {
@@ -2839,7 +2027,7 @@ function tsHttpGet(url) {
         x.setRequestHeader('User-Agent', 'Eole-Theme-Updater');
         x.send();
         if (x.status === 200 && x.responseText) return String(x.responseText);
-    } catch (e) {}
+    } catch (e) { /* 静默忽略 */ }
     return null;
 }
 
@@ -2869,7 +2057,7 @@ function tsUpdateCheck() {
         return;
     }
     var m = null;
-    try { m = JSON.parse(txt); } catch (e) {}
+    try { m = JSON.parse(txt); } catch (e) { /* 静默忽略 */ }
     if (!m || !m.files || !m.files.length) {
         tsUpdState = { checked: false, version: '', upd: 0, add: 0, del: 0,
             msg: '更新清单解析失败，请联系维护者。' };
@@ -2951,7 +2139,7 @@ function tsUpdateApply() {
     try {
         var fso = new ActiveXObject('Scripting.FileSystemObject');
         if (fso.FileExists(log)) fso.DeleteFile(log);
-    } catch (e2) {}
+    } catch (e2) { /* 静默忽略 */ }
     var autoRestart = tsUpdAutoRestartGet() ? 1 : 0;
     var cmd = 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "' + ps1 +
               '" -Profile "' + profDir + '" -Log "' + log + '" -AutoRestart ' + autoRestart;
@@ -2960,7 +2148,7 @@ function tsUpdateApply() {
         var sh = new ActiveXObject('WScript.Shell');
         sh.Run(cmd, 0, false);    
         ok = true;
-    } catch (e3) {}
+    } catch (e3) { /* 静默忽略 */ }
     if (!ok) {
         tsUpdState.msg = '无法启动更新程序（PowerShell 不可用）。';
         tsUpdRebuild();

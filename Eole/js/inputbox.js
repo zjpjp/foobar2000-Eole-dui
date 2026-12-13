@@ -9,11 +9,11 @@ cInputbox = {
 }
 
 oInputbox = function (w, h, default_text, empty_text, textcolor, backcolor, bordercolor, backselectioncolor, func, parentObjectName, font_size, font_empty, font_search) {
-	this.font_size = typeof font_size !== 'undefined' ? font_size : 13;
+	this.font_size = (typeof font_size !== 'undefined') ? eoleFontPx(font_size) : eoleFontPx(13);
 	if(font_empty){
 		this.font_empty_string = font_empty;
 	} else {
-		this.font_empty = gdi.Font(g_fname, this.font_size-1, 0);	
+		this.font_empty = gdi.Font(g_fname, Math.max(1, this.font_size-1), 0);	
 	}	
 	if(font_search){
 		this.font_search_string = font_search;			

@@ -1,32 +1,27 @@
 ; ============================================================
-; Eole 主题 x64 简体中文版 —— Inno Setup 安装脚本
+; Eole & Lxbox —— Inno Setup 安装脚本（x64 / x86 宿主自适应）
 ; 安装模式用一个勾选项切换（勾与不勾天然互斥）：
 ;   勾选 → 标准安装：配置写入 %APPDATA%\foobar2000-v2（程序目录下没有 profile）；主题放 %APPDATA%\foobar2000-v2\themes
 ;   不勾 → 便携安装：配置写入 <foobar2000 目录>\profile；主题放 <同目录>\themes
+; 组件与 payload 按所选目录里 foobar2000.exe 的位数自动二选一。
 ; ============================================================
-
-#define MyAppName "Eole 主题 x64 简体中文版 "
-#define MyAppVersion "1.2.4.86.2"
-#define MyAppPublisher "Eole-foobar-theme-x64-chs"
-#define MyAppURL "https://github.com/Ottodix/Eole-foobar-theme"
-#define Src "C:\Users\Administrator\Documents\GitHub\Eole-foobar-theme-x64-chs"
-; 构建日期：编译时自动取当天，写入产品版本（如 2026.12.04）
+#define MyAppName "Eole&Lxbox"
+#define MyAppVersion "V2.2.5"
+#define MyAppPublisher "zjpjp"
+#define MyAppURL "https://github.com/zjpjp/foobar2000-Eole-dui"
+#define Src "C:\Users\Administrator\Documents\GitHub\foobar2000-Eole-dui"
 #define BuildDate GetDateTimeString('yyyy.mm.dd','-',':')
-
-; 安装模式勾选项文案（[Code] 里预勾选时按这段文字定位任务）
 #define MESS_STD  "标准安装（勾选＝配置写入 AppData\foobar2000-v2，不勾＝写入程序目录下 profile）"
-
-; 视频模式由 foo_ui_webview2 的 WebView2 面板承担，不再打包 foo_mpv
 
 [Setup]
 AppId={{8E1F4A52-6B0D-4E6E-9A3B-E01E00000001}
-AppName=Foobar Eole x64 theme
-AppVersion=1.2.4.86.2
-AppVerName=Foobar Eole x64 theme v1.2.4.86.2
-AppPublisher=zjpm（QQ 414901338）
-AppCopyright=(C) 2020-2026 Ottodix & zjpm (x64)
-AppPublisherURL=https://github.com/zjpm-commits/Eole-foobar-theme-x64-chs
-VersionInfoVersion=1.2.4.86.2
+AppName=Eole&Lxbox
+AppVersion=V2.2.5
+AppVerName=Eole&Lxbox V2.2.5
+AppPublisher=zjpjp（QQ 414901338）
+AppCopyright=(C) 2020-2026 Ottodix & zjpjp (x64/x86)
+AppPublisherURL=https://github.com/zjpjp/foobar2000-Eole-dui
+VersionInfoVersion=2.2.5.0
 VersionInfoProductVersion={#BuildDate}
 DefaultDirName={code:GetDefaultFb2kRoot}
 UsePreviousAppDir=yes
@@ -34,7 +29,7 @@ AppendDefaultDirName=no
 DirExistsWarning=no
 DisableProgramGroupPage=yes
 OutputDir=release
-OutputBaseFilename=Eole_x64_setup
+OutputBaseFilename=Eole&Lxbox_setup
 SetupIconFile={#Src}\assets\setup.ico
 Compression=lzma2/max
 SolidCompression=yes
@@ -66,7 +61,7 @@ Name: "lxbox";        Description: "Lxbox 洛雪音源脚本（必需）"; Types
 Name: "eolesettings"; Description: "eole-settings 个人配置面板"; Types: full custom
 Name: "jsplitter";    Description: "foo_uie_jsplitter 组件（依赖插件）"; Types: full custom
 Name: "eslyric";      Description: "foo_uie_eslyric 组件（歌词）"; Types: full custom
-Name: "webview2";     Description: "foo_ui_webview2 组件（视频模式）"; Types: full custom
+Name: "webview2";     Description: "foo_ui_webview2 组件（视频面板）"; Types: full custom
 Name: "playcount";    Description: "foo_playcount 组件（播放统计）"; Types: full custom
 Name: "yttm";         Description: "yttm 个人面板配置"; Types: full custom
 Name: "cfg";          Description: "组件配置文件（configuration\*.cfg，会覆盖现有组件设置）"; Types: full custom
@@ -84,11 +79,22 @@ Source: "{#Src}\Lxbox\*"; DestDir: "{code:GetProfileRoot}\Lxbox"; Components: lx
 Source: "{#Src}\assets\eole-settings\*"; DestDir: "{code:GetProfileRoot}\Eole\eole-settings"; Components: eolesettings; Flags: recursesubdirs ignoreversion
 Source: "{#Src}\assets\yttm\*"; DestDir: "{code:GetProfileRoot}\yttm"; Components: yttm; Flags: recursesubdirs ignoreversion
 
-; ---- 用户组件（五个独立勾选项）----
-Source: "{#Src}\user-components-x64\foo_uie_jsplitter\*"; DestDir: "{code:GetProfileRoot}\user-components-x64\foo_uie_jsplitter"; Components: jsplitter; Flags: recursesubdirs ignoreversion
-Source: "{#Src}\user-components-x64\foo_uie_eslyric\*"; DestDir: "{code:GetProfileRoot}\user-components-x64\foo_uie_eslyric"; Components: eslyric; Flags: recursesubdirs ignoreversion
-Source: "{#Src}\user-components-x64\foo_ui_webview2\*"; DestDir: "{code:GetProfileRoot}\user-components-x64\foo_ui_webview2"; Components: webview2; Flags: recursesubdirs ignoreversion
-Source: "{#Src}\user-components-x64\foo_playcount\*"; DestDir: "{code:GetProfileRoot}\user-components-x64\foo_playcount"; Components: playcount; Flags: recursesubdirs ignoreversion
+; ---- 用户组件：按宿主位数分流 ----
+; 64 位 → profile\user-components-x64\<组件>，源取 components\<组件>\x64\*
+; 32 位 → profile\user-components\<组件>，    源取 components\<组件>\*（排除 x64\）
+; jsplitter 的 docs / samples / schemes 是两套共用的资源（主题要 samples\jsplaylist-mod\images），
+; x64 那条只拷 dll，这里额外补三条；x86 的整目录拷贝已包含它们。
+Source: "{#Src}\components\foo_uie_jsplitter\x64\*"; DestDir: "{code:GetProfileRoot}\user-components-x64\foo_uie_jsplitter"; Components: jsplitter; Check: HostIs64; Flags: recursesubdirs ignoreversion
+Source: "{#Src}\components\foo_uie_jsplitter\samples\*"; DestDir: "{code:GetProfileRoot}\user-components-x64\foo_uie_jsplitter\samples"; Components: jsplitter; Check: HostIs64; Flags: recursesubdirs ignoreversion
+Source: "{#Src}\components\foo_uie_jsplitter\docs\*"; DestDir: "{code:GetProfileRoot}\user-components-x64\foo_uie_jsplitter\docs"; Components: jsplitter; Check: HostIs64; Flags: recursesubdirs ignoreversion
+Source: "{#Src}\components\foo_uie_jsplitter\schemes\*"; DestDir: "{code:GetProfileRoot}\user-components-x64\foo_uie_jsplitter\schemes"; Components: jsplitter; Check: HostIs64; Flags: recursesubdirs ignoreversion
+Source: "{#Src}\components\foo_uie_jsplitter\*"; DestDir: "{code:GetProfileRoot}\user-components\foo_uie_jsplitter"; Components: jsplitter; Check: HostIs86; Flags: recursesubdirs ignoreversion; Excludes: "x64\*"
+Source: "{#Src}\components\foo_uie_eslyric\x64\*"; DestDir: "{code:GetProfileRoot}\user-components-x64\foo_uie_eslyric"; Components: eslyric; Check: HostIs64; Flags: recursesubdirs ignoreversion
+Source: "{#Src}\components\foo_uie_eslyric\*"; DestDir: "{code:GetProfileRoot}\user-components\foo_uie_eslyric"; Components: eslyric; Check: HostIs86; Flags: recursesubdirs ignoreversion; Excludes: "x64\*"
+Source: "{#Src}\components\foo_ui_webview2\x64\*"; DestDir: "{code:GetProfileRoot}\user-components-x64\foo_ui_webview2"; Components: webview2; Check: HostIs64; Flags: recursesubdirs ignoreversion
+Source: "{#Src}\components\foo_ui_webview2\*"; DestDir: "{code:GetProfileRoot}\user-components\foo_ui_webview2"; Components: webview2; Check: HostIs86; Flags: recursesubdirs ignoreversion; Excludes: "x64\*"
+Source: "{#Src}\components\foo_playcount\x64\*"; DestDir: "{code:GetProfileRoot}\user-components-x64\foo_playcount"; Components: playcount; Check: HostIs64; Flags: recursesubdirs ignoreversion
+Source: "{#Src}\components\foo_playcount\*"; DestDir: "{code:GetProfileRoot}\user-components\foo_playcount"; Components: playcount; Check: HostIs86; Flags: recursesubdirs ignoreversion; Excludes: "x64\*"
 
 ; ---- 视频模板 ----
 ; assets\webview-ui\video\index.html 落到 profile\webview-ui\video。
@@ -99,13 +105,16 @@ Source: "{#Src}\assets\webview-ui\*"; DestDir: "{code:GetProfileRoot}\webview-ui
 ; ---- 其他配置 ----
 Source: "{#Src}\assets\configuration\*"; DestDir: "{code:GetProfileRoot}\configuration"; Components: cfg; Flags: ignoreversion
 
-; ---- 附带配置与主题文件（始终安装）----
-Source: "{#Src}\assets\payload\config.sqlite"; DestDir: "{code:GetProfileRoot}"; Flags: ignoreversion
-Source: "{#Src}\assets\payload\theme.fth"; DestDir: "{code:GetProfileRoot}"; Flags: ignoreversion
-; DUI_Eole_x64.fth（仅主窗口布局）只释放一份，落到主题目录（供「默认用户界面 → 快速设置」）：
-; 标准安装 = %APPDATA%\foobar2000-v2\themes\；便携安装 = <程序目录>\themes\。
-; profile\ 下不放这个文件；由 [Files] 安装，卸载由 Inno 按实际落点自动登记清理。
-Source: "{#Src}\assets\payload\DUI_Eole_x64.fth"; DestDir: "{code:GetThemesRoot}"; Flags: ignoreversion
+; ---- 附带配置与主题文件（始终安装，按宿主位数二选一）----
+; x64 宿主：payload\x64\*（config.sqlite / theme.fth / DUI_Eole_x64.fth）
+; x86 宿主：payload 根（config.sqlite / theme.fth / DUI_Eole_x86.fth）
+; theme.fth 两侧同名，必须用 Check 分流，否则会互相覆盖。
+Source: "{#Src}\assets\payload\x64\config.sqlite"; DestDir: "{code:GetProfileRoot}"; Check: HostIs64; Flags: ignoreversion
+Source: "{#Src}\assets\payload\x64\theme.fth"; DestDir: "{code:GetProfileRoot}"; Check: HostIs64; Flags: ignoreversion
+Source: "{#Src}\assets\payload\x64\DUI_Eole_x64.fth"; DestDir: "{code:GetThemesRoot}"; Check: HostIs64; Flags: ignoreversion
+Source: "{#Src}\assets\payload\config.sqlite"; DestDir: "{code:GetProfileRoot}"; Check: HostIs86; Flags: ignoreversion
+Source: "{#Src}\assets\payload\theme.fth"; DestDir: "{code:GetProfileRoot}"; Check: HostIs86; Flags: ignoreversion
+Source: "{#Src}\assets\payload\DUI_Eole_x86.fth"; DestDir: "{code:GetThemesRoot}"; Check: HostIs86; Flags: ignoreversion
 
 
 ; ---- 字体（默认勾选，系统级安装，需要管理员）----
@@ -367,6 +376,63 @@ begin
   end;
 end;
 
+// ---- 宿主位数探测：读目标目录 foobar2000.exe 的 PE 头 ----
+// Machine 字段：0x8664 = x64，0x14C = x86（i386）。读不到 exe 时按 64 位处理。
+// 只测一次并缓存：Check 函数在复制每个文件时都会调用，不能每次读 10MB 文件。
+var
+  HostBitsCache: Integer;   // 0 = 未测，32 / 64 = 已测
+
+function DetectHostBits: Integer;
+var
+  Path: String;
+  B: AnsiString;
+  LFANew, Machine: LongWord;
+begin
+  if HostBitsCache <> 0 then
+  begin
+    Result := HostBitsCache;
+    Exit;
+  end;
+  HostBitsCache := 64;      // 默认 64 位
+  Result := 64;
+  Path := AddBackslash(WizardDirValue) + 'foobar2000.exe';
+  if not FileExists(Path) then
+    Exit;
+  if not LoadStringFromFile(Path, B) then
+    Exit;
+  if Length(B) < 64 then
+    Exit;
+  // e_lfanew 在 DOS 头 0x3C 处（1 基下标 61..64），小端
+  LFANew := Ord(B[61]) or (Ord(B[62]) shl 8) or (Ord(B[63]) shl 16) or (Ord(B[64]) shl 24);
+  if (LFANew = 0) or (Int64(LFANew) + 6 > Int64(Length(B))) then
+    Exit;
+  // PE 签名占 4 字节，Machine 紧随其后（1 基下标 LFANew+5、+6），小端
+  Machine := Ord(B[LFANew + 5]) or (Ord(B[LFANew + 6]) shl 8);
+  if Machine = $14C then
+    HostBitsCache := 32
+  else if Machine = $8664 then
+    HostBitsCache := 64;
+  Result := HostBitsCache;
+end;
+
+function HostIs64: Boolean;
+begin
+  Result := DetectHostBits = 64;
+end;
+
+function HostIs86: Boolean;
+begin
+  Result := DetectHostBits = 32;
+end;
+
+function HostDuiName: String;
+begin
+  if DetectHostBits = 32 then
+    Result := 'DUI_Eole_x86.fth'
+  else
+    Result := 'DUI_Eole_x64.fth';
+end;
+
 function GetDefaultFb2kRoot(Param: string): string;
 begin
   if DirExists(ExpandConstant('{pf}\foobar2000')) then
@@ -450,6 +516,10 @@ begin
     WizardForm.ReadyMemo.Lines.Add('');
     WizardForm.ReadyMemo.Lines.Add('安装方式：' + ModeCaption);
     WizardForm.ReadyMemo.Lines.Add('配置与主题写入：' + GetProfileRoot(''));
+    if DetectHostBits = 32 then
+      WizardForm.ReadyMemo.Lines.Add('宿主位数：32 位（组件写入 user-components）')
+    else
+      WizardForm.ReadyMemo.Lines.Add('宿主位数：64 位（组件写入 user-components-x64）');
   end;
 end;
 
@@ -614,9 +684,9 @@ begin
       + '安装方式：' + ModeCaption + #13#10
       + '配置与主题写入：' + Target + #13#10 #13#10
       + '请在 foobar2000 中按以下方式导入主题：' #13#10
-      + '文件 → 参数选项 → 默认用户界面 → 快速设置 → 选择 DUI_Eole_x64.fth' #13#10
+      + '文件 → 参数选项 → 默认用户界面 → 快速设置 → 选择 ' + HostDuiName + #13#10
       + '（或：参数选项 → 默认用户界面 → 导入主题 → 选同一个文件）' #13#10
-      + '主题文件：' + GetThemesRoot('') + '\DUI_Eole_x64.fth' #13#10 #13#10
+      + '主题文件：' + GetThemesRoot('') + '\' + HostDuiName + #13#10 #13#10
       + '若默认字体偏小：Ctrl + 鼠标滚轮 全局缩放，Shift + 鼠标滚轮 调整行间距。',
       mbInformation, MB_OK);
   end;

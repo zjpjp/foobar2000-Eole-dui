@@ -1,7 +1,4 @@
-﻿// 语言仅适用于菜单
-// 在面板属性中选择（Shift + Windows 键）：菜单多语言....
-// 目前支持英文、简体中文和繁体中文（always.beta 和 SyaoranChang 翻译）
-
+﻿
 'use strict';
 
 const English = {

@@ -4,8 +4,8 @@
 #       → 整份备份 → 重试替换 → 处理 removed → 写日志 + 窗内报告
 param(
     [Parameter(Mandatory = $true)][string]$Profile,
-    [string]$ManifestUrl  = 'https://raw.githubusercontent.com/zjpm-commits/Eole-foobar-theme-x64-chs/main/update_manifest.json',
-    [string]$ManifestUrl2 = 'https://cdn.jsdelivr.net/gh/zjpm-commits/Eole-foobar-theme-x64-chs@main/update_manifest.json',
+    [string]$ManifestUrl  = 'https://raw.githubusercontent.com/zjpjp/foobar2000-Eole-dui/main/update_manifest.json',
+    [string]$ManifestUrl2 = 'https://cdn.jsdelivr.net/gh/zjpjp/foobar2000-Eole-dui@main/update_manifest.json',
     [string]$Log = '',
     [int]$AutoRestart = 0,
     [switch]$UiSelfTest
@@ -72,7 +72,7 @@ function Get-BlobFromApi([string]$rel, [string]$want, [string]$outFile) {
     try {
         $segs = $rel.Split('/')
         $enc = ($segs | ForEach-Object { [uri]::EscapeDataString($_) }) -join '/'
-        $uri = 'https://api.github.com/repos/zjpm-commits/Eole-foobar-theme-x64-chs/contents/' + $enc + '?ref=main'
+        $uri = 'https://api.github.com/repos/zjpjp/foobar2000-Eole-dui/contents/' + $enc + '?ref=main'
         $resp = Invoke-RestMethod -Uri $uri -TimeoutSec 60 -Headers @{ 'User-Agent' = 'Eole-Theme-Updater'; 'Accept' = 'application/vnd.github+json' }
         if (-not $resp -or -not $resp.content) { return $false }
         $b64 = ($resp.content -replace '\s', '')

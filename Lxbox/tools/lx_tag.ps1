@@ -6,16 +6,17 @@
 
   job.json（UTF-8）：
     {
-      "file":      "D:\\...\\歌手 - 歌名.flac",   // 必填，要写标签的音频
-      "title":     "...", "artist": "...", "album": "...",
-      "date":      "2023-05-01", "genre": "...",
-      "lyricFile": "D:\\...\\.tag\\lyric.txt",    // 可空：LRC 文本
-      "coverFile": "D:\\...\\covers\\xxx.jpg"     // 可空：封面图片
+      "file":        "D:\\...\\歌手 - 歌名.flac",   // 必填，要写标签的音频
+      "title":       "...", "artist": "...", "album": "...", "albumArtist": "...",
+      "date":        "2023-05-01", "genre": "...",
+      "lyricFile":   "D:\\...\\.tag\\lyric.txt",    // 可空：LRC / YRC 文本
+      "coverFile":   "D:\\...\\covers\\xxx.jpg"     // 可空：封面图片
     }
+    某个字段为空字符串 = 这次不写它，文件里原有的旧值原样保留。
 
   支持的格式：
-    .mp3  → ID3v2.3（TIT2/TPE1/TALB/TYER/TCON + USLT 歌词 + APIC 封面）
-    .flac → Vorbis comment（ARTIST/TITLE/ALBUM/DATE/GENRE/LYRICS）+ PICTURE
+    .mp3  → ID3v2.3（TIT2/TPE1/TALB/TPE2/TYER/TCON + USLT 歌词 + APIC 封面）
+    .flac → Vorbis comment（ARTIST/TITLE/ALBUM/ALBUMARTIST/DATE/GENRE/LYRICS）+ PICTURE
   其它格式（m4a/aac/ogg…）输出 "SKIP:" 并退出码 2，面板会跳过写标签、照常播放。
 
   输出：成功 "OK"（退出码 0）；失败 "ERR: 原因"（退出码 1）。
@@ -197,12 +198,15 @@ function ConvertMp3([byte[]]$data, [hashtable]$tags, [string]$lyric, [byte[]]$co
   $old = GetId3Frames $data
 
   $frames = NewMS
-  if ($tags.title)  { Push $frames (Id3Frame 'TIT2' (Id3Text $tags.title)) }
-  if ($tags.artist) { Push $frames (Id3Frame 'TPE1' (Id3Text $tags.artist)) }
-  if ($tags.album)  { Push $frames (Id3Frame 'TALB' (Id3Text $tags.album)) }
-  if ($tags.date)   { Push $frames (Id3Frame 'TYER' (Id3Text $tags.date)) }
-  if ($tags.genre)  { Push $frames (Id3Frame 'TCON' (Id3Text $tags.genre)) }
-  if ($lyric)       { Push $frames (Id3Frame 'USLT' (Id3Uslt $lyric)) }
+  # 只把这次真要写的字段列进「由我接管」；没写的字段随旧帧原样保留
+  $mine = @('APIC')
+  if ($tags.title)  { Push $frames (Id3Frame 'TIT2' (Id3Text $tags.title)); $mine += 'TIT2' }
+  if ($tags.artist) { Push $frames (Id3Frame 'TPE1' (Id3Text $tags.artist)); $mine += 'TPE1' }
+  if ($tags.album)  { Push $frames (Id3Frame 'TALB' (Id3Text $tags.album)); $mine += 'TALB' }
+  if ($tags.albumArtist) { Push $frames (Id3Frame 'TPE2' (Id3Text $tags.albumArtist)); $mine += 'TPE2' }
+  if ($tags.date)   { Push $frames (Id3Frame 'TYER' (Id3Text $tags.date)); $mine += @('TYER', 'TDRC', 'TDAT', 'TIME') }
+  if ($tags.genre)  { Push $frames (Id3Frame 'TCON' (Id3Text $tags.genre)); $mine += 'TCON' }
+  if ($lyric)       { Push $frames (Id3Frame 'USLT' (Id3Uslt $lyric)); $mine += 'USLT' }
 
   if ($cover -and $cover.Length -gt 16) {
     $info = GetImageInfo $cover
@@ -214,8 +218,7 @@ function ConvertMp3([byte[]]$data, [hashtable]$tags, [string]$lyric, [byte[]]$co
     }
   }
 
-  # 其它帧（REPLAYGAIN、ALBUMARTIST 之类）原样保留，不因为重写标签而丢掉
-  $mine = @('TIT2', 'TPE1', 'TALB', 'TYER', 'TCON', 'USLT', 'APIC', 'TDRC', 'TDAT', 'TIME')
+  # 其它帧（REPLAYGAIN、TXXX 之类）原样保留，不因为重写标签而丢掉
   foreach ($f in $old) {
     if ($mine -contains $f.id) { continue }
     Push $frames (Id3Frame $f.id $f.payload)
@@ -276,6 +279,29 @@ function ConvertFlac([byte[]]$data, [hashtable]$tags, [string]$lyric, [byte[]]$c
   }
   $audioOff = $off
 
+  # 先解析旧 VORBIS_COMMENT：这次不写的字段要原样搬回来
+  $oldPairs = @()
+  foreach ($b in $blocks) {
+    if ($b.type -ne 4) { continue }
+    try {
+      $d = $b.data
+      if ($d.Length -lt 8) { break }
+      $vo = [int]$d[0] + [int]$d[1] * 256 + [int]$d[2] * 65536 + [int]$d[3] * 16777216
+      $o = 4 + $vo
+      if ($o + 4 -gt $d.Length) { break }
+      $cnt = [int]$d[$o] + [int]$d[$o + 1] * 256 + [int]$d[$o + 2] * 65536 + [int]$d[$o + 3] * 16777216
+      $o += 4
+      for ($i = 0; $i -lt $cnt -and $o + 4 -le $d.Length; $i++) {
+        $ln = [int]$d[$o] + [int]$d[$o + 1] * 256 + [int]$d[$o + 2] * 65536 + [int]$d[$o + 3] * 16777216
+        $o += 4
+        if ($ln -lt 0 -or $o + $ln -gt $d.Length) { break }
+        if ($ln -gt 0) { $oldPairs += [Text.Encoding]::UTF8.GetString($d, $o, $ln) }
+        $o += $ln
+      }
+    } catch { }
+    break
+  }
+
   # 保留除 VORBIS_COMMENT(4) / PICTURE(6) 之外的块，稍后重新生成这两块。
   # 这次没取到封面时，旧的 PICTURE 块留在原地，不因为写标签把图弄丢。
   $keep = @()
@@ -292,12 +318,23 @@ function ConvertFlac([byte[]]$data, [hashtable]$tags, [string]$lyric, [byte[]]$c
   Push $vc $vendor
 
   $pairs = @()
-  if ($tags.artist) { $pairs += ('ARTIST=' + $tags.artist) }
-  if ($tags.title)  { $pairs += ('TITLE=' + $tags.title) }
-  if ($tags.album)  { $pairs += ('ALBUM=' + $tags.album) }
-  if ($tags.date)   { $pairs += ('DATE=' + $tags.date) }
-  if ($tags.genre)  { $pairs += ('GENRE=' + $tags.genre) }
-  if ($lyric)       { $pairs += ('LYRICS=' + $lyric) }
+  $written = @()
+  if ($tags.artist) { $pairs += ('ARTIST=' + $tags.artist); $written += 'ARTIST' }
+  if ($tags.title)  { $pairs += ('TITLE=' + $tags.title); $written += 'TITLE' }
+  if ($tags.album)  { $pairs += ('ALBUM=' + $tags.album); $written += 'ALBUM' }
+  if ($tags.albumArtist) { $pairs += ('ALBUMARTIST=' + $tags.albumArtist); $written += 'ALBUMARTIST' }
+  if ($tags.date)   { $pairs += ('DATE=' + $tags.date); $written += 'DATE' }
+  if ($tags.genre)  { $pairs += ('GENRE=' + $tags.genre); $written += 'GENRE' }
+  if ($lyric)       { $pairs += ('LYRICS=' + $lyric); $written += 'LYRICS' }
+
+  # 这次没写的旧字段原样搬回来，别写一次就丢
+  foreach ($op in $oldPairs) {
+    if (-not $op) { continue }
+    $k = [string]$op.Split('=')[0]
+    if (-not $k) { continue }
+    if ($written -contains $k.ToUpper()) { continue }
+    $pairs += $op
+  }
 
   Push $vc (B_LE32 $pairs.Count)
   foreach ($p in $pairs) {
@@ -346,11 +383,12 @@ try {
   if (-not (Test-Path -LiteralPath $file)) { Say 'ERR: audio file not found'; exit 1 }
 
   $tags = @{
-    title  = [string]$j.title
-    artist = [string]$j.artist
-    album  = [string]$j.album
-    date   = [string]$j.date
-    genre  = [string]$j.genre
+    title       = [string]$j.title
+    artist      = [string]$j.artist
+    album       = [string]$j.album
+    albumArtist = [string]$j.albumArtist
+    date        = [string]$j.date
+    genre       = [string]$j.genre
   }
 
   $lyric = ''
@@ -365,7 +403,8 @@ try {
     $cover = [IO.File]::ReadAllBytes($cf)
   }
 
-  if (-not ($tags.title -or $tags.artist -or $tags.album -or $lyric -or $cover)) {
+  if (-not ($tags.title -or $tags.artist -or $tags.album -or $tags.albumArtist -or
+            $tags.date -or $tags.genre -or $lyric -or $cover)) {
     Say 'SKIP: nothing to write'
     exit 2
   }

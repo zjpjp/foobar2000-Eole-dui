@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 
 window.DlgCode = 0x004;
 
@@ -193,12 +193,11 @@ class UserInterface {
 	}
 
 	draw(gr) {
-		// 透明：宿主的全屏壁纸开着、且本面板没被显式关掉「背景壁纸·透明」时不画底色，
-		// 让宿主铺的那一整张图透下来。
+
+
 		let fwGlass = false;
 		try {
-			/* 「背景壁纸·透明」这个属性全仓没有任何地方写入，读出来恒 false，
-			   等于把这一层永远关掉；默认值改成 true，只要没被显式关过就跟随宿主。 */
+			
 			let fwLocal = true;
 			try {
 				const v = window.GetProperty("背景壁纸·透明", true);
@@ -322,7 +321,8 @@ class UserInterface {
 		if (this.font.main.Size != ppt.baseFontSize) ppt.zoomFont = 100;
 		ppt.baseFontSize = this.font.headingBaseSize = this.font.main.Size;
 
-		this.font.zoomSize = Math.max(Math.round(ppt.baseFontSize * ppt.zoomFont / 100), 1);
+		this.font.scaledBaseSize = Math.max(Math.round(ppt.baseFontSize * $.scale), 1);
+		this.font.zoomSize = Math.max(Math.round(this.font.scaledBaseSize * ppt.zoomFont / 100), 1);
 
 		if (ppt.custHeadFontUse && ppt.custHeadFont.length) {
 			const custHeadFont = $.split(ppt.custHeadFont, 1);
@@ -337,11 +337,11 @@ class UserInterface {
 		this.font.boldAdjust = this.font.headingStyle != 1 && this.font.headingStyle != 4 && this.font.headingStyle != 5 ? 1 : 1.5;
 		this.font.main = gdi.Font(this.font.main.Name, this.font.zoomSize, this.font.main.Style);
 		this.font.lyrics = gdi.Font(this.font.main.Name, this.font.zoomSize, this.font.lyrics.Style);
-		this.font.heading = gdi.Font(this.font.heading.Name, Math.max(Math.round(this.font.headingBaseSize * ppt.zoomFont / 100 * (100 + ((ppt.zoomHead - 100) / this.font.boldAdjust)) / 100), 6), this.font.headingStyle);
+		this.font.heading = gdi.Font(this.font.heading.Name, Math.max(Math.round(this.font.headingBaseSize * $.scale * ppt.zoomFont / 100 * (100 + ((ppt.zoomHead - 100) / this.font.boldAdjust)) / 100), 6), this.font.headingStyle);
 		this.heading.pad = $.clamp(this.heading.pad, -ppt.gap * 2, this.font.main.Size * 5);
 		this.heading.linePad = $.clamp(this.heading.linePad, -ppt.gap, this.font.main.Size * 5);
 
-		ppt.zoomFont = Math.round(this.font.zoomSize / ppt.baseFontSize * 100);
+		ppt.zoomFont = Math.round(this.font.zoomSize / this.font.scaledBaseSize * 100);
 		
 		this.font.items.forEach(v => {
 			const style = ppt[v[0]] < 4 ? ppt[v[0]] : (ppt[v[0]] - 4) * 2
@@ -488,7 +488,7 @@ class UserInterface {
 
 	getUIColours() {
 		const colours = Object.keys(colourSelector);
-		const bgEmpty = this.col.bg === ''; // 用户没自定义底色时，Eole 才能接管它
+		const bgEmpty = this.col.bg === '';
 		this.themeColour = ppt.themeColour && colours.length ? colourSelector[colours[ppt.themeColour]] : null;
 		if (ppt.themed && (ppt.theme == 0 || ppt.theme == 6 || ppt.theme == 7) && this.themeColour && ppt.themeColour) {
 			this.col.txt = this.themeColour.text;
@@ -510,14 +510,18 @@ class UserInterface {
 					this.col.txt_h = window.GetColourDUI(2);
 					break;
 			}
-			/* Eole：面板深浅由标题栏那个明暗按钮决定，而 fb2k 的 CUI/DUI 配色不会跟着它变，
-			   于是这里一直取到的是"系统主题"的颜色，按钮切了文字也不动。收到主题广播后
-			   用同一套灰阶覆盖文字 / 底色（面板自己设的模糊主题优先，不动它）。 */
+			
 			if ((typeof fw_sharedOn !== 'function' || !!fw_sharedOn(true)) && typeof eoleDarkState === 'boolean' && !this.blur.dark && !this.blur.light) {
-				if (bgEmpty) this.col.bg = eoleDarkState ? RGB(25, 25, 25) : RGB(255, 255, 255);
+				if (bgEmpty) {
+					this._fwBgPrev = this.col.bg;
+					this.col.bg = eoleDarkState ? RGB(25, 25, 25) : RGB(255, 255, 255);
+				}
 				this.col.bgSel = eoleDarkState ? RGBA(255, 255, 255, 36) : RGBA(50, 50, 50, 36);
 				this.col.txt = eoleDarkState ? RGB(240, 240, 240) : RGB(30, 30, 30);
 				this.col.txt_h = eoleDarkState ? RGB(255, 255, 255) : RGB(71, 129, 183);
+			} else if (this._fwBgPrev !== undefined && this._fwBgPrev !== null) {
+				this.col.bg = this._fwBgPrev;
+				this._fwBgPrev = null;
 			}
 		}
 	}
@@ -784,13 +788,13 @@ class UserInterface {
 			if (but.trace('heading', panel.m.x, panel.m.y)) {
 				if (!but.trace_src(panel.m.x, panel.m.y)) {
 					ppt.zoomHead = $.clamp(ppt.zoomHead += step * 5, 25, 400);
-					this.font.heading = gdi.Font(this.font.heading.Name, Math.max(Math.round(this.font.headingBaseSize * this.font.zoomSize / ppt.baseFontSize * (100 + ((ppt.zoomHead - 100) / this.font.boldAdjust)) / 100), 6), this.font.headingStyle);
+					this.font.heading = gdi.Font(this.font.heading.Name, Math.max(Math.round(this.font.headingBaseSize * $.scale * this.font.zoomSize / this.font.scaledBaseSize * (100 + ((ppt.zoomHead - 100) / this.font.boldAdjust)) / 100), 6), this.font.headingStyle);
 				} else but.setSrcFontSize(step);
 			} else if (panel.trace.text) {
 				this.font.zoomSize += step;
 				this.font.zoomSize = Math.max(this.font.zoomSize, 1);
 				this.font.main = gdi.Font(this.font.main.Name, this.font.zoomSize, this.font.main.Style);
-				this.font.heading = gdi.Font(this.font.heading.Name, Math.max(Math.round(this.font.headingBaseSize * this.font.zoomSize / ppt.baseFontSize * (100 + ((ppt.zoomHead - 100) / this.font.boldAdjust)) / 100), 6), this.font.headingStyle);
+				this.font.heading = gdi.Font(this.font.heading.Name, Math.max(Math.round(this.font.headingBaseSize * $.scale * this.font.zoomSize / this.font.scaledBaseSize * (100 + ((ppt.zoomHead - 100) / this.font.boldAdjust)) / 100), 6), this.font.headingStyle);
 
 				['lyrics', 'subHeadSource', 'summary', 'subHeadTrack', 'subHeadWiki'].forEach(v => {
 					this.font[v] = gdi.Font(this.font[v].Name, this.font.zoomSize, this.font[v].Style);
@@ -804,7 +808,7 @@ class UserInterface {
 			but.createStars();
 			txt.getSubHeadWidths();
 			window.Repaint();
-			ppt.zoomFont = Math.round(this.font.zoomSize / ppt.baseFontSize * 100);
+			ppt.zoomFont = Math.round(this.font.zoomSize / this.font.scaledBaseSize * 100);
 			this.refresh();
 		}
 		if (vk.k('shift') && ppt.style > 3 && panel.trace.text) {

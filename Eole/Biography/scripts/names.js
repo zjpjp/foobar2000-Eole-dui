@@ -1,6 +1,5 @@
 ﻿'use strict';
 
-/* 洛雪音源广播：按播放项取 artist / title / album（没有就返回 null） */
 function namesLxInfo(focus, ignoreLock) {
 	try {
 		if (typeof lxInfoOf !== 'function') return null;
@@ -63,7 +62,6 @@ class Names {
 		return n.replace(/CD(\s*\d|\.0\d)|CD\s*(One|Two|Three)|Dis(c|k)\s*\d|Dis(c|k)\s*(III|II|I|One|Two|Three)\b/gi, '').replace(/\(\s*\)|\[\s*\]/g, ' ').replace(/\s\s+/g, ' ').replace(/-\s*$/g, ' ').trim();
 	}
 
-	/* 洛雪广播优先：流播项没有标签，直接给歌手名 */
 	artist(focus, ignoreLock) {
 		const lx = namesLxInfo(focus, ignoreLock);
 		if (lx && lx.artist) return lx.artist;

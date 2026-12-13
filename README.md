@@ -1,12 +1,12 @@
-# Eole-foobar-theme-x64-chs
-
-> 基于 [Ottodix/Eole](https://github.com/Ottodix/Eole-foobar-theme) 深度定制的 foobar2000 x64 中文本地化修改版。
-> 专为 **foobar2000 x64** 与 **JSplitter** 插件适配，优化了中文显示效果，并修复了原版在现代 x64 环境下存在的诸多兼容性问题。
+# foobar2000-Eole-dui
 
 ## 📖 项目简介
 
-Eole 是一款极其优雅、高度可定制的 foobar2000 主题。原版主要基于 32 位环境和旧版 WSH Panel Mod、foo_ui_columns 、 foo spider monkey panel构建。
-随着 foobar2000 x64 和 JSplitter 的普及，原版主题在部分 API 调用上出现了不兼容现象。本项目在原版基础上进行了针对性的重构与汉化。
+> 基于 [Ottodix/Eole](https://github.com/Ottodix/Eole-foobar-theme) 深度定制的 foobar2000 中文本地化修改版，x64与 x86均可用。
+> 专为 **JSplitter** 插件适配（x64 / x86 各用对应位数的构建），优化了中文显示效果，并修复了原版在现代环境下存在的诸多兼容性问题。
+> Eole 是一款极其优雅、高度可定制的 foobar2000 主题。原版主要基于 32 位环境和旧版 WSH Panel Mod、foo_ui_columns、foo_spider_monkey_panel 构建。
+> 随着JSplitter的普及，原版主题在部分 API 调用上出现了不兼容现象。本项目在原版基础上进行了针对性的重构与汉化，原则上32位和64位的JSplitter都能运行。
+> 增加网络流媒体播放 Lxbox（ 洛雪音源），附件中已包含（请自备音源脚本放入`resources`文件夹下）。
 
 ## 🖼️ 截图展示
 
@@ -15,22 +15,17 @@ Eole 是一款极其优雅、高度可定制的 foobar2000 主题。原版主要
 ## 🛠️ 依赖环境
 
 运行此主题需要以下组件：
-- foobar2000 x64  [Asion 汉化版](https://pan.baidu.com/s/1FommvFX5Ias7P462XyQ6TA?pwd=fb2k)
-- foo_uie_jsplitter [智享阁汉化版](https://pan.baidu.com/s/1ZNeh03ZOwYPRruC2K45Ckw?pwd=shmu)
-
-运行此主题的可选组件：
-- foo_ui_webview2（作者 NereaFantasia，GPL-3.0）：第 6 模式的视频由它的 WebView2 面板承载，取代旧版 foo_mpv。
-- 说明：无边框与贴靠窗口统一由 foo_uie_jsplitter 的窗口接口接管（主题已不再依赖 foo_openhacks）。
+- foo_uie_jsplitter、 foo_uie_eslyric、foo_ui_webview2、foo_playcount；
+- 组件目录：64 位为 `profile\user-components-x64\`，32 位为 `profile\user-components\`。
 - 无需再安装：foo_ui_columns、foo_ui_hacks、foo_uie_panel_splitter、foo_spider_monkey_panel、foo_Shpeck。
-- Lxbox（ 洛雪音源面板），附件中已包含（不含音源插件）。
 
 ## 🚀 安装说明
 
 ### 方式一：安装包（推荐）
 
-- 现在你的电脑上安装好 64 位 foobar2000。
-- 运行 `Eole_x64_setup.exe`。
-- 安装程序自动定位 foobar2000 x64目录，按需勾选组件及配置，一键写入 `profile/`，无需手动覆盖文件夹。
+- 现在你的电脑上安装好 foobar2000。
+- 运行 `Eole&Lxbox_setup.exe`。
+- 安装程序自动定位 foobar2000目录，按需勾选组件及配置，一键写入 `profile/`，无需手动覆盖文件夹。
 - 视频模式（第6模式）由 `foo_ui_webview2` 的 WebView2 面板承担：
    首次使用到 `首选项 → Display → Webview2 UI` 里把模板选为 `video`，重启 foobar2000 生效。
 - `profile/webview-ui/video/index.html`：视频播放本体；没在播视频时整页让位给上面的 `Lyrics` 面板，
@@ -39,14 +34,14 @@ Eole 是一款极其优雅、高度可定制的 foobar2000 主题。原版主要
 ### 方式二：手动覆盖
 
 - 确保你已经安装了上述依赖组件。
-- 将仓库中的 `Eole` 、 `Lxbox` 、 `user-components-x64` 文件夹完整覆盖到你的配置目录下（通常是 `profile/` 文件夹）。
+- 将仓库中的 `Eole`、`Lxbox` 文件夹完整覆盖到你的配置目录下（通常是 `profile/` 文件夹，标准安装时位于`%Appdata%/foobar-v2/`）。
+- 组件文件夹按宿主位数落位：64 位 → `profile/user-components-x64/`，32 位 → `profile/user-components/`。
 - 把仓库里的 `assets/webview-ui` 文件夹整个复制到 `profile/` 并改名成 `webview-ui`（最终是 `profile/webview-ui/video/index.html`）。
-- 把 `assets/payload/theme.fth` 复制到 `profile/`，`assets/payload/DUI_Eole_x64.fth` 复制到 `themes/`（前者就是当前布局）。
-- 覆盖 `profile/theme.fth` 前先备份原文件；布局文件是二进制格式，手动改坏会导致 foobar2000 打不开。
+- 把 `assets/payload/theme.fth` 复制到 `profile/`，`assets/payload/DUI_Eole_x64.fth/DUI_Eole_x86.fth` 复制到 `themes/`（前者就是当前布局）。
 - 模板页面在 `profile/webview-ui/video/index.html`，首次使用到 `首选项 → Display → Webview2 UI` 把模板选为 `video`，重启生效。
 - 如果默认字体偏小，按住 `Ctrl + 鼠标滚轮` 进行全局缩放（ `shift+ 鼠标滚轮` 实时调整文字行间距）。
 - eole-settings、configuration、yttm为我个人的设置配置文件，可以直接覆盖使用。
-- 手动方式不经过安装包组件，字体得自己装，缺字时图标会显示成方块。
+- 手动方式不经过安装包组件，`Segoe Fluent Icons.ttf`字体得自己装，缺字时图标会显示成方块。
 
 ## 🔤 字体及图标
 
@@ -61,12 +56,12 @@ Eole与Lxbox的部分图标靠字形字体绘制，释放到 `C:\Windows\Fonts`�
 
 本项目对原版 JS 脚本进行了诸多针对性修改，主要集中在以下文件：
 
-- 原来的可视化界面改为洛雪音源；
+- 原来的可视化界面改为洛雪音源流媒体面板；
 - 修复歌词界面不跟随主题设置问题；
 - 优化标题栏鼠标拖放区域覆盖面；
 - 修复面板滚动卡顿，优化边界计算；
 - 简化和丢弃部分未使用的代码；
-- 增加高分屏适配，主题设置→窗口外观；
+- 增加高分屏适配：设置面板「窗口与字体 → 界面缩放→自动」；
 - 字体调整为更利于中文显示的Microsoft YaHei UI；
 - 面板属性改为中文以便自行个性化设置；
 - 将原来模块化壁纸替换为全屏壁纸伪透明的样式； 
@@ -77,6 +72,8 @@ Eole与Lxbox的部分图标靠字形字体绘制，释放到 `C:\Windows\Fonts`�
 - 在线更新：设置面板「检查更新」将覆盖旧文件。
 - 标题栏模式增加第四种可折叠侧边栏模式。
 - 为进一步适应高清屏，png图标都已替换为字符图标。
+- 标题栏、控制栏高度与侧栏宽度随缩放档位等比变化，控制栏图标垂直居中；
+- Biography（简介）面板接入同一套缩放系数，字号、行距、封面边距同步放大；
 - 若干死代码清理、旧代码残留与面板修复收敛等
 
 ## 🙏 致谢

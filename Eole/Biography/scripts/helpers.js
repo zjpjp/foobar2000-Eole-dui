@@ -108,8 +108,7 @@ class Helpers {
 
 	eval(n, focus, ignoreLock) {
 		if (!n) return '';
-		/* 洛雪广播：流播项没有标签，%artist% / %title% / %album% 先用广播值填进格式串，
-		   否则 isRadio 那条会走 tfo.Eval()，拿到的永远是空。 */
+		
 		if (typeof lxFillFormat === 'function' && typeof g_lx_now !== 'undefined' && g_lx_now) {
 			const lxH = this.handle(focus, ignoreLock);
 			if (panel.isRadio(focus) || (typeof lxInfoOf === 'function' && lxH && lxInfoOf(lxH))) {
@@ -143,11 +142,45 @@ class Helpers {
 	}
 
 	getDpi() {
-		let dpi = 120;
+		const eole = this.getEoleScale();
+		if (eole > 0) return eole;
+		let dpi = 96;
 		try {
 			dpi = WshShell.RegRead('HKCU\\Control Panel\\Desktop\\WindowMetrics\\AppliedDPI');
 		} catch (e) {}
-		return Math.max(dpi / 120, 1);
+		return Math.max(dpi / 96, 1);
+	}
+
+	getEoleScale() {
+		// 与 Eole 主题 INTERFACESCALING_<mode> 档位同源：0=跟随系统 DPI，1..5=100/125/150/175/200%
+		try {
+			const fac = [1, 1, 1.25, 1.5, 1.75, 2];
+			const list = utils.Glob(fb.ProfilePath + 'Eole\\eole-settings\\INTERFACESCALING_*');
+			if (!list || !list.length) return 0;
+			let mode = -1;
+			for (let i = 0; i < list.length; ++i) {
+				const nm = String(list[i]);
+				const m = parseInt(nm.substring(nm.length - 1), 10);
+				if (m >= 0 && m <= 5) { mode = m; break; }
+			}
+			if (mode > 0) return fac[mode];
+			if (mode === 0) {
+				// 自动档：系统 DPI 系数取最接近的 5 档（100/125/150/175/200）
+				let dpi = 96;
+				try { dpi = Number(window.DPI); } catch (e) { dpi = 96; }
+				if (!(dpi > 0)) dpi = 96;
+				const steps = [1, 1.25, 1.5, 1.75, 2];
+				const v = dpi / 96;
+				if (!(v > 1)) return 1;
+				let best = 1, bd = 1e9;
+				for (let i = 0; i < steps.length; ++i) {
+					const dd = Math.abs(v - steps[i]);
+					if (dd < bd) { bd = dd; best = steps[i]; }
+				}
+				return best;
+			}
+		} catch (e) {}
+		return 0;
 	}
 
 	getProp(n, keys, defaultVal) {

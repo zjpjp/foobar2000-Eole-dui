@@ -79,7 +79,7 @@ oPanelSetting = function (name, file_prefix, default_value, min_value, max_value
 		g_avoid_on_metadb_changed = true;
 		this.value = new_value;
 		if (typeof onPanelSettingChanged === 'function') {
-			try { onPanelSettingChanged(this.name, this.value); } catch(eHook) {}
+			try { onPanelSettingChanged(this.name, this.value); } catch (eHook) { /* 静默忽略 */ }
 		}
 		window.NotifyOthers("g_avoid_on_metadb_changed",true);			
 		window.NotifyOthers(this.name,this.value);	
@@ -127,7 +127,8 @@ oPanelSetting = function (name, file_prefix, default_value, min_value, max_value
 			var v = parseInt(raw, 10);
 			if (!isFinite(v)) return;
 			this.setValue(v);
-		} catch(e) {
+		} catch (e) {
+		/* 静默忽略 */
 		}				
 	}		
 	this.getFileValue();
@@ -149,13 +150,78 @@ function syncStateFromNotify(name, info) {
 	if (v === ps.value) return false;
 	ps.value = v;
 	if (typeof onPanelSettingChanged === 'function') {
-		try { onPanelSettingChanged(name, v); } catch (eHookSync) {}
+		try { onPanelSettingChanged(name, v); } catch (eHookSync) { /* 静默忽略 */ }
 	}
 	return true;
 }
 
 var main_panel_state = new oPanelSetting("main_panel_state", "MAINPANEL_", 0, 0, 7);
 var layout_state = new oPanelSetting("layout_state", "LAYOUT_", 0, 0, 1);
+
+// ===== 界面缩放（DPI）=====
+// 0 = 跟随系统 DPI；1..5 = 100% / 125% / 150% / 175% / 200%
+var interface_scaling_mode = new oPanelSetting("interface_scaling_mode", "INTERFACESCALING_", 0, 0, 5, true, false);
+
+var EoleScaling = {
+	FACTORS: [1, 1, 1.25, 1.5, 1.75, 2],
+	isValidMode: function (mode) {
+		return typeof mode === 'number' && isFinite(mode) && Math.floor(mode) === mode && mode >= 0 && mode <= 5;
+	},
+	systemFactor: function () {
+		try {
+			var dpi = window.DPI;
+			if (typeof dpi === 'number' && isFinite(dpi) && dpi > 0) return dpi / 96;
+		} catch (eDPI) { /* 静默忽略 */ }
+		return 1;
+	},
+	getMode: function () {
+		var mode = Number(interface_scaling_mode.getValue());
+		return this.isValidMode(mode) ? mode : 0;
+	},
+	// 自动档：系统 DPI 系数取最接近的 5 档（100/125/150/175/200）
+	quantFactor: function (f) {
+		var steps = [1, 1.25, 1.5, 1.75, 2];
+		var v = Number(f);
+		if (!(v > 1)) return 1;
+		var best = 1, d = 1e9;
+		for (var i = 0; i < steps.length; ++i) {
+			var dd = Math.abs(v - steps[i]);
+			if (dd < d) { d = dd; best = steps[i]; }
+		}
+		return best;
+	},
+	getFactor: function () {
+		var mode = this.getMode();
+		if (mode !== 0) return this.FACTORS[mode];
+		return this.quantFactor(this.systemFactor());
+	},
+	// 几何尺寸：只用于逻辑常量，不用于窗口尺寸、鼠标坐标、CUI 字体
+	scale: function (logicalSize) {
+		var n = Number(logicalSize);
+		if (!(n > 0)) return 0;
+		var scaled = n * this.getFactor();
+		return (scaled - Math.floor(scaled) <= 0.5) ? Math.floor(scaled) : Math.round(scaled);
+	},
+	// 字号：至少 1px
+	fontSize: function (logicalSize) {
+		var n = Number(logicalSize);
+		if (!(n > 0)) return 1;
+		return Math.max(1, Math.round(n * this.getFactor()));
+	},
+	setMode: function (mode) {
+		if (!this.isValidMode(mode)) return;
+		try { interface_scaling_mode.getFileValue(); } catch (eGFV) { /* 静默忽略 */ }
+		interface_scaling_mode.setValue(mode, false);
+		try { window.NotifyOthers("interface_scaling_mode", mode); } catch (eN0) { /* 静默忽略 */ }
+		if (typeof RefreshPSS === 'function') RefreshPSS();
+	},
+	onNotify: function (name, info) {
+		if (name !== "interface_scaling_mode") return false;
+		var v = Number(info);
+		if (this.isValidMode(v)) interface_scaling_mode.value = v;
+		return true;
+	}
+};
 
 var darklib_state = new oPanelSetting("darklib_state", "DARKLIB_", 0, 0, 1);
 var darkplaylist_state = new oPanelSetting("darkplaylist_state", "DARKPLAYLIST_", 0, 0, 1);

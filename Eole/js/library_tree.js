@@ -1,5 +1,8 @@
 ﻿var ltNowPlayingGlyph = "\uE993";
-var ltNowPlayingFont = gdi.Font("Segoe Fluent Icons", 15, 0);
+var ltNowPlayingFont = null;
+function ltNowPlayingRefresh() {
+	try { ltNowPlayingFont = (typeof eoleGlyphFont === 'function') ? eoleGlyphFont(15) : gdi.Font("Segoe Fluent Icons", 15, 0); } catch (eLTR) { /* 静默忽略 */ }
+}
 var properties = {
     panelName: 'library_tree',
     darklayout: window.GetProperty("显示·深色布局", false),
@@ -994,7 +997,7 @@ function scrollbar() {
 					height = this.bar_ht;
 				}
                 gr.FillSolidRect(x_pos, this.y + this.bar_y + cScrollBar.marginTop, width, this.bar_ht-cScrollBar.marginTop-cScrollBar.marginBottom, color);
-            } catch (e) {}
+            } catch (e) { /* 静默忽略 */ }
         }
     }
     this.leave = function() {
@@ -1537,7 +1540,7 @@ function library_manager() {
 						b: tr != 0 ? pop.tree[pop.tree[i].par].name : "",
 						c: tr > 1 ? pop.tree[pop.tree[pop.tree[i].par].par].name : ""
 					})
-				} catch(e){}
+				} catch (e) { /* 静默忽略 */ }
             }
         }
         lib_update = true;
@@ -1566,7 +1569,7 @@ function library_manager() {
         }
         if (p.filter_by > 0 && p.s_show > 1) try {
             this.list = fb.GetQueryItems(this.list, p.filt[p.filter_by].type)
-        } catch (e) {};
+        } catch (e) { /* 静默忽略 */ };
         if (!this.list.Count) {
             pop.tree = [];
             pop.line_l = 0;
@@ -1668,7 +1671,7 @@ function library_manager() {
             this.none = "";
             try {
                 p.list = fb.GetQueryItems(this.list, p.s_txt.toLowerCase())
-            } catch (e) {};
+            } catch (e) { /* 静默忽略 */ };
             if (!p.list.Count) {
                 pop.tree = [];
                 pop.line_l = 0;
@@ -1813,7 +1816,7 @@ function library_manager() {
                     sbar.reset();
                     p.tree_paint();
                 }
-            } catch (e) {};
+            } catch (e) { /* 静默忽略 */ };
         }
 
 		if (this.root.length==1) pop.branch(this.root[0],p.base,true);
@@ -2118,7 +2121,7 @@ function populate() {
                     br.child[i].item.push(pos);
                     i++;
                 } else br.child[i - 1].item.push(pos);
-            } catch (e) {}
+            } catch (e) { /* 静默忽略 */ }
         }
         this.buildTree(lib.root, 0, node, true);
 		if(br.child.length==1 && pop.autoExpandSingleChild) pop.branch(br.child[0], false , true);
@@ -2809,6 +2812,7 @@ function populate() {
 }
 
 function on_size(w, h) {
+	ltNowPlayingRefresh();
 	ui.w = w;
 	ui.h = h;
 	ww = ui.w;
@@ -3320,7 +3324,7 @@ function on_paint(gr) {
 	try {
 		if (typeof fw_sharedOn === 'function' && fw_sharedOn() &&
 			window.SupportPseudoTransparency !== true) window.SupportPseudoTransparency = true;
-	} catch (ePT) {}
+	} catch (ePT) { /* 静默忽略 */ }
 	try {
 		if (typeof fw_sharedOn === 'function' && !fw_sharedOn() &&
 			window.Width >= 8 && window.Height >= 8) {
@@ -3331,7 +3335,7 @@ function on_paint(gr) {
 					: ((typeof fw_solidBgColour === 'function') ? fw_solidBgColour() : 0xff1e1e1e));
 			gr.FillSolidRect(0, 0, window.Width, window.Height, bgOwnLT);
 		}
-	} catch (eBGOwnLT) {}
+	} catch (eBGOwnLT) { /* 静默忽略 */ }
 	if(update_size) on_size(window.Width, window.Height);
 	if(Update_Required_function!="") {
 		eval(Update_Required_function);
@@ -4300,7 +4304,7 @@ function on_playlist_switch() {
 function on_playback_new_track(metadb){
 	try{
 		playing_track_playcount = TF.play_count.Eval();
-	} catch(e){}
+	} catch (e) { /* 静默忽略 */ }
 	if(window.IsVisible) {
 		window.Repaint();
 	}
@@ -4323,7 +4327,7 @@ function on_metadb_changed(metadbs, fromhook) {
 		if(fb.IsPlaying && metadbs.Count==1 && metadbs[0].RawPath==fb.GetNowPlaying().RawPath && TF.play_count.Eval()==(playing_track_new_count)) {
 			playing_track_playcount = playing_track_new_count;
 		}
-	} catch(e){}
+	} catch (e) { /* 静默忽略 */ }
 	if(window.IsVisible){
 		if(!fromhook) timer.lib_update('on_metadb_changed');
 	} else if(!fromhook) set_update_function("lib.update('on_metadb_changed')");
@@ -4436,7 +4440,7 @@ function on_drag_over(action, x, y, mask) {
 		pman.on_mouse("move", x, y);
 	};
 	try{
-	} catch(e){}
+	} catch (e) { /* 静默忽略 */ }
     p.m_x = x;
     p.m_y = y;
 }
@@ -4616,16 +4620,25 @@ function get_images() {
 
 	reset_bt = new button(images.resetIcon_off, images.resetIcon_ov, images.resetIcon_dn,"reset_bt", "重置筛选");
 };
+function darkApply(area, val) {
+	if (!(area === 'library' || area === 'all')) return;
+	properties.darklayout = val;
+	try { window.SetProperty("显示·深色布局", val); } catch (eD1) { /* 静默忽略 */ }
+	try { on_colours_changed(); } catch (eD2) { /* 静默忽略 */ }
+	try { window.Repaint(); } catch (eD3) { /* 静默忽略 */ }
+}
+
 function on_notify_data(name, info) {
+	if (name === 'eole_theme_dark') { var _s = String(info === undefined ? '' : info), _i = _s.indexOf('|'), _a = (_i >= 0 ? _s.substring(0, _i) : _s), _v = ((_i >= 0 ? _s.substring(_i + 1) : '') === '1'); darkApply(_a, _v); return; }
 	if (typeof syncStateFromNotify === 'function' && syncStateFromNotify(name, info)) {
-		try { window.Repaint(); } catch (eSyncRp) {}
+		try { window.Repaint(); } catch (eSyncRp) { /* 静默忽略 */ }
 	}
     switch(name) {
-		case "fw_values": try { fw_adopt(info); } catch (eFV) {} window.Repaint(); break;
+		case "fw_values": try { fw_adopt(info); } catch (eFV) { /* 静默忽略 */ } window.Repaint(); break;
 		case "fullscreenWallpaper":
 			fw_setOn(info);
-			try { window.SupportPseudoTransparency = !!info; } catch(e) {}
-			try { get_colors(); } catch (eGC) {}
+			try { window.SupportPseudoTransparency = !!info; } catch (e) { /* 静默忽略 */ }
+			try { get_colors(); } catch (eGC) { /* 静默忽略 */ }
 			window.Repaint();
 		break;
 		case "fullscreenWallpaperRepaint":
@@ -4688,12 +4701,6 @@ function on_notify_data(name, info) {
 			globalProperties.fontAdjustement = info;
 			window.SetProperty("全局·字体调整", globalProperties.fontAdjustement);
 			on_font_changed();
-			window.Repaint();
-		break;
-		case"library_dark_theme":
-			properties.darklayout = info;
-			window.SetProperty("显示·深色布局", properties.darklayout);
-			on_colours_changed();
 			window.Repaint();
 		break;
         case "WSH_panels_reload":

@@ -97,8 +97,8 @@ $manifest = [ordered]@{
     version   = $Version
     generated = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
     base      = @(
-        'https://raw.githubusercontent.com/zjpm-commits/Eole-foobar-theme-x64-chs/main/',
-        'https://cdn.jsdelivr.net/gh/zjpm-commits/Eole-foobar-theme-x64-chs@main/'
+        'https://raw.githubusercontent.com/zjpjp/foobar2000-Eole-dui/main/',
+        'https://cdn.jsdelivr.net/gh/zjpjp/foobar2000-Eole-dui@main/'
     )
     files     = $files
     removed   = $removed
