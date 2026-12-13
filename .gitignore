@@ -5,3 +5,6 @@ release/
 Lxbox/online/install.json
 Lxbox/online/data/
 Lxbox/online/logs/
+
+# 组件二进制（x86/x64 DLL）不入库，安装包只在本机构建
+components/
