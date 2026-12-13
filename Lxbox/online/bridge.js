@@ -1,12 +1,3 @@
-// bridge.js —— Lxbox 在线桥（精简版，系统 Node 运行，无第三方依赖）
-// 职责：加载 profile\Lxbox\resources 下的洛雪音源脚本，播放时现场取直链并 302 重定向。
-// 显示靠 m3u8 的 #EXTINF（面板生成），不再注入 ID3。
-//
-//   GET  /lx/status?k=KEY                      探活
-//   POST /lx/register?k=KEY                    登记曲目 {tracks:[{key,source,musicInfo}]}
-//   GET  /lx/play/<key>?k=KEY&q=QUALITY        取链并 302 重定向到直链
-//   GET  /lx/shutdown?k=KEY                    退出
-//
 'use strict'
 const http = require('http')
 const https = require('https')
@@ -30,7 +21,7 @@ function log(level, msg) {
   if (level === 'err') console.error(line)
 }
 
-/* ============ lx 宿主 shim（按音源脚本实际用到的 API 面） ============ */
+
 const HANDLERS = {}
 let INITED = false
 
@@ -118,9 +109,9 @@ const LX = {
 globalThis.lx = LX
 globalThis.window = globalThis
 globalThis.document = { currentScript: { textContent: '' }, createElement: () => ({ style: {} }), addEventListener() {} }
-try { if (!globalThis.navigator) globalThis.navigator = { userAgent: 'lx-bridge' } } catch (e) { /* Node>=21 navigator 只读，跳过 */ }
+try { if (!globalThis.navigator) globalThis.navigator = { userAgent: 'lx-bridge' } } catch (e) {  }
 
-/* ============ 音源脚本加载 ============ */
+
 const runtimes = []
 function loadSources() {
   let files = []
@@ -134,7 +125,7 @@ function loadSources() {
       LX.currentScriptInfo.name = rt.name
       LX.currentScriptInfo.rawScript = code
       HANDLERS[LX.EVENT_NAMES.request] = null
-      // 每个脚本隔离执行：request handler 逐个登记
+
       const localHandlers = {}
       const lxForScript = Object.create(LX)
       lxForScript.on = (n, fn) => { localHandlers[n] = fn }
@@ -162,7 +153,7 @@ function loadSources() {
 }
 loadSources()
 
-/* ============ 取链（排队 + 并发合并 + 故障冷却） ============ */
+
 const RESOLVE_MAX = 4
 const resolveQueue = []
 let resolveActive = 0
@@ -196,7 +187,7 @@ function buildChain(rt, source, wanted) {
   const qs = Object.keys(s || {})
   const chain = []
   if (wanted && qs.includes(wanted)) chain.push(wanted)
-  // 降级链：从高到低，排除已加的
+
   const order = ['flac24bit', 'hires', 'flac', '320k', '128k']
   for (const q of order) if (!chain.includes(q) && qs.includes(q)) chain.push(q)
   if (!chain.length && qs.length) chain.push(qs[0])
@@ -210,9 +201,7 @@ const encryptedExt = u => (/\.(\w{3,6})$/i.exec((u.split('?')[0])) || [])[1]
   ? ((/^(flac|mp3|m4a|aac|wav|ape|ogg|wma)$/i.test(RegExp.$1)) ? '' : RegExp.$1.toLowerCase())
   : ''
 
-/* 网易官方兜底：不依赖第三方音源脚本。
-   fee=8 的免费/限免曲目可直接拿到 320k 直链；fee=1 的数字专辑/会员曲目
-   官方接口也会返回 url:null，此时再交给脚本换源。 */
+
 function nativeWyUrl(musicInfo, wanted) {
   const id = musicInfo && (musicInfo.songmid || musicInfo.id || musicInfo.songId || musicInfo.musicId || '')
   if (!id || !/^\d+$/.test(String(id))) return Promise.resolve(null)
@@ -236,14 +225,13 @@ function nativeWyUrl(musicInfo, wanted) {
         if (d && d.code === 200 && typeof d.url === 'string' && /^https?:/i.test(d.url) && !d.freeTrialInfo) {
           return ok({ url: d.url, q: label, script: '网易官方', at: Date.now() })
         }
-      } catch (e) { /* 非 JSON，按无直链处理 */ }
+      } catch (e) {  }
       ok(null)
     })
   })
 }
 
-/* 部分 fee=1 数字专辑/会员曲目官方接口不给直链，用公开 Meting 接口做最后兜底。
-   只探测前 4 字节，确认返回的是音频再交给 foobar，避免把 503/HTML 当歌播。 */
+
 async function metingWyUrl(musicInfo) {
   const id = musicInfo && (musicInfo.songmid || musicInfo.id || musicInfo.songId || musicInfo.musicId || '')
   if (!id || !/^\d+$/.test(String(id))) return null
@@ -274,7 +262,7 @@ async function resolveOne(source, musicInfo, wanted) {
   if (hit && Date.now() - hit.at < 600000) return hit
   if (inflight.has(rkey)) return inflight.get(rkey)
 
-  // 网易先用官方接口，成功就不必再等第三方脚本
+
   if (source === 'wy') {
     try {
       const nat = await nativeWyUrl(musicInfo, wanted)
@@ -331,14 +319,14 @@ async function resolveOne(source, musicInfo, wanted) {
   return p
 }
 
-/* ============ 曲目登记 ============ */
+
 const known = new Map()   // key -> { source, musicInfo, title, artist, album, pic }
 const KNOWN_FILE = path.join(DATA, 'songs.json')
 try {
   const j = JSON.parse(fs.readFileSync(KNOWN_FILE, 'utf8'))
   if (j && typeof j === 'object') for (const k of Object.keys(j)) known.set(k, j[k])
   log('info', '登记表载入：' + known.size + ' 条')
-} catch (e) { /* 首次运行 */ }
+} catch (e) {  }
 let knownDirty = false
 setInterval(() => {
   if (!knownDirty) return
@@ -350,7 +338,7 @@ setInterval(() => {
   } catch (e) {}
 }, 3000).unref()
 
-/* ============ ID3 注入（MP3 流播显示元数据的关键） ============ */
+
 const tagCache = new Map()
 function ss(buf, pos, n) { buf[pos] = (n >>> 21) & 0x7f; buf[pos + 1] = (n >>> 14) & 0x7f; buf[pos + 2] = (n >>> 7) & 0x7f; buf[pos + 3] = n & 0x7f }
 function id3Text(id, val) {
@@ -383,7 +371,7 @@ async function id3Tag(key) {
         h.writeUInt32BE(body.length, 4)
         frames.push(Buffer.concat([h, body]))
       }
-    } catch (e) { /* 无封面 */ }
+    } catch (e) {  }
   }
   if (!frames.length) return Buffer.alloc(0)
   const body = Buffer.concat(frames)
@@ -415,7 +403,7 @@ function fetchRange(url, range, depth) {
 }
 const streamCache = new Map()   // key -> {url,size,kind,at}
 async function playReq(key, q, req, res) {
-  // 解析：现取直链（resolveOne 内有排队/缓存/换源）
+
   const rec = known.get(key)
   if (!rec) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('unknown key'); return }
   let sc = streamCache.get(key)
@@ -423,7 +411,7 @@ async function playReq(key, q, req, res) {
     try {
       const r = await resolveOne(rec.source, rec.musicInfo, q)
       sc = { url: r.url, size: 0, kind: '', at: Date.now() }
-      // 探头：真实类型从字节看
+
       const pr = await fetchRange(r.url, 'bytes=0-3')
       const head = await new Promise(ok => {
         const c = [], done = () => { try { pr.destroy() } catch (e) {} ; ok(Buffer.concat(c)) }
@@ -437,8 +425,8 @@ async function playReq(key, q, req, res) {
         sc2.kind = head.subarray(0, 4).toString('latin1') === 'fLaC' ? 'flac'
           : head.subarray(0, 3).toString('latin1') === 'ID3' || (head[0] === 0xff && (head[1] & 0xe0) === 0xe0) ? 'mp3' : ''
       } else {
-        // 部分上游（如 kwstream）对探头请求回 400，但对真实播放请求（带 Range/UA）是放行的
-        // → 不判死，记空探测，落到下面的 302 直连兜底
+
+
         log('warn', '上游拒探头 ' + pr.statusCode + '，转直连：' + r.url.slice(0, 100))
       }
       streamCache.set(key, sc2)
@@ -451,11 +439,11 @@ async function playReq(key, q, req, res) {
       return
     }
   }
-  // FLAC 等非 MP3：原样 302（fb 会读到流里的真实标签）
+
   if (sc.kind !== 'mp3' || !sc.size) {
     res.writeHead(302, { Location: sc.url }); res.end(); return
   }
-  // MP3：代理流并前置 ID3
+
   const tag = await id3Tag(key)
   const T = tag.length, N = T + sc.size
   const m = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '')
@@ -479,7 +467,7 @@ async function playReq(key, q, req, res) {
   req.on('close', () => { try { up.destroy() } catch (e) {} })
 }
 
-/* ============ HTTP 服务 ============ */
+
 function readBody(req) {
   return new Promise(ok => {
     const parts = []
@@ -564,3 +552,12 @@ server.on('error', e => {
   log('err', 'listen error: ' + ((e && e.message) || e))
   process.exit(1)
 })
+
+// 父进程（启动桥的 foobar2000）退出后自行结束：不依赖面板脚本的退出回调
+{
+  const bridgeParent = process.ppid
+  const bridgeWatch = setInterval(() => {
+    try { process.kill(bridgeParent, 0) } catch (e) { process.exit(0) }
+  }, 1000)
+  if (bridgeWatch && bridgeWatch.unref) bridgeWatch.unref()
+}
