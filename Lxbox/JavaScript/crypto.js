@@ -1,13 +1,4 @@
-﻿/* ==========================================================================
-   NetMusic — 纯 JS 密码学与字节工具
-   供洛雪音源脚本运行时（lx.utils）使用。全部同步实现：
-   脚本里的 md5()/aesEncrypt() 都是同步调用，不能换成 WebCrypto。
-
-   导出：
-     NM.crypto.md5 / sha256 / sha1 / randomBytes / aesEncrypt / aesDecrypt
-     NM.bytes.utf8Encode / utf8Decode / toHex / fromHex / toBase64 / fromBase64
-     NM.buffer.from / bufToString / concat
-   ========================================================================== */
+﻿
 (function (global) {
   'use strict';
 
@@ -20,7 +11,7 @@
   function utf8Encode(str) {
     str = String(str == null ? '' : str);
     if (_enc) return _enc.encode(str);
-    // 手写兜底（WebView2 里一定走得到 TextEncoder）
+
     var out = [];
     for (var i = 0; i < str.length; i++) {
       var c = str.charCodeAt(i);
@@ -43,7 +34,7 @@
     try { return decodeURIComponent(escape(s)); } catch (e) { return s; }
   }
 
-  /* ------------------------- 字节转换 ------------------------- */
+  
   function toBytes(input) {
     if (input == null) return new Uint8Array(0);
     if (input instanceof Uint8Array) return input;
@@ -401,18 +392,12 @@
     return bytes.subarray(0, bytes.length - pad);
   }
 
-  /**
-   * @param {string|Uint8Array} data
-   * @param {string} mode  'ecb' | 'cbc'（也接受 'aes-128-ecb' 这类写法）
-   * @param {string|Uint8Array} key
-   * @param {string|Uint8Array} iv
-   * @returns {ArrayBuffer} 密文
-   */
+  
   function aesEncrypt(data, mode, key, iv) {
     var m = parseMode(mode);
     var k = normalizeKeyLike(key);
     if (k.length !== 16 && k.length !== 24 && k.length !== 32) {
-      // 常见退化：16 字符口令被当成 UTF-8 后长度正确；其余情况补零到 16
+
       var tmp = new Uint8Array(16);
       tmp.set(k.subarray(0, Math.min(16, k.length)));
       k = tmp;
@@ -465,7 +450,7 @@
     return unp.buffer.slice(unp.byteOffset, unp.byteOffset + unp.byteLength);
   }
 
-  /* ------------------------- 随机数 ------------------------- */
+  
   function randomBytes(n) {
     var out = new Uint8Array(n | 0);
     if (global.crypto && global.crypto.getRandomValues) global.crypto.getRandomValues(out);
@@ -473,7 +458,7 @@
     return asBuffer(out);
   }
 
-  /* 让字节数组看起来像 Node Buffer：脚本里 buf.toString('hex'|'base64') 到处都在用 */
+  
   function asBuffer(bytes) {
     if (!bytes || typeof bytes !== 'object') return bytes;
     if (typeof bytes.toString === 'function' && bytes.__nmBuffer) return bytes;
@@ -490,7 +475,7 @@
     return bytes;
   }
 
-  /* ------------------------- buffer 工具 ------------------------- */
+  
   function bufFrom(data, encoding) {
     if (typeof data === 'string') {
       var e = String(encoding || 'utf-8').toLowerCase();
@@ -528,7 +513,7 @@
     return asBuffer(out);
   }
 
-  /* ------------------------- 导出 ------------------------- */
+  
   NM.bytes = {
     utf8Encode: utf8Encode,
     utf8Decode: utf8Decode,

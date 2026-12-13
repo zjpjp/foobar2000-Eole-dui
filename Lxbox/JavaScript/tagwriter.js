@@ -1,33 +1,11 @@
-﻿/* ==========================================================================
-   NetMusic — 标签二进制写入器（纯 JS，不启动任何外部进程）
-   --------------------------------------------------------------------------
-   v1.9.18：从 main.js 拆出来。这一段是 440 行纯函数 —— 解析 ID3v2 / FLAC
-   metadata blocks、拼新文件、写后自检，和界面、布局、事件一点关系都没有。
-   留在 main.js 里让那个文件涨到 6800 行，改一个字节序都要在 UI 代码里翻。
-
-   为什么不用 PowerShell 那条路：它依赖「RunCmdAsync 可用 + 路径含空格能正确
-   加引号 + 系统里有 powershell.exe + 执行策略放行」，任何一环挂掉封面就写不
-   进去，而且被占用时只会静默失败。这里改成 SMP 自带的二进制读写直接改字节，
-   读 → 改 → 校验 → 写全程同步，函数返回时封面已经在文件里了。
-
-   MP3 ：解析 ID3v2 帧，只换掉 APIC，其余帧（fb2k 刚写的文本、TSSE、REPLAYGAIN…）
-         原样保留，所以不会把标签写丢，也不会叠出双封面。
-   FLAC：重建 metadata blocks，只换 PICTURE，VORBIS_COMMENT 原样不动。
-   其它格式（m4a / ogg / wav…）返回 unsupported，交给 PowerShell / AttachImage。
-
-   对外（挂到 NM.tag）：
-     embedCoverToFile(track, path, coverFile, fields) -> { ok, how, reason, unsupported, busy }
-     hasEmbeddedCover(path) -> boolean
-     extOfPath(path) -> '.mp3' / '.flac' / …
-     COVER_EMBED_MAX -> 做内存改写的文件大小上限
-   ========================================================================== */
+﻿
 (function (global) {
   'use strict';
 
   var NM = global.NM = global.NM || {};
 
 
-/* 简易字节拼装器 */
+
 function Bytes() { this.list = []; this.len = 0; }
 Bytes.prototype.push = function (b) {
   if (!b || !b.length) return;
@@ -57,7 +35,7 @@ function asciiBytes(s) {
   return o;
 }
 
-/* UTF-16LE + BOM：ID3v2.3 里写中文最稳（v2.3 的 UTF-8 不规范） */
+
 function utf16Bytes(s) {
   s = String(s == null ? '' : s);
   var o = new Uint8Array(2 + s.length * 2 + 2);
@@ -86,7 +64,7 @@ function setSyncSafe(o, i, v) {
   o[i + 3] = v & 0x7F;
 }
 
-/* 图片真实类型与尺寸（FLAC 的 PICTURE 要宽高，MIME 也要对） */
+
 function imageMeta(u8) {
   if (!u8 || u8.length < 16) return { mime: 'image/jpeg', w: 0, h: 0 };
   if (u8[0] === 0xFF && u8[1] === 0xD8) {
@@ -142,13 +120,12 @@ function id3UsltFrame(text) {
   var b = new Bytes();
   b.byte(1);
   b.push(asciiBytes('chi'));
-  b.push(new Uint8Array([0xFF, 0xFE, 0x00, 0x00]));   /* 空描述 */
+  b.push(new Uint8Array([0xFF, 0xFE, 0x00, 0x00]));   
   b.push(utf16Bytes(text));
   return b.done();
 }
 
-/* 古典字段走 TXXX（iTunes / foobar 的约定：TXXX:WORK、TXXX:MOVEMENTNAME…）
-   描述按业界写法不带 BOM，值带 BOM —— iTunes 就是这么写的，两边都认。 */
+
 function utf16Raw(s) {
   s = String(s == null ? '' : s);
   var o = new Uint8Array(s.length * 2);
@@ -163,13 +140,13 @@ function utf16Raw(s) {
 function id3TxxxFrame(desc, val) {
   var b = new Bytes();
   b.byte(1);                       /* encoding: UTF-16 */
-  b.push(utf16Raw(desc));          /* 描述（不带 BOM） */
-  b.byte(0); b.byte(0);            /* 描述结束 */
-  b.push(utf16Bytes(val));         /* 值（带 BOM） */
+  b.push(utf16Raw(desc));          
+  b.byte(0); b.byte(0);            
+  b.push(utf16Bytes(val));         
   return b.done();
 }
 
-/* 读 TXXX 帧的描述（0=Latin1 / 1,2=UTF-16 / 3=UTF-8），用来判断字段是否已存在 */
+
 function id3TxxxDesc(payload) {
   if (!payload || payload.length < 2) return '';
   var enc = payload[0], s = '', i = 1;
@@ -190,12 +167,12 @@ function id3ApicFrame(img, meta) {
   b.push(asciiBytes(meta.mime || 'image/jpeg'));
   b.byte(0);
   b.byte(3);                       /* picture type: front cover */
-  b.byte(0);                       /* 空描述 */
+  b.byte(0);                       
   b.push(img);
   return b.done();
 }
 
-/* 读 ID3v2 头：返回 { major, bodyStart, bodyEnd } 或 { unsafe: true } */
+
 function parseId3(u8) {
   if (u8.length < 10) return null;
   if (!(u8[0] === 0x49 && u8[1] === 0x44 && u8[2] === 0x33)) return null;
@@ -217,7 +194,7 @@ function parseId3(u8) {
   return { major: major, flags: flags, bodyStart: start, bodyEnd: end };
 }
 
-/* v2.2 的 3 字符帧 ID → v2.3 */
+
 var ID3V22 = {
   TT2: 'TIT2', TP1: 'TPE1', TAL: 'TALB', TYE: 'TYER', TCO: 'TCON',
   ULT: 'USLT', PIC: 'APIC', TCM: 'TCOM', TP2: 'TPE2', TRK: 'TRCK', TPA: 'TPOS'
@@ -245,13 +222,13 @@ function readId3Frames(u8, p, end, major) {
         if (!((ch >= 0x41 && ch <= 0x5A) || (ch >= 0x30 && ch <= 0x39))) { s4 = ''; break; }
         s4 += String.fromCharCode(ch);
       }
-      if (!s4) break;                       /* 到 padding 了 */
+      if (!s4) break;                       
       id = s4;
       sz = (major === 4) ? readSyncSafe(u8, p + 4) : u32be(u8, p + 4);
       fflags = (u8[p + 8] << 8) | u8[p + 9];
     }
     if (!(sz > 0) || p + hdr + sz > end) break;
-    /* 带压缩 / 加密 / 分组标志的帧数据不是裸数据，原样搬运会写坏，直接丢掉 */
+    
     if (id && !(fflags & 0x00E0)) out.push({ id: id, data: u8.subarray(p + hdr, p + hdr + sz) });
     p += hdr + sz;
   }
@@ -263,20 +240,20 @@ function mp3WithCover(u8, img, fields) {
   var info = parseId3(u8);
   if (info && info.unsafe) return { ok: false, reason: info.why };
   if (!info) {
-    /* 没有 ID3：检查是不是真的 mp3（帧同步 0xFFEx） */
+    
     if (!(u8.length > 4 && u8[0] === 0xFF && (u8[1] & 0xE0) === 0xE0)) {
       return { ok: false, reason: '不是 MP3（找不到帧同步）' };
     }
   }
 
-  var major = (info && info.major === 4) ? 4 : 3;    /* v2.2 顺手升到 v2.3 */
+  var major = (info && info.major === 4) ? 4 : 3;    
   var audio = info ? u8.subarray(info.bodyEnd) : u8;
   var frames = info ? readId3Frames(u8, info.bodyStart, info.bodyEnd, info.major) : [];
   if (audio.length < 128) return { ok: false, reason: '音频数据为空' };
 
   var keep = [], has = {}, txxxHas = {};
   for (var i = 0; i < frames.length; i++) {
-    if (frames[i].id === 'APIC') continue;          /* 旧封面丢掉，换新的 */
+    if (frames[i].id === 'APIC') continue;          
     keep.push(frames[i]);
     has[frames[i].id] = true;
     if (frames[i].id === 'TXXX') {
@@ -285,9 +262,7 @@ function mp3WithCover(u8, img, fields) {
     }
   }
 
-  /* 文本字段：文件里没有才补（fb2k 刚写好的不覆盖）。
-     2026-01 起把苹果标签源会用到的字段也接上，免得 fb2k 那条路失败时
-     只剩曲名/歌手两个帧，专辑号、作曲、版权全丢。 */
+  
   var map = {
     TITLE: 'TIT2', ARTIST: 'TPE1', ALBUM: 'TALB', DATE: 'TYER', GENRE: 'TCON',
     ALBUMARTIST: 'TPE2', COMPOSER: 'TCOM', TRACK: 'TRCK', DISCNUMBER: 'TPOS',
@@ -297,7 +272,7 @@ function mp3WithCover(u8, img, fields) {
     var fid = map[key];
     var val = String((fields && fields[key]) || '').trim();
     if (!val || has[fid]) continue;
-    /* TRCK / TPOS 写「曲序/总数」：有总数就拼成 2/10，没有就单写 2 */
+    
     if (fid === 'TRCK' || fid === 'TPOS') {
       var tot = String((fields && fields[fid === 'TRCK' ? 'TRACKTOTAL' : 'DISCTOTAL'] ) || '').trim();
       if (tot && val.indexOf('/') < 0) val = val + '/' + tot;
@@ -311,8 +286,7 @@ function mp3WithCover(u8, img, fields) {
     has.USLT = true;
   }
 
-  /* 古典：作品 / 乐章 / 乐章号 / 乐章总数 / Show Movement。
-     iTunes 与 foobar 都认 TXXX 这一套，文件里已经有同名字段就不覆盖。 */
+  
   var txxxMap = ['WORK', 'MOVEMENTNAME', 'MOVEMENT', 'MOVEMENTTOTAL', 'SHOWMOVEMENT'];
   for (var q = 0; q < txxxMap.length; q++) {
     var tk = txxxMap[q];
@@ -348,11 +322,11 @@ function flacPictureBlock(img, meta) {
   var mime = asciiBytes(meta.mime || 'image/jpeg');
   b.u32(3);                       /* front cover */
   b.u32(mime.length); b.push(mime);
-  b.u32(0);                       /* 空描述 */
+  b.u32(0);                       
   b.u32(meta.w || 0);
   b.u32(meta.h || 0);
-  b.u32(24);                      /* 色深 */
-  b.u32(0);                       /* 索引色数 */
+  b.u32(24);                      
+  b.u32(0);                       
   b.u32(img.length); b.push(img);
   return b.done();
 }
@@ -377,7 +351,7 @@ function flacWithCover(u8, img) {
 
   var keep = [];
   for (var i = 0; i < blocks.length; i++) {
-    if (blocks[i].type === 6 || blocks[i].type === 127) continue;   /* 旧封面 / 非法块 */
+    if (blocks[i].type === 6 || blocks[i].type === 127) continue;   
     keep.push(blocks[i]);
   }
   keep.push({ type: 6, data: flacPictureBlock(img, meta) });
@@ -398,8 +372,7 @@ function flacWithCover(u8, img) {
   return { ok: true, out: b.done(), how: 'FLAC PICTURE', kind: 'flac', imgLen: img.length };
 }
 
-/* ---------------- 写后自检 ----------------
-   确认新文件里真的有一张完整的封面图，而且音频尾巴没被动过 */
+
 function checkMp3Cover(u8, imgLen) {
   var info = parseId3(u8);
   if (!info || info.unsafe) return false;
@@ -431,15 +404,13 @@ function tailEqual(a, b, n) {
   return true;
 }
 
-/* ---------- 文件读写适配 ----------
-   utils.ReadBinaryFile 在不同 JSplitter 版本里返回过 Uint8Array / ArrayBuffer /
-   「每字符一字节」的字符串，这里统一成 Uint8Array；WriteBinaryFile 也两种都试。 */
+
 function readBytes(path) {
   var raw = null;
   try { raw = utils.ReadBinaryFile(path); } catch (e) { return null; }
   if (!raw) return null;
 
-  if (typeof raw === 'string') {                 /* 二进制字符串（老版本） */
+  if (typeof raw === 'string') {                 
     var a = new Uint8Array(raw.length);
     for (var i = 0; i < raw.length; i++) a[i] = raw.charCodeAt(i) & 0xFF;
     return a;
@@ -471,7 +442,7 @@ function sizeOfFile(p) {
   return n || 0;
 }
 
-/* 超过这个大小的文件不做内存改写（8 MB 的歌改写峰值约 20 MB，40 MB 封顶） */
+
 var COVER_EMBED_MAX = 40 * 1024 * 1024;
 
 function extOfPath(p) {
@@ -479,7 +450,7 @@ function extOfPath(p) {
   return m ? '.' + m[1].toLowerCase() : '';
 }
 
-/* 把封面嵌进文件（同步完成）。返回 { ok, how, reason, unsupported, busy } */
+
 function embedCoverToFile(track, path, coverFile, fields) {
   var ext = extOfPath(path);
   if (ext !== '.mp3' && ext !== '.flac') {
@@ -507,13 +478,13 @@ function embedCoverToFile(track, path, coverFile, fields) {
   }
   if (!r || !r.ok) return { ok: false, reason: (r && r.reason) || '解析失败' };
 
-  /* 写盘前先在内存里自检：图真的进了 tag、音频尾巴一个字节没动 */
+  
   var okCover = (r.kind === 'mp3') ? checkMp3Cover(r.out, r.imgLen) : checkFlacCover(r.out, r.imgLen);
   if (!okCover) return { ok: false, reason: '生成的文件自检没通过' };
   if (!tailEqual(audio, r.out, 32)) return { ok: false, reason: '音频尾部校验没通过' };
 
   if (!writeBytes(path, r.out)) {
-    /* 写到一半失败也不能留个坏文件：把原始字节写回去 */
+    
     try { writeBytes(path, audio); } catch (e) {}
     return { ok: false, busy: true, reason: '写回文件失败（文件被占用？）' };
   }
@@ -525,7 +496,7 @@ function embedCoverToFile(track, path, coverFile, fields) {
   return { ok: true, how: r.how, coverBytes: img.length, bytes: r.out.length };
 }
 
-/* 文件里到底有没有内嵌封面（用于播放前的一次确认） */
+
 function hasEmbeddedCover(path) {
   var ext = extOfPath(path);
   if (ext !== '.mp3' && ext !== '.flac') return false;
@@ -535,7 +506,7 @@ function hasEmbeddedCover(path) {
 }
 
 
-  /* ---------------------------------------------------------------- 导出 */
+  
   NM.tag = {
     embedCoverToFile: embedCoverToFile,
     hasEmbeddedCover: hasEmbeddedCover,

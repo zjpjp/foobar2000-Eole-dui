@@ -1,24 +1,10 @@
-﻿/* ==========================================================================
-   JSplitter — 宿主桥 & 洛雪音源运行时
-
-   本文件是 JSplitter 环境下的实现，要点：
-     - HTTP 走 utils.HTTPRequestAsync（组件只提供 GET/POST）
-     - 脚本发现/读取走 utils.Glob + utils.ReadTextFile
-     - 没有 document / fetch，执行音源脚本时给一个最小 document 影子对象
-     - 不做直链字节嗅探（组件拿不到二进制响应），只校验 URL 形状
-
-   仍然保持洛雪（LX Music）脚本协议：
-     globalThis.lx = { EVENT_NAMES, request, on, send, utils, env, version }
-     on('request', ({ action, source, info }) => Promise<url>)
-     send('inited', { status: true, sources: { tx: { qualitys: [...] } } })
-   ========================================================================== */
+﻿
 (function (global) {
   'use strict';
 
   var NM = global.NM = global.NM || {};
 
-  /* JSplitter v4 里 window 是宿主 API 对象，不一定是全局对象本身。
-     fb 这类宿主全局要用裸名字取，不能写 global.fb。 */
+  
   var HOST_FB = null;
   try { if (typeof fb !== 'undefined' && fb) HOST_FB = fb; } catch (e) {}
   if (!HOST_FB) { try { if (global.fb) HOST_FB = global.fb; } catch (e) {} }
@@ -85,8 +71,7 @@
     });
   }
 
-  /* JSplitter v4 里 window 是宿主 API 对象，不一定是全局对象本身；
-     回调与全局变量要同时挂到 window 和真正的 globalThis 上。 */
+  
   function publish(name, value) {
     try { global[name] = value; } catch (e) {}
     try {
@@ -104,8 +89,7 @@
     var text = response_text == null ? '' : String(response_text);
     var ok2xx = code >= 200 && code <= 299;
 
-    /* JSplitter 对 206（Range 分段响应）会把 success 报成 false，但正文其实是好的。
-       音源的二进制探测（Range: bytes=0-63）和部分 CDN 直链都走 206，这里按 2xx 放行。 */
+    
     if (!success && !(ok2xx && (text.length > 0 || slot.range))) {
       var extra = slot.url ? '，URL：' + slot.url.slice(0, 160) : '';
       slot.reject(new Error('HTTP 请求失败（状态 ' + code + extra + '）'));
@@ -120,12 +104,10 @@
     });
   }
 
-  /* 组件回调：必须能按裸名字被宿主找到 */
+  
   publish('on_http_request_done', onHttpRequestDone);
 
-  /* ======================================================================
-     1b. 下载：utils.DownloadFileAsync → Promise（先缓存再播放）
-     ====================================================================== */
+  
   var downloads = Object.create(null);
 
   function onDownloadFileDone(file_path, success, error_text) {
@@ -174,12 +156,7 @@
     });
   }
 
-  /* ======================================================================
-     1c. 二进制探测：curl + ReadBinaryFile
-     音源脚本的 guardMedia 要用真实文件头（fLaC / ID3 / MPEG 帧头）判断质量，
-     而 HTTPRequestAsync 只返回文本，0xFF 这类高位字节会被替换掉，
-     于是报 "guard: unknown magic"。这里用系统自带 curl 取回原始字节。
-     ====================================================================== */
+  
   var probeSeq = 0;
   var probeTasks = Object.create(null);
 
@@ -200,7 +177,7 @@
     return 'curl.exe';
   }
 
-  /* curl -D 的输出可能有多段（重定向/100 Continue），取最后一段 */
+  
   function parseCurlHeaders(text) {
     var out = { status: 0, headers: {} };
     if (!text) return out;
@@ -278,7 +255,7 @@
   }
 
   function onRunCmdAsyncDone(task_id, success, exit_code, stdout, stderr) {
-    /* 通用命令（写标签等）：main.js 通过 NM.sys.run 注册 */
+    
     var cmd = cmdTasks[task_id];
     if (cmd) {
       delete cmdTasks[task_id];
@@ -326,10 +303,7 @@
 
   publish('on_run_cmd_async_done', onRunCmdAsyncDone);
 
-  /* ======================================================================
-     1d. 通用命令执行：utils.RunCmdAsync → Promise
-     写标签用的 tools\lx_tag.ps1 走这里。
-     ====================================================================== */
+  
   var cmdTasks = Object.create(null);
 
   function runCmd(exe, args, timeout) {
@@ -353,7 +327,7 @@
 
   NM.sys = { run: runCmd };
 
-  /* 宽松 JSON 解析：容忍 JSONP、单引号对象、BOM */
+  
   function singleToJson(src) {
     var out = '', i = 0, inStr = false, q = '';
     while (i < src.length) {
@@ -411,15 +385,12 @@
     });
   }
 
-  /* probe：只取前 64 字节（Range），用来判断这个直链到底是不是音频。
-     走 curl（二进制安全），不走文本请求 —— 0xFF 这类高位字节会被替换掉。 */
+  
   NM.http = { request: hostRequest, getJson: getJson,
     probe: function (url, ms) { return binaryProbe(url, null, ms); } };
   NM.text = { parseLoose: parseLoose, decodeEntities: decodeEntities };
 
-  /* ======================================================================
-     2. lx 运行时
-     ====================================================================== */
+  
   var EVENT_NAMES = { request: 'request', inited: 'inited', updateAlert: 'updateAlert' };
   var RUNTIME_VERSION = '2.11.0';
 
@@ -441,7 +412,7 @@
     b64Decode: function (b64) { return NM.bytes.utf8Decode(NM.bytes.fromBase64(b64)); }
   };
 
-  /* 音源脚本偶尔会直接用 Node 的 Buffer；要挂到真正全局，脚本里的裸 Buffer 才找得到 */
+  
   var hasBuffer = false;
   try { hasBuffer = typeof Buffer !== 'undefined'; } catch (e) {}
   if (!hasBuffer) {
@@ -511,7 +482,7 @@
     }).join('&');
   }
 
-  /* lx.request(url, options, callback) —— 同时支持回调和 Promise */
+  
   function lxRequest(url, options, callback) {
     var cb = null;
     var opt = {};
@@ -566,11 +537,7 @@
       : textRequest();
 
     if (cb) {
-      /* 回调按 LX Music 的老签名给三个参数：(err, resp, body)。
-         有些脚本写的是 `request(url, opt, (err, resp, body) => {
-           resp.body = body; ... })`，只传两个参数时 body 是 undefined，
-          resp.body 会被覆盖成 undefined，后面 JSON.parse 直接抛错 ——
-          「安妮独家音源 v5」就是这样整个平台取不到链的。 */
+      
       p.then(function (r) {
         try { cb(null, r, r && r.body); } catch (e) { pushLog('err', '回调异常：' + e.message); }
       }, function (e) {
@@ -659,7 +626,7 @@
 
     try {
       global.lx = lx;
-      /* 每个脚本都换成自己的 document 影子，脚本读 currentScript 时才能拿到自己的源码 */
+      
       global.document = doc;
       var fn = new Function('lx', 'globalThis', 'window', 'document', String(code || ''));
       fn.call(global, lx, global, global, doc);
@@ -685,11 +652,8 @@
     return runtime;
   }
 
-  /* ======================================================================
-     3. 脚本发现与加载
-     ====================================================================== */
-  /* 面板自己的模块文件：绝不能被当成音源脚本加载。
-     和 main.js 的 MODULE_NAMES 必须一致（v1.9.18 起多了 tagwriter.js）。 */
+  
+  
   var MODULE_FILES = ['crypto.js', 'tagwriter.js', 'apple-tags.js', 'lx.js', 'providers.js', 'main.js'];
 
   function trimSlash(p) {
@@ -747,11 +711,7 @@
       push(p);
     }
 
-    /* 资源根目录（main.js 探测到的 Lxbox 根，音源在其下 resources）；
-       模块目录 moduleDir（Lxbox\JavaScript）仅作旧结构兜底。
-       v1.9.9 起音源脚本统一放在 <资源根>\resources\ 下 —— 和面板自己的
-       模块文件分开，目录一眼能看清哪些是「面板」、哪些是「音源」；
-       老安装（脚本直接躺在模块目录或 .\sources）继续认，不用搬家。 */
+    
     var mod = trimSlash(NM.lxRoot || NM.moduleDir || getP('lx.moduleDir', ''));
     if (mod) {
       push(mod + '\\resources');
@@ -763,9 +723,9 @@
 
     var profile = trimSlash(HOST_FB.ProfilePath || '');
     if (profile) {
-      /* 安装位置固定在 profile\Lxbox（C:\Program Files\foobar2000\profile\Lxbox） */
+      
       pushDir(profile + '\\Lxbox');
-      /* 兜底：目录被改过名也能用 —— 扫出 crypto.js 所在目录 */
+      
       ['crypto.js', '*\\crypto.js', '*\\*\\crypto.js', '*\\*\\*\\crypto.js'].forEach(function (pat) {
         try {
           (utils.Glob(profile + '\\' + pat) || []).forEach(function (p) {
@@ -832,7 +792,7 @@
     if (state.loading) return state.loading;
 
     state.loading = new Promise(function (resolve) {
-      /* 延后一点，避免 foobar2000 尚未完成初始化时 HTTPRequestAsync 抛错 */
+      
       setTimeout(function () {
         try {
           var dir = resolveScriptDir();
@@ -901,9 +861,7 @@
     return state.loading;
   }
 
-  /* ======================================================================
-     4. 音质与取链
-     ====================================================================== */
+  
   var QUALITY_ORDER = ['128k', '192k', '320k', 'flac', 'flac24bit', 'hires', 'master', 'atmos', 'atmos_plus'];
   var QUALITY_RANK = {};
   QUALITY_ORDER.forEach(function (q, i) { QUALITY_RANK[q] = i; });
@@ -959,9 +917,7 @@
     });
   }
 
-  /* 指定的音源脚本：先看「平台专属」的 lx.script.<平台>，再看全局 lx.preferredScript。
-     平台专属是面板浮层底部那个下拉框写的 —— 腾讯可以指定 A 脚本、网易指定 B 脚本，
-     互不影响。返回脚本 id（就是文件名），没指定返回 ''。 */
+  
   function scriptPrefFor(source) {
     var v = '';
     if (source) {
@@ -972,8 +928,7 @@
     return v;
   }
 
-  /* 指定过的脚本排在最前，其余按加载顺序排在后面兜底（不是「只用它」：
-     指定的脚本取不到链时，别的脚本还能顶上） */
+  
   function orderedRuntimes(source) {
     var list = state.runtimes.filter(function (r) {
       return r.status === 'ok' || r.status === 'warn';
@@ -1022,8 +977,7 @@
     };
   }
 
-  /* 取链质量回退链：首选质量失败（直链过期、VIP 限制、206 探测被拒等）时逐级降级。
-     例如 flac → 320k → 128k，避免整首取链直接失败。 */
+  
   function buildQualityChain(runtime, source, wanted) {
     var list = qualitiesOf(runtime, source);
     var first = pickQuality(runtime, source, wanted);
@@ -1048,17 +1002,15 @@
     lower.sort(function (a, b) { return QUALITY_RANK[b] - QUALITY_RANK[a]; });
     lower.forEach(push);
 
-    /* 脚本没报全质量列表时，补上通用降级档 */
+    
     if (!chain.length) {
       push('flac'); push('320k'); push('128k');
     }
     return chain;
   }
 
-  /* QQ 音乐加密格式（.mflac / .mgg / .qmc*）只有客户端能解，foobar2000 拿到就是
-     一坨乱码。取链层直接拒掉，让调用方换脚本 / 换音质，别浪费一次下载。 */
-  /* 取链撞上 QQ 加密容器（.mflac / .mgg / .qmc*）的记录：诊断页要单独一条，
-     出问题时不用翻日志猜「哪一档、哪个脚本给的」。只留最近 20 条。 */
+  
+  
   var encHits = [];
   function encNote(where, ext, info) {
     info = info || {};
@@ -1134,7 +1086,7 @@
         rejectOuter(aggregate());
       }
 
-      /* 同一个脚本内按质量回退：首选失败就降一档再试 */
+      
       function attempt(rt, chain, idx) {
         if (settled) return;
         if (idx >= chain.length) {
@@ -1182,17 +1134,11 @@
     });
   }
 
-  /* ----------------------------------------------------------------------
-     音质检测：只按指定那一档取一次链，**不降级**
-     ----------------------------------------------------------------------
-     resolveOnce 走的是 buildQualityChain（flac → 320k → 128k），那是播放要的
-     行为：能出声就行。但拿来检测就废了 —— 只要有 128k，FLAC 一列也会显示可用。
-     这里每个脚本只问一次 wanted，问到就返回，问不到就下一个脚本、最后报错。
-     ---------------------------------------------------------------------- */
+  
   function probeUrl(source, musicInfo, quality, opt) {
     opt = opt || {};
     var perTry = opt.timeout > 0 ? opt.timeout : 15000;
-    /* opt.script = 只测这一个脚本（面板设置里的「检测音源」选择框） */
+    
     var only = opt.script ? String(opt.script) : '';
     var list = orderedRuntimes(source).filter(function (r) {
       if (only && r.id !== only) return false;
@@ -1284,13 +1230,12 @@
     return p;
   }
 
-  /* 换过音源脚本就把取链缓存清掉：缓存的是「这首歌唱从哪个地址取」，
-     沿用旧脚本的结果等于没换 */
+  
   function clearResolveCache() {
     Object.keys(resolveCache).forEach(function (k) { delete resolveCache[k]; });
   }
 
-  /* 通用动作（lyric / pic 等）：只用声明了该 action 的脚本，逐个尝试 */
+  
   function requestAction(source, action, musicInfo, opt) {
     var list = orderedRuntimes(source).filter(function (r) {
       return r.sources && r.sources[source] &&
@@ -1352,7 +1297,7 @@
     sourcesAvailable: sourcesAvailable,
     pickQuality: pickQuality,
     qualitiesOf: qualitiesOf,
-    /* v1.9.18：main.js 里原来有第二份同名实现，统一到这里，别处转调 */
+    
     withTimeout: withTimeout,
     resolveScriptDir: resolveScriptDir,
     current: null

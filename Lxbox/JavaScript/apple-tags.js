@@ -1,37 +1,4 @@
-﻿/* ==========================================================================
-   Lxbox · Apple Music（中国区）标签源
-   --------------------------------------------------------------------------
-   只做一件事：给一首歌（歌名 + 歌手 + 时长 + 专辑名），从 Apple Music 中国区
-   网页里扒出可写的标签字段，交给 main.js 决定用不用、覆盖哪些。
-
-   为什么抓网页：itunes.apple.com 的 search / lookup 在中国区对「流媒体曲库」
-   返回 0 条（那些歌不在 iTunes 商店卖），amp-api 又要 token。实测可用的只有
-   music.apple.com 的 HTML，里面两块 JSON 就够：
-
-     · <script id="serialized-server-data">  搜索结果、专辑曲目表（带 trackNumber /
-       discNumber / duration / composer / artistName）
-     · <script id="schema:music-album">      专辑名、发行日、流派、专辑艺人、封面
-
-   已经跑通的三条链路：
-     搜索  /cn/search?term=歌名+歌手         → 候选（song 带专辑 id 和曲目 id）
-     专辑  /cn/album/飞语/专辑id              → 曲目表 + 专辑元数据
-     古典  classical.music.apple.com/cn/album/专辑id → workName / composer / 乐章
-
-   古典字段（WORK / MOVEMENTNAME / MOVEMENT / MOVEMENTTOTAL / SHOWMOVEMENT）：
-   普通站只有一半专辑带 workName（实测 8 张里 4 张），古典站同一张专辑 100% 有，
-   所以勾了「作品/乐章」时额外抓一次古典站，用专辑 id（两边通用）拼 URL。
-
-   注意：ISRC / 厂牌 / 语言只在 amp-api 里，网页里没有，不要在这里硬凑。
-   古典站也没有流派和精确发行日，这两项仍取普通站。
-
-   对外（挂在 NM.apple）：
-     lookup(track, opt) -> Promise<{ ok, fields, cover, match, album, reason }>
-     search(term)       -> Promise<{ songs, albums }>
-     albumById(id, url) -> Promise<album>
-     classicalAlbum(id) -> Promise<{ name, year, artists, cover, tracks }>
-     cover1200(url)     -> '…/1200x1200bb.jpg'
-     parseSearch(html) / parseAlbum(html) / parseClassical(html)   纯函数，方便离网单测
-   ========================================================================== */
+﻿
 (function (global) {
   'use strict';
 
@@ -43,22 +10,18 @@
   var UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
          + '(KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36';
 
-  var GAP = 900;            /* 两次请求之间的最小间隔（毫秒），防 429 */
-  var MATCH_MIN = 1.6;      /* 候选匹配分下限，低于它当作「没搜到」 */
-  var TRACK_MIN = 1.0;      /* 古典站曲目匹配分下限 */
+  var GAP = 900;            
+  var MATCH_MIN = 1.6;      
+  var TRACK_MIN = 1.0;      
   var TIMEOUT = 14000;
   var TTL = 7 * 24 * 3600 * 1000;
 
-  /* 可选字段：main.js 里勾了哪些就只回哪些。
-     classical 是个打包项：勾它才抓古典站，回 WORK / MOVEMENTNAME / MOVEMENT /
-     MOVEMENTTOTAL / SHOWMOVEMENT 五个字段。 */
+  
   var FIELDS = ['title', 'artist', 'album', 'date', 'genre',
                 'track', 'disc', 'albumartist', 'composer', 'copyright',
                 'classical', 'cover'];
 
-  /* ======================================================================
-     0. 小工具
-     ====================================================================== */
+  
   function txt(s) {
     return String(s == null ? '' : s).trim();
   }
@@ -67,7 +30,7 @@
     return String(s == null ? '' : s).replace(/<[^>]+>/g, '').trim();
   }
 
-  /* 全角 → 半角，去大小写差异，只留中日韩 + 字母数字 */
+  
   function normKey(s) {
     s = String(s == null ? '' : s);
     s = s.replace(/[\uFF01-\uFF5E]/g, function (c) {
@@ -80,7 +43,7 @@
     return s;
   }
 
-  /* 去掉括号后缀后的「主标题」，用来判断是不是 Live / 伴奏 这类版本 */
+  
   function versionTag(s) {
     var m = String(s == null ? '' : s).match(/[\(\（\[\【]([^\)\）\]\】]{1,24})[\)\）\]\】]/g);
     return m ? m.join(' ').toLowerCase() : '';
@@ -96,7 +59,7 @@
     return false;
   }
 
-  /* bigram Dice 相似度：中文歌名短，字符级比词级稳 */
+  
   function sim(a, b) {
     var x = normKey(a), y = normKey(b);
     if (!x || !y) return 0;
@@ -120,7 +83,7 @@
       .filter(Boolean);
   }
 
-  /* 艺人相似度：任一对得上就算，最多取最高分 */
+  
   function artistSim(a, b) {
     var A = artistListOf(a), B = artistListOf(b), best = 0;
     if (!A.length || !B.length) return 0;
@@ -136,8 +99,7 @@
   /* ======================================================================
      1. HTML → JSON
      ====================================================================== */
-  /* 注意：苹果的 JSON-LD 标签写的是无引号 id（<script id=schema:music-album …>），
-     所以属性值三种写法都要认。 */
+  
   function scriptJson(html, id) {
     var want = id.replace(/[:.]/g, '\\$&');
     var re = new RegExp('<script[^>]*\\bid\\s*=\\s*["\']?' + want + '["\']?[^>]*>([\\s\\S]*?)<\\/script>', 'i');
@@ -154,7 +116,7 @@
     return scriptJson(html, 'schema:music-album');
   }
 
-  /* 遍历所有节点，收集满足条件的最长同构数组（用来找曲目表，不管它在第几层） */
+  
   function collectArrays(root, pred) {
     var out = [];
     (function walk(o) {
@@ -180,7 +142,7 @@
     return isFinite(n) && n > 0 ? n : 0;
   }
 
-  /* "PT7M22S" → 442 秒 */
+  
   function isoSeconds(s) {
     var m = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(String(s || '').trim());
     if (!m) return 0;
@@ -209,9 +171,7 @@
     return String(t);
   }
 
-  /* ======================================================================
-     2. 解析：搜索结果
-     ====================================================================== */
+  
   function parseSearch(html) {
     var d = serialized(html);
     var songs = [], albums = [];
@@ -251,9 +211,7 @@
     return { songs: songs, albums: albums };
   }
 
-  /* ======================================================================
-     3. 解析：专辑页
-     ====================================================================== */
+  
   function parseAlbum(html) {
     var d = serialized(html);
     var ld = ldAlbum(html) || {};
@@ -285,7 +243,7 @@
     }
     tracks.sort(function (a, b) { return (a.disc - b.disc) || (a.track - b.track); });
 
-    /* JSON-LD 兜底：曲目名/时长都在，但没序号 */
+    
     if (!tracks.length) {
       var lt = Array.isArray(ld.tracks) ? ld.tracks : [];
       for (var j = 0; j < lt.length; j++) {
@@ -344,14 +302,7 @@
     };
   }
 
-  /* ======================================================================
-     3b. 解析：古典站专辑页（classical.music.apple.com）
-     ----------------------------------------------------------------------
-     结构跟普通站不同：没有 data.sections 那层，直接
-       data[0].data = { header, sections: [ { itemKind:'trackLockup', items:[…] } ] }
-     曲目自带 workName / composer / artistName / duration，但没有
-     trackNumber / discNumber，所以乐章号按 workName 分组自己算。
-     ====================================================================== */
+  
   function clsArt(it) {
     var t = '';
     try { t = (it && it.artwork && it.artwork.template) || ''; } catch (e) { t = ''; }
@@ -398,7 +349,7 @@
       });
     }
 
-    /* 同一个 workName 的段内编乐章号；总数 = 该作品在本专辑里的曲目数 */
+    
     var totals = Object.create(null), seen = Object.create(null);
     for (var j = 0; j < tracks.length; j++) {
       var w = tracks[j].work;
@@ -436,7 +387,7 @@
                    '交响', '奏鸣', '协奏', '四重奏', '五重奏', '安魂', '歌剧', '序曲',
                    '前奏', '赋格', '康塔塔', '弥撒', '清唱剧', '夜曲', '练习曲', '组曲', '变奏'];
 
-  /* 这张专辑值不值得再抓一次古典站：流派 / 作曲 / 曲名关键词任一命中 */
+  
   function looksClassical(album) {
     if (!album) return false;
     var g = txt(album.genre).toLowerCase();
@@ -453,7 +404,7 @@
     return false;
   }
 
-  /* 在古典站曲目表里定位这首：标题相似 + 时长接近，序号一致额外加分 */
+  
   function pickClassicalTrack(cls, t, album) {
     var list = (cls && cls.tracks) || [];
     if (!list.length) return null;
@@ -484,9 +435,7 @@
     return u;
   }
 
-  /* ======================================================================
-     4. 请求队列（串行 + 间隔 + 去重 + 缓存）
-     ====================================================================== */
+  
   var mem = Object.create(null);
   var inflight = Object.create(null);
   var chain = Promise.resolve();
@@ -577,8 +526,7 @@
     return m ? m[1] : '';
   }
 
-  /* Apple 会把专辑地址 301 到规范化 slug（搜索页给的 slug 常常是旧的）。
-     HTTPRequestAsync 不跟随跳转，这里自己跟，最多 2 跳。 */
+  
   function absoluteUrl(base, loc) {
     var l = txt(loc);
     if (!l) return '';
@@ -624,7 +572,7 @@
     });
   }
 
-  /* 串行排队：前一个结束 + GAP 之后才发下一个 */
+  
   function queue(task) {
     var p = chain.then(function () {
       var wait = Math.max(0, GAP - (Date.now() - lastAt));
@@ -653,9 +601,7 @@
     return p;
   }
 
-  /* ======================================================================
-     5. 对外查询
-     ====================================================================== */
+  
   function search(term) {
     var q = txt(term);
     if (!q) return Promise.resolve({ songs: [], albums: [] });
@@ -686,7 +632,7 @@
     });
   }
 
-  /* 古典站查不到/没曲目的专辑记 30 分钟，免得每首都白跑一次请求 */
+  
   var clsMiss = Object.create(null);
   var CLS_MISS_TTL = 30 * 60 * 1000;
 
@@ -716,7 +662,7 @@
     });
   }
 
-  /* 从候选里挑最可能是这首的 */
+  
   function pickSong(cands, track) {
     var tTitle = txt(track && track.title);
     var tArtist = txt(track && track.artist);
@@ -729,7 +675,7 @@
       var c = cands[i];
       var score = sim(c.title, tTitle) * 2.4 + artistSim(c.artist, tArtist) * 1.2;
       if (tAlbum && c.subtitle && sim(tAlbum, c.subtitle) > 0.9) score += 0.3;
-      /* 候选带版本词、原曲没有 → 明显不是同一首（Live / 伴奏 排前面是常态） */
+      
       var cVer = hasVerWord(versionTag(c.title) || c.title);
       if (cVer && !tVer) score -= 1.6;
       if (!cVer && tVer) score -= 0.4;
@@ -739,7 +685,7 @@
     return best;
   }
 
-  /* 在专辑曲目表里定位这首歌 */
+  
   function pickTrack(album, cand, track) {
     var list = (album && album.tracks) || [];
     if (!list.length) return null;
@@ -762,7 +708,7 @@
     return bestScore >= 0.8 ? best : null;
   }
 
-  /* 主接口：track → 字段 */
+  
   function lookup(track, opt) {
     opt = opt || {};
     var want = opt.fields && opt.fields.length ? opt.fields : [];
@@ -775,10 +721,10 @@
     var term = title + (artist ? (' ' + artist) : '');
     return search(term).then(function (r) {
       var cand = pickSong(r.songs, track);
-      /* 分数太低就当没找到：宁可留空，也不要写错歌的专辑和年份 */
+      
       if (cand && cand._score < MATCH_MIN) cand = null;
       if (!cand) {
-        /* 搜索只有专辑结果时，退一步用专辑名匹配一次 */
+        
         var alb = null, bestA = 0;
         for (var i = 0; i < r.albums.length; i++) {
           var s = sim(r.albums[i].title, track && track.album) * 2 + sim(r.albums[i].title, title);
@@ -807,8 +753,7 @@
           if (on('composer') && t.composer) fields.COMPOSER = t.composer;
           if (on('copyright') && album.copyright) fields.COPYRIGHT = album.copyright;
 
-          /* 古典：作品名 / 乐章名 / 乐章号 / 乐章总数 / Show Movement。
-             古典站没有就不写，绝不拿流行专辑的曲名去凑「乐章」。 */
+          
           if (ct && ct.work) {
             fields.WORK = ct.work;
             fields.SHOWMOVEMENT = '1';
@@ -816,7 +761,7 @@
             if (ct.movement) fields.MOVEMENT = String(ct.movement);
             if (ct.movementTotal) fields.MOVEMENTTOTAL = String(ct.movementTotal);
           }
-          /* 古典站的作曲是本地化全名（路德维希・凡・贝多芬），比普通站准 */
+          
           if (on('composer') && ct && ct.composer) fields.COMPOSER = ct.composer;
 
           return {
@@ -839,7 +784,7 @@
           };
         }
 
-        /* 勾了「作品/乐章」且这张专辑像古典，才多为它抓一次古典站 */
+        
         if (!on('classical') || !looksClassical(album)) return finish(null, null);
         return classicalAlbum(cand.albumId).then(function (cls) {
           return finish(cls, pickClassicalTrack(cls, t, album));
