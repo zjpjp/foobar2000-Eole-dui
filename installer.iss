@@ -50,7 +50,6 @@ Name: "custom"; Description: "自定义安装（自行勾选组件）"; Flags: i
 ; 安装模式：只有一个勾选项，勾＝标准安装、不勾＝便携安装，不存在“两个都勾”
 Name: "stdmode"; Description: {#MESS_STD}; GroupDescription: "安装模式："; Flags: unchecked
 ; 附加选项（默认都不勾）
-Name: "ignoreother"; Description: "允许在另一个 foobar2000 运行时安装（仅当目标目录与运行中的程序不同时生效）"; GroupDescription: "附加选项："; Flags: unchecked
 Name: "openfolder"; Description: "安装完成后打开配置文件夹"; GroupDescription: "附加选项："; Flags: unchecked
 Name: "launchfb";   Description: "安装完成后启动 foobar2000";       GroupDescription: "附加选项："; Flags: unchecked
 
@@ -593,126 +592,110 @@ begin
 end;
 
 // ---- 正在运行的 foobar2000 检测 ----
-// 返回运行中实例的程序目录，';' 分隔；拿不到路径的实例记作 '?'
-function GetRunningFoobarDirs: String;
-var
-  WMI, Objs, Obj: Variant;
-  I: Integer;
-  ExePath: String;
-begin
-  Result := '';
-  try
-    WMI := CreateOleObject('WbemScripting.SWbemLocator');
-    Objs := WMI.ConnectServer('.', 'root\cimv2').ExecQuery('SELECT ExecutablePath FROM Win32_Process WHERE Name=''foobar2000.exe''');
-    for I := 0 to Objs.Count - 1 do
-    begin
-      Obj := Objs.Item(I);
-      ExePath := Obj.ExecutablePath;
-      if ExePath = '' then
-        Result := Result + '?;'
-      else
-        Result := Result + ExtractFileDir(ExePath) + ';';
-    end;
-  except
-    Result := '';
-  end;
-end;
-
-function IsFoobarRunning: Boolean;
+// 只关心一件事：目标目录这一份是不是正在运行（写 profile 会冲突）。
+// Inno 安装器是 32 位进程，WOW64 下 WMI 的 Win32_Process.ExecutablePath 对 64 位进程恒为空
+//（本机实测：32 位宿主 path=[]，64 位宿主正常返回），所以路径比对借道 64 位 PowerShell 宿主，
+// 安装器本身只做“有没有实例”的粗判。
+function GetRunningFoobarCount: Integer;
 var
   WMI, Objs: Variant;
 begin
-  Result := False;
+  Result := 0;
   try
     WMI := CreateOleObject('WbemScripting.SWbemLocator');
     Objs := WMI.ConnectServer('.', 'root\cimv2').ExecQuery('SELECT Name FROM Win32_Process WHERE Name=''foobar2000.exe''');
-    Result := Objs.Count > 0;
+    Result := Objs.Count;
   except
+    Result := 0;
   end;
 end;
 
-function SameDir(const A, B: String): Boolean;
+// 返回值：1 = 目标目录正在运行；0 = 不是它；-1 = 探测失败（无法确认）
+function ProbeTargetDirInUse: Integer;
 var
-  NA, NB: String;
+  PS, Script, Dir, Params, Tmp: String;
+  ResultCode, I: Integer;
 begin
-  NA := Lowercase(RemoveBackslash(A));
-  NB := Lowercase(RemoveBackslash(B));
-  Result := (NA <> '') and (NA = NB);
+  Result := -1;
+  PS := ExpandConstant('{sysnative}\WindowsPowerShell\v1.0\powershell.exe');
+  if not FileExists(PS) then
+  begin
+    PS := ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe');
+    if not FileExists(PS) then
+      Exit;
+  end;
+
+  Dir := Lowercase(RemoveBackslash(WizardDirValue));
+  // 目录里若含单引号，要成对转义，否则会破坏下面 PowerShell 的单引号字符串
+  Tmp := '';
+  for I := 1 to Length(Dir) do
+  begin
+    if Dir[I] = '''' then
+      Tmp := Tmp + ''''''
+    else
+      Tmp := Tmp + Dir[I];
+  end;
+  Dir := Tmp;
+
+  // 一次性脚本：拿每个 foobar2000 进程的映像路径，比较所在目录是否等于目标目录
+  Script := '$d=''' + Dir + '''.ToLower().TrimEnd([char]92); '
+    + 'foreach($p in @(Get-Process -Name foobar2000 -ErrorAction SilentlyContinue)){ '
+    + '$f=$null; try { $f=$p.Path } catch { }; '
+    + 'if($f -and ([System.IO.Path]::GetDirectoryName($f)).ToLower().TrimEnd([char]92) -eq $d) { exit 1 } }; '
+    + 'exit 0';
+  Params := '-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "' + Script + '"';
+
+  if Exec(PS, Params, '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+  begin
+    if ResultCode = 1 then
+      Result := 1
+    else if ResultCode = 0 then
+      Result := 0;
+  end;
 end;
 
 // 规则：
-//   1) 正在运行的就是目标目录（或拿不到它在哪里）→ 一律要求关闭，勾“忽略”也不放行
-//   2) 运行的都是别的目录 → 勾了“允许在另一个 foobar2000 运行时安装”才放行
+//   1) 没有实例在跑 → 放行
+//   2) 静默安装 → 放行并写日志（弹不出确认框）
+//   3) 别的目录的实例在跑 → 放行（与本目录无关，不打扰）
+//   4) 目标目录的实例在跑（或无法确认） → 弹一次确认框，选“是”继续，选“否”中止
 function PrepareToInstall(var NeedsRestart: Boolean): string;
 var
-  Raw, Rest, Cur, Display: String;
-  P: Integer;
-  SameTarget, OtherTarget, UnknownPath: Boolean;
+  N, Probe: Integer;
+  Msg: String;
 begin
   Result := '';
-  if not IsFoobarRunning then
+  N := GetRunningFoobarCount;
+  if N <= 0 then
     Exit;
 
-  Raw := GetRunningFoobarDirs;
-  Display := '';
-  SameTarget := False;
-  OtherTarget := False;
-  UnknownPath := False;
-
-  if Raw = '' then
-    UnknownPath := True
-  else
+  if WizardSilent then
   begin
-    Rest := Raw;
-    while Rest <> '' do
-    begin
-      P := Pos(';', Rest);
-      if P = 0 then
-      begin
-        Cur := Rest;
-        Rest := '';
-      end
-      else
-      begin
-        Cur := Copy(Rest, 1, P - 1);
-        Delete(Rest, 1, P);
-      end;
-      if Cur = '?' then
-        UnknownPath := True
-      else if Cur <> '' then
-      begin
-        if SameDir(Cur, WizardDirValue) then
-          SameTarget := True
-        else
-        begin
-          OtherTarget := True;
-          Display := Display + '    ' + Cur + #13#10;
-        end;
-      end;
-    end;
-  end;
-
-  if SameTarget or UnknownPath then
-  begin
-    if SameTarget then
-      Result := '检测到目标目录（' + WizardDirValue + '）的 foobar2000 正在运行。' #13#10
-        + '配置会写入同一个位置，写冲突无法避免，请先关闭 foobar2000 再安装。'
-    else
-      Result := '检测到 foobar2000 正在运行，但读不到它的程序目录。' #13#10
-        + '为避免写冲突，请先关闭 foobar2000 再安装。';
+    Log('检测到 ' + IntToStr(N) + ' 个 foobar2000 进程在运行，静默安装按放行处理（不做目录判断）。');
     Exit;
   end;
 
-  // 静默安装无法手动勾选，这里直接放行（同一目录的情况已在上面拦掉）
-  if OtherTarget and (not (WizardIsTaskSelected('ignoreother') or WizardSilent)) then
-    Result := '检测到另一个目录的 foobar2000 正在运行：' #13#10
-      + Display + #13#10
-      + '继续安装不会影响它，但会装到当前所选目录：' #13#10
+  Probe := ProbeTargetDirInUse;
+  if Probe = 0 then
+  begin
+    Log('检测到 ' + IntToStr(N) + ' 个 foobar2000 进程在运行，均不在目标目录，放行。');
+    Exit;
+  end;
+
+  if Probe = 1 then
+    Msg := '目标目录的 foobar2000 正在运行：' #13#10
       + '    ' + WizardDirValue + #13#10 #13#10
-      + '如确认继续，请回到“选择任务”页勾选：' #13#10
-      + '“允许在另一个 foobar2000 运行时安装”，再重新点“安装”。';
-end;
+      + '安装会写入它正在使用的配置位置，可能覆盖当前设置与主题。' #13#10 #13#10
+      + '选“是”继续安装（不推荐）；选“否”中止，请先关闭 foobar2000 再装。'
+  else
+    Msg := '检测到 ' + IntToStr(N) + ' 个 foobar2000 进程在运行，但安装程序无法确认它是不是目标目录这一份：' #13#10
+      + '    ' + WizardDirValue + #13#10 #13#10
+      + '如果它就是这一份，安装可能覆盖正在使用的设置与主题。' #13#10 #13#10
+      + '选“是”继续安装；选“否”中止，请先关闭 foobar2000 再装。';
 
+  if MsgBox(Msg, mbConfirmation, MB_YESNO) <> IDYES then
+    Result := '安装已中止：请先关闭 foobar2000，然后重新运行安装程序。';
+end;
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   Target, ExePath: String;
