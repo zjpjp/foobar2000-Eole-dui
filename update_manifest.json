@@ -1,6 +1,6 @@
 {
-    "version":  "2026.12.14-2124",
-    "generated":  "2026-12-14T13:24:26Z",
+    "version":  "2026.12.14-2134",
+    "generated":  "2026-12-14T13:34:06Z",
     "base":  [
                  "https://raw.githubusercontent.com/zjpjp/foobar2000-Eole-dui/main/",
                  "https://cdn.jsdelivr.net/gh/zjpjp/foobar2000-Eole-dui@main/"
