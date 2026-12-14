@@ -10,7 +10,7 @@ let textColor = window.GetColourDUI(0);
 let hlColor = window.GetColourDUI(2);
 let stColor = window.GetColourDUI(3);
 
-if (typeof my_utils === 'undefined') include(fb.FoobarPath + 'themes\\foorab\\JavaScript\\Biography\\scripts\\utils.js');
+if (typeof my_utils === 'undefined') include(fb.ProfilePath + 'Eole\\Biography\\scripts\\utils.js');
 
 let isRadioStreamParser = false;
 const loadAsync = false; // window.GetProperty('Load Biography Asynchronously', true); // changed to false: issue on loading fth with many panels

@@ -2,9 +2,9 @@
 var spNowPlayingGlyph1 = "\uE993";
 var spNowPlayingFont = null;
 function spNowPlayingRefresh() {
-	try { spNowPlayingFont = (typeof eoleGlyphFont === 'function') ? eoleGlyphFont(15) : gdi.Font("Segoe Fluent Icons", 15, 0); } catch (eSPR) { /* 静默忽略 */ }
-	if(!spNowPlayingFont) { try { spNowPlayingFont = gdi.Font("Segoe Fluent Icons", 15, 0); } catch (eSPR2) { /* 静默忽略 */ } }
-	if(!spNowPlayingFont) { try { spNowPlayingFont = (g_font && g_font.normal) ? g_font.normal : null; } catch (eSPR3) { /* 静默忽略 */ } }
+	try { spNowPlayingFont = (typeof eoleGlyphFont === 'function') ? eoleGlyphFont(15) : gdi.Font("Segoe Fluent Icons", 15, 0); } catch (eSPR) {   }
+	if(!spNowPlayingFont) { try { spNowPlayingFont = gdi.Font("Segoe Fluent Icons", 15, 0); } catch (eSPR2) {   } }
+	if(!spNowPlayingFont) { try { spNowPlayingFont = (g_font && g_font.normal) ? g_font.normal : null; } catch (eSPR3) {   } }
 }
 var properties_big = {
     ParentName:  window.GetProperty("大面板·父面板名称", "MainPanel"),
@@ -243,11 +243,11 @@ function applyGroupTemplate(){
     try { idx = parseInt(properties.groupTemplate, 10); } catch(eGT) { idx = 0; }
     if (!isFinite(idx) || idx < 0 || idx >= GROUP_TEMPLATES.length) idx = 0;
     if (parseInt(properties.groupTemplate, 10) !== idx) {
-        try { setOneProperty("groupTemplate", 0); } catch (eGR) { /* 静默忽略 */ }
+        try { setOneProperty("groupTemplate", 0); } catch (eGR) {   }
     }
     properties.groupTemplateIndex = idx;
     properties.isClassicalTemplate = !!(GROUP_TEMPLATES[idx] && GROUP_TEMPLATES[idx].classical);
-    try { properties.tf_groupkey = fb.TitleFormat(GROUP_TEMPLATES[idx].tf); } catch (eGTF) { /* 静默忽略 */ }
+    try { properties.tf_groupkey = fb.TitleFormat(GROUP_TEMPLATES[idx].tf); } catch (eGTF) {   }
 }
 var properties = {}
 function sgClassicalTemplateIndex(){
@@ -263,7 +263,7 @@ function sgNotifyGroupTemplateState(){
             index: properties.groupTemplateIndex || 0,
             classical: !!properties.isClassicalTemplate
         });
-    } catch (eGTS) { /* 静默忽略 */ }
+    } catch (eGTS) {   }
 }
 function sgSetGroupTemplate(gmIdx, call_id, force, fromAuto){
     if (!fromAuto) sgAutoManualOverride();
@@ -276,7 +276,7 @@ function sgSetGroupTemplate(gmIdx, call_id, force, fromAuto){
     applyGroupTemplate();
     if (!properties.showGroupHeaders) setOneProperty("showGroupHeaders", true);
     if (GROUP_TEMPLATES[gmIdx] && GROUP_TEMPLATES[gmIdx].classical) {
-        try { plman.SortByFormat(g_active_playlist, "%album% ^^ %discnumber% ^^ %tracknumber%"); } catch (eSrtCls) { /* 静默忽略 */ }
+        try { plman.SortByFormat(g_active_playlist, "%album% ^^ %discnumber% ^^ %tracknumber%"); } catch (eSrtCls) {   }
     }
     get_metrics();
     on_colours_changed();
@@ -284,7 +284,7 @@ function sgSetGroupTemplate(gmIdx, call_id, force, fromAuto){
     brw.repaint();
     sgNotifyGroupTemplateState();
     if (typeof sgIsBottomPlaylistInstance === 'function' && sgIsBottomPlaylistInstance()) {
-        try { window.NotifyOthers("showGroupHeaders_state_bottom", properties.showGroupHeaders); } catch (eGMS2) { /* 静默忽略 */ }
+        try { window.NotifyOthers("showGroupHeaders_state_bottom", properties.showGroupHeaders); } catch (eGMS2) {   }
     }
     return true;
 }
@@ -362,12 +362,12 @@ function sgAutoDecide(stats) {
 
 function sgAutoNotifyState() {
     if (!sgIsBottomPlaylistInstance()) return;
-    try { window.NotifyOthers("autoGroup_state_bottom", !!sgAutoGroupEnabled); } catch (eANS) { /* 静默忽略 */ }
+    try { window.NotifyOthers("autoGroup_state_bottom", !!sgAutoGroupEnabled); } catch (eANS) {   }
 }
 
 function sgAutoNotifyHeaders() {
     if (!sgIsBottomPlaylistInstance()) return;
-    try { window.NotifyOthers("showGroupHeaders_state_bottom", !!properties.showGroupHeaders); } catch (eANH) { /* 静默忽略 */ }
+    try { window.NotifyOthers("showGroupHeaders_state_bottom", !!properties.showGroupHeaders); } catch (eANH) {   }
 }
 
 function sgAutoApplyMode(mode, force) {
@@ -423,7 +423,7 @@ function sgSetAutoGroup(enabled) {
         sgAutoNotifyState();
         try {
             if (typeof brw !== "undefined" && brw && brw.list && brw.list.Count > 0) sgAutoMaybeApply(true);
-        } catch (eAGA0) { /* 静默忽略 */ }
+        } catch (eAGA0) {   }
     } else {
         sgAutoGroupEnabled = false;
         var saved = sgAutoSaved;
@@ -1557,7 +1557,7 @@ oScrollbar = function(themed) {
         var prev_cursorh = this.cursorh;
         this.total = brw.rowsCount+properties.addedRows_end;
         this.rowh = properties.rowHeight;
-        try { brw.buildRowTops(); } catch (eBT2) { /* 静默忽略 */ }
+        try { brw.buildRowTops(); } catch (eBT2) {   }
         var sg_ch = (typeof brw.contentH == 'number' && brw.contentH > 0) ? brw.contentH : (brw.rowsCount * this.rowh);
         this.totalh = sg_ch + properties.addedRows_end * this.rowh + brw.PaddingTop*2 + properties.margin_bottom;
 
@@ -1855,7 +1855,7 @@ function sgClassicalWorkIndent(gr) {
             var x = 10 + w3 - w1;
             if (x > 0) return x;
         }
-    } catch (eWI) { /* 静默忽略 */ }
+    } catch (eWI) {   }
     return 10;
 }
 oGroup = function(index, start, handle, groupkey) {
@@ -2114,7 +2114,7 @@ oBrowser = function(name) {
 						} else this.dontFlashNowPlaying=false;
 					}
                 };
-            } catch (e) { /* 静默忽略 */ };
+            } catch (e) {   };
         };
     };
 
@@ -2330,7 +2330,7 @@ oBrowser = function(name) {
 
 		this.groups.splice(0, this.groups.length);
 		this.rows.splice(0, this.rows.length);
-		try { lxLoadItems(true); } catch (eLx0) { /* 静默忽略 */ }
+		try { lxLoadItems(true); } catch (eLx0) {   }
         var tf = properties.tf_groupkey;
         var str_filter = process_string(filter_text);
         var isCls = !!properties.isClassicalTemplate;
@@ -2365,7 +2365,7 @@ oBrowser = function(name) {
 					if (lxInfo0.title) lxParts[1] = String(lxInfo0.title).replace(/\s*\^\^\s*/g, ' ');
 					arr[1] = lxParts.join(" ^^ ");
 				}
-			} catch (eLx4) { /* 静默忽略 */ }
+			} catch (eLx4) {   }
             var clsInfo = null;
             if (isCls) {
                 clsInfo = sgClassicalKeys(handle);
@@ -2576,7 +2576,7 @@ oBrowser = function(name) {
 
     this.populate = function(is_first_populate,call_id, set_active_playlist) {
 		var set_active_playlist = typeof set_active_playlist !== 'undefined' ? set_active_playlist : true;
-		try { applyGroupTemplate(); } catch (eAGP) { /* 静默忽略 */ }
+		try { applyGroupTemplate(); } catch (eAGP) {   }
         this.list && (this.list = undefined);
         this.playlistId2row.splice(0, this.playlistId2row.length);		
 
@@ -2641,7 +2641,7 @@ oBrowser = function(name) {
         g_first_populate_done = true;
 		this.rating_rowId = -1;
 		Update_Required_function.indexOf("brw.populate(false") !== -1 && (Update_Required_function = "");
-		try { if (sgAutoGroupEnabled && !sgAutoApplying) sgAutoMaybeApply(false); } catch (eAGA) { /* 静默忽略 */ }
+		try { if (sgAutoGroupEnabled && !sgAutoApplying) sgAutoMaybeApply(false); } catch (eAGA) {   }
     };
 
     this.buildRowTops = function() {
@@ -2929,7 +2929,7 @@ oBrowser = function(name) {
 								album_artist_name = arr_groupinfo[1];
 								album_name = arr_groupinfo[0];
                                 arr_e = this.groups[g].tracks[0];
-                            } catch (e) { /* 静默忽略 */ };
+                            } catch (e) {   };
                             if(album_name == "?") {
                                 if(this.groups[g].count > 1) {
                                     var album_name = "(单曲集)"
@@ -3049,7 +3049,6 @@ oBrowser = function(name) {
 									try{
 										gr.DrawImage(this.groups[g].cover_img, cv_x+8, cv_y, cv_w, cv_h, 0, 0, this.groups[g].cover_img.Width, this.groups[g].cover_img.Height,0,255);
 									} catch (e) {
-									/* 静默忽略 */
 									}
 								}
 								if(!properties.circleMode)
@@ -3115,7 +3114,7 @@ oBrowser = function(name) {
                                 arr_t = this.rows[i].infos;
                                 arr_groupinfo = this.rows[i].groupkeysplit;
                                 arr_e = this.groups[this.rows[i].albumId].tracks[this.rows[i].albumTrackId];
-                            } catch (e) { /* 静默忽略 */ };
+                            } catch (e) {   };
 
                             // track bg
 
@@ -3341,7 +3340,7 @@ oBrowser = function(name) {
 												this.rows[i].rating_strip_x = tx+tw-cColumns.track_time_part-(this.rows[i].rating_length-5);
 												ratingDrawGlyphs(gr, this.rows[i].rating_strip_x, ay_1, this.rows[i].rating_length, ah_1, rating, colors.rating_icon_on, colors.rating_icon_off);
 											};
-										} catch (e) { /* 静默忽略 */ }
+										} catch (e) {   }
 										if(properties.doubleRowShowCover && this.rows[i].albumId != null && this.rows[i].albumId >= 0 && this.rows[i].albumId < this.groups.length){
 											g = this.rows[i].albumId;
 											if(this.groups[g].cover_type == null) {
@@ -3507,7 +3506,7 @@ oBrowser = function(name) {
 												this.rows[i].rating_strip_x = tx+tw-cColumns.track_time_part-(this.rows[i].rating_length-5);
 												ratingDrawGlyphs(gr, this.rows[i].rating_strip_x, ay_1, this.rows[i].rating_length, ah_1, rating, colors.rating_icon_on, colors.rating_icon_off);
 											};
-										} catch (e) { /* 静默忽略 */ }
+										} catch (e) {   }
                                     };
                                 } else {
 
@@ -3679,7 +3678,7 @@ oBrowser = function(name) {
 												this.rows[i].rating_strip_x = tx+tw-cColumns.track_time_part-(this.rows[i].rating_length)+7;
 												ratingDrawGlyphs(gr, this.rows[i].rating_strip_x, ay, this.rows[i].rating_length, ah, rating, colors.rating_icon_on, colors.rating_icon_off);
 											};
-										} catch (e) { /* 静默忽略 */ }
+										} catch (e) {   }
 										if (cNowPlaying.flashescounter<5 || !(cNowPlaying.flashEnable && !properties.darklayout && properties.drawProgressBar && properties.AlbumArtProgressbar)){
 											try {
 												var __npImg = (g_elapsed_seconds == 0 || g_elapsed_seconds / 2 == Math.floor(g_elapsed_seconds / 2)) ? images.now_playing_0 : images.now_playing_1;
@@ -3687,7 +3686,7 @@ oBrowser = function(name) {
 												if(__npImg && __npFont) {
 													gr.GdiDrawText(__npImg.glyph, __npFont, colors.normal_txt, ax+11, ay+Math.round(ah/2-8)-1, 24, 16, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 												}
-											} catch(eNPIcon) { /* 图标字体缺失时跳过，避免中断整行绘制 */ }
+											} catch(eNPIcon) {   }
 										}
                                     } else { // default track
 
@@ -3748,7 +3747,7 @@ oBrowser = function(name) {
 												this.rows[i].rating_strip_x = tx+tw-cColumns.track_time_part-(this.rows[i].rating_length)+7;
 												ratingDrawGlyphs(gr, this.rows[i].rating_strip_x, ay, this.rows[i].rating_length, ah, rating, colors.rating_icon_on, colors.rating_icon_off);
 											};
-										} catch (e) { /* 静默忽略 */ }
+										} catch (e) {   }
                                     };
                                 };
                             };
@@ -3772,7 +3771,7 @@ oBrowser = function(name) {
                     gr.FillSolidRect(brw.tt_x, brw.tt_y, brw.tt_w, brw.tt_h,colors.keyboard_search_bg);
                     try {
                         gr.GdiDrawText(cList.search_string, g_font.plus7, cList.inc_search_noresult?colors.keyboard_search_txtred:colors.keyboard_search_txt, brw.tt_x, brw.tt_y , brw.tt_w , brw.tt_h, DT_CENTER | DT_NOPREFIX | DT_CALCRECT | DT_VCENTER);
-                    } catch (e) { /* 静默忽略 */ };
+                    } catch (e) {   };
                 };
 
             } else if(g_first_populate_done){ // no track, playlist is empty
@@ -3890,7 +3889,7 @@ oBrowser = function(name) {
             && (this.w <= 0 || this.h <= 0 || this.x + this.w > ww + 2 || this.y + this.h > wh + 2)) {
             try {
                 this.setSize(0, (properties.showHeaderBar ? properties.headerBarHeight : 0), ww, wh - (properties.showHeaderBar ? properties.headerBarHeight : 0));
-            } catch (eSZ) { /* 静默忽略 */ }
+            } catch (eSZ) {   }
         }
         if(properties.lockOnPlaylistNamed == ""
             && plman.ActivePlaylist > -1 && plman.ActivePlaylist < plman.PlaylistCount
@@ -3919,7 +3918,7 @@ oBrowser = function(name) {
 					if(this.rows[sg_pp] && this.rows[sg_pp].type == 0) this.activeRow = sg_pp;
 					else this.activeRowTooltip = -1;
 				}
-			} catch (e) { /* 静默忽略 */ }
+			} catch (e) {   }
             if(this.activeRow >= this.rows.length) {
 				this.activeRow = this.rows.length-1;
 				this.activeRowTooltip = -1;
@@ -4261,7 +4260,7 @@ oBrowser = function(name) {
 								this.hoverRatingRow = -1;
 								this.repaint();
 							}
-						} catch (e) { /* 静默忽略 */ }
+						} catch (e) {   }
 					}
                     if(cScrollBar.enabled && cScrollBar.visible) {
                         this.scrollbar && this.scrollbar.on_mouse(event, x, y);
@@ -4383,7 +4382,7 @@ oBrowser = function(name) {
 		this.setDisplayedPlaylistProperties(false);
 		try{
 			this.timerStartTime = Date.now();
-		}catch (e) { /* 静默忽略 */ }
+		}catch (e) {   }
 		brw.timerCounter = 0;
 		this.g_time = setInterval(function() {
 			brw.timerCounter++;
@@ -4392,7 +4391,7 @@ oBrowser = function(name) {
 				if(Math.abs(brw.timerStartTime+brw.timerCounter*globalProperties.refreshRate-Date.now())>500){
 					brw.startTimer();
 				}
-			}catch (e) { /* 静默忽略 */ }
+			}catch (e) {   }
 			brw.timerScript();
 		}, globalProperties.refreshRate);
 	}
@@ -4799,7 +4798,7 @@ oBrowser = function(name) {
 							plman.SortByFormat(plman.ActivePlaylist, properties.TFsorting);
 						}
 					}
-					catch (e) { /* 静默忽略 */ }
+					catch (e) {   }
 					break;					
                 case 2000:
                     runMainMenuCommand("File/New playlist");
@@ -5442,7 +5441,7 @@ function on_paint(gr) {
 	try {
 		var fwOnNow = true;
 		if (window.SupportPseudoTransparency !== true) window.SupportPseudoTransparency = true;
-	} catch (ePT) { /* 静默忽略 */ }
+	} catch (ePT) {   }
 	if(Update_Required_function!="") {
 		var pending_update = Update_Required_function;
 		Update_Required_function = "";
@@ -5466,7 +5465,7 @@ function on_paint(gr) {
                 : ((typeof fw_solidBgColour === 'function') ? fw_solidBgColour() : 0xff1e1e1e);
             gr.FillSolidRect(0, 0, ww, wh, bgPlPaint);
         }
-    } catch (ePlBg) { /* 静默忽略 */ }
+    } catch (ePlBg) {   }
 
     if(!g_1x1) {
         // draw background under playlist
@@ -5913,17 +5912,17 @@ var g_pbScheme = { key: "", color: 0, loaded: false, retry: 0 };
 function pbNowMs() { return new Date().getTime(); }
 function pbSchemeColor() {
     var metadb = null;
-    try { metadb = fb.GetNowPlaying(); } catch (ePBM) { /* 静默忽略 */ }
-    if (!metadb) { try { metadb = current_played_track; } catch (ePBC) { /* 静默忽略 */ } }
+    try { metadb = fb.GetNowPlaying(); } catch (ePBM) {   }
+    if (!metadb) { try { metadb = current_played_track; } catch (ePBC) {   } }
     if (!metadb) return 0;
     var key = "";
-    try { key = process_cachekey(metadb); } catch (ePBK) { /* 静默忽略 */ }
-    if (!key) { try { key = String(metadb.Path || ""); } catch (ePBP) { /* 静默忽略 */ } }
+    try { key = process_cachekey(metadb); } catch (ePBK) {   }
+    if (!key) { try { key = String(metadb.Path || ""); } catch (ePBP) {   } }
     if (g_pbScheme.key === key && g_pbScheme.loaded) return g_pbScheme.color;
     if (g_pbScheme.retry && pbNowMs() - g_pbScheme.retry < 2000) return 0;
     var img = null;
-    try { img = utils.GetAlbumArtV2(metadb, AlbumArtId.front); } catch (ePBA) { /* 静默忽略 */ }
-    if (!isImage(img)) { try { img = get_albumArt(metadb); } catch (ePBB) { /* 静默忽略 */ } }
+    try { img = utils.GetAlbumArtV2(metadb, AlbumArtId.front); } catch (ePBA) {   }
+    if (!isImage(img)) { try { img = get_albumArt(metadb); } catch (ePBB) {   } }
     if (!isImage(img)) { g_pbScheme.retry = pbNowMs(); return 0; }
     var col = coverSchemeTop(img, properties.darklayout);
     if (!col) { g_pbScheme.retry = pbNowMs(); return 0; }
@@ -5943,7 +5942,7 @@ function pbApplyScheme() {
             colors.albumartprogressbar_overlay = ov;
             colors.albumartprogressbar_rectline = setAlpha(col, 160);
         }
-    } catch (ePBS) { /* 静默忽略 */ }
+    } catch (ePBS) {   }
 }
 
 function get_colors() {
@@ -6007,7 +6006,7 @@ function get_colors() {
 		colors.albumartprogressbar_rectline = GetGrey(0,40);
 	}
 	colors.line_top_dark = GetGrey(200);
-	try { pbApplyScheme(); } catch (ePBA0) { /* 静默忽略 */ }
+	try { pbApplyScheme(); } catch (ePBA0) {   }
 };
 
 function on_font_changed() {
@@ -6663,7 +6662,7 @@ function lxRefresh() {
 		lxLoadItems(true);
 		brw.populate(false, 29, false);
 		brw.repaint();
-	} catch (e) { /* 静默忽略 */ }
+	} catch (e) {   }
 }
 
 function lxRowInfo(handle) { return lxInfoOf(handle); }
@@ -6695,10 +6694,10 @@ function on_playback_dynamic_info_track() {
 	}
 }
 function on_playback_new_track(metadb) {
-	if(brw.isPlayingIdx>=0) try{brw.groups[brw.isPlayingIdx].isPlaying = false;} catch (e) { /* 静默忽略 */ }
+	if(brw.isPlayingIdx>=0) try{brw.groups[brw.isPlayingIdx].isPlaying = false;} catch (e) {   }
 	try{
 		playing_track_playcount = TF.play_count.Eval();
-	} catch (e) { /* 静默忽略 */ }
+	} catch (e) {   }
 	if(window.IsVisible){
 		g_metadb = metadb;
 		g_radio_title = "正在加载实时标签...";
@@ -6779,11 +6778,11 @@ function playlist_display_resync(call_id) {
 	}
 	g_active_playlist = plman.ActivePlaylist;
 	try { g_focus_id = getFocusId(g_active_playlist); } catch (eF) { g_focus_id = 0; }
-	try { g_filterbox.clearInputbox(); } catch (eI) { /* 静默忽略 */ }
+	try { g_filterbox.clearInputbox(); } catch (eI) {   }
 	callback_avoid_populate = true;
-	try { brw.populate(true, call_id, false); } catch (eP) { /* 静默忽略 */ }
-	try { brw.metadblist_selection = plman.GetPlaylistSelectedItems(g_active_playlist); } catch (eS) { /* 静默忽略 */ }
-	if(properties.DropInplaylist) { try { pman.populate(false, false); pman.populate(false); } catch (eM) { /* 静默忽略 */ } }
+	try { brw.populate(true, call_id, false); } catch (eP) {   }
+	try { brw.metadblist_selection = plman.GetPlaylistSelectedItems(g_active_playlist); } catch (eS) {   }
+	if(properties.DropInplaylist) { try { pman.populate(false, false); pman.populate(false); } catch (eM) {   } }
 	timers.callback_avoid_populate = setTimeout(function() {
 		callback_avoid_populate = false;
 		clearTimeout(timers.callback_avoid_populate);
@@ -7070,7 +7069,7 @@ function on_focus(is_focused) {
 function check_scroll(scroll___){
     if(!isFinite(scroll___)) scroll___ = 0;
     scroll___ < 0 && (scroll___ = 0);
-    try { brw.buildRowTops(); } catch (eBT) { /* 静默忽略 */ }
+    try { brw.buildRowTops(); } catch (eBT) {   }
     let sg_content = ((typeof brw.contentH == 'number' && brw.contentH > 0) ? brw.contentH : ((brw.rowsCount+properties.addedRows_end) * properties.rowHeight))
                    + properties.addedRows_end * properties.rowHeight;
     let end_limit = sg_content - brw.h + brw.PaddingTop*2 + properties.margin_bottom;
@@ -7112,7 +7111,7 @@ function sgToggleGroupHeaders(target, fromAuto){
     var want = (typeof target === 'boolean') ? target : !properties.showGroupHeaders;
     if (want === !!properties.showGroupHeaders) {
         if (sgIsBottomPlaylistInstance()) {
-            try { window.NotifyOthers("showGroupHeaders_state_bottom", properties.showGroupHeaders); } catch (eSG0) { /* 静默忽略 */ }
+            try { window.NotifyOthers("showGroupHeaders_state_bottom", properties.showGroupHeaders); } catch (eSG0) {   }
         }
         return;
     }
@@ -7126,7 +7125,7 @@ function sgToggleGroupHeaders(target, fromAuto){
     brw.populate(is_first_populate = false, 3, false);
     brw.repaint();
     if (sgIsBottomPlaylistInstance()) {
-        try { window.NotifyOthers("showGroupHeaders_state_bottom", properties.showGroupHeaders); } catch (eSG1) { /* 静默忽略 */ }
+        try { window.NotifyOthers("showGroupHeaders_state_bottom", properties.showGroupHeaders); } catch (eSG1) {   }
     }
 }
 function darkApply(area, val) {
@@ -7136,10 +7135,10 @@ function darkApply(area, val) {
 	for (var i = 0; i < areas.length; i++) {
 		var a = areas[i];
 		if (a === 'minimode' && window.Name == 'BottomPlaylist') continue;
-		try { setOneProperty(a + '_dark_theme', val, true); } catch (eS1) { /* 静默忽略 */ }
+		try { setOneProperty(a + '_dark_theme', val, true); } catch (eS1) {   }
 	}
-	try { on_colours_changed(); } catch (eS2) { /* 静默忽略 */ }
-	try { brw.repaint(); } catch (eS3) { /* 静默忽略 */ }
+	try { on_colours_changed(); } catch (eS2) {   }
+	try { brw.repaint(); } catch (eS3) {   }
 }
 
 function on_notify_data(name, info) {
@@ -7155,20 +7154,20 @@ function on_notify_data(name, info) {
 	}
 	if (name === "groupTemplate_query") {
 		if (sgIsBottomPlaylistInstance()) {
-			try { sgNotifyGroupTemplateState(); } catch (eGroupTplQ) { /* 静默忽略 */ }
+			try { sgNotifyGroupTemplateState(); } catch (eGroupTplQ) {   }
 		}
 		return;
 	}
 	if (typeof syncStateFromNotify === 'function' && syncStateFromNotify(name, info)) {
-		try { window.Repaint(); } catch (eSyncRp) { /* 静默忽略 */ }
+		try { window.Repaint(); } catch (eSyncRp) {   }
 	}
 	if (lxNotify(name, info)) return;
     switch(name) {
-		case "fw_values": try { fw_adopt(info); } catch (eFV) { /* 静默忽略 */ } window.Repaint(); break;
+		case "fw_values": try { fw_adopt(info); } catch (eFV) {   } window.Repaint(); break;
 		case "fullscreenWallpaper":
 			fw_setOn(info);
-			try { window.SupportPseudoTransparency = !!info; } catch (e) { /* 静默忽略 */ }
-			try { get_colors(); } catch (eGC) { /* 静默忽略 */ }
+			try { window.SupportPseudoTransparency = !!info; } catch (e) {   }
+			try { get_colors(); } catch (eGC) {   }
 			window.Repaint();
 		break;
 		case "fullscreenWallpaperRepaint":
@@ -7289,8 +7288,6 @@ function on_notify_data(name, info) {
 			g_avoid_on_playlists_changed=info;
 		break;
 		case "expand_playing_group":
-			// 封面视图整组播放后，把“正在播放”所在专辑组展开一次，
-			// 避免大面板开了“自动折叠”时只看到组头（视觉上像只有一首）。
 			if(properties.autocollapse && properties.showGroupHeaders && brw && brw.rows && brw.rows.length){
 				var sgTryExpandPlayingGroup = function(){
 					var np = plman.GetPlayingItemLocation();
@@ -7431,7 +7428,7 @@ function on_notify_data(name, info) {
 		break;
 		case "showGroupHeaders_query":
 			if(sgIsBottomPlaylistInstance()) {
-				try { window.NotifyOthers("showGroupHeaders_state_bottom", properties.showGroupHeaders); } catch (eSGQ) { /* 静默忽略 */ }
+				try { window.NotifyOthers("showGroupHeaders_state_bottom", properties.showGroupHeaders); } catch (eSGQ) {   }
 			}
 			break;
 		case "doubletrackline":
@@ -7502,7 +7499,7 @@ function on_drag_over(action, x, y, mask) {
 		pman.on_mouse("move", x, y);
 		try{
 			action.Text = "插入";
-		} catch (e) { /* 静默忽略 */ }
+		} catch (e) {   }
 		return;
 	}
     g_dragndrop_trackId = -1;
@@ -7511,7 +7508,7 @@ function on_drag_over(action, x, y, mask) {
     g_dragndrop_bottom = false;
     brw.on_mouse("drag_over", x, y);
 	try{
-	} catch (e) { /* 静默忽略 */ }
+	} catch (e) {   }
 	if(scroll > 0 && y < brw.y + ((properties.doubleRowText)?properties.rowHeight:properties.rowHeight*2)) {
 		if(!brw.buttonclicked) {
 			brw.buttonclicked = true;
@@ -7752,7 +7749,7 @@ function on_init() {
 
     if (sgIsBottomPlaylistInstance()) {
         setTimeout(function () {
-            try { window.NotifyOthers("autoGroup_query_header", true); } catch (eAGQH) { /* 静默忽略 */ }
+            try { window.NotifyOthers("autoGroup_query_header", true); } catch (eAGQH) {   }
         }, 0);
     }
 };

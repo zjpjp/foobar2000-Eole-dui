@@ -24,7 +24,7 @@ function reloadPanelSafe(clear) {
 			eoleLog("[Eole] 重新加载失败：当前面板既没有 window.Reload 也没有 window.SetProperties。");
 			if (!_reloadFailNotified) {
 				_reloadFailNotified = true;
-				try { fb.ShowPopupMessage("当前面板既没有 window.Reload 也没有 window.SetProperties，无法重新加载面板脚本。", "Eole 重新加载"); } catch (ePopup) { /* 静默忽略 */ }
+				try { fb.ShowPopupMessage("当前面板既没有 window.Reload 也没有 window.SetProperties，无法重新加载面板脚本。", "Eole 重新加载"); } catch (ePopup) {   }
 			}
 			return false;
 		}
@@ -136,7 +136,7 @@ function ReadRatingMode(){
 	try {
 		if (utils.FileTest(RatingModeFile(false), 'e')) return false;
 		if (utils.FileTest(RatingModeFile(true), 'e')) return true;
-	} catch (eRM) { /* 静默忽略 */ }
+	} catch (eRM) {   }
 	WriteRatingMode(false);
 	return false;
 }
@@ -144,8 +144,8 @@ function WriteRatingMode(use_file_tags){
 	try {
 		var keep = RatingModeFile(!!use_file_tags), drop = RatingModeFile(!use_file_tags);
 		if (!utils.FileTest(keep, 'e')) utils.WriteTextFile(keep, "");
-		if (utils.FileTest(drop, 'e')) { try { g_files.DeleteFile(drop); } catch (eD) { /* 静默忽略 */ } }
-	} catch (eWM) { /* 静默忽略 */ }
+		if (utils.FileTest(drop, 'e')) { try { g_files.DeleteFile(drop); } catch (eD) {   } }
+	} catch (eWM) {   }
 }
 function ConfirmRatingFileMode(){
 	var msg = '切换后，评级会写入音频文件的 RATING 标签，不再写播放统计数据库。\n\n这会改动音频文件本身，且无法撤销。确定切换？';
@@ -228,8 +228,8 @@ function applyMemoryParametersLocally(info) {
 	setMemoryParameters();
 	try {
 		if (typeof g_image_cache !== 'undefined' && g_image_cache && g_image_cache.resetAll) g_image_cache.resetAll();
-	} catch (e) { /* 静默忽略 */ }
-	try { window.Repaint(); } catch (e2) { /* 静默忽略 */ }
+	} catch (e) {   }
+	try { window.Repaint(); } catch (e2) {   }
 }
 setMemoryParameters();
 var GLOBAL_PARAM_KEY = {
@@ -366,7 +366,7 @@ oScrollbar = function(parentObjectName, noText) {
 					return (brw.headerBarHeight)-(brw.headerBarHeight)%brw.rowHeight;
 				}
 			}
-		} catch (e) { /* 静默忽略 */ }
+		} catch (e) {   }
 	}
 
     this.setCursorButton = function() {
@@ -709,7 +709,6 @@ function get_windows_version() {
         return version;
     }
     catch (e) {
-    /* 静默忽略 */
     }
 
     try {
@@ -718,7 +717,6 @@ function get_windows_version() {
         return version;
     }
     catch (e) {
-    /* 静默忽略 */
     }
 
     return '6.1';
@@ -939,10 +937,10 @@ var _list_clip_state = false;
 function rowHeightForSnap() {
     try {
         if (typeof brw !== 'undefined' && brw && brw.rowHeight > 0) return brw.rowHeight;
-    } catch (e) { /* 静默忽略 */ }
+    } catch (e) {   }
     try {
         if (properties.rowHeight > 0) return properties.rowHeight;
-    } catch (e2) { /* 静默忽略 */ }
+    } catch (e2) {   }
     return 0;
 }
 
@@ -978,7 +976,7 @@ function clipListArea(gr, top) {
 
 function unclipListArea(gr) {
     if (!_list_clip_state) return;
-    try { gr.ResetClip(); } catch (e) { /* 静默忽略 */ }
+    try { gr.ResetClip(); } catch (e) {   }
     _list_clip_state = false;
 }
 
@@ -986,8 +984,8 @@ function unclipListArea(gr) {
 //area ∈ minimode / library / playlists / bio / visualization / all
 function darkBroadcast(area, val) {
 	var s = String(area) + '|' + (val ? 1 : 0);
-	try { window.NotifyOthers('eole_theme_dark', s); } catch (eB1) { /* 静默忽略 */ }
-	try { if (typeof on_notify_data === 'function') on_notify_data('eole_theme_dark', s); } catch (eB2) { /* 静默忽略 */ }
+	try { window.NotifyOthers('eole_theme_dark', s); } catch (eB1) {   }
+	try { if (typeof on_notify_data === 'function') on_notify_data('eole_theme_dark', s); } catch (eB2) {   }
 }
 function get_colors_global(){
 	darkcolors.normal_txt = GetGrey(200);
@@ -1304,8 +1302,6 @@ oFileSystObject = function () {
 }
 g_files = new oFileSystObject();
 
-// ===== 调试输出 =====
-// 排查问题时把 EOLE_DEBUG 置为 true；正常使用保持 false，日志不输出。
 var EOLE_DEBUG = false;
 function eoleLog() {
 	if (!EOLE_DEBUG) return;
@@ -1316,10 +1312,9 @@ function eoleLog() {
 			s += (i ? ' ' : '') + ((typeof a === 'string') ? a : String(a));
 		}
 		console.log(s);
-	} catch (eLog) { /* 静默忽略 */ }
+	} catch (eLog) {   }
 }
 
-// ===== DPI 诊断探针（调试用；仅当 eole-settings\.dpi_probe 存在时由标题栏调用）=====
 var g_dpiLastW = 0, g_dpiLastH = 0;
 function eoleDpiNoteSize(w, h) {
 	g_dpiLastW = w;
@@ -1332,18 +1327,18 @@ function eoleDpiMeasureH(font) {
 		var h = gr.CalcTextHeight('Eole HiDPI 0123456789', font);
 		bmp.ReleaseGraphics(gr);
 		return h;
-	} catch (eM) { /* 静默忽略 */ }
+	} catch (eM) {   }
 	return -1;
 }
 function eoleDpiReport(role) {
 	try {
 		var dpi = -1, mode = -1, factor = -1, s100 = -1;
-		try { dpi = window.DPI; } catch (e1) { /* 静默忽略 */ }
-		try { mode = EoleScaling.getMode(); } catch (e2) { /* 静默忽略 */ }
-		try { factor = EoleScaling.getFactor(); } catch (e3) { /* 静默忽略 */ }
-		try { s100 = EoleScaling.scale(100); } catch (e4) { /* 静默忽略 */ }
+		try { dpi = window.DPI; } catch (e1) {   }
+		try { mode = EoleScaling.getMode(); } catch (e2) {   }
+		try { factor = EoleScaling.getFactor(); } catch (e3) {   }
+		try { s100 = EoleScaling.scale(100); } catch (e4) {   }
 		var cui = null;
-		try { cui = (g_instancetype == 0) ? window.GetFontCUI(FontTypeCUI.items) : window.GetFontDUI(FontTypeDUI.playlists); } catch (e5) { /* 静默忽略 */ }
+		try { cui = (g_instancetype == 0) ? window.GetFontCUI(FontTypeCUI.items) : window.GetFontDUI(FontTypeDUI.playlists); } catch (e5) {   }
 		var body = [
 			'role=' + role,
 			'dpi=' + dpi,
@@ -1363,7 +1358,7 @@ function eoleDpiReport(role) {
 		].join('\r\n');
 		utils.WriteTextFile(SettingsPath + '.dpi_report.txt', body + '\r\n', false);
 		eoleLog('[Eole DPI] ' + body.replace(/\r\n/g, ' | '));
-	} catch (eR) { /* 静默忽略 */ }
+	} catch (eR) {   }
 }
 var data_global_path = ProfilePath + "Eole";
 if(!g_files.FolderExists(data_global_path))
@@ -1496,16 +1491,16 @@ oUIHacks = function () {
     };
     
     this.getFullscreenState = function () {
-        if (this.useNative) { try { return !!fb.Window.Fullscreen; } catch (e) { /* 静默忽略 */ } }
+        if (this.useNative) { try { return !!fb.Window.Fullscreen; } catch (e) {   } }
         return false;
     };
 
     this.setFullscreenState = function (v) {
-        if (this.useNative) { try { fb.Window.Fullscreen = !!v; } catch (e) { /* 静默忽略 */ } }
+        if (this.useNative) { try { fb.Window.Fullscreen = !!v; } catch (e) {   } }
     };
 
     this.toggleFullscreen = function () {
-        if (this.useNative) { try { fb.Window.Fullscreen = !fb.Window.Fullscreen; } catch (e) { /* 静默忽略 */ } }
+        if (this.useNative) { try { fb.Window.Fullscreen = !fb.Window.Fullscreen; } catch (e) {   } }
     };
 
     this.getMainWindowState = function () {
@@ -1522,34 +1517,40 @@ oUIHacks = function () {
         else fb.Window.Restore();
     };
 
-    this.enableMinSize = function () { try { if (fb.Window) fb.Window.MinSize = true; } catch (e) { /* 静默忽略 */ } };
-    this.disableMinSize = function () { try { if (fb.Window) fb.Window.MinSize = false; } catch (e) { /* 静默忽略 */ } };
+    this.enableMinSize = function () { try { if (fb.Window) fb.Window.MinSize = true; } catch (e) {   } };
+    this.disableMinSize = function () { try { if (fb.Window) fb.Window.MinSize = false; } catch (e) {   } };
     this.setMinWidth = function (v) {
         try {
             if (fb.Window) { fb.Window.MinWidth = Math.round(v); fb.Window.MinSize = true; }
             var st = winCfgRead();
             winCfgNote(st.mini ? { mini_minw: Math.round(v) } : { minw: Math.round(v) });
-        } catch (e) { /* 静默忽略 */ }
+        } catch (e) {   }
     };
     this.setMinHeight = function (v) {
         try {
             if (fb.Window) { fb.Window.MinHeight = Math.round(v); fb.Window.MinSize = true; }
             var st = winCfgRead();
             winCfgNote(st.mini ? { mini_minh: Math.round(v) } : { minh: Math.round(v) });
-        } catch (e) { /* 静默忽略 */ }
+        } catch (e) {   }
     };
-    this.enableMaxSize = function () { try { if (fb.Window) fb.Window.MaxSize = true; } catch (e) { /* 静默忽略 */ } };
-    this.disableMaxSize = function () { try { if (fb.Window) fb.Window.MaxSize = false; } catch (e) { /* 静默忽略 */ } };
+    this.enableMaxSize = function () { try { if (fb.Window) fb.Window.MaxSize = true; } catch (e) {   } };
+    this.disableMaxSize = function () { try { if (fb.Window) fb.Window.MaxSize = false; } catch (e) {   } };
     this.setMaxWidth = function (v) {
-        try { if (fb.Window) { fb.Window.MaxWidth = Math.round(v); fb.Window.MaxSize = true; } } catch (e) { /* 静默忽略 */ }
+        try { if (fb.Window) { fb.Window.MaxWidth = Math.round(v); fb.Window.MaxSize = true; } } catch (e) {   }
     };
     this.setMaxHeight = function (v) {
-        try { if (fb.Window) { fb.Window.MaxHeight = Math.round(v); fb.Window.MaxSize = true; } } catch (e) { /* 静默忽略 */ }
+        try { if (fb.Window) { fb.Window.MaxHeight = Math.round(v); fb.Window.MaxSize = true; } } catch (e) {   }
     };
     this.setAero = function () {}; this.setAeroEffect = function () {};
     
     this.setFrameStyle = function (v) { 
-        if (this.useNative) fb.Window.FrameStyle = (v === 3 ? 2 : 0);
+        if (!this.useNative) return;
+        try {
+            var want = (v === 3 ? 1 : 0);
+            if (fb.Window.FrameStyle !== want) fb.Window.FrameStyle = want;
+        } catch (e) {   }
+        try { if (typeof g_snapAreaKey !== 'undefined') g_snapAreaKey = null; } catch (e2) {   }
+        try { if (typeof SetPseudoCaption === 'function') SetPseudoCaption(); } catch (e3) {   }
     };
 };
 
@@ -1564,14 +1565,14 @@ function writeCfgAtomic(path, text) {
 		utils.WriteTextFile(tmp, text);
 		var back = String(utils.ReadTextFile(tmp) || '').replace(/^\uFEFF/, '');
 		if (back !== String(text)) {
-			try { g_files.DeleteFile(tmp); } catch (eD0) { /* 静默忽略 */ }
+			try { g_files.DeleteFile(tmp); } catch (eD0) {   }
 			return false;
 		}
-		try { if (utils.FileTest(path, 'e')) g_files.DeleteFile(path); } catch (eD1) { /* 静默忽略 */ }
+		try { if (utils.FileTest(path, 'e')) g_files.DeleteFile(path); } catch (eD1) {   }
 		g_files.MoveFile(tmp, path);
 		return true;
 	} catch(eWA) {
-		try { eoleLog('[cfg] 原子写入失败: ' + path + ' :: ' + eWA); } catch (eWA2) { /* 静默忽略 */ }
+		try { eoleLog('[cfg] 原子写入失败: ' + path + ' :: ' + eWA); } catch (eWA2) {   }
 		return false;
 	}
 }
@@ -1599,7 +1600,7 @@ function winCfgRead() {
 				else if (typeof c.mini === 'boolean') st.mini = c.mini ? 1 : 0;
 			}
 		}
-	} catch (e) { /* 静默忽略 */ }
+	} catch (e) {   }
 	return st;
 }
 function winCfgWriteRaw(st) {
@@ -1610,7 +1611,7 @@ function winCfgWriteRaw(st) {
 			mini_minw: st.mini_minw, mini_minh: st.mini_minh,
 			mini: st.mini ? 1 : 0
 		}));
-	} catch (e) { /* 静默忽略 */ }
+	} catch (e) {   }
 }
 function winCfgNote(patch) {
 	try {
@@ -1623,7 +1624,7 @@ function winCfgNote(patch) {
 		if (!changed) return;
 		winCfgWriteRaw(s);
 		winCfgAppliedSig = "";    
-	} catch (e) { /* 静默忽略 */ }
+	} catch (e) {   }
 }
 var winCfgAppliedSig = "";
 var winCfgRecheck = 0;
@@ -1642,21 +1643,23 @@ function winCfgApply(st) {
 	if (sig === winCfgAppliedSig) return eff;
 	winCfgAppliedSig = sig;
 	if (!chromeAvailable()) return eff;
-	try { fb.Window.FrameStyle = eff.frame ? 0 : 2; } catch (e1) { /* 静默忽略 */ }
-	try { fb.Window.MainMenuHidden = !eff.menu; } catch (e2) { /* 静默忽略 */ }
-	try { fb.Window.StatusBarHidden = !eff.status; } catch (e3) { /* 静默忽略 */ }
+	var wantFrame = eff.frame ? 0 : 1;
+	try { if (fb.Window.FrameStyle !== wantFrame) fb.Window.FrameStyle = wantFrame; } catch (e1) {   }
+	try { if (fb.Window.MainMenuHidden !== !eff.menu) fb.Window.MainMenuHidden = !eff.menu; } catch (e2) {   }
+	try { if (fb.Window.StatusBarHidden !== !eff.status) fb.Window.StatusBarHidden = !eff.status; } catch (e3) {   }
 	try {
-		fb.Window.MinWidth = eff.minw;
-		fb.Window.MinHeight = eff.minh;
-		fb.Window.MinSize = true;
-	} catch (e4) { /* 静默忽略 */ }
+		if (fb.Window.MinWidth !== eff.minw) fb.Window.MinWidth = eff.minw;
+		if (fb.Window.MinHeight !== eff.minh) fb.Window.MinHeight = eff.minh;
+		if (fb.Window.MinSize !== true) fb.Window.MinSize = true;
+	} catch (e4) {   }
 	if (!winCfgRecheck) {
 		winCfgRecheck = setTimeout(function () {
 			winCfgRecheck = 0;
 			winCfgAppliedSig = "";
 			winCfgApply(winCfgRead());
-			try { if (typeof SetPseudoCaption === 'function') SetPseudoCaption(); } catch (e5) { /* 静默忽略 */ }
-			try { window.Repaint(); } catch (e6) { /* 静默忽略 */ }
+			try { if (typeof g_snapAreaKey !== 'undefined') g_snapAreaKey = null; } catch (e5a) {   }
+			try { if (typeof SetPseudoCaption === 'function') SetPseudoCaption(); } catch (e5) {   }
+			try { window.Repaint(); } catch (e6) {   }
 		}, 120);
 	}
 	return eff;
@@ -1664,13 +1667,19 @@ function winCfgApply(st) {
 function winCfgSync(mutator) {
 	var s = winCfgRead();
 	var before = JSON.stringify(s);
-	if (typeof mutator === 'function') { try { mutator(s); } catch (em) { /* 静默忽略 */ } }
+	if (typeof mutator === 'function') { try { mutator(s); } catch (em) {   } }
 	if (JSON.stringify(s) !== before) winCfgWriteRaw(s);
 	winCfgApply(s);
 	return s;
 }
+function isWindowOwner() {
+	try { if (String(window.Name || '') === 'Eole layout') return true; } catch (e) {   }
+	try { return window.GetPanelCount() > 0; } catch (e2) { return false; }
+}
+
 function hideDuiBars() {
 	if (window.InstanceType !== 1) return;
+	if (!isWindowOwner()) return;
 	winCfgApply(winCfgRead());
 }
 
@@ -1683,13 +1692,12 @@ function winCfgEnsureSchema() {
 			ok = !!(c && typeof c.minw === 'number' && typeof c.mini === 'number');
 		}
 		if (!ok) winCfgWriteRaw(winCfgRead());
-	} catch (e) { /* 静默忽略 */ }
+	} catch (e) {   }
 }
 
 winCfgEnsureSchema();
 hideDuiBars();
 window.SetTimeout(hideDuiBars, 300);
-window.SetTimeout(hideDuiBars, 1500);
 
 function chromeRead() {
 	var s = winCfgRead();
@@ -1937,7 +1945,7 @@ function setMemoryUsageGlobally(mem_solicitation){
 	setMemoryParameters();
 	try {
 		if (typeof g_image_cache !== 'undefined' && g_image_cache && g_image_cache.resetAll) g_image_cache.resetAll();
-	} catch (e) { /* 静默忽略 */ }
+	} catch (e) {   }
 	window.NotifyOthers("MemSolicitation",globalProperties.mem_solicitation);
 	window.NotifyOthers("WSH_panels_reload",true);
 	window.NotifyOthers("eole_layout", true);
@@ -2450,12 +2458,12 @@ function createGenrePopupMenu(firstFile, checked_item, genrePopupMenu){
 					eval('genre'+currentLevel).AppendMenuItem(flags, i+1000, g_genre_cache.genreList[i][0].replace("&","&&"));
 					if(checked_name.charAt(0)==g_genre_cache.genreList[i][0].charAt(0)) flags=MF_CHECKED;
 					eval('genre'+currentLevel).AppendTo(genrePopupMenu, flags, g_genre_cache.genreList[i][0].replace("&","&&"));
-				} catch (e) { /* 静默忽略 */ }
+				} catch (e) {   }
 			}
 			else {
 				try {
 					eval('genre'+currentLevel).AppendMenuItem(flags, i+1000, g_genre_cache.genreList[i][0].replace("&","&&"));
-				} catch (e) { /* 静默忽略 */ }
+				} catch (e) {   }
 			}
 			flags=MF_STRING;
 		}
@@ -2490,7 +2498,7 @@ function ratingContextCommand(new_rating, metadb){
 	return false;
 }
 function ratingNotify(metadb){
-	try { window.NotifyOthers('rating_updated', metadb); } catch (eRN) { /* 静默忽略 */ }
+	try { window.NotifyOthers('rating_updated', metadb); } catch (eRN) {   }
 }
 var RATING_GLYPH_EMPTY = '\uE734';
 var RATING_GLYPH_FULL = '\uE735';
@@ -2511,7 +2519,7 @@ function ratingGlyphWidth(px){
 		var w = g.CalcTextWidth(RATING_GLYPH_FULL, ratingGlyphFont(px));
 		img.ReleaseGraphics(g);
 		if (w > 0) return Math.ceil(w);
-	} catch (eRGW) { /* 静默忽略 */ }
+	} catch (eRGW) {   }
 	return 19.5;
 }
 function ratingDrawGlyphs(gr, x, y, w, h, value, on_color, off_color){
@@ -2554,7 +2562,7 @@ function ratingWarnNoPlaycount(){
 	try { utils.MessageBox(msg, 'Eole 评级', 0, 0x40); }
 	catch(eRNP1){
 		try { var wsh = new ActiveXObject('WScript.Shell'); wsh.Popup(msg, 0, 'Eole 评级', 0x40); }
-		catch (eRNP2) { /* 静默忽略 */ }
+		catch (eRNP2) {   }
 	}
 }
 
@@ -2881,7 +2889,7 @@ function play_random(random_function, addAtTheEnd, current_played_track){
 					album_items.OrderByFormat(tfo, 1);
 					albums_list.AddRange(album_items);
 					album_items = undefined;
-				} catch (e) { /* 静默忽略 */ }
+				} catch (e) {   }
 				i++;
 			}
 			plman.InsertPlaylistItems(playlist_index, start_index, albums_list);
@@ -2898,7 +2906,7 @@ function play_random(random_function, addAtTheEnd, current_played_track){
 				var arr = fb.TitleFormat("%album artist% ## %album%").EvalWithMetadb(random_item).split(" ## ");
 				album_items = fb.GetQueryItems(library_items, "%album artist% IS "+arr[0]+" AND %album% IS "+arr[1]);
 				album_items.OrderByFormat(tfo, 1);
-			} catch (e) { /* 静默忽略 */ }
+			} catch (e) {   }
 			
 			plman.InsertPlaylistItems(playlist_index, start_index, album_items);
 			plman.ExecutePlaylistDefaultAction(playlist_index,start_index);
@@ -2928,7 +2936,7 @@ function play_random(random_function, addAtTheEnd, current_played_track){
 				plman.InsertPlaylistItems(playlist_index, start_index, artist_list);
 				plman.ExecutePlaylistDefaultAction(playlist_index,start_index);
 				artist_list = undefined;
-			} catch (e) { /* 静默忽略 */ }
+			} catch (e) {   }
 			library_items = undefined;
 			break;
 		case '200_tracks':
@@ -2953,7 +2961,7 @@ function play_random(random_function, addAtTheEnd, current_played_track){
 					plman.InsertPlaylistItems(playlist_index, start_index, genre_item_list);
 					plman.ExecutePlaylistDefaultAction(playlist_index,start_index);
 					genre_item_list = undefined;
-				} catch (e) { /* 静默忽略 */ }
+				} catch (e) {   }
 			} else {
 				var tracks_list=new FbMetadbHandleList();
 				i=0;
@@ -3070,7 +3078,7 @@ button = function (normal, hover, down, name, tooltip_text) {
         this.w = this.img[0].Width;
         this.h = this.img[0].Height;
     };
-    this.draw = function (gr, x, y, alpha) {
+    this.draw = function (gr, x, y, alpha, normalColor) {
         this.x = x;
         this.y = y;
 		if(this.state==ButtonStates.hide) return false;
@@ -3079,7 +3087,7 @@ button = function (normal, hover, down, name, tooltip_text) {
             var bf = buttonGlyphFont((bimg.size || 18) * glyphUiScale());
             if (!bf) return false;
             gr.GdiDrawText(String.fromCharCode(bimg.glyph), bf,
-                this.state == ButtonStates.hover ? colors.full_txt : colors.normal_txt,
+                this.state == ButtonStates.hover ? colors.full_txt : (normalColor || colors.normal_txt),
                 this.x, this.y, this.w, this.h,
                 0x00000001 | 0x00000004 | 0x00000020 | 0x00000800);
             return true;
@@ -3337,8 +3345,8 @@ var g_instancetype = window.InstanceType;
 
 var g_font = {};
 var g_font_cache = {};
-var g_fdsize = 12;   // 实际用于绘制的字号（已含 DPI 补乘）
-var g_fontDpi = 1;   // 字体需要补乘的 DPI 倍数，1 = 不需要补
+var g_fdsize = 12;
+var g_fontDpi = 1;
 
 /* Lazy font cache: previously get_font() created all 46 gdi.Font objects in
    every panel at startup, although each panel only uses a handful of them.
@@ -3366,7 +3374,6 @@ function g_font_style(kind) {
     if (kind === 'bold') return g_fstyle_bold;
     return g_fstyle;
 }
-/* 字体 DPI 校准：CUI 字体若没跟随系统缩放，这里补乘；已跟随则返回 1，避免双重放大。 */
 function eoleFontDpiFactor(cuiFont) {
 	var need = 1;
 	try {
@@ -3381,7 +3388,7 @@ function eoleFontDpiFactor(cuiFont) {
 			var hOwn = gr.CalcTextHeight(spec, gdi.Font(g_fname || 'Microsoft YaHei UI', g_fsize, 0));
 			bmp.ReleaseGraphics(gr);
 			if (hCui > 0 && hOwn > 0 && hCui > hOwn * 1.02) applied = hCui / hOwn;
-		} catch (eM0) { /* 静默忽略 */ }
+		} catch (eM0) {   }
 		need = f / applied;
 		if (!(need > 1.02)) return 1;
 		if (need > 3) need = 3;
@@ -3444,7 +3451,7 @@ function tsResolveFontFamily() {
 		try {
 			var f = (typeof g_instancetype !== 'undefined' && g_instancetype == 0) ? window.GetFontCUI(FontTypeCUI.items) : window.GetFontDUI(FontTypeDUI.playlists);
 			if (f) { var dnm = String(f.Name || ''); if (dnm) return dnm; }
-		} catch (eFR2) { /* 静默忽略 */ }
+		} catch (eFR2) {   }
 	}
 	return 'Microsoft YaHei UI';
 }
@@ -3453,15 +3460,15 @@ function tsFontStepGlobal(dir) {
 	if (!isFinite(v)) v = 0;
 	if (dir === 0) v = 0;
 	else v += (dir > 0 ? 1 : -1);
-	try { v = Math.min(globalProperties.fontAdjustement_max, Math.max(globalProperties.fontAdjustement_min, v)); } catch (eFS1) { /* 静默忽略 */ }
+	try { v = Math.min(globalProperties.fontAdjustement_max, Math.max(globalProperties.fontAdjustement_min, v)); } catch (eFS1) {   }
 	if (!isFinite(v)) v = 0;
 	globalProperties.fontAdjustement = v;
-	try { window.SetProperty('全局·字体调整', v); } catch (eFS2) { /* 静默忽略 */ }
-	try { window.NotifyOthers('set_font', v); } catch (eFS3) { /* 静默忽略 */ }
-	try { if (typeof get_font === 'function') get_font(); } catch (eFS4) { /* 静默忽略 */ }
-	try { if (typeof tsFont === 'function') tsFont._f = null; } catch (eFS5) { /* 静默忽略 */ }
-	try { if (typeof g_ts !== 'undefined' && g_ts) g_ts.rows = null; } catch (eFS6) { /* 静默忽略 */ }
-	try { window.Repaint(); } catch (eFS7) { /* 静默忽略 */ }
+	try { window.SetProperty('全局·字体调整', v); } catch (eFS2) {   }
+	try { window.NotifyOthers('set_font', v); } catch (eFS3) {   }
+	try { if (typeof get_font === 'function') get_font(); } catch (eFS4) {   }
+	try { if (typeof tsFont === 'function') tsFont._f = null; } catch (eFS5) {   }
+	try { if (typeof g_ts !== 'undefined' && g_ts) g_ts.rows = null; } catch (eFS6) {   }
+	try { window.Repaint(); } catch (eFS7) {   }
 }
 function get_font() {
     var default_font = null;
@@ -3489,7 +3496,7 @@ function get_font() {
 		try {
 			if (utils.CheckFont(fam + " Light")) g_fname_light = fam + " Light";
 			if (utils.CheckFont(fam + " Bold")) g_fname_semibold = fam + " Bold";
-		} catch (eFC1) { /* 静默忽略 */ }
+		} catch (eFC1) {   }
     } catch(e) {
         eoleLog("SMP Panel Error: Unable to use the default font. Using Arial font instead. "+e);
         g_fname = "arial";
@@ -3503,7 +3510,6 @@ function get_font() {
     // adjust font size if extra zoom activated
 	globalProperties.fontAdjustement = Math.min(globalProperties.fontAdjustement_max,Math.max(globalProperties.fontAdjustement_min,globalProperties.fontAdjustement));
     g_fsize += globalProperties.fontAdjustement+properties.panelFontAdjustement;
-	// 字体 DPI：CUI 字体已跟随系统缩放时不重复放大
 	g_fontDpi = eoleFontDpiFactor(default_font);
 	g_fdsize = (g_fontDpi > 1) ? Math.max(1, Math.round(g_fsize * g_fontDpi)) : g_fsize;
 	g_font_cache = {};
@@ -3529,13 +3535,13 @@ function themeUiScale() {
 	} catch (eTS) { s = 1; }
 	if (!(s > 1)) s = 1;
 	var df = 1;
-	try { df = (typeof EoleScaling !== 'undefined') ? EoleScaling.getFactor() : 1; } catch (eDF) { /* 静默忽略 */ }
+	try { df = (typeof EoleScaling !== 'undefined') ? EoleScaling.getFactor() : 1; } catch (eDF) {   }
 	if (df > s) s = df;
 	if (s > 3) s = 3;
 	return Math.max(1, Math.round(s * 20) / 20);
 }
 function eolePx(n) {
-	try { return (typeof EoleScaling !== 'undefined') ? EoleScaling.scale(n) : n; } catch (eP) { /* 静默忽略 */ }
+	try { return (typeof EoleScaling !== 'undefined') ? EoleScaling.scale(n) : n; } catch (eP) {   }
 	return n;
 }
 function eoleFontPx(n) {
@@ -3554,7 +3560,7 @@ function eoleGlyphFont(px, family) {
 	return g_eoleGlyphCache[key];
 }
 function eoleFactor() {
-	try { return (typeof EoleScaling !== 'undefined') ? EoleScaling.getFactor() : 1; } catch (eF) { /* 静默忽略 */ }
+	try { return (typeof EoleScaling !== 'undefined') ? EoleScaling.getFactor() : 1; } catch (eF) {   }
 	return 1;
 }
 function themeImg(path, force, maxSide) {
@@ -3577,15 +3583,15 @@ function themeImg(path, force, maxSide) {
 				var rs = im.Resize(Math.max(1, Math.round(im.Width * use)),
 					Math.max(1, Math.round(im.Height * use)), 1);
 				if (rs) im = rs;
-			} catch (eTR) { /* 静默忽略 */ }
+			} catch (eTR) {   }
 		}
 	}
 	g_theme_img_cache[key] = im;
 	return im;
 }
 function themeRebuildImages() {
-	try { if (typeof build_images === "function") build_images(); } catch (eBI) { /* 静默忽略 */ }
-	try { if (typeof get_images === "function") get_images(); } catch (eGI) { /* 静默忽略 */ }
+	try { if (typeof build_images === "function") build_images(); } catch (eBI) {   }
+	try { if (typeof get_images === "function") get_images(); } catch (eGI) {   }
 }
 
 function FormatCover(image, w, h, rawBitmap, callID, keepratio, resize_qlty) {
@@ -3725,7 +3731,7 @@ function load_image_from_cache_direct(filename){
 };
 function get_albumArt(metadb,cachekey){
 	var cachekey = typeof cachekey !== 'undefined' ? cachekey : process_cachekey(metadb);
-	try{var artwork_img = g_image_cache.cachelist[cachekey];}catch (e) { /* 静默忽略 */ }
+	try{var artwork_img = g_image_cache.cachelist[cachekey];}catch (e) {   }
 	if ((typeof(artwork_img) == "undefined" || artwork_img == null) && globalProperties.enableDiskCache) {
 		var cache_filename = check_cache(metadb, 0, cachekey);
 		// load img from cache
@@ -3794,7 +3800,6 @@ const get_albumArt_async = async(metadb, albumIndex, cachekey, need_stub, only_e
 			window.Repaint();
 		}
 	} catch (e){
-	/* 静默忽略 */
 	}
 	g_image_cache.loadCounter--;
 };
@@ -3825,7 +3830,7 @@ function save_image_to_cache(image, albumIndex, cachekey, metadb){
 			g_image_cache.addToCache(image,cachekey);
 			brw.repaint();
 		}
-	} catch (e) { /* 静默忽略 */ }
+	} catch (e) {   }
 	if (typeof brw == "object") brw.repaint();
 }
 function createDragText(line1, line2, cover_size){
@@ -3893,9 +3898,9 @@ function imageCacheLruTouch(cache, key, cap) {
 		cache._lruKeys.push(key);
 		while (cache._lruKeys.length > max) {
 			var dead = cache._lruKeys.shift();
-			try { if (cache.cachelist) delete cache.cachelist[dead]; } catch (eDel) { /* 静默忽略 */ }
+			try { if (cache.cachelist) delete cache.cachelist[dead]; } catch (eDel) {   }
 		}
-	} catch (eLru) { /* 静默忽略 */ }
+	} catch (eLru) {   }
 }
 oImageCache = function () {
     this.cachelist = Array();
@@ -4017,7 +4022,6 @@ oImageCache = function () {
 						get_albumArt_async(metadb,(albumIndex<0)?-1:albumIndex, cachekey);
 						return 'loading';
 					} catch (e) {
-					/* 静默忽略 */
 					}
 				} else {
 					img = utils.GetAlbumArtV2(metadb, 0, false);
@@ -4091,7 +4095,7 @@ oImageCache = function () {
 function openCoverFullscreen(metadb, displayedImage){
 	var img = null;
 	if(isValidHandle(metadb)) {
-		try { img = utils.GetAlbumArtV2(metadb, 0, false); } catch (e) { /* 静默忽略 */ }
+		try { img = utils.GetAlbumArtV2(metadb, 0, false); } catch (e) {   }
 	}
 	// The panel may show cached/downloaded art that is absent from the track.
 	if(!isImage(img)) img = displayedImage;
@@ -4171,7 +4175,7 @@ function fw_isDark(force) {
                 var lum = 0.299 * ((bg >> 16) & 0xFF) + 0.587 * ((bg >> 8) & 0xFF) + 0.114 * (bg & 0xFF);
                 v = (lum < 128);
             }
-        } catch (eB) { /* 静默忽略 */ }
+        } catch (eB) {   }
     }
     g_fwDarkV = v;
     g_fwDarkAt = now;
@@ -4200,18 +4204,18 @@ function fw_themeStale() {
 
 function fw_setThemeDark(dark) {
     dark = !!dark;
-    try { window.SetProperty(FW_PROP_DARK, dark ? 1 : 0); } catch (e) { /* 静默忽略 */ }
-    try { window.SetProperty(FW_PROP_DARK_REF, fw_bgIsDark() ? 1 : 0); } catch (e1) { /* 静默忽略 */ }
-    try { window.SetProperty(FW_PROP_DARK_AT, (new Date()).getTime()); } catch (e2) { /* 静默忽略 */ }
+    try { window.SetProperty(FW_PROP_DARK, dark ? 1 : 0); } catch (e) {   }
+    try { window.SetProperty(FW_PROP_DARK_REF, fw_bgIsDark() ? 1 : 0); } catch (e1) {   }
+    try { window.SetProperty(FW_PROP_DARK_AT, (new Date()).getTime()); } catch (e2) {   }
     g_fwDarkV = dark;
     g_fwDarkAt = (new Date()).getTime();
     return dark;
 }
 
 function fw_clearThemeDark() {
-    try { window.SetProperty(FW_PROP_DARK, -1); } catch (e) { /* 静默忽略 */ }
-    try { window.SetProperty(FW_PROP_DARK_REF, -1); } catch (e1) { /* 静默忽略 */ }
-    try { window.SetProperty(FW_PROP_DARK_AT, 0); } catch (e2) { /* 静默忽略 */ }
+    try { window.SetProperty(FW_PROP_DARK, -1); } catch (e) {   }
+    try { window.SetProperty(FW_PROP_DARK_REF, -1); } catch (e1) {   }
+    try { window.SetProperty(FW_PROP_DARK_AT, 0); } catch (e2) {   }
     g_fwDarkV = null;
     g_fwDarkAt = 0;
     return false;
@@ -4222,19 +4226,19 @@ function fw_isDarkRaw() {
         if (window.GetProperty("显示·深色布局", false)) return true;
         if (window.GetProperty("显示·固定深色布局", false)) return true;
         if (window.GetProperty("显示·强制深色布局", false)) return true;
-    } catch (e0) { /* 静默忽略 */ }
+    } catch (e0) {   }
     try {
         if (window.GetProperty("媒体库·深色主题", false)) return true;
         if (window.GetProperty("播放列表·深色主题", false)) return true;
         if (window.GetProperty("艺术家简介·深色主题", false)) return true;
         if (window.GetProperty("可视化·深色主题", false)) return true;
         if (window.GetProperty("迷你模式·深色主题", false)) return true;
-    } catch (e01) { /* 静默忽略 */ }
+    } catch (e01) {   }
     try {
         if (window.GetProperty("显示·深色布局跟随CUI", false)) {
             return fw_bgIsDark();
         }
-    } catch (e1) { /* 静默忽略 */ }
+    } catch (e1) {   }
     return fw_bgIsDark();
 }
 
@@ -4268,18 +4272,18 @@ function fw_sharedSet(on) {
         if (files) {
             for (var i = 0; i < files.length; ++i) {
                 if (String(files[i]) === target) continue;
-                try { g_files.DeleteFile(files[i]); } catch (e1) { /* 静默忽略 */ }
+                try { g_files.DeleteFile(files[i]); } catch (e1) {   }
             }
         }
         if (utils.FileTest(target, 'e')) return true;
         var ts = g_files.CreateTextFile(target);
         if (ts) {
-            try { ts.Write('1'); } catch (e2) { /* 静默忽略 */ }
-            try { ts.Close(); } catch (e3) { /* 静默忽略 */ }
+            try { ts.Write('1'); } catch (e2) {   }
+            try { ts.Close(); } catch (e3) {   }
         }
         return true;
     } catch (e) {
-        try { eoleLog('[FW] 写共享开关失败: ' + e); } catch (x) { /* 静默忽略 */ }
+        try { eoleLog('[FW] 写共享开关失败: ' + e); } catch (x) {   }
         return false;
     }
 }
@@ -4307,7 +4311,7 @@ function fw_solidBgColour() {
     var c = 0xff1e1e1e;
     try {
         c = ((window.InstanceType === 1) ? window.GetColourDUI(1) : window.GetColourCUI(3)) | 0xff000000;
-    } catch (e) { /* 静默忽略 */ }
+    } catch (e) {   }
     return c;
 }
 
@@ -4339,12 +4343,12 @@ function fw_imagePath() {
     try { p = String(window.GetProperty(FW_PROP_IMAGE, "") || ""); } catch (e) { p = ""; }
     var q = fw_normalizeImagePath(p);
     if (q !== p) {
-        try { window.SetProperty(FW_PROP_IMAGE, q); } catch (e2) { /* 静默忽略 */ }
+        try { window.SetProperty(FW_PROP_IMAGE, q); } catch (e2) {   }
     }
     return q;
 }
 function fw_setImagePath(p) {
-    try { window.SetProperty(FW_PROP_IMAGE, String(p || "")); } catch (e) { /* 静默忽略 */ }
+    try { window.SetProperty(FW_PROP_IMAGE, String(p || "")); } catch (e) {   }
 }
 
 function fw_absImagePath(p) {
@@ -4448,11 +4452,11 @@ function fw_maskColor() {
 
 function fw_setBlur(v) {
     v = Math.max(0, Math.min(90, Math.round(Number(v) || 0)));
-    try { window.SetProperty(fw_isDark() ? FW_PROP_BLUR : FW_PROP_BLUR_LT, v); } catch (e) { /* 静默忽略 */ }
+    try { window.SetProperty(fw_isDark() ? FW_PROP_BLUR : FW_PROP_BLUR_LT, v); } catch (e) {   }
 }
 function fw_setMask(v) {
     v = Math.max(0, Math.min(255, Math.round(Number(v) || 0)));
-    try { window.SetProperty(fw_isDark() ? FW_PROP_MASK : FW_PROP_MASK_LT, v); } catch (e) { /* 静默忽略 */ }
+    try { window.SetProperty(fw_isDark() ? FW_PROP_MASK : FW_PROP_MASK_LT, v); } catch (e) {   }
 }
 
 function fw_quality() {
@@ -4471,7 +4475,7 @@ function fw_pickSource() {
             try {
                 var im = gdi.Image(pa);
                 if (isImage(im)) return { img: im, path: pa };
-            } catch (e) { /* 静默忽略 */ }
+            } catch (e) {   }
             p = pa;
         }
         if (src === 1) return { img: null, path: p };
@@ -4517,7 +4521,7 @@ function fw_realArt(metadb) {
                 var vim = fw_videoFrame();
                 if (isImage(vim)) { img = vim; fromCover = true; }
             }
-        } catch (eV) { /* 静默忽略 */ }
+        } catch (eV) {   }
     }
 
     if (srcMode !== 1) {
@@ -4526,13 +4530,13 @@ function fw_realArt(metadb) {
                 var extMd = metadb;
                 if (!extMd) { try { extMd = fb.GetNowPlaying(); } catch (eM) { extMd = null; } }
                 var extStream = false;
-                if (extMd) { try { extStream = /^https?:\/\//i.test(String(extMd.Path || '')); } catch (eP) { /* 静默忽略 */ } }
+                if (extMd) { try { extStream = /^https?:\/\//i.test(String(extMd.Path || '')); } catch (eP) {   } }
                 if (extStream) {
                     var extIm = gdi.Image(g_fwExtCover);
                     if (isImage(extIm) && extIm.Width > 1) { img = extIm; fromCover = true; }
                 }
             }
-        } catch (eExt) { /* 静默忽略 */ }
+        } catch (eExt) {   }
     }
 
     if (!isImage(img) && (srcMode === 0 || srcMode === 2)) {
@@ -4557,7 +4561,7 @@ function fw_artInvalidate() {
     fw_artMemo.id = "";
     fw_artMemo.sig = "";
     fw_artMemo.at = 0;
-    try { fw_vframeMemo.im = null; fw_vframeMemo.at = 0; } catch (eV1) { /* 静默忽略 */ }
+    try { fw_vframeMemo.im = null; fw_vframeMemo.at = 0; } catch (eV1) {   }
 }
 function fw_artHash(str) {
     var hh = 5381;
@@ -4626,15 +4630,15 @@ function fw_coverArt(metadb) {
     try {
         var im = utils.GetAlbumArtV2(metadb, 0, false);
         if (isImage(im) && im.Width > 1 && im.Height > 1) return im;
-    } catch (e1) { /* 静默忽略 */ }
+    } catch (e1) {   }
     try {
         var im2 = utils.GetAlbumArtV2(metadb, AlbumArtId.front);
         if (isImage(im2) && im2.Width > 1 && im2.Height > 1) return im2;
-    } catch (e2) { /* 静默忽略 */ }
+    } catch (e2) {   }
     try {
         var im3 = get_albumArt(metadb);
         if (isImage(im3) && im3.Width > 1 && im3.Height > 1) return im3;
-    } catch (e3) { /* 静默忽略 */ }
+    } catch (e3) {   }
     return null;
 }
 
@@ -4655,13 +4659,13 @@ function fw_buildWallpaper(w, h, metadb, qOverride) {
                 var imd = gdi.Image(def);
                 if (isImage(imd) && imd.Width > 1) img = imd;
             }
-        } catch (e4) { /* 静默忽略 */ }
+        } catch (e4) {   }
     }
     if (!isImage(img)) {
         try {
             var nc = globalProperties.nocover_img;
             if (isImage(nc) && nc.Width > 1) img = nc;
-        } catch (e5) { /* 静默忽略 */ }
+        } catch (e5) {   }
     }
     g_fw_lastSrcCover = fromCover;
     g_fw_lastHasRealImg = isImage(img);
@@ -4780,7 +4784,7 @@ function fw_cfgWrite() {
         writeCfgAtomic(fw_cfgPath(), JSON.stringify(c));
         return true;
     } catch (e) {
-        try { eoleLog('[FW] 写配置文件失败: ' + e); } catch (x) { /* 静默忽略 */ }
+        try { eoleLog('[FW] 写配置文件失败: ' + e); } catch (x) {   }
         return false;
     }
 }
@@ -4796,13 +4800,13 @@ function fw_cfgRead() {
 
 function fw_broadcast(on) {
     var v = (typeof on === "boolean") ? on : fw_enabled();
-    try { window.SetProperty(FW_PROP_ENABLED, v); } catch (e) { /* 静默忽略 */ }
-    try { fw_sharedSet(v); } catch (eS) { /* 静默忽略 */ }
-    try { fw_cfgWrite(); } catch (eW) { /* 静默忽略 */ }
-    try { g_fw_sharedRaw = null; } catch (eC) { /* 静默忽略 */ }
-    try { g_fw_live = v; } catch (eL) { /* 静默忽略 */ }
-    try { window.NotifyOthers("fullscreenWallpaper", v); } catch (e) { /* 静默忽略 */ }
-    try { window.Repaint(); } catch (e3) { /* 静默忽略 */ }
+    try { window.SetProperty(FW_PROP_ENABLED, v); } catch (e) {   }
+    try { fw_sharedSet(v); } catch (eS) {   }
+    try { fw_cfgWrite(); } catch (eW) {   }
+    try { g_fw_sharedRaw = null; } catch (eC) {   }
+    try { g_fw_live = v; } catch (eL) {   }
+    try { window.NotifyOthers("fullscreenWallpaper", v); } catch (e) {   }
+    try { window.Repaint(); } catch (e3) {   }
 }
 
 var g_fw_adopt = false;
@@ -4826,7 +4830,7 @@ function fw_propsSnapshot() {
 
 function fw_publish() {
     if (g_fw_adopt) return;       
-    try { window.NotifyOthers("fw_values", JSON.stringify(fw_propsSnapshot())); } catch (e) { /* 静默忽略 */ }
+    try { window.NotifyOthers("fw_values", JSON.stringify(fw_propsSnapshot())); } catch (e) {   }
 }
 
 function fw_adopt(info) {
@@ -4848,15 +4852,15 @@ function fw_adopt(info) {
         if (o.at !== undefined)  window.SetProperty(FW_PROP_DARK_AT, Number(o.at));
         if (o.dkn !== undefined && o.dkn !== null && isFinite(Number(o.dkn))) {
             window.SetProperty(FW_PROP_DARK, Number(o.dkn) ? 1 : 0);
-            try { window.SetProperty(FW_PROP_DARK_REF, fw_bgIsDark() ? 1 : 0); } catch (eDkR) { /* 静默忽略 */ }
+            try { window.SetProperty(FW_PROP_DARK_REF, fw_bgIsDark() ? 1 : 0); } catch (eDkR) {   }
             window.SetProperty(FW_PROP_DARK_AT, (new Date()).getTime());
         }
-    } catch (eA) { /* 静默忽略 */ }
+    } catch (eA) {   }
     g_fw_adopt = false;
-    try { g_fw_sharedRaw = null; } catch (eC) { /* 静默忽略 */ }
+    try { g_fw_sharedRaw = null; } catch (eC) {   }
     try {
         if (o.on !== undefined) g_fw_live = !!o.on;
-    } catch (eL) { /* 静默忽略 */ }
+    } catch (eL) {   }
 }
 
 //JSON wrappers
@@ -4887,7 +4891,6 @@ function CreatePlaylist(pl_place, pl_name) {
 			return true;
 		} else return false;
 	} catch (e) {
-	/* 静默忽略 */
 	}
 }
 
@@ -4902,7 +4905,7 @@ function lxInfoPaths() {
 	if (g_lx_file) out.push(g_lx_file);
 	try {
 		if (fb.ProfilePath) out.push(String(fb.ProfilePath).replace(/[\\\/]+$/, "") + "\\Lxbox\\nowplaying\\info.json");
-	} catch (e) { /* 静默忽略 */ }
+	} catch (e) {   }
 	return out;
 }
 
@@ -4924,7 +4927,7 @@ function lxLoadItems(force) {
 					if (v && (v.title || v.artist)) { fresh[k.toLowerCase()] = v; ++freshCount; }
 				}
 			}
-		} catch (e) { /* 静默忽略 */ }
+		} catch (e) {   }
 	}
 	if (freshCount > 0) g_lx_items = fresh;
 	g_lx_fileLoaded = true;
@@ -4970,8 +4973,8 @@ function lxApplyNow(info) {
 				{ artist: info.artist || "", title: info.title || "", album: info.album || "", cover: info.cover || "", ts: info.ts || 0 };
 		}
 	}
-	if (typeof lxRefresh === 'function') { try { lxRefresh(); } catch (e) { /* 静默忽略 */ } }
-	try { window.Repaint(); } catch (e2) { /* 静默忽略 */ }
+	if (typeof lxRefresh === 'function') { try { lxRefresh(); } catch (e) {   } }
+	try { window.Repaint(); } catch (e2) {   }
 }
 
 function lxNotify(name, info) {
@@ -4983,7 +4986,7 @@ function lxNotify(name, info) {
 			lxApplyNow(info);
 			return true;
 		case "lx_now_json":
-			try { lxApplyNow(JSON.parse(String(info))); } catch (e) { /* 静默忽略 */ }
+			try { lxApplyNow(JSON.parse(String(info))); } catch (e) {   }
 			return true;
 		case "lx_now_text":
 			if (typeof info === 'string' && info) {
@@ -4998,9 +5001,9 @@ function lxNotify(name, info) {
 	return false;
 }
 
-setTimeout(function () { try { window.NotifyOthers('lx_now_request', true); } catch (e) { /* 静默忽略 */ } }, 1500);
-setTimeout(function () { try { window.NotifyOthers('lx_cache_dir_request', true); } catch (e) { /* 静默忽略 */ } }, 1800);
-setTimeout(function () { try { window.NotifyOthers('lx_cache_dir_request', true); } catch (e) { /* 静默忽略 */ } }, 4500);
+setTimeout(function () { try { window.NotifyOthers('lx_now_request', true); } catch (e) {   } }, 1500);
+setTimeout(function () { try { window.NotifyOthers('lx_cache_dir_request', true); } catch (e) {   } }, 1800);
+setTimeout(function () { try { window.NotifyOthers('lx_cache_dir_request', true); } catch (e) {   } }, 4500);
 
 var RAIL_W_EXPANDED = 110;     
 var RAIL_W_COLLAPSED = 47;     
@@ -5032,11 +5035,11 @@ function railCollapsePrefSet(v) {
 		var files = utils.Glob(railPrefPath() + '*');
 		if (files) {
 			for (var i = 0; i < files.length; ++i) {
-				try { g_files.DeleteFile(files[i]); } catch (eD) { /* 静默忽略 */ }
+				try { g_files.DeleteFile(files[i]); } catch (eD) {   }
 			}
 		}
-	} catch (eG) { /* 静默忽略 */ }
-	try { g_files.CreateTextFile(railPrefPath() + v, true).Close(); } catch (eC) { /* 静默忽略 */ }
+	} catch (eG) {   }
+	try { g_files.CreateTextFile(railPrefPath() + v, true).Close(); } catch (eC) {   }
 }
 
 function railWidePath() { return SettingsPath + 'SIDEBARWIDEBAR_'; }
@@ -5058,8 +5061,6 @@ function railTitlebarH() {
 }
 
 
-// ===== 公共层：壁纸共享开关的播种与配置采纳 =====
-// 由宿主面板在窗口恢复、尺寸稳定、壁纸配置变更时调用；其他面板不应主动调用。
 function fwSeedShared() {
     var st = null;
     try { st = fw_sharedState(true); } catch (e) { st = null; }
@@ -5067,7 +5068,7 @@ function fwSeedShared() {
     var on = false;
     try { on = !!fw_enabled(); } catch (e2) { on = false; }
     if (!on) return;
-    try { fw_sharedSet(true); } catch (e3) { /* 静默忽略 */ }
+    try { fw_sharedSet(true); } catch (e3) {   }
 }
 
 function fwApplyCfg() {
@@ -5079,7 +5080,7 @@ function fwApplyCfg() {
         if (typeof c.src === 'number')  window.SetProperty(FW_PROP_SOURCE, c.src);
         if (typeof c.img === 'string') {
             var img = c.img;
-            try { if (typeof fw_normalizeImagePath === 'function') img = fw_normalizeImagePath(img); } catch (eN) { /* 静默忽略 */ }
+            try { if (typeof fw_normalizeImagePath === 'function') img = fw_normalizeImagePath(img); } catch (eN) {   }
             window.SetProperty(FW_PROP_IMAGE, img);
         }
         if (typeof c.bd === 'number')   window.SetProperty(FW_PROP_BLUR, c.bd);
@@ -5092,8 +5093,6 @@ function fwApplyCfg() {
 }
 
 
-// ===== 公共层：eole-settings 存档读取 =====
-// 目录约定：<键>_<数值> 形式的文件名，同键取最大数值。theme_settings / pss_switch 按同一约定写入。
 var settingRoot = fb.ProfilePath + 'Eole\\eole-settings\\';
 
 var g_settingIndex = null;
@@ -5132,7 +5131,7 @@ function readLyricsSpecH() {
         var t = String(utils.ReadTextFile(p) || '').replace(/^\uFEFF/, '').replace(/\s+/g, '');
         var v = parseInt(t, 10);
         if (isFinite(v)) return Math.max(40, Math.min(240, v));
-    } catch (e) { /* 静默忽略 */ }
+    } catch (e) {   }
     return 100;
 }
 
@@ -5142,31 +5141,27 @@ function readLyricsTitleH() {
         var t = String(utils.ReadTextFile(p) || '').replace(/^\uFEFF/, '').replace(/\s+/g, '');
         var v = parseInt(t, 10);
         if (isFinite(v)) return Math.max(0, Math.min(300, v));
-    } catch (e) { /* 静默忽略 */ }
+    } catch (e) {   }
     return 136;
 }
 
 
-// ===== 公共层：外部封面路径（宿主设置，取图逻辑读取）=====
 var g_fwExtCover = "";
 
 
-// ===== 公共层：壁纸相关宿主通知 =====
-// 返回 true 表示已处理，宿主 on_notify_data 可立即 return。
-// 只有宿主面板定义了 wall* 系列函数，其他面板按 typeof 跳过。
 function fw_onNotify(name, info) {
     if (name === 'fw_theme_request') {
         var dreq = false;
         try { dreq = !!fw_isDark(); } catch (eReq) { dreq = false; }
-        try { window.NotifyOthers('eole_theme_dark', 'wall|' + (dreq ? '1' : '0')); } catch (eReq2) { /* 静默忽略 */ }
+        try { window.NotifyOthers('eole_theme_dark', 'wall|' + (dreq ? '1' : '0')); } catch (eReq2) {   }
         return true;
     }
     if (name === 'fw_values') {
-        try { if (typeof fw_adopt === 'function') fw_adopt(info); } catch (eFv) { /* 静默忽略 */ }
-        try { fw_isDark(true); } catch (eFv2) { /* 静默忽略 */ }
+        try { if (typeof fw_adopt === 'function') fw_adopt(info); } catch (eFv) {   }
+        try { fw_isDark(true); } catch (eFv2) {   }
         window.SetTimeout(function () {
-            try { if (fw_sharedOn() && typeof wallQueue === 'function') wallQueue(30); } catch (eFv3) { /* 静默忽略 */ }
-            try { window.Repaint(); } catch (eFv4) { /* 静默忽略 */ }
+            try { if (fw_sharedOn() && typeof wallQueue === 'function') wallQueue(30); } catch (eFv3) {   }
+            try { window.Repaint(); } catch (eFv4) {   }
         }, 0);
         return true;
     }
@@ -5175,20 +5170,20 @@ function fw_onNotify(name, info) {
             var p = (typeof info === 'string') ? info : ((info && info.path) || '');
             if (p) {
                 g_fwExtCover = String(p);
-                try { if (typeof fw_artInvalidate === 'function') fw_artInvalidate(); } catch (eI2) { /* 静默忽略 */ }
+                try { if (typeof fw_artInvalidate === 'function') fw_artInvalidate(); } catch (eI2) {   }
                 if (typeof wallQueue === 'function') wallQueue(60, true);
-                try { window.Repaint(); } catch (eLxR) { /* 静默忽略 */ }
+                try { window.Repaint(); } catch (eLxR) {   }
             }
-        } catch (eLx) { /* 静默忽略 */ }
+        } catch (eLx) {   }
         return true;
     }
     if (name === 'fullscreenWallpaper') {
-        try { fw_setOn(info); } catch (eFS) { /* 静默忽略 */ }
+        try { fw_setOn(info); } catch (eFS) {   }
         window.SetTimeout(function () {
-            try { fw_sharedOn(true); } catch (eS) { /* 静默忽略 */ }
+            try { fw_sharedOn(true); } catch (eS) {   }
             if (typeof wallGlassAll === 'function') wallGlassAll(true);
             if (typeof wallKeySame === 'function' && wallKeySame()) {
-                try { window.Repaint(); } catch (eK1) { /* 静默忽略 */ }
+                try { window.Repaint(); } catch (eK1) {   }
                 if (typeof wallRepaintGlass === 'function') wallRepaintGlass();
                 return;
             }
@@ -5202,13 +5197,13 @@ function fw_onNotify(name, info) {
     }
     if (name === 'fullscreenWallpaperCfg') {
         window.SetTimeout(function () {
-            try { fwApplyCfg(); } catch (eC1) { /* 静默忽略 */ }
+            try { fwApplyCfg(); } catch (eC1) {   }
             if (typeof wallQueue === 'function') wallQueue(0);
         }, 0);
         return true;
     }
     if (name === 'fullscreenWallpaperRepaint') {
-        try { window.Repaint(); } catch (eRW) { /* 静默忽略 */ }
+        try { window.Repaint(); } catch (eRW) {   }
         if (typeof wallRepaintGlass === 'function') wallRepaintGlass();
         return true;
     }

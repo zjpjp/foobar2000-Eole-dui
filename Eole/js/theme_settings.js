@@ -12,7 +12,7 @@ try {
         version: globalProperties.theme_version,
         features: { drag_n_drop: false }
     });
-} catch (eDefine) { /* 静默忽略 */ }
+} catch (eDefine) {   }
 
 var ww = 0, wh = 0;
 
@@ -149,7 +149,7 @@ function tsText(gr, text, font, color, x, y, w, h, flags) {
     try {
         gr.GdiDrawText(String(text), font, color, Math.round(x), Math.round(y),
             Math.max(1, Math.round(w)), Math.max(1, Math.round(h)), flags);
-    } catch (e) { /* 静默忽略 */ }
+    } catch (e) {   }
 }
 
 function tsMouseIn(x, y, w, h) {
@@ -161,7 +161,7 @@ function tsTextW(gr, text, font) {
     try {
         var w = gr.CalcTextWidth(String(text), font);
         if (w > 0) return w;
-    } catch (e) { /* 静默忽略 */ }
+    } catch (e) {   }
     return String(text).length * 7;
 }
 
@@ -181,7 +181,7 @@ function tsDarkTxt() {
             typeof darkcolors.normal_txt === 'number' && darkcolors.normal_txt) {
             tsDarkTxtCache = darkcolors.normal_txt;
         }
-    } catch (e) { /* 静默忽略 */ }
+    } catch (e) {   }
     if (!tsDarkTxtCache) tsDarkTxtCache = GetGrey(200);
     return tsDarkTxtCache;
 }
@@ -254,12 +254,12 @@ function tsLoadCfg() {
                 var col = {};
                 for (var k in o.collapsed) {
                     if (!o.collapsed.hasOwnProperty(k)) continue;
-                    col[String(k).replace(/@\d+$/, '')] = o.collapsed[k];   // 兼容旧的分页节 id（s0@0 → s0）
+                    col[String(k).replace(/@\d+$/, '')] = o.collapsed[k];
                 }
                 g_ts.collapsed = col;
             }
         }
-    } catch (e) { /* 静默忽略 */ }
+    } catch (e) {   }
 }
 
 function tsSaveCfg() {
@@ -267,7 +267,7 @@ function tsSaveCfg() {
         var body = JSON.stringify({ collapsed: g_ts.collapsed });
         if (typeof writeCfgAtomic === 'function') writeCfgAtomic(tsCfgPath(), body);
         else utils.WriteTextFile(tsCfgPath(), body);
-    } catch (e) { /* 静默忽略 */ }
+    } catch (e) {   }
 }
 
 function tsRun(cmd) {
@@ -275,8 +275,8 @@ function tsRun(cmd) {
         var sh = new ActiveXObject('WScript.Shell');
         sh.Run(cmd);
         return true;
-    } catch (e) { /* 静默忽略 */ }
-    try { utils.Run(cmd); return true; } catch (e2) { /* 静默忽略 */ }
+    } catch (e) {   }
+    try { utils.Run(cmd); return true; } catch (e2) {   }
     return false;
 }
 
@@ -291,39 +291,39 @@ function tsOpenFolder(path) {
 function tsSetDiskCache(v) {
     globalProperties.enableDiskCache = !!v;
     window.SetProperty('封面·磁盘缓存', globalProperties.enableDiskCache);
-    try { window.NotifyOthers('DiskCacheState', globalProperties.enableDiskCache); } catch (e) { /* 静默忽略 */ }
+    try { window.NotifyOthers('DiskCacheState', globalProperties.enableDiskCache); } catch (e) {   }
     window.Repaint();
 }
 
 function tsSetDeleteCache(v) {
     globalProperties.deleteDiskCache = !!v;
     window.SetProperty('封面·下次启动时删除缓存', globalProperties.deleteDiskCache);
-    try { window.NotifyOthers('DeleteCacheState', globalProperties.deleteDiskCache); } catch (eDC) { /* 静默忽略 */ }
+    try { window.NotifyOthers('DeleteCacheState', globalProperties.deleteDiskCache); } catch (eDC) {   }
     window.Repaint();
 }
 
 
 function tsFwApply() {
-    try { fw_cfgWrite(); } catch (e0) { /* 静默忽略 */ }
-    try { fw_publish(); } catch (eP) { /* 静默忽略 */ }       
-    try { fw_broadcast(fw_enabled()); } catch (eB) { /* 静默忽略 */ }
-    try { window.NotifyOthers('fullscreenWallpaperRefit', true); } catch (e1) { /* 静默忽略 */ }
-    try { fw_setOn(fw_enabled()); } catch (e2) { /* 静默忽略 */ }
+    try { fw_cfgWrite(); } catch (e0) {   }
+    try { fw_publish(); } catch (eP) {   }       
+    try { fw_broadcast(fw_enabled()); } catch (eB) {   }
+    try { window.NotifyOthers('fullscreenWallpaperRefit', true); } catch (e1) {   }
+    try { fw_setOn(fw_enabled()); } catch (e2) {   }
     window.Repaint();
 }
 
 function tsSetWallEnabled(v) {
-    try { fw_broadcast(!!v); } catch (e) { /* 静默忽略 */ }
+    try { fw_broadcast(!!v); } catch (e) {   }
     tsFwApply();
 }
 
 function tsSetWallSource(v) {
-    try { window.SetProperty(FW_PROP_SOURCE, tsInt(v, 0)); } catch (e) { /* 静默忽略 */ }
+    try { window.SetProperty(FW_PROP_SOURCE, tsInt(v, 0)); } catch (e) {   }
     tsFwApply();
 }
 
 function tsSetWallQuality(v) {
-    try { window.SetProperty(FW_PROP_QUALITY, tsClamp(tsInt(v, 1), 1, 3)); } catch (e) { /* 静默忽略 */ }
+    try { window.SetProperty(FW_PROP_QUALITY, tsClamp(tsInt(v, 1), 1, 3)); } catch (e) {   }
     tsFwApply();
 }
 
@@ -343,7 +343,7 @@ function tsWallPickImage() {
     if (inp === null || inp === undefined) return;
     var p = String(inp).replace(/^\s+|\s+$/g, '').replace(/^"|"$/g, '');
     if (p === cur) return;
-    if (!p) { try { fw_setImagePath(''); } catch (e2) { /* 静默忽略 */ } tsFwApply(); return; }
+    if (!p) { try { fw_setImagePath(''); } catch (e2) {   } tsFwApply(); return; }
     var abs = '';
     try { abs = fw_absImagePath(p); } catch (e3) { abs = ''; }
     if (!abs) {
@@ -351,8 +351,8 @@ function tsWallPickImage() {
             '\n\n可以填绝对路径，或用 %profile%\\ 开头的路径。', '全屏壁纸');
         return;
     }
-    try { fw_setImagePath(abs); } catch (e4) { /* 静默忽略 */ }
-    try { if (fw_source() === 0) window.SetProperty(FW_PROP_SOURCE, 1); } catch (e5) { /* 静默忽略 */ }
+    try { fw_setImagePath(abs); } catch (e4) {   }
+    try { if (fw_source() === 0) window.SetProperty(FW_PROP_SOURCE, 1); } catch (e5) {   }
     tsFwApply();
 }
 
@@ -366,7 +366,7 @@ function tsWallPresetMenu(x, y) {
     }
     var menu = window.CreatePopupMenu();
     var curLow = '';
-    try { curLow = String(fw_imagePath() || '').toLowerCase(); } catch (e1) { /* 静默忽略 */ }
+    try { curLow = String(fw_imagePath() || '').toLowerCase(); } catch (e1) {   }
     var paths = [];
     var count = 0;
     for (var i = 0; i < presets.length && count < 60; ++i) {
@@ -384,8 +384,8 @@ function tsWallPresetMenu(x, y) {
     if (!(idx >= 2000)) return;
     var pick = paths[idx - 2000];
     if (!pick) return;
-    try { fw_setImagePath(pick); } catch (e2) { /* 静默忽略 */ }
-    try { if (fw_source() === 0) window.SetProperty(FW_PROP_SOURCE, 1); } catch (e3) { /* 静默忽略 */ }
+    try { fw_setImagePath(pick); } catch (e2) {   }
+    try { if (fw_source() === 0) window.SetProperty(FW_PROP_SOURCE, 1); } catch (e3) {   }
     tsFwApply();
 }
 
@@ -406,7 +406,7 @@ var g_ctrl = {
 function tsQueryControl() {
     g_ctrl.querying = true;
     g_ctrl.valid = false;
-    try { window.NotifyOthers('ts_control_get', 1); } catch (e) { /* 静默忽略 */ }
+    try { window.NotifyOthers('ts_control_get', 1); } catch (e) {   }
     g_ctrl.querying = false;
 }
 
@@ -420,7 +420,7 @@ var g_tb = {
 
 function tsQueryTitlebar() {
     g_tb.valid = false;
-    try { window.NotifyOthers('ts_titlebar_get', 1); } catch (e) { /* 静默忽略 */ }
+    try { window.NotifyOthers('ts_titlebar_get', 1); } catch (e) {   }
 }
 
 
@@ -430,7 +430,7 @@ function tsFontModeGet() {
 	try {
 		var st = (typeof tsReadFontState === 'function') ? tsReadFontState() : null;
 		if (st && st.mode >= 0) return tsClamp(st.mode, 0, 2);
-	} catch (eFM1) { /* 静默忽略 */ }
+	} catch (eFM1) {   }
 	var v = 0;
 	try { v = tsInt(window.GetProperty(TS_PROP_FONT_MODE, 0), 0); } catch (eFM0) { v = 0; }
 	return tsClamp(v, 0, 2);
@@ -449,7 +449,7 @@ function tsFamilyOfMode(mode) {
 		try {
 			var f = (window.InstanceType == 0) ? window.GetFontCUI(FontTypeCUI.items) : window.GetFontDUI(FontTypeDUI.playlists);
 			if (f) { var nm = String(f.Name || ''); if (nm) return nm; }
-		} catch (eFN2) { /* 静默忽略 */ }
+		} catch (eFN2) {   }
 	}
 	return 'Microsoft YaHei UI';
 }
@@ -463,7 +463,7 @@ function tsFontInfo() {
 	var mode = tsFontModeGet();
 	var src = (mode === 0) ? '默认' : (mode === 1 ? '跟随DUI' : '自定义');
 	var size = 13;
-	try { if (typeof g_fsize === 'number' && isFinite(g_fsize)) size = g_fsize; } catch (eFZ) { /* 静默忽略 */ }
+	try { if (typeof g_fsize === 'number' && isFinite(g_fsize)) size = g_fsize; } catch (eFZ) {   }
 	return fam + '　' + size + ' 号　来源：' + src + (ok ? '' : '（系统里没有该字体，已回退微软雅黑 UI）');
 }
 function tsSetFontMode(v) {
@@ -472,13 +472,13 @@ function tsSetFontMode(v) {
 	if (v === 2) {
 		var fam = tsFontFamilyNow();
 		var fsz = 13, fst = 0;
-		try { if (typeof g_fsize === 'number' && isFinite(g_fsize)) fsz = Math.round((typeof g_fdsize === 'number' && g_fdsize > 0) ? g_fdsize : g_fsize); } catch (eFS0) { /* 静默忽略 */ }
-		try { if (typeof g_fstyle === 'number' && isFinite(g_fstyle)) fst = g_fstyle; } catch (eFST0) { /* 静默忽略 */ }
+		try { if (typeof g_fsize === 'number' && isFinite(g_fsize)) fsz = Math.round((typeof g_fdsize === 'number' && g_fdsize > 0) ? g_fdsize : g_fsize); } catch (eFS0) {   }
+		try { if (typeof g_fstyle === 'number' && isFinite(g_fstyle)) fst = g_fstyle; } catch (eFST0) {   }
 		var def = null;
 		try { def = (window.DrawMode === 1) ? d2d.Font(fam, fsz, fst) : gdi.Font(fam, fsz, fst); } catch (eFD0) { def = null; }
 		var picked = null;
 		try { picked = utils.FontPicker(def); } catch (eFP0) {
-			try { fb.ShowPopupMessage('打开系统字体对话框失败：' + eFP0, '字体样式'); } catch (eFPX) { /* 静默忽略 */ }
+			try { fb.ShowPopupMessage('打开系统字体对话框失败：' + eFP0, '字体样式'); } catch (eFPX) {   }
 			return;
 		}
 		if (!picked || picked === def) return;       
@@ -487,23 +487,22 @@ function tsSetFontMode(v) {
 		var ok = false;
 		try { ok = utils.CheckFont(cand); } catch (eFP2) { ok = false; }
 		if (!ok) {
-			try { fb.ShowPopupMessage('系统里找不到字体「' + cand + '」，已放弃。', '字体样式'); } catch (eFP3) { /* 静默忽略 */ }
+			try { fb.ShowPopupMessage('系统里找不到字体「' + cand + '」，已放弃。', '字体样式'); } catch (eFP3) {   }
 			return;
 		}
-		try { window.SetProperty(TS_PROP_FONT_NAME, cand); } catch (eFP4) { /* 静默忽略 */ }
+		try { window.SetProperty(TS_PROP_FONT_NAME, cand); } catch (eFP4) {   }
 	}
-	try { window.SetProperty(TS_PROP_FONT_MODE, v); } catch (eFP4) { /* 静默忽略 */ }
+	try { window.SetProperty(TS_PROP_FONT_MODE, v); } catch (eFP4) {   }
 	var famSave = (v === 2) ? cand : tsFamilyOfMode(v);
-	try { utils.WriteTextFile(TS_FONT_STATE_PATH, String(v) + '|' + famSave, false); } catch (eFW0) { /* 静默忽略 */ }
-	try { if (typeof get_font === 'function') get_font(); } catch (eFP5) { /* 静默忽略 */ }
+	try { utils.WriteTextFile(TS_FONT_STATE_PATH, String(v) + '|' + famSave, false); } catch (eFW0) {   }
+	try { if (typeof get_font === 'function') get_font(); } catch (eFP5) {   }
 	tsFont._f = null;
 	tsMdl2Font._f = null;
 	tsMdl2Small._f = null;
 	g_ts.rows = null;
-	try { window.NotifyOthers('set_font', globalProperties.fontAdjustement); } catch (eFP6) { /* 静默忽略 */ }
+	try { window.NotifyOthers('set_font', globalProperties.fontAdjustement); } catch (eFP6) {   }
 	window.Repaint();
 }
-// ===== 界面缩放（DPI）=====
 var TS_SCALING_LABELS = ['跟随系统（ DPI ）', '100%（重启生效）', '125%（重启生效）', '150%（重启生效）', '175%（重启生效）', '200%（重启生效）'];
 
 var g_tsScalingCached = -1;
@@ -512,9 +511,8 @@ function tsScalingModeNow() {
 	if (g_tsScalingCached >= 0) return g_tsScalingCached;
 	var v = 0;
 	try {
-		// oPanelSetting 的 value 构造时是默认值，必须先按文件名读一次真实档位
 		if (typeof interface_scaling_mode !== 'undefined' && typeof interface_scaling_mode.getFileValue === 'function') {
-			try { interface_scaling_mode.getFileValue(); } catch (eGFV) { /* 静默忽略 */ }
+			try { interface_scaling_mode.getFileValue(); } catch (eGFV) {   }
 		}
 		if (typeof EoleScaling !== 'undefined' && EoleScaling && typeof EoleScaling.getMode === 'function') {
 			v = EoleScaling.getMode();
@@ -540,7 +538,7 @@ function tsScalingModeSet(i) {
 		try {
 			interface_scaling_mode.getFileValue();
 			interface_scaling_mode.setValue(v, false);
-		} catch (eSM2) { /* 静默忽略 */ }
+		} catch (eSM2) {   }
 	}
 	window.Repaint();
 	g_tsScalingCached = v;
@@ -550,11 +548,11 @@ var g_ti = { val: 0, valid: false, timer: 0 };
 
 function tsQueryInfo() {
     g_ti.timer = 0;
-    try { window.NotifyOthers('ts_info_get', 1); } catch (e) { /* 静默忽略 */ }
+    try { window.NotifyOthers('ts_info_get', 1); } catch (e) {   }
 }
 
 function tsQueryInfoLater() {
-    if (g_ti.timer) { try { window.ClearTimeout(g_ti.timer); } catch (e0) { /* 静默忽略 */ } }
+    if (g_ti.timer) { try { window.ClearTimeout(g_ti.timer); } catch (e0) {   } }
     g_ti.timer = window.SetTimeout(tsQueryInfo, 0);
 }
 
@@ -603,14 +601,14 @@ function tsRows() {
             id: 'wallblur', label: '模糊强度', desc: '全屏壁纸全局项（与主菜单「全屏壁纸」同源），深浅主题各一份',
             kind: 'slider', step: 5, min: 0, max: 90,
             get: function () { return tsClamp(Math.round(fw_blurValue()), 0, 90); },
-            set: function (v) { try { fw_setBlur(tsInt(v, 0)); } catch (e2) { /* 静默忽略 */ } tsFwApply(); },
+            set: function (v) { try { fw_setBlur(tsInt(v, 0)); } catch (e2) {   } tsFwApply(); },
             format: function (v) { return String(v); }
         });
         R.push({
             id: 'wallmask', label: '蒙版浓度', desc: '全屏壁纸全局项：压在壁纸上的一层底色，越深文字越清楚',
             kind: 'slider', step: 10, min: 0, max: 255,
             get: function () { return tsClamp(Math.round(fw_maskRaw()), 0, 255); },
-            set: function (v) { try { fw_setMask(tsInt(v, 0)); } catch (e3) { /* 静默忽略 */ } tsFwApply(); },
+            set: function (v) { try { fw_setMask(tsInt(v, 0)); } catch (e3) {   } tsFwApply(); },
             format: function (v) { return String(v); }
         });
         R.push({
@@ -625,7 +623,7 @@ function tsRows() {
             kind: 'button', button: '刷新',
             get: function () { return 0; }, set: function () {},
             action: function () {
-                try { window.NotifyOthers('fullscreenWallpaperRefit', true); } catch (e4) { /* 静默忽略 */ }
+                try { window.NotifyOthers('fullscreenWallpaperRefit', true); } catch (e4) {   }
                 window.Repaint();
             }
         });
@@ -747,18 +745,12 @@ function tsRows() {
         R.push({ kind: 'note', text: tsUpdState.msg });
         R.push({
             id: 'upd_apply', label: '立即更新',
-            desc: '确认后退出 foobar2000，更新程序等进程退出并重试替换（先整份备份到 _update_backup）',
+            desc: '确认后按清单逐个下载、校验并覆盖主题脚本与资源，旧文件先备份到 _update_backup；无需退出 foobar2000',
             kind: 'button', button: '更新',
             get: function () { return 0; }, set: function () {},
             action: function () { tsUpdateApply(); }
         });
-        R.push({
-            id: 'upd_restart', label: '更新后自动重启',
-            desc: '替换完成后自动启动 foobar2000；替换失败或已有实例在跑时不拉起',
-            kind: 'toggle',
-            get: function () { return tsUpdAutoRestartGet(); },
-            set: function (v) { tsUpdAutoRestartSet(v); }
-        });
+
         R.push({
             id: 'upd_log', label: '更新日志与备份',
             desc: '_update_backup\\last_update.log 与按时间戳存放的旧文件',
@@ -840,7 +832,7 @@ function tsDrawRows(gr, c) {
     var y = cr.y - g_ts.scroll;
     g_ts.hits = [];
 
-    try { gr.PushClip(cr.x - TS_PAD, cr.y, cr.w + TS_PAD * 2, cr.h); } catch (eClip) { /* 静默忽略 */ }
+    try { gr.PushClip(cr.x - TS_PAD, cr.y, cr.w + TS_PAD * 2, cr.h); } catch (eClip) {   }
 
     for (var i = 0; i < rows.length; ++i) {
         var row = rows[i];
@@ -849,7 +841,7 @@ function tsDrawRows(gr, c) {
         y += row.h;
     }
 
-    try { gr.PopClip(); } catch (eClip2) { /* 静默忽略 */ }
+    try { gr.PopClip(); } catch (eClip2) {   }
 
     tsDrawScrollbar(gr, c, cr);
 }
@@ -1339,7 +1331,7 @@ function tsOpenChoiceMenu(row, x, y) {
     if (!(idx >= 100)) return;
     var pick = idx - 100;
     if (pick < 0 || pick >= labels.length) return;
-    try { row.set(pick); } catch (e2) { /* 静默忽略 */ }
+    try { row.set(pick); } catch (e2) {   }
     window.Repaint();
 }
 
@@ -1369,7 +1361,7 @@ function tsSliderValueAt(row, ctrl, x) {
 function tsSliderCommit(row, v, immediate) {
     g_ts.sliderPend = { id: row.id, v: v };
     if (g_ts_sldTimer) {
-        try { window.ClearTimeout(g_ts_sldTimer); } catch (eCL) { /* 静默忽略 */ }
+        try { window.ClearTimeout(g_ts_sldTimer); } catch (eCL) {   }
         g_ts_sldTimer = null;
     }
     var doApply = function () {
@@ -1377,7 +1369,7 @@ function tsSliderCommit(row, v, immediate) {
         if (!g_ts.sliderPend || g_ts.sliderPend.id !== row.id) return;
         var nv = g_ts.sliderPend.v;
         g_ts.sliderPend = null;
-        try { row.set(nv); } catch (eAp) { /* 静默忽略 */ }
+        try { row.set(nv); } catch (eAp) {   }
         window.Repaint();
     };
     if (immediate) doApply();
@@ -1421,7 +1413,7 @@ function tsOpenListMenu(labels, cur, x, y, onPick) {
     var idx = menu.TrackPopupMenu(x, y, 0x0020);
     menu = null;
     if (!(idx >= 100)) return;
-    try { onPick(idx - 100); } catch (eP) { /* 静默忽略 */ }
+    try { onPick(idx - 100); } catch (eP) {   }
 }
 
 function tsApplyClick(hit, row, x, y) {
@@ -1443,7 +1435,7 @@ function tsApplyClick(hit, row, x, y) {
             if (x >= sl.x - 4 && x < sl.x + sl.w + 4 && y >= sl.y - 4 && y < sl.y + sl.h + 4) {
                 var cv = 1;
                 try { cv = row.get(sl.i) ? 0 : 1; } catch (eGT2) { cv = 1; }
-                try { row.set(sl.i, cv); } catch (eST) { /* 静默忽略 */ }
+                try { row.set(sl.i, cv); } catch (eST) {   }
                 window.Repaint();
                 return;
             }
@@ -1455,7 +1447,7 @@ function tsApplyClick(hit, row, x, y) {
         var cb = hit.ctrl || {};
         if (cb.button && x >= cb.button.x && x < cb.button.x + cb.button.w &&
             y >= cb.button.y && y < cb.button.y + cb.button.h) {
-            try { if (row.action) row.action(); } catch (eBS) { /* 静默忽略 */ }
+            try { if (row.action) row.action(); } catch (eBS) {   }
             window.Repaint();
             return;
         }
@@ -1467,7 +1459,7 @@ function tsApplyClick(hit, row, x, y) {
             if (d2 < bd2) { bd2 = d2; pick2 = s2.i; }
         }
         if (pick2 >= 0 && bd2 <= 6) {
-            try { row.set(pick2); } catch (eP2) { /* 静默忽略 */ }
+            try { row.set(pick2); } catch (eP2) {   }
             window.Repaint();
         }
         return;
@@ -1478,7 +1470,7 @@ function tsApplyClick(hit, row, x, y) {
         for (var k3 = 0; k3 < ib3.length; ++k3) {
             var s3 = ib3[k3];
             if (x >= s3.x - 4 && x < s3.x + s3.w + 4 && y >= s3.y - 4 && y < s3.y + s3.h + 4) {
-                try { row.set(s3.i); } catch (eB3) { /* 静默忽略 */ }
+                try { row.set(s3.i); } catch (eB3) {   }
                 window.Repaint();
                 return;
             }
@@ -1494,9 +1486,9 @@ function tsApplyClick(hit, row, x, y) {
             if (x >= sI.x && x < sI.x + sI.w && y >= sI.y && y < sI.y + sI.h) {
                 var onV = 1;
                 try { onV = row.get(sI.key) ? 0 : 1; } catch (eGI2) { onV = 1; }
-                try { row.set(sI.key, onV); } catch (eSI) { /* 静默忽略 */ }
-                try { if (g_tb.hasOwnProperty(sI.key)) g_tb[sI.key] = onV; } catch (eS1) { /* 静默忽略 */ }
-                try { if (g_ctrl.hasOwnProperty(sI.key)) g_ctrl[sI.key] = onV; } catch (eS2) { /* 静默忽略 */ }
+                try { row.set(sI.key, onV); } catch (eSI) {   }
+                try { if (g_tb.hasOwnProperty(sI.key)) g_tb[sI.key] = onV; } catch (eS1) {   }
+                try { if (g_ctrl.hasOwnProperty(sI.key)) g_ctrl[sI.key] = onV; } catch (eS2) {   }
                 window.Repaint();
                 return;
             }
@@ -1520,7 +1512,7 @@ function tsApplyClick(hit, row, x, y) {
             if (x >= sl4.x - 4 && x < sl4.x + sl4.w + 4 && y >= sl4.y - 4 && y < sl4.y + sl4.h + 4) {
                 var cv4 = 1;
                 try { cv4 = row.get(sl4.i) ? 0 : 1; } catch (eGT4) { cv4 = 1; }
-                try { row.set(sl4.i, cv4); } catch (eST4) { /* 静默忽略 */ }
+                try { row.set(sl4.i, cv4); } catch (eST4) {   }
                 window.Repaint();
                 return;
             }
@@ -1535,7 +1527,7 @@ function tsApplyClick(hit, row, x, y) {
             y >= ctl2.toggle.y && y < ctl2.toggle.y + ctl2.toggle.h) {
             var tv = 1;
             try { tv = row.get() ? 0 : 1; } catch (eTV) { tv = 1; }
-            try { row.set(tv); } catch (eTS) { /* 静默忽略 */ }
+            try { row.set(tv); } catch (eTS) {   }
             window.Repaint();
             return;
         }
@@ -1558,7 +1550,7 @@ function tsApplyClick(hit, row, x, y) {
             if (d < best) { best = d; pick = s.i; }
         }
         if (pick < 0 || best > 6) return;
-                try { row.set(pick); } catch (e1) { /* 静默忽略 */ }
+                try { row.set(pick); } catch (e1) {   }
         window.Repaint();
         return;
     }
@@ -1579,7 +1571,7 @@ function tsApplyClick(hit, row, x, y) {
         if (row.min !== undefined) nv = Math.max(row.min, nv);
         if (row.max !== undefined) nv = Math.min(row.max, nv);
         if (nv === cur) return;
-        try { row.set(nv); } catch (e3) { /* 静默忽略 */ }
+        try { row.set(nv); } catch (e3) {   }
         window.Repaint();
         return;
     }
@@ -1587,24 +1579,24 @@ function tsApplyClick(hit, row, x, y) {
     if (row.kind === 'toggle') {
         var v = 0;
         try { v = row.get() ? 0 : 1; } catch (e4) { v = 1; }
-        try { row.set(v); } catch (e5) { /* 静默忽略 */ }
+        try { row.set(v); } catch (e5) {   }
         window.Repaint();
         return;
     }
 
     if (row.kind === 'button') {
-        try { if (row.action) row.action(); } catch (e6) { /* 静默忽略 */ }
+        try { if (row.action) row.action(); } catch (e6) {   }
         window.Repaint();
         return;
     }
 }
 
 function tsReloadAll() {
-    try { main_panel_state.setValue(0); } catch (e0) { /* 静默忽略 */ }
+    try { main_panel_state.setValue(0); } catch (e0) {   }
     window.SetTimeout(function () {
-        try { window.NotifyOthers('WSH_panels_reload', true); } catch (e1) { /* 静默忽略 */ }
-        try { window.NotifyOthers('eole_layout', true); } catch (e2) { /* 静默忽略 */ }
-        try { reloadPanelSafe(); } catch (e3) { /* 静默忽略 */ }
+        try { window.NotifyOthers('WSH_panels_reload', true); } catch (e1) {   }
+        try { window.NotifyOthers('eole_layout', true); } catch (e2) {   }
+        try { reloadPanelSafe(); } catch (e3) {   }
     }, 350);
 }
 
@@ -1634,7 +1626,7 @@ function tsPseudoOn() {
     try {
         if (window.SupportPseudoTransparency !== true &&
             window.SupportPseudoTransparency !== true) window.SupportPseudoTransparency = true;
-    } catch (ePT) { /* 静默忽略 */ }
+    } catch (ePT) {   }
 }
 
 function on_paint(gr) {
@@ -1650,7 +1642,7 @@ function on_paint(gr) {
                     : ((typeof fw_solidBgColour === 'function') ? fw_solidBgColour() : 0xff1e1e1e));
             gr.FillSolidRect(0, 0, ww, wh, bgOwnTS);
         }
-    } catch (eBGOwnTS) { /* 静默忽略 */ }
+    } catch (eBGOwnTS) {   }
     tsDrawRows(gr, c);
 }
 
@@ -1721,10 +1713,10 @@ function tsExitSettings() {
         window.SetTimeout(function () {
             try {
                 if (Number(main_panel_state.value) === 6) main_panel_state.setValue(0);
-            } catch (eFB) { /* 静默忽略 */ }
+            } catch (eFB) {   }
         }, 400);
     } catch (eTmr) {
-        if (!asked) { try { main_panel_state.setValue(0); } catch (eExit0) { /* 静默忽略 */ } }
+        if (!asked) { try { main_panel_state.setValue(0); } catch (eExit0) {   } }
     }
 }
 
@@ -1753,7 +1745,7 @@ function on_mouse_lbtn_dblclk(x, y) {
 
 function tsSetRowH(v) {
     v = tsClamp(tsInt(v, TS_BASE_ROWH), 40, 120);
-    try { window.SetProperty(TS_PROP_ROWH, v); } catch (eA2) { /* 静默忽略 */ }
+    try { window.SetProperty(TS_PROP_ROWH, v); } catch (eA2) {   }
     tsMdl2Font._f = null;       
     tsMdl2Small._f = null;
     g_ts.rows = null;           
@@ -1798,7 +1790,7 @@ function on_mouse_rbtn_up(x, y) {
     if (idx === 9001) tsReloadAll();
     else if (idx === 9002) tsOpenFolder(SettingsPath);
     else if (idx === 9003) tsExitSettings();
-    else if (idx === 9004) { try { reloadPanelSafe(); } catch (eRL) { /* 静默忽略 */ } }
+    else if (idx === 9004) { try { reloadPanelSafe(); } catch (eRL) {   } }
     return true;
 }
 
@@ -1807,7 +1799,7 @@ function on_colours_changed() {
 }
 
 function on_font_changed() {
-    try { get_font(); } catch (e) { /* 静默忽略 */ }
+    try { get_font(); } catch (e) {   }
     tsFont._f = null;       
     tsMdl2Font._f = null;
     tsMdl2Small._f = null;
@@ -1822,8 +1814,8 @@ function darkApply(area, val) {
 		if (area === 'bio' || area === 'all') darkbio_state.value = v;
 		if (area === 'visualization' || area === 'all') darklxbox_state.value = v;
 		if (area === 'all') { g_dark.val = v; g_dark.valid = true; }
-	} catch (eD1) { /* 静默忽略 */ }
-	try { window.Repaint(); } catch (eD2) { /* 静默忽略 */ }
+	} catch (eD1) {   }
+	try { window.Repaint(); } catch (eD2) {   }
 }
 
 function on_notify_data(name, info) {
@@ -1846,10 +1838,10 @@ function on_notify_data(name, info) {
         case 'ts_panel_query':
             tsAnnounce();
             break;
-        case 'fw_values': try { fw_adopt(info); } catch (eFV) { /* 静默忽略 */ } window.Repaint(); break;
+        case 'fw_values': try { fw_adopt(info); } catch (eFV) {   } window.Repaint(); break;
         case 'set_font':
-            try { globalProperties.fontAdjustement = tsInt(info, 0); } catch (eSF0) { /* 静默忽略 */ }
-            try { if (typeof get_font === 'function') get_font(); } catch (eSF1) { /* 静默忽略 */ }
+            try { globalProperties.fontAdjustement = tsInt(info, 0); } catch (eSF0) {   }
+            try { if (typeof get_font === 'function') get_font(); } catch (eSF1) {   }
             tsFont._f = null;
             g_ts.rows = null;
             window.Repaint();
@@ -1858,7 +1850,7 @@ function on_notify_data(name, info) {
             try {
                 window.SupportPseudoTransparency = (typeof fw_sharedOn === 'function' && fw_sharedOn());
                 if (typeof get_colors_global === 'function') get_colors_global();
-            } catch (eFW) { /* 静默忽略 */ }
+            } catch (eFW) {   }
             window.Repaint();
             break;
         case 'fullscreenWallpaperRepaint':
@@ -1962,24 +1954,24 @@ function on_notify_data(name, info) {
 }
 
 
-try { get_font(); } catch (eFont) { /* 静默忽略 */ }
+try { get_font(); } catch (eFont) {   }
 
 tsLoadCfg();
 g_ts.loaded = true;
-try { tsQueryControl(); } catch (eQC) { /* 静默忽略 */ }
-try { tsQueryTitlebar(); } catch (eQT) { /* 静默忽略 */ }
-try { tsQueryInfo(); } catch (eQI) { /* 静默忽略 */ }
+try { tsQueryControl(); } catch (eQC) {   }
+try { tsQueryTitlebar(); } catch (eQT) {   }
+try { tsQueryInfo(); } catch (eQI) {   }
 
-window.SetTimeout(function () { try { window.Repaint(); } catch (e) { /* 静默忽略 */ } }, 300);
+window.SetTimeout(function () { try { window.Repaint(); } catch (e) {   } }, 300);
 
 function tsAnnounce() {
-    try { window.NotifyOthers('ts_panel_ready', 1); } catch (eA) { /* 静默忽略 */ }
+    try { window.NotifyOthers('ts_panel_ready', 1); } catch (eA) {   }
 }
 try {
     tsAnnounce();
     window.SetTimeout(tsAnnounce, 800);
     window.SetTimeout(tsAnnounce, 2500);
-} catch (eAnn) { /* 静默忽略 */ }
+} catch (eAnn) {   }
 
 
 var TS_UPD_MANIFEST_URLS = [
@@ -1988,37 +1980,9 @@ var TS_UPD_MANIFEST_URLS = [
 ];
 var tsUpdState = { checked: false, version: '', upd: 0, add: 0, del: 0,
     msg: '尚未检查更新。检查只读取远端清单，不会改动任何文件。' };
-
-function tsUpdAutoRestartRoot() {
-    return fb.ProfilePath + 'Eole\\eole-settings\\';
-}
-function tsUpdAutoRestartGet() {
-    try {
-        var files = utils.Glob(tsUpdAutoRestartRoot() + 'AUTORESTART_*');
-        if (files && files.length) {
-            var p = String(files[0]);
-            return parseInt(p.substr(p.lastIndexOf('_') + 1), 10) ? 1 : 0;
-        }
-    } catch (e) { /* 静默忽略 */ }
-    return 1;
-}
-function tsUpdAutoRestartSet(v) {
-    var root = tsUpdAutoRestartRoot();
-    var target = root + 'AUTORESTART_' + (v ? '1' : '0');
-    try {
-        var files = utils.Glob(root + 'AUTORESTART_*');
-        if (files) {
-            for (var i = 0; i < files.length; i++) {
-                if (String(files[i]) === target) continue;
-                try {
-                    var fso = new ActiveXObject('Scripting.FileSystemObject');
-                    fso.DeleteFile(String(files[i]), true);
-                } catch (e1) { /* 静默忽略 */ }
-            }
-        }
-        utils.WriteTextFile(target, '1');
-    } catch (e) { /* 静默忽略 */ }
-}
+var tsUpdManifest = null;
+var tsUpdJob = null;
+var TS_UPD_SKIP_EXT = ['.dll', '.exe', '.msi', '.pdb'];
 
 function tsHttpGet(url) {
     try {
@@ -2027,7 +1991,7 @@ function tsHttpGet(url) {
         x.setRequestHeader('User-Agent', 'Eole-Theme-Updater');
         x.send();
         if (x.status === 200 && x.responseText) return String(x.responseText);
-    } catch (e) { /* 静默忽略 */ }
+    } catch (e) {   }
     return null;
 }
 
@@ -2051,14 +2015,17 @@ function tsUpdateCheck() {
         if (txt) break;
     }
     if (!txt) {
+        tsUpdManifest = null;
         tsUpdState = { checked: false, version: '', upd: 0, add: 0, del: 0,
             msg: '无法获取更新清单（网络或代理问题），请稍后再试。' };
         tsUpdRebuild();
         return;
     }
     var m = null;
-    try { m = JSON.parse(txt); } catch (e) { /* 静默忽略 */ }
+    try { m = JSON.parse(txt); } catch (e) {   }
+    tsUpdManifest = m;
     if (!m || !m.files || !m.files.length) {
+        tsUpdManifest = null;
         tsUpdState = { checked: false, version: '', upd: 0, add: 0, del: 0,
             msg: '更新清单解析失败，请联系维护者。' };
         tsUpdRebuild();
@@ -2100,35 +2067,344 @@ function tsUpdateCheck() {
         msg = '已是最新（远端版本 ' + ver + '）。';
     } else {
         msg = '远端版本 ' + ver + '：更新 ' + upd + ' 个，新增 ' + add + ' 个，移除 ' + del +
-              ' 个。点“立即更新”退出 foobar2000 自动完成，' +
-              (tsUpdAutoRestartGet() ? '完成后自动重启。' : '重启后生效。');
+              ' 个。点“立即更新”即可下载替换，过程中无需退出 foobar2000，重启后生效。';
     }
     tsUpdState = { checked: true, version: ver, upd: upd, add: add, del: del, msg: msg };
     tsUpdRebuild();
 }
 
+function tsUpdNorm(rel) { return String(rel).replace(/\//g, '\\'); }
+
+function tsUpdFso() {
+    try { return new ActiveXObject('Scripting.FileSystemObject'); } catch (e) { return null; }
+}
+
+function tsUpdMkdirs(path) {
+    var fso = tsUpdFso();
+    if (!fso) return false;
+    var full = String(path).replace(/[\\\/]+$/, '');
+    if (!full) return false;
+    var parts = full.split('\\');
+    var cur = '';
+    for (var i = 0; i < parts.length; i++) {
+        if (i === 0) { cur = parts[0] + '\\'; continue; }
+        if (!parts[i]) continue;
+        cur = (cur.charAt(cur.length - 1) === '\\') ? cur + parts[i] : cur + '\\' + parts[i];
+        try { if (!fso.FolderExists(cur)) fso.CreateFolder(cur); } catch (e) {   }
+    }
+    return true;
+}
+
+function tsUpdHash(path) {
+    try { return String(utils.MD5FromFile(path)).toLowerCase(); } catch (e) { return ''; }
+}
+
+function tsUpdSameMd5(h, f) {
+    if (!h) return false;
+    var a = String(f.md5 || '').toLowerCase();
+    var b = String(f.md5lf || '').toLowerCase();
+    return (h === a) || (!!b && h === b);
+}
+
+function tsUpdSkipRel(rel) {
+    var s = String(rel).toLowerCase();
+    for (var i = 0; i < TS_UPD_SKIP_EXT.length; i++) {
+        var ext = TS_UPD_SKIP_EXT[i];
+        if (s.length > ext.length && s.substr(s.length - ext.length) === ext) return true;
+    }
+    return false;
+}
+
+function tsUpdPlan(m, prof) {
+    var upd = [], add = [], del = [];
+    var files = (m && m.files) ? m.files : [];
+    for (var i = 0; i < files.length; i++) {
+        var f = files[i];
+        var rel = String(f.path || '');
+        if (!rel || tsUpdSkipRel(rel)) continue;
+        var target = prof + '\\' + tsUpdNorm(rel);
+        if (!utils.FileExists(target)) { add.push(f); continue; }
+        if (!tsUpdSameMd5(tsUpdHash(target), f)) upd.push(f);
+    }
+    if (m && m.removed) {
+        for (var r = 0; r < m.removed.length; r++) {
+            var rr = m.removed[r];
+            var rp = (typeof rr === 'string') ? rr : (rr && rr.path);
+            if (!rp) continue;
+            if (utils.FileExists(prof + '\\' + tsUpdNorm(rp))) del.push(String(rp));
+        }
+    }
+    return { upd: upd, add: add, del: del };
+}
+
+function tsUpdLog(msg) {
+    if (tsUpdJob) tsUpdJob.log.push(msg);
+}
+
+function tsUpdReport(msg) {
+    try { utils.MessageBox(msg, 'Eole 主题更新', 0x40, 0x40); return; } catch (e) {   }
+    try { var wsh = new ActiveXObject('WScript.Shell'); wsh.Popup(msg, 0, 'Eole 主题更新', 0x40); } catch (e2) {   }
+}
+
+function tsUpdAskYes(msg) {
+    try { return utils.MessageBox(msg, 'Eole 主题更新', 0x4, 0x20); } catch (e) {   }
+    try { var wsh = new ActiveXObject('WScript.Shell'); return wsh.Popup(msg, 0, 'Eole 主题更新', 0x4 + 0x20); } catch (e2) { return 7; }
+}
+
+function tsUpdRestartFoobar() {
+    try {
+        var root = String(fb.FoobarPath || '');
+        if (!root) return false;
+        if (root.charAt(root.length - 1) !== '\\') root += '\\';
+        var exe = root + 'foobar2000.exe';
+        var fso = tsUpdFso();
+        if (fso && !fso.FileExists(exe)) return false;
+        var cmd = 'cmd /c ping -n 3 127.0.0.1 >nul & start "" "' + exe + '"';
+        new ActiveXObject('WScript.Shell').Run(cmd, 0, false);
+        return true;
+    } catch (e) { return false; }
+}
+
+function tsUpdBegin() {
+    if (tsUpdJob) {
+        tsUpdState.msg = '更新正在进行中，请等待完成。';
+        tsUpdRebuild();
+        return;
+    }
+    var m = tsUpdManifest;
+    if (!m) {
+        tsUpdState.msg = '还没有可用的更新清单，请先点「检查更新」。';
+        tsUpdRebuild();
+        return;
+    }
+    var prof = String(fb.ProfilePath).replace(/[\\\/]+$/, '');
+    var plan = tsUpdPlan(m, prof);
+    var list = plan.add.concat(plan.upd);
+    if (!list.length && !plan.del.length) {
+        tsUpdState.msg = '已是最新（远端版本 ' + String(m.version || '未知') + '），无需更新。';
+        tsUpdRebuild();
+        return;
+    }
+    var base = m.base || [];
+    if (!base.length) {
+        tsUpdState.msg = '更新清单缺少下载源（base），无法更新。';
+        tsUpdRebuild();
+        return;
+    }
+    var ver = String(m.version || 'unknown');
+    tsUpdJob = {
+        prof: prof,
+        ver: ver,
+        tmp: prof + '\\_update_tmp',
+        bak: prof + '\\_update_backup\\' + ver.replace(/[^0-9A-Za-z._-]/g, '_'),
+        list: list,
+        del: plan.del,
+        base: base,
+        idx: 0, ok: 0, removed: 0, fail: [],
+        srcIdx: 0,
+        curTmp: '', curRel: '',
+        log: []
+    };
+    tsUpdMkdirs(tsUpdJob.tmp);
+    tsUpdMkdirs(tsUpdJob.bak);
+    tsUpdLog('START ' + ver + ' 待处理 ' + list.length + ' 个，移除 ' + plan.del.length + ' 个');
+    tsUpdState.msg = '正在更新：共 ' + list.length + ' 个文件…';
+    tsUpdRebuild();
+    tsUpdNext();
+}
+
+function tsUpdNext() {
+    var job = tsUpdJob;
+    if (!job) return;
+    if (job.idx >= job.list.length) { tsUpdDoRemoved(); return; }
+    var f = job.list[job.idx];
+    var rel = String(f.path || '');
+    var tmpFile = job.tmp + '\\dl_' + job.idx + '.tmp';
+    try {
+        var fso = tsUpdFso();
+        if (fso && fso.FileExists(tmpFile)) fso.DeleteFile(tmpFile, true);
+    } catch (e0) {   }
+    job.curTmp = tmpFile;
+    job.curRel = rel;
+    tsUpdState.msg = '正在下载 ' + (job.idx + 1) + ' / ' + job.list.length + '：' + rel;
+    tsUpdRebuild();
+    var url = String(job.base[job.srcIdx] || '') + rel;
+    try {
+        utils.DownloadFileAsync(url, tmpFile);
+    } catch (eDl) {
+        tsUpdFileFail('无法发起下载：' + eDl);
+    }
+}
+
+function tsUpdFileFail(reason) {
+    var job = tsUpdJob;
+    if (!job) return;
+    job.fail.push(job.curRel + ' — ' + reason);
+    tsUpdLog('FAIL ' + job.curRel + ' / ' + reason);
+    try {
+        var fso = tsUpdFso();
+        if (fso && job.curTmp && fso.FileExists(job.curTmp)) fso.DeleteFile(job.curTmp, true);
+    } catch (e) {   }
+    job.curTmp = '';
+    job.curRel = '';
+    job.idx++;
+    job.srcIdx = 0;
+    tsUpdNext();
+}
+
+function on_download_file_done(path, success, error_text) {
+    var job = tsUpdJob;
+    if (!job || !job.curTmp) return;
+    if (String(path) !== job.curTmp) return;
+
+    if (!success) {
+        if (job.srcIdx + 1 < job.base.length) { job.srcIdx++; tsUpdNext(); return; }
+        tsUpdFileFail('下载失败：' + String(error_text || '未知错误'));
+        return;
+    }
+
+    var f = job.list[job.idx];
+    if (!tsUpdSameMd5(tsUpdHash(job.curTmp), f)) {
+        if (job.srcIdx + 1 < job.base.length) { job.srcIdx++; tsUpdNext(); return; }
+        tsUpdFileFail('校验失败（MD5 不匹配）');
+        return;
+    }
+
+    var rel = job.curRel;
+    var target = job.prof + '\\' + tsUpdNorm(rel);
+    var dir = target.substr(0, target.lastIndexOf('\\'));
+    var okWrite = false;
+    try {
+        var fso2 = tsUpdFso();
+        if (fso2) {
+            tsUpdMkdirs(dir);
+            if (fso2.FileExists(target)) {
+                var bakFile = job.bak + '\\' + tsUpdNorm(rel);
+                tsUpdMkdirs(bakFile.substr(0, bakFile.lastIndexOf('\\')));
+                try { fso2.CopyFile(target, bakFile, true); } catch (eBak) { tsUpdLog('WARN 备份失败 ' + rel); }
+            }
+            fso2.CopyFile(job.curTmp, target, true);
+            okWrite = fso2.FileExists(target);
+        }
+    } catch (eW) { okWrite = false; }
+
+    if (!okWrite) {
+        tsUpdFileFail('写入失败（文件可能被占用）');
+        return;
+    }
+
+    job.ok++;
+    tsUpdLog('OK ' + rel);
+    try {
+        var fso3 = tsUpdFso();
+        if (fso3 && fso3.FileExists(job.curTmp)) fso3.DeleteFile(job.curTmp, true);
+    } catch (eDel) {   }
+    job.curTmp = '';
+    job.curRel = '';
+    job.idx++;
+    job.srcIdx = 0;
+    tsUpdNext();
+}
+
+function tsUpdDoRemoved() {
+    var job = tsUpdJob;
+    if (!job) return;
+    for (var i = 0; i < job.del.length; i++) {
+        var rel = String(job.del[i]);
+        var target = job.prof + '\\' + tsUpdNorm(rel);
+        try {
+            var fso = tsUpdFso();
+            if (!fso || !fso.FileExists(target)) continue;
+            var bakFile = job.bak + '\\' + tsUpdNorm(rel);
+            tsUpdMkdirs(bakFile.substr(0, bakFile.lastIndexOf('\\')));
+            try { fso.MoveFile(target, bakFile); }
+            catch (eMv) { fso.DeleteFile(target, true); tsUpdLog('DEL 无备份 ' + rel); }
+            job.removed++;
+            tsUpdLog('DEL ' + rel);
+        } catch (e) { job.fail.push(rel + ' — 移除失败'); }
+    }
+    tsUpdFinish();
+}
+
+function tsUpdFinish() {
+    var job = tsUpdJob;
+    if (!job) return;
+    try {
+        var fso = tsUpdFso();
+        if (fso && fso.FolderExists(job.tmp)) fso.DeleteFolder(job.tmp, true);
+    } catch (e) {   }
+
+    var bakRoot = job.prof + '\\_update_backup';
+    tsUpdMkdirs(bakRoot);
+    try {
+        var head = 'Eole 主题在线更新（内置 JS）\r\n版本：' + job.ver + '\r\n完成时间：' + new Date().toLocaleString() +
+                   '\r\n成功 ' + job.ok + ' / 移除 ' + job.removed + ' / 失败 ' + job.fail.length + '\r\n\r\n';
+        utils.WriteTextFile(bakRoot + '\\last_update.log', head + job.log.join('\r\n') + '\r\n');
+    } catch (eLog) {   }
+
+    var lines = [];
+    lines.push('更新完成：成功 ' + job.ok + ' 个' + (job.removed ? '，移除 ' + job.removed + ' 个' : '') +
+               '，失败 ' + job.fail.length + ' 个。');
+    if (job.ok + job.removed) lines.push('重启 foobar2000 后生效。');
+    if (job.fail.length) {
+        lines.push('');
+        lines.push('以下文件没有更新：');
+        for (var i = 0; i < job.fail.length && i < 6; i++) lines.push('· ' + job.fail[i]);
+        if (job.fail.length > 6) lines.push('… 其余 ' + (job.fail.length - 6) + ' 个见日志');
+        lines.push('');
+        lines.push('日志：_update_backup\\last_update.log');
+    }
+
+    var okCount = job.ok, rmCount = job.removed, failed = job.fail.length;
+    tsUpdJob = null;
+    tsUpdManifest = null;
+    tsUpdState = { checked: true, version: job.ver, upd: 0, add: 0, del: 0,
+        msg: '更新结束：成功 ' + okCount + ' 个' + (rmCount ? '，移除 ' + rmCount + ' 个' : '') +
+             '，失败 ' + failed + ' 个。' + ((okCount + rmCount) ? '重启后生效。' : '') };
+    tsUpdRebuild();
+
+    var okNow = (okCount + rmCount) > 0;
+    if (!okNow) { tsUpdReport(lines.join('\n')); return; }
+
+    var r = tsUpdAskYes(lines.join('\n') + '\n\n是否立即重启 foobar2000，让更新生效？');
+    if (r !== 6) return;
+    if (!tsUpdRestartFoobar()) {
+        tsUpdReport('没有找到 foobar2000.exe，请手动重启程序。');
+        return;
+    }
+    try { fb.Exit(); } catch (eExit) {
+        tsUpdReport('重启命令已发出，若未自动退出请手动关闭 foobar2000。');
+    }
+}
+
 function tsUpdateApply() {
-    if (!tsUpdState.checked) tsUpdateCheck();
-    if (!tsUpdState.checked) return;
-    if (tsUpdState.upd + tsUpdState.add + tsUpdState.del === 0) {
-        tsUpdState.msg = '已是最新（远端版本 ' + tsUpdState.version + '），无需更新。';
+    if (tsUpdJob) {
+        tsUpdState.msg = '更新正在进行中，请等待完成。';
         tsUpdRebuild();
         return;
     }
-    var profDir = String(fb.ProfilePath).replace(/[\\\/]+$/, '');
-    var ps1 = profDir + '\\Eole\\ts_update.ps1';
-    if (tsUpdLocalMtime('Eole\\ts_update.ps1') < 0) {
-        tsUpdState.msg = '缺少更新执行器 ts_update.ps1，无法更新。';
+    if (!tsUpdState.checked || !tsUpdManifest) tsUpdateCheck();
+    if (!tsUpdManifest) return;
+
+    var prof = String(fb.ProfilePath).replace(/[\\\/]+$/, '');
+    var plan = tsUpdPlan(tsUpdManifest, prof);
+    var nFile = plan.add.length + plan.upd.length;
+    if (!nFile && !plan.del.length) {
+        tsUpdState.msg = '已是最新（远端版本 ' + String(tsUpdManifest.version || '未知') + '），无需更新。';
         tsUpdRebuild();
         return;
     }
-    var log = profDir + '\\_update_backup\\last_update.log';
+
+    var ask = '将更新 ' + nFile + ' 个文件' +
+              (plan.del.length ? '、移除 ' + plan.del.length + ' 个' : '') + '。\n\n' +
+              '在线更新只覆盖主题的脚本与资源；组件和 node.exe 由安装包负责，因此' +
+              '过程中不需要退出 foobar2000。\n\n是否开始？';
     var r = 6;
-    try { r = utils.MessageBox('在线更新需要退出 foobar2000 完成文件替换。\n\n是否立即退出并完成更新？', 'Eole 主题更新', 0x4, 0x20); }
+    try { r = utils.MessageBox(ask, 'Eole 主题更新', 0x4, 0x20); }
     catch (eMB) {
         try {
             var wsh = new ActiveXObject('WScript.Shell');
-            r = wsh.Popup('在线更新需要退出 foobar2000 完成文件替换。\n\n是否立即退出并完成更新？', 0, 'Eole 主题更新', 0x4 + 0x20);
+            r = wsh.Popup(ask, 0, 'Eole 主题更新', 0x4 + 0x20);
         } catch (eMB2) { r = 7; }
     }
     if (r !== 6) {
@@ -2136,29 +2412,5 @@ function tsUpdateApply() {
         tsUpdRebuild();
         return;
     }
-    try {
-        var fso = new ActiveXObject('Scripting.FileSystemObject');
-        if (fso.FileExists(log)) fso.DeleteFile(log);
-    } catch (e2) { /* 静默忽略 */ }
-    var autoRestart = tsUpdAutoRestartGet() ? 1 : 0;
-    var cmd = 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "' + ps1 +
-              '" -Profile "' + profDir + '" -Log "' + log + '" -AutoRestart ' + autoRestart;
-    var ok = false;
-    try {
-        var sh = new ActiveXObject('WScript.Shell');
-        sh.Run(cmd, 0, false);    
-        ok = true;
-    } catch (e3) { /* 静默忽略 */ }
-    if (!ok) {
-        tsUpdState.msg = '无法启动更新程序（PowerShell 不可用）。';
-        tsUpdRebuild();
-        return;
-    }
-    tsUpdState.msg = '更新程序已启动（版本 ' + tsUpdState.version + '），foobar2000 即将退出，完成后弹窗报告' +
-                     (autoRestart ? '并自动重启。' : '，重启后生效。');
-    tsUpdRebuild();
-    try { fb.Exit(); } catch (eExit) {
-        tsUpdState.msg = '更新程序已启动，请手动关闭 foobar2000 以完成替换。';
-        tsUpdRebuild();
-    }
+    tsUpdBegin();
 }

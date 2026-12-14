@@ -1,8 +1,9 @@
 ﻿var ltNowPlayingGlyph = "\uE993";
 var ltNowPlayingFont = null;
 function ltNowPlayingRefresh() {
-	try { ltNowPlayingFont = (typeof eoleGlyphFont === 'function') ? eoleGlyphFont(15) : gdi.Font("Segoe Fluent Icons", 15, 0); } catch (eLTR) { /* 静默忽略 */ }
+	try { ltNowPlayingFont = (typeof eoleGlyphFont === 'function') ? eoleGlyphFont(15) : gdi.Font("Segoe Fluent Icons", 15, 0); } catch (eLTR) {   }
 }
+
 var properties = {
     panelName: 'library_tree',
     darklayout: window.GetProperty("显示·深色布局", false),
@@ -12,7 +13,7 @@ var properties = {
     showInLibrary_RightPlaylistOn: window.GetProperty("主面板·正在播放适配(右播放列表开)", true),
     showInLibrary_RightPlaylistOff: window.GetProperty("主面板·正在播放适配(右播放列表关)", true),
     headerbar_height:33,
-    TagSwitcherBarHeight: 40,
+    TagSwitcherBarHeight: 33,
     TagSwitcherBarHeight_old: 30,		
     panelFontAdjustement: 0,       
     showLibraryTreeSwitch:true,
@@ -101,79 +102,66 @@ oTagSwitcherBar = function() {
 				window.NotifyOthers("left_filter_state","genre");
 			}
 		);
-		this.items_width = new Array(0, 0, 0, 0);
-		this.items_x = new Array(0, 0, 0, 0);
 		this.items_txt = new Array("媒体库树","专辑", "艺术家", "流派");
 		this.items_tooltips = new Array("媒体库树","专辑筛选", "艺术家筛选", "流派筛选");
+		this.items_glyph = new Array(0xE800, 0xE7EE, 0xE716, 0xE794);
 		properties.album_label = this.items_txt[1];
 		properties.artist_label = this.items_txt[2];
-		properties.genre_label = this.items_txt[3];		
+		properties.genre_label = this.items_txt[3];
 		if(properties.album_customGroup_label != this.items_txt[1] && properties.album_customGroup_label!=""){
-			properties.album_label = properties.album_customGroup_label;			
+			properties.album_label = properties.album_customGroup_label;
 			this.items_txt[1] = properties.album_customGroup_label;
 			this.items_tooltips[1] = properties.album_customGroup_label+" 筛选";
 		}
 		if(properties.artist_customGroup_label != this.items_txt[2] && properties.artist_customGroup_label!=""){
-			properties.artist_label = properties.artist_customGroup_label;			
+			properties.artist_label = properties.artist_customGroup_label;
 			this.items_txt[2] = properties.artist_customGroup_label;
 			this.items_tooltips[2] = properties.artist_customGroup_label+" 筛选";
 		}
 		if(properties.genre_customGroup_label != this.items_txt[3] && properties.genre_customGroup_label!=""){
-			properties.genre_label = properties.genre_customGroup_label;			
+			properties.genre_label = properties.genre_customGroup_label;
 			this.items_txt[3] = properties.genre_customGroup_label;
 			this.items_tooltips[3] = properties.genre_customGroup_label+" 筛选";
 		}
 		if(!properties.showLibraryTreeSwitch){
 			this.items_txt.shift();
-			this.items_width.shift();
-			this.items_x.shift();
+			this.items_tooltips.shift();
+			this.items_glyph.shift();
 			this.items_functions.shift();
+		}
+		this.has_tree = (this.items_txt.length == 4);
+		this.item_bts = [];
+		for(var bi=0; bi<this.items_txt.length; bi++){
+			var bspec = { glyph: this.items_glyph[bi], size: 16, Width: 28, Height: 28 };
+			this.item_bts.push(new button(bspec, bspec, bspec, "tagswitch_"+bi, this.items_tooltips[bi]));
 		}
 	}
 
 	this.setItems_infos();
-	this.hoverItem = -1;
-	this.txt_top_margin = 0;
-	this.margin_right = 2;
-	this.margin_left = 6;
 	this.images = {};
 	this.hide_bt = false;
 	this.default_height = properties.TagSwitcherBarHeight;
-	
+
     this.setHideButton = function(){
-		this.hscr_btn_w = 18
-		var xpts_mtop = Math.ceil((this.h-9)/2);
-		var xpts_mright_prev = Math.floor((this.hscr_btn_w-5)/2);
-		this.hide_bt_off = gdi.CreateImage(this.hscr_btn_w, this.h);
-		gb = this.hide_bt_off.GetGraphics();
-			gb.FillSolidRect(0, 0, 1, this.h-1, colors.sidesline);
-			var xpts3 = Array(4+xpts_mright_prev,xpts_mtop, xpts_mright_prev,4+xpts_mtop, 4+xpts_mright_prev,8+xpts_mtop, 5+xpts_mright_prev,7+xpts_mtop, 2+xpts_mright_prev,4+xpts_mtop, 5+xpts_mright_prev,1+xpts_mtop);
-			var xpts4 = Array(4+xpts_mright_prev,1+xpts_mtop, 1+xpts_mright_prev,4+xpts_mtop, 4+xpts_mright_prev,7+xpts_mtop, 1+xpts_mright_prev,4+xpts_mtop);
-			gb.FillPolygon(colors.inactive_txt, 0, xpts3);
-			gb.FillPolygon(colors.inactive_txt, 0, xpts4);
-		this.hide_bt_off.ReleaseGraphics(gb);
-		this.hide_bt_ov = gdi.CreateImage(this.hscr_btn_w, this.h);
-		gb = this.hide_bt_ov.GetGraphics();
-			gb.FillSolidRect(0, 0, 1, this.h-1, colors.sidesline);
-			var xpts3 = Array(4+xpts_mright_prev,xpts_mtop, xpts_mright_prev,4+xpts_mtop, 4+xpts_mright_prev,8+xpts_mtop, 5+xpts_mright_prev,7+xpts_mtop, 2+xpts_mright_prev,4+xpts_mtop, 5+xpts_mright_prev,1+xpts_mtop);
-			var xpts4 = Array(4+xpts_mright_prev,1+xpts_mtop, 1+xpts_mright_prev,4+xpts_mtop, 4+xpts_mright_prev,7+xpts_mtop, 1+xpts_mright_prev,4+xpts_mtop);
-			gb.FillPolygon(colors.normal_txt, 0, xpts3);
-			gb.FillPolygon(colors.normal_txt, 0, xpts4);
-		this.hide_bt_ov.ReleaseGraphics(gb);
-		this.hide_bt = new button(this.hide_bt_off, this.hide_bt_ov, this.hide_bt_ov,"hide_filters", "隐藏此菜单");
-	}
+        this.hscr_btn_w = 18;
+        this.h = Math.max(1,this.h);
+        var hideSpec = { glyph: 0xE76B, size: 16, Width: this.hscr_btn_w, Height: this.h };
+        if(!this.hide_bt) {
+            this.hide_bt = new button(hideSpec, hideSpec, hideSpec,"hide_filters", "隐藏此菜单");
+        } else {
+            this.hide_bt.update(hideSpec, hideSpec, hideSpec);
+        }
+    }
     this.getImages = function() {
 		if(properties.darklayout) icon_theme_subfolder = "\\white";
 		else icon_theme_subfolder = "";
 		if(this.hide_bt) this.setHideButton();
-		this.images.search_history_icon = { glyph: 0xE70D, size: 12, Width: 20, Height: 20 };
-		this.images.search_history_hover_icon = { glyph: 0xE70D, size: 12, Width: 20, Height: 20 };
-		this.search_history_bt = new button(this.images.search_history_icon, this.images.search_history_hover_icon, this.images.search_history_hover_icon,"search_history_bt","更改分组");		
 	};
 	this.getImages();
+	this.getActiveIdx = function(){ return 0; };
 	this.on_init = function() {
 		this.setItems_infos();
-		this.activeItem = properties.tagMode+((properties.showLibraryTreeSwitch)?0:1);
+		this.activeItem = this.getActiveIdx();
     };
 	this.on_init();
 
@@ -181,86 +169,84 @@ oTagSwitcherBar = function() {
         this.w = w;
 		this.h = h;
 		this.font_size = font_size;
-		if(!this.hide_bt) this.setHideButton();
+		this.setHideButton();
     };
 	this.draw = function(gr, x, y) {
 		this.x = x;
 		this.y = y;
-		var prev_text_width=0;
-
-		// draw background part above playlist (headerbar)
+		if(!this.w || !this.h) return;
 		if((colors.headerbar_bg >>> 24) > 0) gr.FillSolidRect(this.x, this.y, this.w, this.h-1, colors.headerbar_bg);
-
-
-		//Calculate text size
-		total_txt_size = 0
-		for(i = this.items_txt.length-1; i >= 0; i--) {
-			this.items_width[i] = gr.CalcTextWidth(this.items_txt[i],g_font.min1);
-			total_txt_size += this.items_width[i];
+		this.activeItem = this.getActiveIdx();
+		var n = this.item_bts.length;
+		if(!n) return;
+		var hide_w = (p.showFiltersTogglerBtn && this.hide_bt) ? this.hide_bt.w : 0;
+		var avail = this.w - hide_w;
+		var slot = Math.floor(avail / n);
+		if(slot < 8) slot = 8;
+		var bf = buttonGlyphFont(16 * glyphUiScale());
+		for(var i=0; i<n; i++){
+			var sx = this.x + i*slot;
+			var sw = (i == n-1) ? (avail - i*slot) : slot;
+			var bt = this.item_bts[i];
+			bt.w = sw;
+			bt.h = this.h;
+			bt.draw(gr, sx, this.y, 255);
+			if(i == this.activeItem){
+				if(bf) gr.GdiDrawText(String.fromCharCode(this.items_glyph[i]), bf, colors.full_txt, sx, this.y, sw, this.h, 0x00000001 | 0x00000004 | 0x00000020 | 0x00000800);
+				else gr.GdiDrawText(this.items_txt[i], g_font.min1, colors.full_txt, sx, this.y, sw, this.h, 0x00000001 | 0x00000004 | 0x00000020 | 0x00000800);
+				gr.FillSolidRect(sx + Math.round(sw/2) - 9, this.y + this.h - 5, 18, 2, colors.full_txt);
+			} else if(!bf){
+				gr.GdiDrawText(this.items_txt[i], g_font.min1, colors.normal_txt, sx, this.y, sw, this.h, 0x00000001 | 0x00000004 | 0x00000020 | 0x00000800);
+			}
 		}
-		var tx = this.x + this.margin_left;
-
-		//Draw texts	
-		var text_x = 16;
-		gr.GdiDrawText(this.items_txt[0], g_font.normal, colors.full_txt, text_x, this.txt_top_margin, this.w, this.h, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX | DT_END_ELLIPSIS);
-		var switcher_x = gr.CalcTextWidth(this.items_txt[0],g_font.normal)+text_x;
-		this.search_history_bt.draw(gr, switcher_x, this.y+Math.round(this.h/2 - this.images.search_history_icon.Height/2), 255);
-		
-		if(p.showFiltersTogglerBtn) this.hide_bt.draw(gr, this.x+this.w-(this.hide_bt.w), this.y, 255);
+		if(p.showFiltersTogglerBtn && this.hide_bt) this.hide_bt.draw(gr, this.x+this.w-(this.hide_bt.w), this.y, 255);
     };
-    this.setHoverStates = function(x, y){
-		var prev_hover_item = this.hoverItem;
-		this.hoverItem = -1;
-		for(i = 0; i < this.items_txt.length; i++) {
-			if (x > this.items_x[i] && x < this.items_x[i]+this.items_width[i] && y > this.y && y < this.y + this.h) this.hoverItem = i;
-		}
-		if(prev_hover_item!=this.hoverItem){
-			if(this.hoverItem==-1) g_cursor.setCursor(IDC_ARROW,20);
-			else g_cursor.setCursor(IDC_HAND,this.items_txt[this.hoverItem]);
-		}
-		return (prev_hover_item!=this.hoverItem);
-	}
 	this.drawSwitchMenu = function(x, y) {
 		var basemenu = window.CreatePopupMenu();
 		if (typeof x == "undefined") x=ww;
 		if (typeof y == "undefined") y=30;
-		
-		this.search_history_bt.changeState(ButtonStates.normal);
-		
 		basemenu.AppendMenuItem(MF_GRAYED, 0, "分组方式：");
-		
 		for(i = this.items_txt.length-1; i >= 0; i--) {
 			basemenu.AppendMenuItem(MF_STRING, i+1, this.items_txt[i]);
 		}
-		
+		basemenu.CheckMenuItem(this.getActiveIdx()+1, true);
 		idx = 0;
 		idx = basemenu.TrackPopupMenu(x, y, 0x0008);
-
 		switch (true) {
 			case (idx > 0 && idx <= this.items_txt.length):
-				if((idx-1)!=this.activeItem) {
+				if((idx-1)!=this.getActiveIdx()) {
 					this.items_functions[idx-1]();
-					if(p.s_txt.length>0) sL.clear();
-				}			
-			break;
-		}
-		basemenu = undefined;
-	}	
-    this.on_mouse = function(event, x, y, delta) {
-        switch(event) {
-            case "lbtn_down":	
-				if(this.search_history_bt.state == ButtonStates.hover) this.drawSwitchMenu(this.x+this.w,this.h+this.y-1);
-				
-				if(this.hoverItem != properties.tagMode-((properties.showLibraryTreeSwitch)?0:1) && this.hoverItem>-1) {
-					this.items_functions[this.hoverItem]();
 					if(typeof g_filterbox !== 'undefined' && g_filterbox.inputbox.text.length > 0) {
 						g_filterbox.inputbox.text = "";
 						g_filterbox.inputbox.offset = 0;
 						filter_text = "";
 						g_sendResponse();
 					}
+					window.Repaint();
 				}
-				if(p.showFiltersTogglerBtn && this.hide_bt.checkstate("hover", x, y)){
+			break;
+		}
+		basemenu = undefined;
+	}
+    this.on_mouse = function(event, x, y, delta) {
+        switch(event) {
+            case "lbtn_down":
+				for(var i=0; i<this.item_bts.length; i++){
+					if(this.item_bts[i].checkstate("hover", x, y)){
+						if(i != this.getActiveIdx()){
+							this.items_functions[i]();
+							if(typeof g_filterbox !== 'undefined' && g_filterbox.inputbox.text.length > 0) {
+								g_filterbox.inputbox.text = "";
+								g_filterbox.inputbox.offset = 0;
+								filter_text = "";
+								g_sendResponse();
+							}
+							window.Repaint();
+						}
+						break;
+					}
+				}
+				if(p.showFiltersTogglerBtn && this.hide_bt && this.hide_bt.checkstate("hover", x, y)){
 					this.hide_bt.checkstate("up", -1, -1);
 					this.hide_bt.checkstate("leave", -1, -1);
 					libraryfilter_state.toggleValue();
@@ -268,19 +254,20 @@ oTagSwitcherBar = function() {
 				g_tooltip.Deactivate();
 				break;
             case "lbtn_up":
+				for(var i=0; i<this.item_bts.length; i++) this.item_bts[i].checkstate("up", x, y);
                 break;
             case "lbtn_dblclk":
                 break;
             case "rbtn_down":
+				if(y >= this.y && y < this.y + this.h) this.drawSwitchMenu(x, y);
                 break;
             case "move":
-				if(p.showFiltersTogglerBtn) this.hide_bt.checkstate("move", x, y);
-				if(x<this.search_history_bt.x) x = this.search_history_bt.x+10;
-				this.search_history_bt.checkstate("move", x, y);				
+				if(p.showFiltersTogglerBtn && this.hide_bt) this.hide_bt.checkstate("move", x, y);
+				for(var i=0; i<this.item_bts.length; i++) this.item_bts[i].checkstate("move", x, y);
                 break;
             case "leave":
-				this.search_history_bt.changeState(ButtonStates.normal);
-				if(p.showFiltersTogglerBtn) this.hide_bt.checkstate("leave", x, y);
+				for(var i=0; i<this.item_bts.length; i++) this.item_bts[i].checkstate("leave", x, y);
+				if(p.showFiltersTogglerBtn && this.hide_bt) this.hide_bt.checkstate("leave", x, y);
                 break;
         };
     };
@@ -997,7 +984,7 @@ function scrollbar() {
 					height = this.bar_ht;
 				}
                 gr.FillSolidRect(x_pos, this.y + this.bar_y + cScrollBar.marginTop, width, this.bar_ht-cScrollBar.marginTop-cScrollBar.marginBottom, color);
-            } catch (e) { /* 静默忽略 */ }
+            } catch (e) {   }
         }
     }
     this.leave = function() {
@@ -1540,7 +1527,7 @@ function library_manager() {
 						b: tr != 0 ? pop.tree[pop.tree[i].par].name : "",
 						c: tr > 1 ? pop.tree[pop.tree[pop.tree[i].par].par].name : ""
 					})
-				} catch (e) { /* 静默忽略 */ }
+				} catch (e) {   }
             }
         }
         lib_update = true;
@@ -1569,7 +1556,7 @@ function library_manager() {
         }
         if (p.filter_by > 0 && p.s_show > 1) try {
             this.list = fb.GetQueryItems(this.list, p.filt[p.filter_by].type)
-        } catch (e) { /* 静默忽略 */ };
+        } catch (e) {   };
         if (!this.list.Count) {
             pop.tree = [];
             pop.line_l = 0;
@@ -1671,7 +1658,7 @@ function library_manager() {
             this.none = "";
             try {
                 p.list = fb.GetQueryItems(this.list, p.s_txt.toLowerCase())
-            } catch (e) { /* 静默忽略 */ };
+            } catch (e) {   };
             if (!p.list.Count) {
                 pop.tree = [];
                 pop.line_l = 0;
@@ -1816,7 +1803,7 @@ function library_manager() {
                     sbar.reset();
                     p.tree_paint();
                 }
-            } catch (e) { /* 静默忽略 */ };
+            } catch (e) {   };
         }
 
 		if (this.root.length==1) pop.branch(this.root[0],p.base,true);
@@ -2121,7 +2108,7 @@ function populate() {
                     br.child[i].item.push(pos);
                     i++;
                 } else br.child[i - 1].item.push(pos);
-            } catch (e) { /* 静默忽略 */ }
+            } catch (e) {   }
         }
         this.buildTree(lib.root, 0, node, true);
 		if(br.child.length==1 && pop.autoExpandSingleChild) pop.branch(br.child[0], false , true);
@@ -2335,6 +2322,7 @@ function populate() {
             var c = (plman.PlaybackOrder == 3 || plman.PlaybackOrder == 4) ? Math.ceil(plman.PlaylistItemCount(this.pln) * Math.random() - 1) : 0;
             plman.ExecutePlaylistDefaultAction(this.pln, c);
         }
+        window.NotifyOthers('library_selection_reloaded', this.pln);
     }
 
     this.draw = function(gr) {
@@ -3319,12 +3307,11 @@ function set_update_function(string){
 	else Update_Required_function=string;
 }
 
-
 function on_paint(gr) {
 	try {
 		if (typeof fw_sharedOn === 'function' && fw_sharedOn() &&
 			window.SupportPseudoTransparency !== true) window.SupportPseudoTransparency = true;
-	} catch (ePT) { /* 静默忽略 */ }
+	} catch (ePT) {   }
 	try {
 		if (typeof fw_sharedOn === 'function' && !fw_sharedOn() &&
 			window.Width >= 8 && window.Height >= 8) {
@@ -3335,7 +3322,7 @@ function on_paint(gr) {
 					: ((typeof fw_solidBgColour === 'function') ? fw_solidBgColour() : 0xff1e1e1e));
 			gr.FillSolidRect(0, 0, window.Width, window.Height, bgOwnLT);
 		}
-	} catch (eBGOwnLT) { /* 静默忽略 */ }
+	} catch (eBGOwnLT) {   }
 	if(update_size) on_size(window.Width, window.Height);
 	if(Update_Required_function!="") {
 		eval(Update_Required_function);
@@ -3601,7 +3588,7 @@ function menu_object() {
 
 			menuDisplay.AppendMenuItem(MF_STRING, 7017, "标签切换栏");
 			menuDisplay.CheckMenuItem(7017,p.tag_switcherbar)
-			menuDisplay.AppendMenuItem(MF_STRING, 7018, "隐藏菜单按钮");
+			menuDisplay.AppendMenuItem(MF_STRING, 7018, "折叠按钮");
 			menuDisplay.CheckMenuItem(7018,p.showFiltersTogglerBtn)
 			var searchbar = window.CreatePopupMenu();
 			searchbar.AppendMenuItem(MF_STRING, 7005, "隐藏");
@@ -3622,7 +3609,7 @@ function menu_object() {
 			var lineStyle = window.CreatePopupMenu();
 			lineStyle.AppendMenuItem(MF_STRING, 7030, "无线条");
 			lineStyle.AppendMenuItem(MF_STRING, 7031, "曲目上显示线条");
-			lineStyle.AppendMenuItem(MF_STRING, 7032, "全部显示线条");
+			lineStyle.AppendMenuItem(MF_STRING, 7032, "显示全部线条");
 			lineStyle.CheckMenuRadioItem(7030, 7032, (ui.linestyle==0) ? 7030 : (ui.linestyle==1) ? 7032 : 7031);
 			lineStyle.AppendTo(menuDisplay, MF_STRING, "线条样式");
 
@@ -3902,7 +3889,7 @@ function showSettingsMenu(x,y){
 
 	menuDisplay.AppendMenuItem(MF_STRING, 7017, "标签切换栏");
 	menuDisplay.CheckMenuItem(7017,p.tag_switcherbar)
-	menuDisplay.AppendMenuItem(MF_STRING, 7018, "隐藏菜单按钮");
+	menuDisplay.AppendMenuItem(MF_STRING, 7018, "折叠按钮");
 	menuDisplay.CheckMenuItem(7018,p.showFiltersTogglerBtn)
 	var searchbar = window.CreatePopupMenu();
 	searchbar.AppendMenuItem(MF_STRING, 7005, "隐藏");
@@ -3923,7 +3910,7 @@ function showSettingsMenu(x,y){
 	var lineStyle = window.CreatePopupMenu();
 	lineStyle.AppendMenuItem(MF_STRING, 7030, "无线条");
 	lineStyle.AppendMenuItem(MF_STRING, 7031, "曲目上显示线条");
-	lineStyle.AppendMenuItem(MF_STRING, 7032, "全部显示线条");
+	lineStyle.AppendMenuItem(MF_STRING, 7032, "显示全部线条");
 	lineStyle.CheckMenuRadioItem(7030, 7032, (ui.linestyle==0) ? 7030 : (ui.linestyle==1) ? 7032 : 7031);
 	lineStyle.AppendTo(menuDisplay, MF_STRING, "线条样式");
 
@@ -4304,7 +4291,7 @@ function on_playlist_switch() {
 function on_playback_new_track(metadb){
 	try{
 		playing_track_playcount = TF.play_count.Eval();
-	} catch (e) { /* 静默忽略 */ }
+	} catch (e) {   }
 	if(window.IsVisible) {
 		window.Repaint();
 	}
@@ -4327,7 +4314,7 @@ function on_metadb_changed(metadbs, fromhook) {
 		if(fb.IsPlaying && metadbs.Count==1 && metadbs[0].RawPath==fb.GetNowPlaying().RawPath && TF.play_count.Eval()==(playing_track_new_count)) {
 			playing_track_playcount = playing_track_new_count;
 		}
-	} catch (e) { /* 静默忽略 */ }
+	} catch (e) {   }
 	if(window.IsVisible){
 		if(!fromhook) timer.lib_update('on_metadb_changed');
 	} else if(!fromhook) set_update_function("lib.update('on_metadb_changed')");
@@ -4440,7 +4427,7 @@ function on_drag_over(action, x, y, mask) {
 		pman.on_mouse("move", x, y);
 	};
 	try{
-	} catch (e) { /* 静默忽略 */ }
+	} catch (e) {   }
     p.m_x = x;
     p.m_y = y;
 }
@@ -4623,22 +4610,22 @@ function get_images() {
 function darkApply(area, val) {
 	if (!(area === 'library' || area === 'all')) return;
 	properties.darklayout = val;
-	try { window.SetProperty("显示·深色布局", val); } catch (eD1) { /* 静默忽略 */ }
-	try { on_colours_changed(); } catch (eD2) { /* 静默忽略 */ }
-	try { window.Repaint(); } catch (eD3) { /* 静默忽略 */ }
+	try { window.SetProperty("显示·深色布局", val); } catch (eD1) {   }
+	try { on_colours_changed(); } catch (eD2) {   }
+	try { window.Repaint(); } catch (eD3) {   }
 }
 
 function on_notify_data(name, info) {
 	if (name === 'eole_theme_dark') { var _s = String(info === undefined ? '' : info), _i = _s.indexOf('|'), _a = (_i >= 0 ? _s.substring(0, _i) : _s), _v = ((_i >= 0 ? _s.substring(_i + 1) : '') === '1'); darkApply(_a, _v); return; }
 	if (typeof syncStateFromNotify === 'function' && syncStateFromNotify(name, info)) {
-		try { window.Repaint(); } catch (eSyncRp) { /* 静默忽略 */ }
+		try { window.Repaint(); } catch (eSyncRp) {   }
 	}
     switch(name) {
-		case "fw_values": try { fw_adopt(info); } catch (eFV) { /* 静默忽略 */ } window.Repaint(); break;
+		case "fw_values": try { fw_adopt(info); } catch (eFV) {   } window.Repaint(); break;
 		case "fullscreenWallpaper":
 			fw_setOn(info);
-			try { window.SupportPseudoTransparency = !!info; } catch (e) { /* 静默忽略 */ }
-			try { get_colors(); } catch (eGC) { /* 静默忽略 */ }
+			try { window.SupportPseudoTransparency = !!info; } catch (e) {   }
+			try { get_colors(); } catch (eGC) {   }
 			window.Repaint();
 		break;
 		case "fullscreenWallpaperRepaint":
@@ -4663,16 +4650,19 @@ function on_notify_data(name, info) {
 			properties.album_customGroup_label = info;
 			window.SetProperty("显示·专辑自定义分组名称", properties.album_customGroup_label);
 			g_tagswitcherbar.on_init();
+		window.Repaint();
 		break;
 		case "genre_customGroup_label":
 			properties.genre_customGroup_label = info;
 			window.SetProperty("显示·流派自定义分组名称", properties.genre_customGroup_label);
 			g_tagswitcherbar.on_init();
+		window.Repaint();
 		break;
 		case "artist_customGroup_label":
 			properties.artist_customGroup_label = info;
 			window.SetProperty("显示·艺术家自定义分组名称", properties.artist_customGroup_label);
 			g_tagswitcherbar.on_init();
+		window.Repaint();
 		break;
 		case "colors":
 			globalProperties.colorsMainPanel = info;

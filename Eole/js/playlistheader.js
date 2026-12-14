@@ -101,25 +101,25 @@ buttons = {
     },false,null,null,ButtonStates.normal),
     groupToggle: new SimpleButton(1, 8, 20, 20, "groupToggle", "分组标题：开（点击切换）", function () {
         sgState = !sgState;
-        try { window.SetProperty("主面板·分组标题状态", sgState); } catch (eSGS0) { /* 静默忽略 */ }
+        try { window.SetProperty("主面板·分组标题状态", sgState); } catch (eSGS0) {   }
         refreshGroupToggleBtn();
         window.Repaint();
-        try { window.NotifyOthers("showGroupHeaders_set", sgState); } catch (eSGS1) { /* 静默忽略 */ }
+        try { window.NotifyOthers("showGroupHeaders_set", sgState); } catch (eSGS1) {   }
     },false,null,null,ButtonStates.normal),
     autoToggle: new SimpleButton(1, 8, 20, 20, "autoToggle", "自动分组：关（仅底部播放列表）", function () {
         sgAuto = !sgAuto;
-        try { window.SetProperty("主面板·自动分组状态", sgAuto); } catch (eSGA0) { /* 静默忽略 */ }
+        try { window.SetProperty("主面板·自动分组状态", sgAuto); } catch (eSGA0) {   }
         refreshAutoToggleBtn();
         window.Repaint();
-        try { window.NotifyOthers("autoGroup_set", sgAuto); } catch (eSGA1) { /* 静默忽略 */ }
+        try { window.NotifyOthers("autoGroup_set", sgAuto); } catch (eSGA1) {   }
     },false,null,null,ButtonStates.normal),
     templateToggle: new SimpleButton(1, 8, 20, 20, "templateToggle", "分组方式：按专辑（默认）（点击切换）", function () {
         sgClassical = !sgClassical;
-        try { window.SetProperty("主面板·古典分组状态", sgClassical); } catch (eSGT0) { /* 静默忽略 */ }
+        try { window.SetProperty("主面板·古典分组状态", sgClassical); } catch (eSGT0) {   }
         refreshTemplateToggleBtn();
         window.Repaint();
         var sgSendTemplateState = function () {
-            try { window.NotifyOthers("groupTemplate_set", sgClassical); } catch (eSGT1) { /* 静默忽略 */ }
+            try { window.NotifyOthers("groupTemplate_set", sgClassical); } catch (eSGT1) {   }
         };
         sgSendTemplateState();
         if (sgTemplateRetry1) clearTimeout(sgTemplateRetry1);
@@ -163,13 +163,13 @@ function sgDrawPillToggle(gr, btn, label, label_w, on) {
 	} else {
 		track_col = properties.darklayout ? GetGrey(255, hovered ? 78 : 46) : GetGrey(0, hovered ? 78 : 46);
 	}
-	try { gr.SetSmoothingMode(2); } catch (eSM0) { /* 静默忽略 */ }
+	try { gr.SetSmoothingMode(2); } catch (eSM0) {   }
 	gr.FillRoundRect(x0, y0, sgSwitchW, sh, arc, arc, track_col);
 	var kd = sgKnobD;
 	var kx = on ? x0 + sgSwitchW - sgKnobPad - kd : x0 + sgKnobPad;
 	var ky = y0 + Math.round((sh - kd) / 2);
 	gr.FillEllipse(kx, ky, kd, kd, GetGrey(255));
-	try { gr.SetSmoothingMode(0); } catch (eSM1) { /* 静默忽略 */ }
+	try { gr.SetSmoothingMode(0); } catch (eSM1) {   }
 }
 buttons.groupToggle.draw = function (gr) {
 	sgDrawPillToggle(gr, this, sgLabelTxt, sgLabelW, sgState);
@@ -707,7 +707,7 @@ function draw_menu(x, y) {
 				plman.SortByFormat(plman.ActivePlaylist, properties.TFsorting);
 			}
 		}
-		catch (e) { /* 静默忽略 */ }
+		catch (e) {   }
 		break;
 	case (idx == 3011):
 		plman.SortByFormat(plman.ActivePlaylist,"");
@@ -1026,12 +1026,12 @@ function on_paint(gr) {
 				refreshTemplateToggleBtn();
 				positionButtons();
 			}
-		} catch (eTRB) { /* 静默忽略 */ }
+		} catch (eTRB) {   }
 	}
 	try {
 		if (typeof fw_sharedOn === 'function' && fw_sharedOn() &&
 			window.SupportPseudoTransparency !== true) window.SupportPseudoTransparency = true;
-	} catch (ePT) { /* 静默忽略 */ }
+	} catch (ePT) {   }
 	try {
 		if (typeof fw_sharedOn === 'function' && !fw_sharedOn() &&
 			window.Width >= 8 && window.Height >= 8) {
@@ -1039,7 +1039,7 @@ function on_paint(gr) {
 				? colors.normal_bg : ((typeof fw_solidBgColour === 'function') ? fw_solidBgColour() : 0xff1e1e1e);
 			gr.FillSolidRect(0, 0, window.Width, window.Height, bgOwnPH);
 		}
-	} catch (eBGOwnPH) { /* 静默忽略 */ }
+	} catch (eBGOwnPH) {   }
 	if(g_pinfo.refresh_needed > 0) {
 		g_pinfo.refresh(true, 10 + g_pinfo.refresh_needed);
 		g_pinfo.refresh_needed = 0;
@@ -1235,23 +1235,23 @@ function on_playback_stop(reason) {
 function darkApply(area, val) {
 	if (!(area === 'playlists' || area === 'all')) return;
 	properties.darklayout = val;
-	try { window.SetProperty("显示·深色布局", val); } catch (eD1) { /* 静默忽略 */ }
-	try { get_colors(); } catch (eD2) { /* 静默忽略 */ }
-	try { positionButtons(); } catch (eD3) { /* 静默忽略 */ }
-	try { window.Repaint(); } catch (eD4) { /* 静默忽略 */ }
+	try { window.SetProperty("显示·深色布局", val); } catch (eD1) {   }
+	try { get_colors(); } catch (eD2) {   }
+	try { positionButtons(); } catch (eD3) {   }
+	try { window.Repaint(); } catch (eD4) {   }
 }
 
 function on_notify_data(name, info) {
 	if (name === 'eole_theme_dark') { var _s = String(info === undefined ? '' : info), _i = _s.indexOf('|'), _a = (_i >= 0 ? _s.substring(0, _i) : _s), _v = ((_i >= 0 ? _s.substring(_i + 1) : '') === '1'); darkApply(_a, _v); return; }
 	if (typeof syncStateFromNotify === 'function' && syncStateFromNotify(name, info)) {
-		try { window.Repaint(); } catch (eSyncRp) { /* 静默忽略 */ }
+		try { window.Repaint(); } catch (eSyncRp) {   }
 	}
     switch(name) {
-		case "fw_values": try { fw_adopt(info); } catch (eFV) { /* 静默忽略 */ } window.Repaint(); break;
+		case "fw_values": try { fw_adopt(info); } catch (eFV) {   } window.Repaint(); break;
 		case "fullscreenWallpaper":
 			fw_setOn(info);
-			try { window.SupportPseudoTransparency = !!info; } catch (e) { /* 静默忽略 */ }
-			try { get_colors(); } catch (eGC) { /* 静默忽略 */ }
+			try { window.SupportPseudoTransparency = !!info; } catch (e) {   }
+			try { get_colors(); } catch (eGC) {   }
 			window.Repaint();
 		break;
 		case "fullscreenWallpaperRepaint":
@@ -1336,23 +1336,23 @@ function on_notify_data(name, info) {
 		break;		
 		case "showGroupHeaders_state_bottom":
 			sgState = !!info;
-			try { window.SetProperty("主面板·分组标题状态", sgState); } catch (eSGS2) { /* 静默忽略 */ }
+			try { window.SetProperty("主面板·分组标题状态", sgState); } catch (eSGS2) {   }
 			refreshGroupToggleBtn();
 			window.Repaint();
 		break;
 		case "autoGroup_query_header":
-			try { window.NotifyOthers("autoGroup_set", !!sgAuto); } catch (eAGQH) { /* 静默忽略 */ }
+			try { window.NotifyOthers("autoGroup_set", !!sgAuto); } catch (eAGQH) {   }
 		break;
 		case "autoGroup_state_bottom":
 			sgAuto = !!info;
-			try { window.SetProperty("主面板·自动分组状态", sgAuto); } catch (eSGA2) { /* 静默忽略 */ }
+			try { window.SetProperty("主面板·自动分组状态", sgAuto); } catch (eSGA2) {   }
 			refreshAutoToggleBtn();
 			window.Repaint();
 		break;
 		case "groupTemplate_state":
 			if (info && typeof info === 'object') sgClassical = !!info.classical;
 			else sgClassical = !!info;
-			try { window.SetProperty("主面板·古典分组状态", sgClassical); } catch (eSGT2) { /* 静默忽略 */ }
+			try { window.SetProperty("主面板·古典分组状态", sgClassical); } catch (eSGT2) {   }
 			refreshTemplateToggleBtn();
 			window.Repaint();
 		break;
@@ -1361,9 +1361,9 @@ function on_notify_data(name, info) {
 function on_font_changed(){
     get_font();
     themeRebuildImages();
-    try { setGroupToggleBtn(); } catch (eFC0) { /* 静默忽略 */ }
-    try { refreshGroupToggleBtn(); } catch (eFC1) { /* 静默忽略 */ }
-    try { if (typeof buttons !== "undefined" && buttons && buttons.groupToggle) positionButtons(); } catch (eFC2) { /* 静默忽略 */ }
+    try { setGroupToggleBtn(); } catch (eFC0) {   }
+    try { refreshGroupToggleBtn(); } catch (eFC1) {   }
+    try { if (typeof buttons !== "undefined" && buttons && buttons.groupToggle) positionButtons(); } catch (eFC2) {   }
     window.Repaint();
 }
 
@@ -1374,11 +1374,11 @@ function on_init(){
 	g_pinfo = new playlistInfo();
 	g_pinfo.refresh_needed = 4;
 	positionButtons();
-	try { window.NotifyOthers("showGroupHeaders_query", true); } catch (eSGQ) { /* 静默忽略 */ }
-	try { window.NotifyOthers("groupTemplate_query", true); } catch (eGTQ) { /* 静默忽略 */ }
-	try { window.NotifyOthers("autoGroup_set", !!sgAuto); } catch (eAGS0) { /* 静默忽略 */ }
+	try { window.NotifyOthers("showGroupHeaders_query", true); } catch (eSGQ) {   }
+	try { window.NotifyOthers("groupTemplate_query", true); } catch (eGTQ) {   }
+	try { window.NotifyOthers("autoGroup_set", !!sgAuto); } catch (eAGS0) {   }
 	setTimeout(function(){
-		try { window.NotifyOthers("autoGroup_set", !!sgAuto); } catch (eAGS) { /* 静默忽略 */ }
+		try { window.NotifyOthers("autoGroup_set", !!sgAuto); } catch (eAGS) {   }
 	}, 400);
 }
 on_init();

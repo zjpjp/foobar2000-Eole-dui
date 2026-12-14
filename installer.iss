@@ -146,6 +146,7 @@ const
 
 var
   ModeApplied: Boolean;
+  LastDetectDir: String;
 
 function AddFontResourceW(lpFilename: String): Integer;
   external 'AddFontResourceW@gdi32.dll stdcall';
@@ -443,19 +444,54 @@ begin
     Result := ExpandConstant('{userdocs}\foobar2000');
 end;
 
-// ---- 安装模式：勾选＝标准安装，不勾＝便携安装 ----
-// 标准：用户 AppData 下的 foobar2000-v2（主题在其 themes 子目录）；便携：所选目录下的 profile（主题在同级 themes）。
-// 进入“选择任务”页时按目录实际情况预判一次，之后完全以用户勾选为准。
+// ---- 安装模式：先按目录证据判定，勾选只用来预置/覆盖 ----
+// foobar2000 自身的规则：程序目录下有 profile 就用它（便携），没有才用 AppData 下的 foobar2000-v2。
+// 证据取“profile 目录存在”或“configuration\config.sqlite 存在”；两边都有时按 foobar2000 自己的规则优先便携。
+// 勾选在进入任务页时按探测结果预置，用户改过就以用户为准（换了目录才重算）；静默安装直接按探测结果落位。
 
-function PortableModeDetected(Root: String): Boolean;
+function AppDataRoot: String;
 begin
-  Result := DirExists(AddBackslash(Root) + 'portable')
-         or FileExists(AddBackslash(Root) + 'portable')
-         or DirExists(AddBackslash(Root) + 'profile');
+  Result := ExpandConstant('{userappdata}\foobar2000-v2');
+end;
+
+
+function HasPortableProfile(Root: String): Boolean;
+begin
+  Result := DirExists(AddBackslash(Root) + 'profile')
+         or FileExists(AddBackslash(Root) + 'profile\configuration\config.sqlite');
+end;
+
+function HasStdProfile: Boolean;
+begin
+  Result := DirExists(AppDataRoot)
+         or FileExists(AddBackslash(AppDataRoot) + 'configuration\config.sqlite');
+end;
+
+// 0 = 便携安装，1 = 标准安装，-1 = 两边都没有痕迹（全新）
+// 两边都有时取便携：foobar2000 自己就是“程序目录下有 profile 就优先用它”。
+function DetectInstallMode(Root: String): Integer;
+begin
+  if HasPortableProfile(Root) then
+    Result := 0
+  else if HasStdProfile then
+    Result := 1
+  else
+    Result := -1;
 end;
 
 function IsStandardInstall: Boolean;
+var
+  M: Integer;
 begin
+  if WizardSilent then
+  begin
+    M := DetectInstallMode(WizardDirValue);
+    if M >= 0 then
+    begin
+      Result := (M = 1);
+      Exit;
+    end;
+  end;
   Result := WizardIsTaskSelected('stdmode');
 end;
 
@@ -498,13 +534,32 @@ begin
     end;
 end;
 
-// 首次进入“选择任务”页时按目录预判一次（之后用户自己改的以用户为准）
+// 进入“选择任务”页时按目录预置勾选；目录没变就不重设，保留用户的手动选择
 procedure ApplyDefaultMode;
+var
+  M: Integer;
 begin
-  if ModeApplied then
+  if ModeApplied and (LastDetectDir = WizardDirValue) then
     Exit;
+  LastDetectDir := WizardDirValue;
+  // 只有确认存在 AppData\foobar2000-v2 才自动勾选标准安装；
+  // 其余情况（便携布局 / 主程序刚装还没运行过）一律不勾，交给客户自己判断。
+  M := DetectInstallMode(WizardDirValue);
+  SetStdModeChecked(M = 1);
   ModeApplied := True;
-  SetStdModeChecked(not PortableModeDetected(WizardDirValue));
+end;
+
+function DetectModeHint: String;
+var
+  M: Integer;
+begin
+  M := DetectInstallMode(WizardDirValue);
+  if M = 0 then
+    Result := '（检测到该目录下有 profile，按便携安装）'
+  else if M = 1 then
+    Result := '（检测到 AppData 下的 foobar2000-v2，按标准安装）'
+  else
+    Result := '（未检测到 AppData 下的配置，按你勾选的方式）';
 end;
 
 procedure CurPageChanged(CurPageID: Integer);
@@ -514,7 +569,7 @@ begin
   else if CurPageID = wpReady then
   begin
     WizardForm.ReadyMemo.Lines.Add('');
-    WizardForm.ReadyMemo.Lines.Add('安装方式：' + ModeCaption);
+    WizardForm.ReadyMemo.Lines.Add('安装方式：' + ModeCaption + DetectModeHint);
     WizardForm.ReadyMemo.Lines.Add('配置与主题写入：' + GetProfileRoot(''));
     if DetectHostBits = 32 then
       WizardForm.ReadyMemo.Lines.Add('宿主位数：32 位（组件写入 user-components）')

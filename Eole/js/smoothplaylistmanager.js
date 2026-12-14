@@ -190,7 +190,7 @@ function pmLoadGroups() {
 function pmSaveGroups() {
 	try {
 		window.SetProperty("分组·数据", JSON.stringify({ groups: pmGroups, map: pmGroupMap }));
-	} catch (ePS) { /* 静默忽略 */ }
+	} catch (ePS) {   }
 }
 function pmFindGroup(gid) {
 	for(var i = 0; i < pmGroups.length; i++) {
@@ -295,7 +295,6 @@ function CreateAutoPlaylist(pl_place, pl_name, query) {
 			plman.ShowAutoPlaylistUI(plman.PlaylistCount-1);
 		}
 	} catch (e) {
-	/* 静默忽略 */
 	}
 }
 
@@ -738,7 +737,6 @@ oScrollbar = function(themed) {
                 this.theme.SetPartAndStateId(6, 1);
                 this.theme.DrawThemeBackground(gr, this.x, this.y, this.w, this.h);
             } catch (e) {
-            /* 静默忽略 */
             };
         } else {
         };
@@ -1847,7 +1845,7 @@ oBrowser = function(name) {
 		this.resetTimer();
 		try{
 			this.timerStartTime = Date.now();
-		}catch (e) { /* 静默忽略 */ }
+		}catch (e) {   }
 		brw.timerCounter = 0;
 		this.g_time = setInterval(function() {
 			brw.timerCounter++;
@@ -1856,7 +1854,7 @@ oBrowser = function(name) {
 				if(Math.abs(brw.timerStartTime+brw.timerCounter*globalProperties.refreshRate-Date.now())>500){
 					brw.startTimer();
 				}
-			}catch (e) { /* 静默忽略 */ }
+			}catch (e) {   }
 			brw.timerScript();
 		}, globalProperties.refreshRate);
 	}
@@ -1935,7 +1933,7 @@ oBrowser = function(name) {
 				try {
 					var nm = utils.InputBox(window.ID, "重命名分组：" + grp.name, "重命名分组", grp.name, true);
 					if(nm && nm != "") { grp.name = nm; pmSaveGroups(); this.populate(true, 9, false); this.repaint(); }
-				} catch (eR) { /* 静默忽略 */ }
+				} catch (eR) {   }
 				break;
 			case (idx == 302): {
 				var del_grp = grp;
@@ -2091,7 +2089,6 @@ oBrowser = function(name) {
 					window.Repaint();
 				}
 			} catch (e) {
-			/* 静默忽略 */
 			}
             this.repaint();
             break;
@@ -2172,7 +2169,7 @@ oBrowser = function(name) {
                     if (isFinite(rv) && rv > 1) { hits.push(lib[i]); rIdx.push(rv); }
                 }
                 if (!hits.length) {
-                    try { utils.MessageBox('媒体库里没有评级高于 1 星的曲目（当前评级保存在文件标签）。', properties.top_rated, 0x0, 0x30); } catch (eM) { /* 静默忽略 */ }
+                    try { utils.MessageBox('媒体库里没有评级高于 1 星的曲目（当前评级保存在文件标签）。', properties.top_rated, 0x0, 0x30); } catch (eM) {   }
                     break;
                 }
                 plman.CreatePlaylist(total, properties.top_rated);
@@ -2415,7 +2412,7 @@ function on_paint(gr) {
 	try {
 		if (typeof fw_sharedOn === 'function' && fw_sharedOn() &&
 			window.SupportPseudoTransparency !== true) window.SupportPseudoTransparency = true;
-	} catch (ePT) { /* 静默忽略 */ }
+	} catch (ePT) {   }
 	update_size && on_size(window.Width, window.Height);
 	Update_Required_function !== '' && eval(get_update_function());
 
@@ -2429,7 +2426,7 @@ function on_paint(gr) {
                 ? colors.normal_bg : ((typeof fw_solidBgColour === 'function') ? fw_solidBgColour() : 0xff1e1e1e);
             gr.FillSolidRect(0, 0, ww, wh, bgOwnPM);
         }
-    } catch (eBGOwnPM) { /* 静默忽略 */ }
+    } catch (eBGOwnPM) {   }
 
     if (!g_1x1) {
         // draw background under playlist
@@ -2874,7 +2871,6 @@ function on_key_down(vkey) {
 							window.Repaint();
 						}
 					} catch (e) {
-					/* 静默忽略 */
 					}					
                     break;
                 case VK_F3:
@@ -3181,22 +3177,22 @@ function g_sendResponse() {
 function darkApply(area, val) {
 	if (!(area === 'playlists' || area === 'all')) return;
 	properties.darklayout = val;
-	try { window.SetProperty("显示·深色布局", val); } catch (eD1) { /* 静默忽略 */ }
-	try { on_colours_changed(); } catch (eD2) { /* 静默忽略 */ }
-	try { brw.repaint(); } catch (eD3) { /* 静默忽略 */ }
+	try { window.SetProperty("显示·深色布局", val); } catch (eD1) {   }
+	try { on_colours_changed(); } catch (eD2) {   }
+	try { brw.repaint(); } catch (eD3) {   }
 }
 
 function on_notify_data(name, info) {
 	if (name === 'eole_theme_dark') { var _s = String(info === undefined ? '' : info), _i = _s.indexOf('|'), _a = (_i >= 0 ? _s.substring(0, _i) : _s), _v = ((_i >= 0 ? _s.substring(_i + 1) : '') === '1'); darkApply(_a, _v); return; }
 	if (typeof syncStateFromNotify === 'function' && syncStateFromNotify(name, info)) {
-		try { window.Repaint(); } catch (eSyncRp) { /* 静默忽略 */ }
+		try { window.Repaint(); } catch (eSyncRp) {   }
 	}
     switch(name) {
-		case "fw_values": try { fw_adopt(info); } catch (eFV) { /* 静默忽略 */ } window.Repaint(); break;
+		case "fw_values": try { fw_adopt(info); } catch (eFV) {   } window.Repaint(); break;
 		case "fullscreenWallpaper":
 			fw_setOn(info);
-			try { window.SupportPseudoTransparency = !!info; } catch (e) { /* 静默忽略 */ }
-			try { get_colors(); } catch (eGC) { /* 静默忽略 */ }
+			try { window.SupportPseudoTransparency = !!info; } catch (e) {   }
+			try { get_colors(); } catch (eGC) {   }
 			window.Repaint();
 		break;
 		case "fullscreenWallpaperRepaint":
@@ -3296,7 +3292,7 @@ function on_drag_over(action, x, y, mask) {
 		} else {
 			action.Text = "新建播放列表";
 		}
-	} catch (e) { /* 静默忽略 */ }
+	} catch (e) {   }
 
     g_dragndrop_x = x;
     g_dragndrop_y = y;
@@ -3352,7 +3348,6 @@ function on_drag_drop(action, x, y, mask) {
 					window.Repaint();
 				}
 			} catch (e) {
-			/* 静默忽略 */
 			}
 		}
 		if(drop_into_group) {
@@ -3362,7 +3357,7 @@ function on_drag_drop(action, x, y, mask) {
 				var dg = pmFindGroup(drop_into_group);
 				if(dg) { dg.collapsed = false; pmSaveGroups(); }
 				brw.populate(true, 18, false);
-			} catch (eDG) { /* 静默忽略 */ }
+			} catch (eDG) {   }
 		}
         if(drop_done) {
             // create a timer to blink the playlist item where tracks have been droped!

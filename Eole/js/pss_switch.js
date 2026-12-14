@@ -79,7 +79,7 @@ oPanelSetting = function (name, file_prefix, default_value, min_value, max_value
 		g_avoid_on_metadb_changed = true;
 		this.value = new_value;
 		if (typeof onPanelSettingChanged === 'function') {
-			try { onPanelSettingChanged(this.name, this.value); } catch (eHook) { /* 静默忽略 */ }
+			try { onPanelSettingChanged(this.name, this.value); } catch (eHook) {   }
 		}
 		window.NotifyOthers("g_avoid_on_metadb_changed",true);			
 		window.NotifyOthers(this.name,this.value);	
@@ -128,7 +128,6 @@ oPanelSetting = function (name, file_prefix, default_value, min_value, max_value
 			if (!isFinite(v)) return;
 			this.setValue(v);
 		} catch (e) {
-		/* 静默忽略 */
 		}				
 	}		
 	this.getFileValue();
@@ -150,7 +149,7 @@ function syncStateFromNotify(name, info) {
 	if (v === ps.value) return false;
 	ps.value = v;
 	if (typeof onPanelSettingChanged === 'function') {
-		try { onPanelSettingChanged(name, v); } catch (eHookSync) { /* 静默忽略 */ }
+		try { onPanelSettingChanged(name, v); } catch (eHookSync) {   }
 	}
 	return true;
 }
@@ -158,8 +157,6 @@ function syncStateFromNotify(name, info) {
 var main_panel_state = new oPanelSetting("main_panel_state", "MAINPANEL_", 0, 0, 7);
 var layout_state = new oPanelSetting("layout_state", "LAYOUT_", 0, 0, 1);
 
-// ===== 界面缩放（DPI）=====
-// 0 = 跟随系统 DPI；1..5 = 100% / 125% / 150% / 175% / 200%
 var interface_scaling_mode = new oPanelSetting("interface_scaling_mode", "INTERFACESCALING_", 0, 0, 5, true, false);
 
 var EoleScaling = {
@@ -171,14 +168,13 @@ var EoleScaling = {
 		try {
 			var dpi = window.DPI;
 			if (typeof dpi === 'number' && isFinite(dpi) && dpi > 0) return dpi / 96;
-		} catch (eDPI) { /* 静默忽略 */ }
+		} catch (eDPI) {   }
 		return 1;
 	},
 	getMode: function () {
 		var mode = Number(interface_scaling_mode.getValue());
 		return this.isValidMode(mode) ? mode : 0;
 	},
-	// 自动档：系统 DPI 系数取最接近的 5 档（100/125/150/175/200）
 	quantFactor: function (f) {
 		var steps = [1, 1.25, 1.5, 1.75, 2];
 		var v = Number(f);
@@ -195,14 +191,12 @@ var EoleScaling = {
 		if (mode !== 0) return this.FACTORS[mode];
 		return this.quantFactor(this.systemFactor());
 	},
-	// 几何尺寸：只用于逻辑常量，不用于窗口尺寸、鼠标坐标、CUI 字体
 	scale: function (logicalSize) {
 		var n = Number(logicalSize);
 		if (!(n > 0)) return 0;
 		var scaled = n * this.getFactor();
 		return (scaled - Math.floor(scaled) <= 0.5) ? Math.floor(scaled) : Math.round(scaled);
 	},
-	// 字号：至少 1px
 	fontSize: function (logicalSize) {
 		var n = Number(logicalSize);
 		if (!(n > 0)) return 1;
@@ -210,9 +204,9 @@ var EoleScaling = {
 	},
 	setMode: function (mode) {
 		if (!this.isValidMode(mode)) return;
-		try { interface_scaling_mode.getFileValue(); } catch (eGFV) { /* 静默忽略 */ }
+		try { interface_scaling_mode.getFileValue(); } catch (eGFV) {   }
 		interface_scaling_mode.setValue(mode, false);
-		try { window.NotifyOthers("interface_scaling_mode", mode); } catch (eN0) { /* 静默忽略 */ }
+		try { window.NotifyOthers("interface_scaling_mode", mode); } catch (eN0) {   }
 		if (typeof RefreshPSS === 'function') RefreshPSS();
 	},
 	onNotify: function (name, info) {

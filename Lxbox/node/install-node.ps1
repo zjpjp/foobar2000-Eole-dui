@@ -41,15 +41,31 @@ $urls = @(
     "https://nodejs.org/dist/$Version/$zipName"
 )
 
+# 下载走 Net.WebClient：比 Invoke-WebRequest 省内存，也不会整包先读进内存再落盘。
+function Fetch-Zip([string]$u, [string]$out) {
+    $wc = New-Object Net.WebClient
+    try {
+        try { $wc.Headers.Add('User-Agent', 'Lxbox-install-node/1.0') } catch { }
+        $wc.DownloadFile($u, $out)
+    } finally { $wc.Dispose() }
+}
+
 $ok = $false
 foreach ($u in $urls) {
-    try {
-        Say "下载 $u"
-        if (Test-Path -LiteralPath $zipPath) { Remove-Item -LiteralPath $zipPath -Force -ErrorAction SilentlyContinue }
-        Invoke-WebRequest -Uri $u -OutFile $zipPath -TimeoutSec 900 -UseBasicParsing
-        if ((Get-Item -LiteralPath $zipPath).Length -gt 10MB) { $ok = $true; break }
-        Say '文件过小，换下一个源'
-    } catch { Say ('失败：' + $_.Exception.Message) }
+    for ($attempt = 1; $attempt -le 2; $attempt++) {
+        try {
+            Say "下载 $u（第 $attempt 次）"
+            if (Test-Path -LiteralPath $zipPath) { Remove-Item -LiteralPath $zipPath -Force -ErrorAction SilentlyContinue }
+            Fetch-Zip $u $zipPath
+            if ((Get-Item -LiteralPath $zipPath).Length -gt 20MB) { $ok = $true; break }
+            Say '文件过小，换下一个源'
+            break
+        } catch {
+            Say ('失败：' + $_.Exception.Message)
+            Remove-Item -LiteralPath $zipPath -Force -ErrorAction SilentlyContinue
+        }
+    }
+    if ($ok) { break }
 }
 if (-not $ok) {
     Remove-Item -LiteralPath $lockFile -Force -ErrorAction SilentlyContinue

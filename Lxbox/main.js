@@ -11238,10 +11238,19 @@ function installNodeAction() {
     return;
   }
   NODE_INSTALL_BUSY = true;
-  setStatus('正在下载内置 Node（约 30 MB，无需管理员）…');
+  setStatus('正在下载内置 Node（约 80 MB，无需管理员，请耐心等待）…');
   repaint();
-  var ok = runShellOpen('powershell.exe',
-    '-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + script + '"');
+  // 下载动辄几十 MB，必须脱离面板生命周期：WshShell 直启、不等待、不设超时。
+  // 之前用 utils.RunCmdAsync(..., 8000)，8 秒超时会终止整个进程树，下载必然中途被杀。
+  var psArgs = '-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + script + '"';
+  var ok = false;
+  try {
+    var shNode = new ActiveXObject('WScript.Shell');
+    shNode.Run('powershell.exe ' + psArgs, 0, false);
+    ok = true;
+  } catch (eNRun) {
+    try { utils.RunCmdAsync('powershell.exe', psArgs, '', 1, 0); ok = true; } catch (eNRun2) { ok = false; }
+  }
   if (!ok) {
     NODE_INSTALL_BUSY = false;
     NODE_INSTALL_FAIL_AT = Date.now();
@@ -11266,11 +11275,11 @@ function installNodeAction() {
         try { bridgeEnsureStarted(); } catch (eS) { }
         return;
       }
-      if (nodePollCount >= 200) {
+      if (nodePollCount >= 600) {
         nodePollTimer = 0;
         NODE_INSTALL_BUSY = false;
         NODE_INSTALL_FAIL_AT = Date.now();
-        setStatus('内置 Node 下载超时（10 分钟）：请检查网络后点「安装 Node」重试', true);
+        setStatus('内置 Node 下载超时（30 分钟）：请检查网络后点「安装 Node」重试', true);
         repaint();
         return;
       }
@@ -11291,7 +11300,7 @@ function bridgeAutoPrepareNode() {
   var yes = true;
   try {
     if (typeof utils.MessageBox === 'function') {
-      yes = utils.MessageBox('Lxbox 需要内置 Node 运行环境（约 30 MB）。\n\n' +
+      yes = utils.MessageBox('Lxbox 需要内置 Node 运行环境（约 80 MB）。\n\n' +
                              '下载后只保留 node.exe，放在 Lxbox\\node，不需要管理员权限。\n\n是否现在下载？',
                              '准备运行环境', 4, 32) === 6;
     }

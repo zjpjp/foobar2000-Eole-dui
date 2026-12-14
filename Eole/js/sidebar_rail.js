@@ -2,10 +2,10 @@
 
 
 if (typeof GetGrey === 'undefined') {
-    try { include(fb.ProfilePath + 'Eole\\js\\theme_common.js'); } catch (e0) { /* 静默忽略 */ }
+    try { include(fb.ProfilePath + 'Eole\\js\\theme_common.js'); } catch (e0) {   }
 }
 if (typeof panelSetting === 'undefined') {
-    try { include(fb.ProfilePath + 'Eole\\js\\pss_switch.js'); } catch (e1) { /* 静默忽略 */ }
+    try { include(fb.ProfilePath + 'Eole\\js\\pss_switch.js'); } catch (e1) {   }
 }
 
 try {
@@ -14,7 +14,7 @@ try {
         version: (typeof globalProperties !== 'undefined' && globalProperties.theme_version) ? globalProperties.theme_version : '',
         features: { drag_n_drop: false }
     });
-} catch (eDefine) { /* 静默忽略 */ }
+} catch (eDefine) {   }
 
 var properties = {
     darklayout: window.GetProperty("显示·深色布局", false),
@@ -24,7 +24,8 @@ var properties = {
 
 var ww = 0, wh = 0;
 
-var RAIL_HEADER_GLYPH = '\uF168';
+var RAIL_HEADER_GLYPH_EXPANDED = '\uE8A0';
+var RAIL_HEADER_GLYPH_COLLAPSED = '\uE89F';
 
 var RAIL_ITEMS = [
     { mode: 0, label: '本地音乐', glyph: '\uE8F1' },
@@ -75,7 +76,7 @@ function railIconFontSize() {
     try {
         if (typeof g_font !== 'undefined' && g_font.plus1 && g_font.plus1.Size > 0)
             return g_font.plus1.Size + 5;
-    } catch (eSize) { /* 静默忽略 */ }
+    } catch (eSize) {   }
     return 20;
 }
 
@@ -157,7 +158,7 @@ function railDrawTextUnderline(gr, tx, text, font, r) {
 function railScale() {
     try {
         if (typeof g_fsize === 'number' && g_fsize > 0) return g_fsize / 12;
-    } catch (eRS) { /* 静默忽略 */ }
+    } catch (eRS) {   }
     var s = railIconFontSize() / 18;
     return s > 0 ? s : 1;
 }
@@ -171,7 +172,7 @@ function railSyncExpandedWidth(force) {
     var want = railExpandedWidth();
     if (!force && want === g_rail.expandedW) return;
     g_rail.expandedW = want;
-    try { window.NotifyOthers('rail_expanded_w', want); } catch (eRW) { /* 静默忽略 */ }
+    try { window.NotifyOthers('rail_expanded_w', want); } catch (eRW) {   }
 }
 
 function railItemGap(iconH, scale) {
@@ -221,7 +222,13 @@ function railCollapsedRowX() {
 }
 
 function railCellOffsetY() {
-    return Math.max(0, Math.round(((g_rail.rowH || 44) - railCellSize()) / 2));
+    return Math.max(0, Math.round((33 - railCellSize()) / 2)); // 折叠态网格顶部偏移：头部按钮对齐主面板标题栏内容中线(33)，头部与导航项整体上移并保持等间距
+}
+
+function railItemOffsetY(rowH) {
+    // 展开态（行高 rowH）与折叠态（格子 railCellSize）的导航图标垂直中心对齐，切换侧栏时 7 个图标不会上下跳
+    var c = railCellSize();
+    return railCellOffsetY() + Math.round((c - (rowH || g_rail.rowH || 44)) / 2);
 }
 
 function railCellRadius(r) {
@@ -246,7 +253,7 @@ function railMeasureLabels(gr, font) {
             maxW = Math.max(maxW, gr.CalcTextWidth(g_rail.items[i].label, font));
         }
         maxW = Math.max(maxW, gr.CalcTextWidth('折叠边栏', font));
-    } catch (eLC) { /* 静默忽略 */ }
+    } catch (eLC) {   }
     g_rail.labelW = Math.max(0, Math.round(maxW));
     g_rail.labelSig = sig;
 }
@@ -271,7 +278,7 @@ function railHeaderRect() {
         var c = railCellSize();
         return { x: railCollapsedRowX(), y: railCellOffsetY() - g_rail.scroll, w: c, h: c };
     }
-    return { x: 0, y: -g_rail.scroll, w: Math.max(1, ww), h: g_rail.rowH };
+    return { x: 0, y: railCellOffsetY() - g_rail.scroll, w: Math.max(1, ww), h: railCellSize() }; // 展开态头部与折叠态共用同一顶部偏移与格高：切换时折叠按钮图标位置不跳动
 }
 
 function railItemRect(i) {
@@ -285,7 +292,7 @@ function railItemRect(i) {
     }
     return {
         x: 0,
-        y: (i + 1) * (g_rail.rowH + g_rail.gap) - g_rail.scroll,
+        y: (i + 1) * (g_rail.rowH + g_rail.gap) - g_rail.scroll + railItemOffsetY(g_rail.rowH),
         w: Math.max(1, ww), h: g_rail.rowH
     };
 }
@@ -374,14 +381,14 @@ function railDrawScrollbar(gr) {
 function on_paint(gr) {
     try {
         if (window.SupportPseudoTransparency !== true) window.SupportPseudoTransparency = true;
-    } catch (ePT) { /* 静默忽略 */ }
+    } catch (ePT) {   }
     if (!ww || !wh || ww < 8 || wh < 8) return;
 
     var railGlassNow = false;
     try { railGlassNow = (typeof fw_sharedOn === 'function') ? !!fw_sharedOn() : (window.SupportPseudoTransparency === true); } catch (eGW) { railGlassNow = false; }
     if (!railGlassNow) {
-        if (window.SupportPseudoTransparency === true) { try { window.SupportPseudoTransparency = false; } catch (ePG) { /* 静默忽略 */ } }
-        try { gr.FillSolidRect(0, 0, ww, wh, colors.normal_bg); } catch (eBG) { /* 静默忽略 */ }
+        if (window.SupportPseudoTransparency === true) { try { window.SupportPseudoTransparency = false; } catch (ePG) {   } }
+        try { gr.FillSolidRect(0, 0, ww, wh, colors.normal_bg); } catch (eBG) {   }
     }
     gr.SetTextRenderingHint(globalProperties.TextRendering);
 
@@ -397,7 +404,7 @@ function on_paint(gr) {
         var fadeH = Math.min(colors.rail_fade_h, wh);
         if (fadeH > 0)
             gr.FillGradRect(0, wh - fadeH, ww, fadeH, 90, colors.rail_fade_2, colors.rail_fade_1, 1);
-    } catch (eFade) { /* 静默忽略 */ }
+    } catch (eFade) {   }
     railDrawScrollbar(gr);
 }
 
@@ -433,7 +440,8 @@ function railDrawHeader(gr, iconFont, labelFont) {
     var drawY = railExpanded() ? r.y + Math.round((r.h - iconBox) / 2) : r.y;
     var drawH = railExpanded() ? iconBox : r.h;
     if (iconFont) {
-        gr.DrawText(RAIL_HEADER_GLYPH, iconFont, colors.rail_txt, drawX, drawY, drawW, drawH,
+        var headerGlyph = railExpanded() ? RAIL_HEADER_GLYPH_EXPANDED : RAIL_HEADER_GLYPH_COLLAPSED;
+        gr.DrawText(headerGlyph, iconFont, colors.rail_txt, drawX, drawY, drawW, drawH,
             DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
     }
     if (railExpanded() && labelFont) {
@@ -460,12 +468,12 @@ function railToggleCollapse() {
             try {
                 fb.ShowPopupMessage('窗口太窄：展开 ' + want + 'px 侧栏会让主区过窄。\n请把窗口拉宽到 ' +
                     brk + 'px 以上再展开。', '折叠侧边栏');
-            } catch (ePM) { /* 静默忽略 */ }
+            } catch (ePM) {   }
             return;
         }
     }
-    try { if (typeof railCollapsePrefSet === 'function') railCollapsePrefSet(next); } catch (ePS) { /* 静默忽略 */ }
-    try { window.NotifyOthers('eole_layout', true); } catch (eEL) { /* 静默忽略 */ }
+    try { if (typeof railCollapsePrefSet === 'function') railCollapsePrefSet(next); } catch (ePS) {   }
+    try { window.NotifyOthers('eole_layout', true); } catch (eEL) {   }
     window.Repaint();
 }
 
@@ -476,7 +484,7 @@ function railSelect(i) {
     if (item.mode === 5 && g_rail.mpvOk === 0) { railWarn('mpv'); return; }
     if (typeof main_panel_state === 'undefined') return;
     if (Number(main_panel_state.value) === item.mode) return;
-    try { main_panel_state.setValue(item.mode); } catch (eSet) { /* 静默忽略 */ }
+    try { main_panel_state.setValue(item.mode); } catch (eSet) {   }
     window.Repaint();
 }
 
@@ -485,7 +493,7 @@ function railTooltipRefresh(hdr, idx) {
         if (!g_tooltip) return;
         if (railExpanded()) { g_tooltip.Deactivate(); return; }
         var delay = 500;
-        try { if (globalProperties && globalProperties.tooltip_button_delay > 0) delay = globalProperties.tooltip_button_delay; } catch (eDelay) { /* 静默忽略 */ }
+        try { if (globalProperties && globalProperties.tooltip_button_delay > 0) delay = globalProperties.tooltip_button_delay; } catch (eDelay) {   }
         if (hdr) {
             g_tooltip.ActivateDelay('展开侧边栏',
                 g_cursor.x + 10, g_cursor.y + 20, delay, 0, false, 'rail_header');
@@ -500,11 +508,11 @@ function railTooltipRefresh(hdr, idx) {
             return;
         }
         g_tooltip.Deactivate();
-    } catch (eTip) { /* 静默忽略 */ }
+    } catch (eTip) {   }
 }
 
 function on_mouse_move(x, y) {
-    try { g_cursor.onMouse('move', x, y); } catch (eCur0) { /* 静默忽略 */ }
+    try { g_cursor.onMouse('move', x, y); } catch (eCur0) {   }
     var hdr = railHeaderHit(x, y);
     var h = hdr ? -1 : railItemAt(x, y);
     if (hdr !== g_rail.hoverHeader || h !== g_rail.hover) {
@@ -513,12 +521,12 @@ function on_mouse_move(x, y) {
         railTooltipRefresh(hdr, h);
         window.Repaint();
     }
-    try { window.SetCursor((hdr || h >= 0) ? IDC_HAND : IDC_ARROW); } catch (eCur) { /* 静默忽略 */ }
+    try { window.SetCursor((hdr || h >= 0) ? IDC_HAND : IDC_ARROW); } catch (eCur) {   }
 }
 
 function on_mouse_leave() {
-    try { g_cursor.onMouse('leave', 0, 0); } catch (eCur1) { /* 静默忽略 */ }
-    try { if (g_tooltip) g_tooltip.Deactivate(); } catch (eTip0) { /* 静默忽略 */ }
+    try { g_cursor.onMouse('leave', 0, 0); } catch (eCur1) {   }
+    try { if (g_tooltip) g_tooltip.Deactivate(); } catch (eTip0) {   }
     if (g_rail.hover !== -1 || g_rail.hoverHeader) {
         g_rail.hover = -1;
         g_rail.hoverHeader = false;
@@ -527,7 +535,7 @@ function on_mouse_leave() {
 }
 
 function on_mouse_lbtn_up(x, y) {
-    try { if (g_tooltip) g_tooltip.Deactivate(); } catch (eTip1) { /* 静默忽略 */ }
+    try { if (g_tooltip) g_tooltip.Deactivate(); } catch (eTip1) {   }
     if (railHeaderHit(x, y)) { railToggleCollapse(); return; }
     var i = railItemAt(x, y);
     if (i >= 0) railSelect(i);
@@ -552,7 +560,7 @@ function on_size(w, h) {
 }
 
 function on_font_changed() {
-    try { get_font(); } catch (eF) { /* 静默忽略 */ }
+    try { get_font(); } catch (eF) {   }
     railRecalc();
     window.Repaint();
 }
@@ -561,9 +569,9 @@ function darkApply(area, val) {
 	var ok = { minimode: 1, library: 1, playlists: 1, bio: 1, visualization: 1, all: 1 };
 	if (!ok[area]) return;
 	properties.darklayout = val;
-	try { window.SetProperty("显示·深色布局", val); } catch (eD1) { /* 静默忽略 */ }
-	try { get_colors(); } catch (eD2) { /* 静默忽略 */ }
-	try { window.Repaint(); } catch (eD3) { /* 静默忽略 */ }
+	try { window.SetProperty("显示·深色布局", val); } catch (eD1) {   }
+	try { get_colors(); } catch (eD2) {   }
+	try { window.Repaint(); } catch (eD3) {   }
 }
 
 function on_notify_data(name, info) {
@@ -599,7 +607,7 @@ function on_notify_data(name, info) {
         case 'set_font':
             globalProperties.fontAdjustement = info;
             window.SetProperty("全局·字体调整", globalProperties.fontAdjustement);
-            try { get_font(); } catch (eSF) { /* 静默忽略 */ }
+            try { get_font(); } catch (eSF) {   }
             railRecalc();
             window.Repaint();
             break;
@@ -610,16 +618,16 @@ function on_notify_data(name, info) {
             window.Repaint();
             break;
         case 'fullscreenWallpaper':
-            try { fw_setOn(info); } catch (eFS0) { /* 静默忽略 */ }
-            try { window.SupportPseudoTransparency = !!info; } catch (eFS) { /* 静默忽略 */ }
-            try { get_colors(); } catch (eGC) { /* 静默忽略 */ }
+            try { fw_setOn(info); } catch (eFS0) {   }
+            try { window.SupportPseudoTransparency = !!info; } catch (eFS) {   }
+            try { get_colors(); } catch (eGC) {   }
             window.Repaint();
             break;
         case 'fullscreenWallpaperRepaint':
             window.Repaint();
             break;
         case 'fw_values':
-            try { fw_adopt(info); } catch (eFV) { /* 静默忽略 */ }
+            try { fw_adopt(info); } catch (eFV) {   }
             window.Repaint();
             break;
     }
@@ -630,20 +638,20 @@ function railEnsureMarker() {
     try {
         if (typeof railCollapsePref === 'function' && railCollapsePref() < 0) {
             if (typeof railCollapsePrefSet === 'function') railCollapsePrefSet(0);
-            try { window.NotifyOthers('eole_layout', true); } catch (eEL) { /* 静默忽略 */ }
+            try { window.NotifyOthers('eole_layout', true); } catch (eEL) {   }
         }
-    } catch (eMk) { /* 静默忽略 */ }
+    } catch (eMk) {   }
 }
 
 (function railInit() {
-    try { get_font(); } catch (eF0) { /* 静默忽略 */ }
-    try { if (typeof fw_isDark === 'function') properties.darklayout = !!fw_isDark(); } catch (eDk) { /* 静默忽略 */ }
+    try { get_font(); } catch (eF0) {   }
+    try { if (typeof fw_isDark === 'function') properties.darklayout = !!fw_isDark(); } catch (eDk) {   }
     get_colors();
     railEnsureMarker();
-    try { window.NotifyOthers('rail_query', true); } catch (eQ) { /* 静默忽略 */ }
-    try { window.NotifyOthers('rail_lxbox_query', true); } catch (eQ3) { /* 静默忽略 */ }
-    window.SetTimeout(function () { try { window.NotifyOthers('rail_query', true); } catch (eQ2) { /* 静默忽略 */ } }, 900);
-    window.SetTimeout(function () { try { window.NotifyOthers('rail_lxbox_query', true); } catch (eQ4) { /* 静默忽略 */ } }, 900);
+    try { window.NotifyOthers('rail_query', true); } catch (eQ) {   }
+    try { window.NotifyOthers('rail_lxbox_query', true); } catch (eQ3) {   }
+    window.SetTimeout(function () { try { window.NotifyOthers('rail_query', true); } catch (eQ2) {   } }, 900);
+    window.SetTimeout(function () { try { window.NotifyOthers('rail_lxbox_query', true); } catch (eQ4) {   } }, 900);
     railRecalc();
     window.Repaint();
 })();

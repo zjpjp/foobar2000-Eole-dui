@@ -1,13 +1,13 @@
 ﻿//LyricsSpec
 
 if (typeof get_colors_global !== 'function') {
-	try { include(fb.ProfilePath + 'Eole\\js\\theme_common.js'); } catch (eInc) { /* 静默忽略 */ }
+	try { include(fb.ProfilePath + 'Eole\\js\\theme_common.js'); } catch (eInc) {   }
 }
 
 
 if (typeof properties === 'undefined' || properties === null) {
 	var properties = { darklayout: false, stick2darklayout: false };
-	try { properties.darklayout = !!window.GetProperty("显示·深色布局", false); } catch (eP) { /* 静默忽略 */ }
+	try { properties.darklayout = !!window.GetProperty("显示·深色布局", false); } catch (eP) {   }
 }
 
 function lsRefreshColors() {
@@ -22,7 +22,7 @@ function lsRefreshColors() {
 			colors.grad_bottom_1 = GetGrey(0, 10);
 			colors.grad_bottom_2 = GetGrey(0, 0);
 		}
-	} catch (eC) { /* 静默忽略 */ }
+	} catch (eC) {   }
 }
 
 
@@ -301,20 +301,20 @@ function readSpecH() {
 		var t = String(utils.ReadTextFile(SPEC_H_PATH) || '').replace(/^\uFEFF/, '').replace(/\s+/g, '');
 		var v = parseInt(t, 10);
 		if (isFinite(v) && v >= SPEC_H_MIN && v <= SPEC_H_MAX) return v;
-	} catch (e) { /* 静默忽略 */ }
+	} catch (e) {   }
 	return SPEC_H_DEFAULT;
 }
 
 function writeSpecH(h) {
-	try { utils.WriteTextFile(SPEC_H_PATH, String(h), true); } catch (e) { /* 静默忽略 */ }
+	try { utils.WriteTextFile(SPEC_H_PATH, String(h), true); } catch (e) {   }
 }
 
 function bumpSpecH(delta) {
 	var h = readSpecH();
 	h = Math.max(SPEC_H_MIN, Math.min(SPEC_H_MAX, h + delta));
 	writeSpecH(h);
-	try { window.NotifyOthers('lyrics_spec_h', h); } catch (e) { /* 静默忽略 */ }
-	try { window.Repaint(); } catch (eR) { /* 静默忽略 */ }
+	try { window.NotifyOthers('lyrics_spec_h', h); } catch (e) {   }
+	try { window.Repaint(); } catch (eR) {   }
 	return h;
 }
 
@@ -323,7 +323,7 @@ var g_vis = {source: -1, single: null, stereo: [null, null]};
 
 function applyVisProps(obj, values) {
 	for (var k in values) {
-		try { obj[k] = values[k]; } catch (e) { /* 静默忽略 */ }
+		try { obj[k] = values[k]; } catch (e) {   }
 	}
 }
 
@@ -351,7 +351,7 @@ function applyStyle(idx) {
 				var v = g_vis.stereo[ch];
 				if (!v) continue;
 				applyVisProps(v, st.values);
-				try { v.Channel = ch; } catch (eCh) { /* 静默忽略 */ }
+				try { v.Channel = ch; } catch (eCh) {   }
 			}
 		} else if (g_vis.single) {
 			applyVisProps(g_vis.single, st.values);
@@ -374,19 +374,19 @@ var g_engineInterval = 16;
 try {
 	var ev = Number(window.GetProperty('可视化·引擎间隔', 0));
 	if (ev === 8 || ev === 16 || ev === 32) g_engineInterval = ev;
-} catch (eE) { /* 静默忽略 */ }
+} catch (eE) {   }
 
 var g_paintFps = 30;
 try {
 	var fv = Number(window.GetProperty('可视化·绘制帧率', 0));
 	if (fv === 30 || fv === 60 || fv === 120) g_paintFps = fv;
-} catch (eF) { /* 静默忽略 */ }
+} catch (eF) {   }
 
 var g_drawMode = 1;
 try {
 	var dv = Number(window.GetProperty('可视化·渲染后端', -1));
 	if (dv === 0 || dv === 1) g_drawMode = dv;
-} catch (eD) { /* 静默忽略 */ }
+} catch (eD) {   }
 
 var paintTimer = null;
 var g_backendSwitching = false;
@@ -394,8 +394,8 @@ var g_backendSwitching = false;
 function applyEngineInterval(v) {
 	if (v !== 8 && v !== 16 && v !== 32) return;
 	g_engineInterval = v;
-	try { vis.UpdateIntervalMs = v; } catch (e) { /* 静默忽略 */ }
-	try { window.SetProperty('可视化·引擎间隔', v); } catch (eP) { /* 静默忽略 */ }
+	try { vis.UpdateIntervalMs = v; } catch (e) {   }
+	try { window.SetProperty('可视化·引擎间隔', v); } catch (eP) {   }
 }
 
 function applyPaintRate(fps) {
@@ -403,9 +403,9 @@ function applyPaintRate(fps) {
 	g_paintFps = fps;
 	if (paintTimer) { clearInterval(paintTimer); paintTimer = null; }
 	paintTimer = setInterval(function () {
-		try { window.Repaint(); } catch (e) { /* 静默忽略 */ }
+		try { window.Repaint(); } catch (e) {   }
 	}, Math.round(1000 / fps));
-	try { window.SetProperty('可视化·绘制帧率', fps); } catch (eP) { /* 静默忽略 */ }
+	try { window.SetProperty('可视化·绘制帧率', fps); } catch (eP) {   }
 }
 
 function applyDrawMode(mode) {
@@ -423,8 +423,8 @@ function applyDrawMode(mode) {
 	} finally {
 		g_backendSwitching = false;
 	}
-	try { window.SetProperty('可视化·渲染后端', g_drawMode); } catch (eP) { /* 静默忽略 */ }
-	try { window.Repaint(); } catch (eR) { /* 静默忽略 */ }
+	try { window.SetProperty('可视化·渲染后端', g_drawMode); } catch (eP) {   }
+	try { window.Repaint(); } catch (eR) {   }
 }
 
 
@@ -436,7 +436,7 @@ function lsDrawBottomFade(gr, w, h) {
 		var fadeBottom = (colors && colors.grad_bottom_1 !== undefined) ? colors.grad_bottom_1
 			: (properties.darklayout ? 0x46000000 : 0x0A000000);
 		gr.FillGradRect(0, h - fadeH, w, fadeH, 90, fadeTop, fadeBottom, 1);
-	} catch (eBand) { /* 静默忽略 */ }
+	} catch (eBand) {   }
 }
 
 function on_paint(gr) {
@@ -446,7 +446,7 @@ function on_paint(gr) {
 	try {
 		fwOnSpec = (typeof fw_sharedOn === 'function') ? !!fw_sharedOn(true) : false;
 		if (window.SupportPseudoTransparency !== fwOnSpec) window.SupportPseudoTransparency = fwOnSpec;
-	} catch (ePT) { /* 静默忽略 */ }
+	} catch (ePT) {   }
 
 	try {
 		if (!fwOnSpec && w >= 8 && h >= 8) {
@@ -454,7 +454,7 @@ function on_paint(gr) {
 				? colors.normal_bg : 0xff1e1e1e;
 			gr.FillSolidRect(0, 0, w, h, bgOwn);
 		}
-	} catch (eBG) { /* 静默忽略 */ }
+	} catch (eBG) {   }
 
 	if (w <= 0 || h <= 0) return;
 
@@ -475,35 +475,35 @@ function on_paint(gr) {
 		} else if (g_vis.single) {
 			g_vis.single.Draw(gr, 0, 0, w, h);
 		}
-	} catch (eDraw) { /* 静默忽略 */ }
+	} catch (eDraw) {   }
 
 	lsDrawBottomFade(gr, w, h);
 }
 
 function on_size() {
-	try { window.Repaint(); } catch (e) { /* 静默忽略 */ }
+	try { window.Repaint(); } catch (e) {   }
 }
 
 function on_colours_changed() {
 	lsRefreshColors();
-	try { window.Repaint(); } catch (e) { /* 静默忽略 */ }
+	try { window.Repaint(); } catch (e) {   }
 }
 
 function darkApply(area, val) {
 	if (area === 'wall') {
 		properties.darklayout = val;
 		properties.stick2darklayout = false;
-		try { window.SetProperty("显示·深色布局", val); } catch (eW1) { /* 静默忽略 */ }
-		try { lsRefreshColors(); } catch (eW2) { /* 静默忽略 */ }
-		try { window.Repaint(); } catch (eW3) { /* 静默忽略 */ }
+		try { window.SetProperty("显示·深色布局", val); } catch (eW1) {   }
+		try { lsRefreshColors(); } catch (eW2) {   }
+		try { window.Repaint(); } catch (eW3) {   }
 		return;
 	}
 	if (!(area === 'bio' || area === 'visualization' || area === 'all')) return;
 	properties.darklayout = val;
 	properties.stick2darklayout = false;
-	try { window.SetProperty("显示·深色布局", val); } catch (eD1) { /* 静默忽略 */ }
-	try { lsRefreshColors(); } catch (eD2) { /* 静默忽略 */ }
-	try { window.Repaint(); } catch (eD3) { /* 静默忽略 */ }
+	try { window.SetProperty("显示·深色布局", val); } catch (eD1) {   }
+	try { lsRefreshColors(); } catch (eD2) {   }
+	try { window.Repaint(); } catch (eD3) {   }
 }
 
 function on_notify_data(name, info) {
@@ -511,17 +511,17 @@ function on_notify_data(name, info) {
 	try {
 		if (name === 'fullscreenWallpaper') {
 			var fwV = (info === true || Number(info) === 1) ? true : false;
-			try { fw_setOn(fwV); } catch (eF1) { /* 静默忽略 */ }
-			try { window.SupportPseudoTransparency = fwV; } catch (eF2) { /* 静默忽略 */ }
-			try { lsRefreshColors(); } catch (eF3) { /* 静默忽略 */ }
-			try { window.Repaint(); } catch (eF4) { /* 静默忽略 */ }
+			try { fw_setOn(fwV); } catch (eF1) {   }
+			try { window.SupportPseudoTransparency = fwV; } catch (eF2) {   }
+			try { lsRefreshColors(); } catch (eF3) {   }
+			try { window.Repaint(); } catch (eF4) {   }
 			return;
 		}
 		if (name === 'fullscreenWallpaperRepaint') {
-			try { window.Repaint(); } catch (eF5) { /* 静默忽略 */ }
+			try { window.Repaint(); } catch (eF5) {   }
 			return;
 		}
-	} catch (eN) { /* 静默忽略 */ }
+	} catch (eN) {   }
 }
 
 
@@ -530,7 +530,7 @@ var MF_GRAYED_V = (typeof MF_GRAYED !== 'undefined') ? MF_GRAYED : 0x00000001;
 
 function on_mouse_rbtn_up(x, y) {
 	var shiftHeld = false;
-	try { shiftHeld = !!utils.IsKeyPressed(0x10); } catch (eK) { /* 静默忽略 */ }
+	try { shiftHeld = !!utils.IsKeyPressed(0x10); } catch (eK) {   }
 
 	var m = window.CreatePopupMenu();
 
@@ -600,9 +600,9 @@ function on_mouse_rbtn_up(x, y) {
 
 	if (cmd >= 1001 && cmd <= 1001 + STYLES.length - 1) {
 		g_styleIdx = cmd - 1001;
-		try { window.SetProperty('可视化样式', g_styleIdx); } catch (eP) { /* 静默忽略 */ }
+		try { window.SetProperty('可视化样式', g_styleIdx); } catch (eP) {   }
 		applyStyle(g_styleIdx);
-		try { window.Repaint(); } catch (eR) { /* 静默忽略 */ }
+		try { window.Repaint(); } catch (eR) {   }
 	} else if (cmd >= 3001 && cmd <= 3003) {
 		applyEngineInterval(ENG_VALS[cmd - 3001]);
 	} else if (cmd >= 3101 && cmd <= 3103) {
@@ -619,19 +619,19 @@ function on_mouse_rbtn_up(x, y) {
 
 
 var g_prevEngineInterval = 16;
-try { g_prevEngineInterval = vis.UpdateIntervalMs; } catch (eInt) { /* 静默忽略 */ }
+try { g_prevEngineInterval = vis.UpdateIntervalMs; } catch (eInt) {   }
 
 lsRefreshColors();
 
 try {
 	if (g_drawMode !== (window.DrawMode === 1 ? 1 : 0)) window.DrawMode = g_drawMode;
-} catch (eDM) { /* 静默忽略 */ }
-try { vis.UpdateIntervalMs = g_engineInterval; } catch (eSetInt) { /* 静默忽略 */ }
+} catch (eDM) {   }
+try { vis.UpdateIntervalMs = g_engineInterval; } catch (eSetInt) {   }
 applyStyle(g_styleIdx);
 applyPaintRate(g_paintFps);
 
 function on_script_unload() {
 	if (paintTimer) { clearInterval(paintTimer); paintTimer = null; }
-	try { vis.UpdateIntervalMs = g_prevEngineInterval; } catch (e) { /* 静默忽略 */ }
+	try { vis.UpdateIntervalMs = g_prevEngineInterval; } catch (e) {   }
 	releaseVis();
 }
