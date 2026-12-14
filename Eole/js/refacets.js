@@ -977,10 +977,10 @@ oTagSwitcherBar = function() {
 	this.setItems_infos();
 	this.images = {};
 	this.hide_bt = false;
-	this.default_height = properties.TagSwitcherBarHeight;
+	this.default_height = eoleGlyphPx(properties.TagSwitcherBarHeight); // 栏高跟随字符图标缩放基准（100% 缩放下仍为 33）
 
     this.setHideButton = function(){
-        this.hscr_btn_w = 18;
+        this.hscr_btn_w = eoleGlyphPx(18);
         this.h = Math.max(1,this.h);
         var hideSpec = { glyph: 0xE76B, size: 16, Width: this.hscr_btn_w, Height: this.h };
         if(!this.hide_bt) {
@@ -1007,6 +1007,12 @@ oTagSwitcherBar = function() {
 		this.h = h;
 		this.font_size = font_size;
 		this.setHideButton();
+		// 缩放档位变化时刷新标签按钮的图标框：button 的 w/h 取自 spec，构造后不会自动跟着缩放
+		var ri_box = eoleGlyphPx(28);
+		for(var ri = 0; ri < this.item_bts.length; ri++){
+			var ri_spec = { glyph: this.items_glyph[ri], size: 16, Width: ri_box, Height: ri_box };
+			this.item_bts[ri].update(ri_spec, ri_spec, ri_spec);
+		}
     };
 	this.draw = function(gr, x, y) {
 		this.x = x;
@@ -1020,23 +1026,25 @@ oTagSwitcherBar = function() {
 		var avail = this.w - hide_w;
 		var slot = Math.floor(avail / n);
 		if(slot < 8) slot = 8;
-		var bf = buttonGlyphFont(16 * glyphUiScale());
+		var gf = eoleGlyphPx(16);
+		var bf = buttonGlyphFont(gf);
 		for(var i=0; i<n; i++){
 			var sx = this.x + i*slot;
 			var sw = (i == n-1) ? (avail - i*slot) : slot;
 			var bt = this.item_bts[i];
 			bt.w = sw;
 			bt.h = this.h;
-			bt.draw(gr, sx, this.y, 255);
+			bt.draw(gr, sx, this.y, 255, null, gf);
 			if(i == this.activeItem){
 				if(bf) gr.GdiDrawText(String.fromCharCode(this.items_glyph[i]), bf, colors.full_txt, sx, this.y, sw, this.h, 0x00000001 | 0x00000004 | 0x00000020 | 0x00000800);
 				else gr.GdiDrawText(this.items_txt[i], g_font.min1, colors.full_txt, sx, this.y, sw, this.h, 0x00000001 | 0x00000004 | 0x00000020 | 0x00000800);
-				gr.FillSolidRect(sx + Math.round(sw/2) - 9, this.y + this.h - 5, 18, 2, colors.full_txt);
+				var uw = eoleGlyphPx(18), uh = Math.max(2, Math.round(2 * eoleGlyphScale()));
+				gr.FillSolidRect(sx + Math.round(sw/2) - Math.round(uw/2), this.y + this.h - Math.max(3, Math.round(5 * eoleGlyphScale())), uw, uh, colors.full_txt);
 			} else if(!bf){
 				gr.GdiDrawText(this.items_txt[i], g_font.min1, colors.normal_txt, sx, this.y, sw, this.h, 0x00000001 | 0x00000004 | 0x00000020 | 0x00000800);
 			}
 		}
-		if(properties.showFiltersTogglerBtn && this.hide_bt) this.hide_bt.draw(gr, this.x+this.w-(this.hide_bt.w), this.y, 255);
+		if(properties.showFiltersTogglerBtn && this.hide_bt) this.hide_bt.draw(gr, this.x+this.w-(this.hide_bt.w), this.y, 255, null, gf);
     };
 	this.drawSwitchMenu = function(x, y) {
 		var basemenu = window.CreatePopupMenu();

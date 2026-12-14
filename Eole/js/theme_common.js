@@ -3078,13 +3078,13 @@ button = function (normal, hover, down, name, tooltip_text) {
         this.w = this.img[0].Width;
         this.h = this.img[0].Height;
     };
-    this.draw = function (gr, x, y, alpha, normalColor) {
+    this.draw = function (gr, x, y, alpha, normalColor, glyphSize) {
         this.x = x;
         this.y = y;
 		if(this.state==ButtonStates.hide) return false;
         var bimg = this.img[this.state] || this.img[0];
         if (bimg && bimg.glyph) {
-            var bf = buttonGlyphFont((bimg.size || 18) * glyphUiScale());
+            var bf = buttonGlyphFont((typeof glyphSize === 'number' && glyphSize > 0) ? glyphSize : (bimg.size || 18) * glyphUiScale());
             if (!bf) return false;
             gr.GdiDrawText(String.fromCharCode(bimg.glyph), bf,
                 this.state == ButtonStates.hover ? colors.full_txt : (normalColor || colors.normal_txt),
@@ -3562,6 +3562,24 @@ function eoleGlyphFont(px, family) {
 function eoleFactor() {
 	try { return (typeof EoleScaling !== 'undefined') ? EoleScaling.getFactor() : 1; } catch (eF) {   }
 	return 1;
+}
+// 字符图标统一缩放基准：字体调节(glyphUiScale)与接口缩放带来的字体 DPI 补偿(g_fontDpi)取大者，
+// 避免两者叠加重复放大；100% 缩放下恒为 1，因此所有写死的字符图标尺寸在 100% 时数值不变。
+function eoleGlyphScale() {
+	var s = 1;
+	try { s = glyphUiScale(); } catch (eGS1) { s = 1; }
+	if (!(s > 0)) s = 1;
+	var d = 1;
+	try { if (typeof g_fontDpi === 'number' && g_fontDpi > 0) d = g_fontDpi; } catch (eGS2) { d = 1; }
+	if (!(d > 1)) d = 1;
+	var v = Math.max(1, s, d);
+	if (v > 3) v = 3;
+	return Math.round(v * 100) / 100;
+}
+function eoleGlyphPx(n) {
+	var v = Number(n);
+	if (!(v > 0)) return 0;
+	return Math.max(1, Math.round(v * eoleGlyphScale()));
 }
 function themeImg(path, force, maxSide) {
 	if (!path) return null;

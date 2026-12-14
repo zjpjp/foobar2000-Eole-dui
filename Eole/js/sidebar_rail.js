@@ -211,7 +211,7 @@ function railRecalc() {
 function railCellSize() {
     var box = g_rail.iconBox || 24;
     var scale = g_rail.scale || railScale();
-    var ideal = Math.max(32, Math.round(32 * scale), box + 4);
+    var ideal = Math.max(eoleGlyphPx(32), 32, Math.round(32 * scale), box + 4); // 折叠态格子同样跟随字符图标缩放基准（100% 缩放下仍为 32）
     var maxW = Math.max(1, ww - 4);
     var maxH = Math.max(1, g_rail.rowH || 44);
     return Math.max(1, Math.min(ideal, maxW, maxH));
@@ -222,7 +222,7 @@ function railCollapsedRowX() {
 }
 
 function railCellOffsetY() {
-    return Math.max(0, Math.round((33 - railCellSize()) / 2)); // 折叠态网格顶部偏移：头部按钮对齐主面板标题栏内容中线(33)，头部与导航项整体上移并保持等间距
+    return Math.max(0, Math.round((eoleGlyphPx(33) - railCellSize()) / 2)); // 折叠态网格顶部偏移：头部按钮对齐主面板标题栏内容中线（与标签栏同一缩放基准，100% 下仍为 33）
 }
 
 function railItemOffsetY(rowH) {

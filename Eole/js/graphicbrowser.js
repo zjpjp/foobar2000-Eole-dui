@@ -2474,9 +2474,10 @@ oHeaderBar = function(name) {
 		}
 	}
     this.setHideButton = function () {
-        this.hscr_btn_w = 18;
+        this.hscr_btn_w = 18;   // 该字段同时被横向翻页按钮复用（下一列/上一列），保持原值不动
         this.h = Math.max(1,this.h);
-        var hideSpec = { glyph: 0xE76C, size: 16, Width: this.hscr_btn_w, Height: this.h };
+        // “显示左侧菜单”按钮宽度独立按字符图标基准缩放，避免串到翻页按钮
+        var hideSpec = { glyph: 0xE76C, size: 16, Width: eoleGlyphPx(18), Height: this.h };
         if(typeof(this.hide_filters_bt) == "undefined") {
             this.hide_filters_bt = new button(hideSpec, hideSpec, hideSpec,"hide_filters", "显示左侧菜单");
         } else {
@@ -2488,14 +2489,17 @@ oHeaderBar = function(name) {
         try { active = nowplayinglib_state.isActive(); } catch(eRL) { active = false; }
         var glyph = active ? 0xE76C : 0xE76B;
         var tip = active ? "隐藏右侧播放列表" : "显示右侧播放列表";
-        var spec = { glyph: glyph, size: 18, Width: 23, Height: 23 };
+        var rlSize = eoleGlyphPx(23);
+        var spec = { glyph: glyph, size: 18, Width: rlSize, Height: rlSize };
         if(typeof(this.RightListButton) == "undefined") {
             this.RightListButton = new button(spec, spec, spec, "rightlist", tip);
             this.RightListButton._rl_glyph = glyph;
+            this.RightListButton._rl_size = rlSize;
         } else {
-            if(this.RightListButton._rl_glyph !== glyph) {
+            if(this.RightListButton._rl_glyph !== glyph || this.RightListButton._rl_size !== rlSize) {
                 this.RightListButton.update(spec, spec, spec);
                 this.RightListButton._rl_glyph = glyph;
+                this.RightListButton._rl_size = rlSize;
             }
             this.RightListButton.tooltip_text = tip;
         }
@@ -2503,73 +2507,77 @@ oHeaderBar = function(name) {
     this.setButtons = function () {
 		var gb;
 
-        var fullLibSpec = { glyph: 0xE77C, size: 18, Width: 23, Height: 23 };
+        var fullLibSpec = { glyph: 0xE77C, size: 18, Width: eoleGlyphPx(23), Height: eoleGlyphPx(23) };
         if(typeof(this.FullLibraryButton) == "undefined") {
             this.FullLibraryButton = new button(fullLibSpec, fullLibSpec, fullLibSpec,"fulllibrary","显示整个媒体库");
         } else {
             this.FullLibraryButton.update(fullLibSpec, fullLibSpec, fullLibSpec);
         }
 
-		this.grid_mode_off = gdi.CreateImage(23, 23);
+		var bis = eoleGlyphPx(23);   // 右侧图标位图边长（100% 缩放下仍为 23）
+		var bik = bis / 23;          // 位图内部坐标缩放比，放大后线条仍落在整数像素
+		function bipx(v) { return Math.max(1, Math.round(v * bik)); }
+
+		this.grid_mode_off = gdi.CreateImage(bis, bis);
 		gb = this.grid_mode_off.GetGraphics();
 			gb.SetSmoothingMode(0);
-			var rect_x = 7;
-			var rect_y = 7;
-			gb.DrawRect(rect_x, rect_y, 10, 10, 1.0, colors.faded_txt);
+			var rect_x = bipx(7);
+			var rect_y = bipx(7);
+			gb.DrawRect(rect_x, rect_y, bipx(10), bipx(10), 1.0, colors.faded_txt);
 		this.grid_mode_off.ReleaseGraphics(gb);
 
-		this.grid_mode_off_hover = gdi.CreateImage(23, 23);
+		this.grid_mode_off_hover = gdi.CreateImage(bis, bis);
 		gb = this.grid_mode_off_hover.GetGraphics();
 			gb.SetSmoothingMode(0);
-			var rect_x = 7;
-			var rect_y = 7;
-			gb.DrawRect(rect_x, rect_y, 10, 10, 1.0, colors.normal_txt);
+			var rect_x = bipx(7);
+			var rect_y = bipx(7);
+			gb.DrawRect(rect_x, rect_y, bipx(10), bipx(10), 1.0, colors.normal_txt);
 		this.grid_mode_off_hover.ReleaseGraphics(gb);
 
-		this.grid_mode_off_circle = gdi.CreateImage(23, 23);
+		this.grid_mode_off_circle = gdi.CreateImage(bis, bis);
 		gb = this.grid_mode_off_circle.GetGraphics();
 			gb.SetSmoothingMode(2);
-			gb.DrawEllipse(6,6,11,11,1.0, colors.faded_txt);
+			gb.DrawEllipse(bipx(6),bipx(6),bipx(11),bipx(11),1.0, colors.faded_txt);
 		this.grid_mode_off_circle.ReleaseGraphics(gb);
 
-		this.grid_mode_off_circle_hover = gdi.CreateImage(23, 23);
+		this.grid_mode_off_circle_hover = gdi.CreateImage(bis, bis);
 		gb = this.grid_mode_off_circle_hover.GetGraphics();
 			gb.SetSmoothingMode(2);
-			gb.DrawEllipse(6,6,11,11,1.0, colors.normal_txt);
+			gb.DrawEllipse(bipx(6),bipx(6),bipx(11),bipx(11),1.0, colors.normal_txt);
 		this.grid_mode_off_circle_hover.ReleaseGraphics(gb);
 
-		this.grid_mode_rounded = gdi.CreateImage(23, 23);
+		this.grid_mode_rounded = gdi.CreateImage(bis, bis);
 		gb = this.grid_mode_rounded.GetGraphics();
 			gb.SetSmoothingMode(2);
-			gb.DrawRoundRect(6,6,11,11,3,3,1.0, colors.faded_txt);
+			gb.DrawRoundRect(bipx(6),bipx(6),bipx(11),bipx(11),bipx(3),bipx(3),1.0, colors.faded_txt);
 		this.grid_mode_rounded.ReleaseGraphics(gb);
 
-		this.grid_mode_rounded_hover = gdi.CreateImage(23, 23);
+		this.grid_mode_rounded_hover = gdi.CreateImage(bis, bis);
 		gb = this.grid_mode_rounded_hover.GetGraphics();
 			gb.SetSmoothingMode(2);
-			gb.DrawRoundRect(6,6,11,11,3,3,1.0, colors.normal_txt);
+			gb.DrawRoundRect(bipx(6),bipx(6),bipx(11),bipx(11),bipx(3),bipx(3),1.0, colors.normal_txt);
 		this.grid_mode_rounded_hover.ReleaseGraphics(gb);
 
-		this.grid_mode_on = gdi.CreateImage(23, 23);
+		this.grid_mode_on = gdi.CreateImage(bis, bis);
 		gb = this.grid_mode_on.GetGraphics();
 			gb.SetSmoothingMode(0);
-			var rect_x = 7;
-			var rect_y = 7;
-			gb.DrawRect(rect_x, rect_y, 3, 3, 1.0, colors.faded_txt);
-			gb.DrawRect(rect_x, rect_y+7, 3, 3, 1.0, colors.faded_txt);
-			gb.DrawRect(rect_x+7, rect_y, 3, 3, 1.0, colors.faded_txt);
-			gb.DrawRect(rect_x+7, rect_y+7, 3, 3, 1.0, colors.faded_txt);
+			var rect_x = bipx(7);
+			var rect_y = bipx(7);
+			gb.DrawRect(rect_x, rect_y, bipx(3), bipx(3), 1.0, colors.faded_txt);
+			gb.DrawRect(rect_x, rect_y+bipx(7), bipx(3), bipx(3), 1.0, colors.faded_txt);
+			gb.DrawRect(rect_x+bipx(7), rect_y, bipx(3), bipx(3), 1.0, colors.faded_txt);
+			gb.DrawRect(rect_x+bipx(7), rect_y+bipx(7), bipx(3), bipx(3), 1.0, colors.faded_txt);
 		this.grid_mode_on.ReleaseGraphics(gb);
 
-		this.grid_mode_on_hover = gdi.CreateImage(23, 23);
+		this.grid_mode_on_hover = gdi.CreateImage(bis, bis);
 		gb = this.grid_mode_on_hover.GetGraphics();
 			gb.SetSmoothingMode(0);
-			var rect_x = 7;
-			var rect_y = 7;
-			gb.DrawRect(rect_x, rect_y, 3, 3, 1.0, colors.normal_txt);
-			gb.DrawRect(rect_x, rect_y+7, 3, 3, 1.0, colors.normal_txt);
-			gb.DrawRect(rect_x+7, rect_y, 3, 3, 1.0, colors.normal_txt);
-			gb.DrawRect(rect_x+7, rect_y+7, 3, 3, 1.0, colors.normal_txt);
+			var rect_x = bipx(7);
+			var rect_y = bipx(7);
+			gb.DrawRect(rect_x, rect_y, bipx(3), bipx(3), 1.0, colors.normal_txt);
+			gb.DrawRect(rect_x, rect_y+bipx(7), bipx(3), bipx(3), 1.0, colors.normal_txt);
+			gb.DrawRect(rect_x+bipx(7), rect_y, bipx(3), bipx(3), 1.0, colors.normal_txt);
+			gb.DrawRect(rect_x+bipx(7), rect_y+bipx(7), bipx(3), bipx(3), 1.0, colors.normal_txt);
 		this.grid_mode_on_hover.ReleaseGraphics(gb);
 
 		if(typeof(this.GridModeButton) == "undefined") {
@@ -2601,20 +2609,20 @@ oHeaderBar = function(name) {
 			}
 		}
 
-		this.settings_off = gdi.CreateImage(23, 23);
+		this.settings_off = gdi.CreateImage(bis, bis);
 		gb = this.settings_off.GetGraphics();
 			gb.SetSmoothingMode(0);
-			gb.FillSolidRect(11,6,2,2,colors.faded_txt);
-			gb.FillSolidRect(11,11,2,2,colors.faded_txt);
-			gb.FillSolidRect(11,16,2,2,colors.faded_txt);
+			gb.FillSolidRect(bipx(11),bipx(6),bipx(2),bipx(2),colors.faded_txt);
+			gb.FillSolidRect(bipx(11),bipx(11),bipx(2),bipx(2),colors.faded_txt);
+			gb.FillSolidRect(bipx(11),bipx(16),bipx(2),bipx(2),colors.faded_txt);
 		this.settings_off.ReleaseGraphics(gb);
 
-		this.settings_hover = gdi.CreateImage(23, 23);
+		this.settings_hover = gdi.CreateImage(bis, bis);
 		gb = this.settings_hover.GetGraphics();
 			gb.SetSmoothingMode(0);
-			gb.FillSolidRect(11,6,2,2,colors.normal_txt);
-			gb.FillSolidRect(11,11,2,2,colors.normal_txt);
-			gb.FillSolidRect(11,16,2,2,colors.normal_txt);
+			gb.FillSolidRect(bipx(11),bipx(6),bipx(2),bipx(2),colors.normal_txt);
+			gb.FillSolidRect(bipx(11),bipx(11),bipx(2),bipx(2),colors.normal_txt);
+			gb.FillSolidRect(bipx(11),bipx(16),bipx(2),bipx(2),colors.normal_txt);
 		this.settings_hover.ReleaseGraphics(gb);
 
 		if(typeof(this.SettingsButton) == "undefined") {
@@ -2625,6 +2633,9 @@ oHeaderBar = function(name) {
 			this.SettingsButton.img[2] = this.settings_off;
 		}
 
+		// 位图按钮的 w/h 取自构造时的图片尺寸，缩放档位变化后按新边长同步
+		if(this.GridModeButton){ this.GridModeButton.w = bis; this.GridModeButton.h = bis; }
+		this.SettingsButton.w = bis; this.SettingsButton.h = bis;
 		this.SettingsButton.y = this.padding_top-1;
     }
 	this.setButtons();
@@ -2640,18 +2651,18 @@ oHeaderBar = function(name) {
 			this.FullLibraryButton.hide = false;
 			if(properties.displayToggleBtns){
 				this.hide_filters_bt.hide = false;
-				this.hide_filters_bt.draw(gr, this.x, this.y, 255);
+				this.hide_filters_bt.draw(gr, this.x, this.y, 255, null, eoleGlyphPx(16));
 				this.btn_left_margin = 30;
-				this.FullLibraryButton.draw(gr,this.MarginLeft+4,this.padding_top-2,255);
+				this.FullLibraryButton.draw(gr,this.MarginLeft+4,this.padding_top-2,255, null, eoleGlyphPx(18));
 			}
 			else {
 				this.btn_left_margin = 24;
-				this.FullLibraryButton.draw(gr,this.MarginLeft-3,this.padding_top-2,255);
+				this.FullLibraryButton.draw(gr,this.MarginLeft-3,this.padding_top-2,255, null, eoleGlyphPx(18));
 			}
 		} else if(!libraryfilter_state.isActive()) {
 			if(properties.displayToggleBtns){
 				this.hide_filters_bt.hide = false;
-				this.hide_filters_bt.draw(gr, this.x, this.y, 255);
+				this.hide_filters_bt.draw(gr, this.x, this.y, 255, null, eoleGlyphPx(16));
 				this.btn_left_margin = 10;
 			} else this.btn_left_margin = 4;
 		} else {
@@ -2660,32 +2671,32 @@ oHeaderBar = function(name) {
 			this.btn_left_margin = 4;
 		}
 
-		this.rightpadding=105;
+		this.rightpadding=eoleGlyphPx(105);
 
 		// 右侧按钮组自右向左：右栏显隐、设置、显示模式；右栏按钮置于“设置...”右侧（最右端）
 		this.setRightListButton();
-		var rlX = ww-47;
-		this.SettingsButton.y = Math.round((this.h - this.SettingsButton.h) / 2); this.RightListButton.draw(gr, rlX, this.SettingsButton.y, 255, colors.faded_txt); // 右栏箭头按钮常态淡显（与右侧统计文字同色），悬停时由 button.draw 自动恢复 full_txt
+		var rlX = ww-eoleGlyphPx(47);
+		this.SettingsButton.y = Math.round((this.h - this.SettingsButton.h) / 2); this.RightListButton.draw(gr, rlX, this.SettingsButton.y, 255, colors.faded_txt, eoleGlyphPx(18)); // 右栏箭头按钮常态淡显（与右侧统计文字同色），悬停时由 button.draw 自动恢复 full_txt
 
-		this.SettingsButton.x = rlX - this.RightListButton.w - 16;
+		this.SettingsButton.x = rlX - this.RightListButton.w - eoleGlyphPx(16);
 		this.SettingsButton.draw(gr,this.SettingsButton.x,this.SettingsButton.y,255);
 
-		var gridmode_width = this.RightListButton.w + 16;
+		var gridmode_width = this.RightListButton.w + eoleGlyphPx(16);
 		if(properties.showGridModeButton){
-			this.GridModeButton.draw(gr,this.SettingsButton.x-this.SettingsButton.w-16,this.SettingsButton.y,255);
-			gridmode_width += this.SettingsButton.w+15;
+			this.GridModeButton.draw(gr,this.SettingsButton.x-this.SettingsButton.w-eoleGlyphPx(16),this.SettingsButton.y,255);
+			gridmode_width += this.SettingsButton.w+eoleGlyphPx(15);
 		}
 
 		if(properties.showCoverResizer) {
-			brw.drawResizeButton(gr,ww-this.rightpadding-5-this.MarginRight-gridmode_width,Math.round((this.h-brw.resize_bt.img[0].Height)/2));
-			this.resize_bt_w = brw.resize_bt.w+34;
+			brw.drawResizeButton(gr,ww-this.rightpadding-eoleGlyphPx(5)-this.MarginRight-gridmode_width,Math.round((this.h-brw.resize_bt.img[0].Height)/2));
+			this.resize_bt_w = brw.resize_bt.w+eoleGlyphPx(34);
 		} else this.resize_bt_w = 0;
 
 		this.mainTxtX = this.MarginLeft+this.btn_left_margin;
 
 		if(this.RightTextLength<0) {
 			this.RightTextLength = gr.CalcTextWidth(this.itemsTxt+this.timeTxt,g_font.min2);
-			if(brw.showFilterBox) g_filterbox.setSize(ww-this.resize_bt_w-this.rightpadding-this.RightTextLength-this.MarginRight-this.mainTxtX+20, cFilterBox.h, eoleFontPx(g_fsize)+2);
+			if(brw.showFilterBox) g_filterbox.setSize(ww-this.resize_bt_w-this.rightpadding-this.RightTextLength-this.MarginRight-this.mainTxtX+eoleGlyphPx(20), cFilterBox.h, eoleFontPx(g_fsize)+2);
 		}
 
 		if(!brw.showFilterBox) {
@@ -2698,9 +2709,9 @@ oHeaderBar = function(name) {
 			gr.GdiDrawText(this.mainTxt, g_font.plus2, colors.normal_txt, this.mainTxtX, 1, this.mainTxtSpace, this.h-2, DT_VCENTER | DT_END_ELLIPSIS | DT_CALCRECT | DT_NOPREFIX);
 		}
 		if(covers_loading_progress<101 && properties.show_covers_progress)
-			gr.GdiDrawText("封面加载进度："+covers_loading_progress+"%", g_font.min1, colors.faded_txt, this.mainTxtX, 0, ww+60-this.resize_bt_w-this.rightpadding-this.MarginRight-this.mainTxtX-gridmode_width, this.h, DT_VCENTER | DT_RIGHT | DT_CALCRECT | DT_NOPREFIX | DT_END_ELLIPSIS);
+			gr.GdiDrawText("封面加载进度："+covers_loading_progress+"%", g_font.min1, colors.faded_txt, this.mainTxtX, 0, ww+eoleGlyphPx(60)-this.resize_bt_w-this.rightpadding-this.MarginRight-this.mainTxtX-gridmode_width, this.h, DT_VCENTER | DT_RIGHT | DT_CALCRECT | DT_NOPREFIX | DT_END_ELLIPSIS);
 		else
-			gr.GdiDrawText(this.timeTxt+this.itemsTxt, g_font.min1, colors.faded_txt, this.mainTxtX, 0, ww+60-this.resize_bt_w-this.rightpadding-this.MarginRight-this.mainTxtX-gridmode_width, this.h, DT_VCENTER | DT_RIGHT | DT_END_ELLIPSIS | DT_CALCRECT | DT_NOPREFIX);
+			gr.GdiDrawText(this.timeTxt+this.itemsTxt, g_font.min1, colors.faded_txt, this.mainTxtX, 0, ww+eoleGlyphPx(60)-this.resize_bt_w-this.rightpadding-this.MarginRight-this.mainTxtX-gridmode_width, this.h, DT_VCENTER | DT_RIGHT | DT_END_ELLIPSIS | DT_CALCRECT | DT_NOPREFIX);
 	}
 	this.isHover_Settings = function(x,y){
 		if(x>this.MarginLeft-7 && x<this.MarginLeft+23 && y>this.padding_top && y<this.padding_top+23) return true;
@@ -2747,14 +2758,14 @@ oHeaderBar = function(name) {
 				}
 			} else if(brw.playlistName==globalProperties.selection_playlist || brw.playlistName==globalProperties.playing_playlist) {
 				this.mainTxt=''+brw.playlistName;
-				this.itemsTxt='Empty selection';
+				this.itemsTxt='未选择';
 			} else {
-				this.mainTxt='Playlist : '+brw.playlistName;
-				this.itemsTxt='Empty Playlist';
+				this.mainTxt='播放列表: '+brw.playlistName;
+				this.itemsTxt='空播放列表';
 			}
 			if(brw.SourcePlaylistIdx==plman.PlayingPlaylist) this.mainTxt+= ' (正在播放)';
 		} else {
-				this.mainTxt='Loading ...';
+				this.mainTxt='加载中...';
 				this.itemsTxt='';
 		}
 		g_filterbox.inputbox.empty_text = ''+this.mainTxt+'';
@@ -3795,7 +3806,7 @@ oBrowser = function(name) {
 	this.searched_track_rawpath = "";
 	this.repaint_rect = false;
 	if(properties.showheaderbar)
-		this.headerBarHeight = (properties.CoverGridNoText?33:37);
+		this.headerBarHeight = (properties.CoverGridNoText ? eoleGlyphPx(33) : eoleGlyphPx(33) + 4); // 内容高与标签栏同一缩放基准（100% 下 33），非无文字模式再加 4px 留白
 	else
 		this.headerBarHeight = (properties.CoverGridNoText?0:0);
 
@@ -3841,7 +3852,7 @@ oBrowser = function(name) {
 	}
 	this.showheaderbar = function(){
 		if(properties.showheaderbar)
-			this.headerBarHeight = (properties.CoverGridNoText?33:37);
+			this.headerBarHeight = (properties.CoverGridNoText ? eoleGlyphPx(33) : eoleGlyphPx(33) + 4); // 内容高与标签栏同一缩放基准（100% 下 33），非无文字模式再加 4px 留白
 		else
 			this.headerBarHeight = (properties.CoverGridNoText?0:0);
 		if(properties.showheaderbar){
