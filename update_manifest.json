@@ -1,6 +1,6 @@
 {
-    "version":  "2026.12.14-2134",
-    "generated":  "2026-12-14T13:34:06Z",
+    "version":  "2026.12.14-2210",
+    "generated":  "2026-12-14T14:10:11Z",
     "base":  [
                  "https://raw.githubusercontent.com/zjpjp/foobar2000-Eole-dui/main/",
                  "https://cdn.jsdelivr.net/gh/zjpjp/foobar2000-Eole-dui@main/"
@@ -80,7 +80,7 @@
                   },
                   {
                       "path":  "Eole/Biography/scripts/callbacks.js",
-                      "mtime":  1797144439,
+                      "mtime":  1797256372,
                       "md5":  "2d9c363d60c0523252c4d19fecc68cfb",
                       "md5lf":  "4fbfbec44be70e5788365c2d7d56d3e8"
                   },
@@ -98,15 +98,15 @@
                   },
                   {
                       "path":  "Eole/Biography/scripts/helpers.js",
-                      "mtime":  1797144439,
+                      "mtime":  1797256372,
                       "md5":  "8c115adc0f62882dbcc1ebd64afbce0c",
                       "md5lf":  "0caa3e61bd7133bb6754f27195c8c4d4"
                   },
                   {
                       "path":  "Eole/Biography/scripts/images.js",
-                      "mtime":  1797144439,
-                      "md5":  "8c7a915db13422f0035d55a758e57a9c",
-                      "md5lf":  "87397646c2f05f39d1895620c2916962"
+                      "mtime":  1797256372,
+                      "md5":  "e77fb4e3c4688c1ff4c710505d723693",
+                      "md5lf":  "ecc3a79b29ee00d14dfef3773c5f1050"
                   },
                   {
                       "path":  "Eole/Biography/scripts/initialise.js",
@@ -116,8 +116,8 @@
                   },
                   {
                       "path":  "Eole/Biography/scripts/interface.js",
-                      "mtime":  1797082519,
-                      "md5":  "9dc8d70dc22761b37ffe9c59abb9e228",
+                      "mtime":  1797256372,
+                      "md5":  "3ceba3d8d617952f5094a3de675c16e1",
                       "md5lf":  "3ceba3d8d617952f5094a3de675c16e1"
                   },
                   {
