@@ -240,9 +240,9 @@ function SimpleButton(x, y, w, h, text, fonClick, fonDbleClick, N_img, H_img, st
 		if (this.state == ButtonStates.normal && opacity!=0) gr.FillGradRect(0,0, ww, wh, 0, colors.btn_grad_borders, colors.btn_grad_middle, 0.5);
         if (b_img && b_img.glyph) {
             if (opacity <= 0) return;
-            var gf = buttonGlyphFont(b_img.size || 26);
+            var gf = buttonGlyphFont(eoleGlyphPx(b_img.size || 26));
             if (!gf) return;
-            var gw = b_img.Width || 68, gh = b_img.Height || 68;
+            var gw = eoleGlyphPx(b_img.Width || 68), gh = eoleGlyphPx(b_img.Height || 68);
             gr.GdiDrawText(String.fromCharCode(b_img.glyph), gf, 0xFFFFFF,
                 Math.round((ww - gw) / 2), Math.round((wh - gh) / 2), gw, gh,
                 0x00000001 | 0x00000004 | 0x00000020 | 0x00000800);

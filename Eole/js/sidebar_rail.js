@@ -75,9 +75,9 @@ try { g_rail_glyphOk = !!utils.CheckFont('Segoe Fluent Icons'); } catch (eGlyph)
 function railIconFontSize() {
     try {
         if (typeof g_font !== 'undefined' && g_font.plus1 && g_font.plus1.Size > 0)
-            return g_font.plus1.Size + 5;
+            return g_font.plus1.Size + eolePx(5);
     } catch (eSize) {   }
-    return 20;
+    return eoleGlyphPx(20);
 }
 
 function railEnsureIconFont() {

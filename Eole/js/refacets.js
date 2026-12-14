@@ -3998,6 +3998,8 @@ var g_1x1 = false;
 var g_last = 0;
 var isScrolling = false;
 var g_zoom_percent = 100;
+// 接口缩放（DPI 归一化）：只参与尺寸换算，不改变 g_zoom_percent 表示字号缩放的语义
+try { var _rgz = (typeof eoleFactor === 'function') ? eoleFactor() : 1; if (_rgz > 1.001) g_zoom_percent = Math.round(100 * _rgz); } catch (eRGZ) { g_zoom_percent = 100; }
 
 var g_filterbox = null;
 var filter_text = "";
@@ -4478,7 +4480,7 @@ function get_metrics() {
     properties.botStampHeight = Math.floor(properties.default_botStampHeight * g_zoom_percent / 100);
     properties.botGridHeight = Math.floor(properties.default_botGridHeight * g_zoom_percent / 100);
     properties.botTextRowHeight = Math.floor(properties.default_botTextRowHeight * g_zoom_percent / 100); // panelMode 1 || 3
-    properties.textLineHeight = Math.floor(properties.lineHeightMin*0.28 * g_zoom_percent / 100); // panelMode 0 || 2
+    properties.textLineHeight = Math.floor(properties.lineHeightMin*0.28); // panelMode 0 || 2（lineHeightMin 已含缩放，不能再乘一次）
     if(properties.MinNumberOfColumns<1) properties.MinNumberOfColumns=1;
 
     if(properties.showHeaderBar) {
@@ -5397,7 +5399,7 @@ function SimpleButton(x, y, w, h, text, tooltip_text, fonClick, fonDbleClick, N_
             return;
         }
         if (b_img && b_img.glyph) {
-            var gf = rfGlyphFont((b_img.size || 18) * glyphUiScale());
+            var gf = rfGlyphFont(eoleGlyphPx(b_img.size || 18));
             if (!gf) return;
             gr.GdiDrawText(String.fromCharCode(b_img.glyph), gf,
                 this.state == ButtonStates.hover ? colors.full_txt : colors.normal_txt,

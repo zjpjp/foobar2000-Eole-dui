@@ -43,22 +43,22 @@ var TF = {
 }
 
 row_padding = {
-    tiny: 8,
-    small: 10,
-    large: 14,
-    extralarge: 20,
+    tiny: eolePx(8),
+    small: eolePx(10),
+    large: eolePx(14),
+    extralarge: eolePx(20),
 };
 cPlaylistManager = {
-    default_width: 230,
+    default_width: eolePx(230),
     width: 0,
-    default_topbarHeight: 39,
-    topbarHeight: 39,
-    default_botbarHeight: 8,
-    botbarHeight: 8,
-    default_scrollbarWidth: 10,
-    scrollbarWidth: 10,
-    default_rowHeight : 30,
-    rowHeight: 30,
+    default_topbarHeight: eolePx(39),
+    topbarHeight: eolePx(39),
+    default_botbarHeight: eolePx(8),
+    botbarHeight: eolePx(8),
+    default_scrollbarWidth: eolePx(10),
+    scrollbarWidth: eolePx(10),
+    default_rowHeight : eolePx(30),
+    rowHeight: eolePx(30),
     blink_timer: false,
     blink_counter: -1,
     blink_id: null,
@@ -3452,7 +3452,7 @@ function button_manager() {
             switch (type) {
                 case 3:
                     if (this.img && this.img.glyph) {
-                        var gf = buttonGlyphFont((this.img.size || 17) * glyphUiScale());
+                        var gf = buttonGlyphFont(eoleGlyphPx(this.img.size || 17));
                         if (gf) gr.GdiDrawText(String.fromCharCode(this.img.glyph), gf, colors.normal_txt,
                             this.x, this.y, this.w, this.h,
                             0x00000001 | 0x00000004 | 0x00000020 | 0x00000800);

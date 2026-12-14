@@ -370,8 +370,8 @@ oFilterBox = function() {
 	// inputbox variables
 	this.w = 0;
 	this.h = 0;
-	this.paddingLeft = 30;
-	this.paddingTop = 2;
+	this.paddingLeft = eolePx(30);
+	this.paddingTop = eolePx(2);
 	this.paddingBottom = 2;
 	this.isActive = false;
 	this.filtered_tracks_count = 0;
@@ -1302,14 +1302,14 @@ oShowList = function(parentPanelName) {
     this.nbRows = 0;
     this.delta = 0;
     this.delta_ = 0;
-    this.marginTop = 20;
+    this.marginTop = eolePx(20);
     this.marginBot = 15;
-    this.coverMarginTop = 35;
+    this.coverMarginTop = eolePx(35);
 	this.click_down_scrollbar = false;
-    this.paddingTop = eoleFontPx(g_fsize)*6+30;
+    this.paddingTop = eoleFontPx(g_fsize)*6+eolePx(30);
 	this.paddingBot = 0;
 	this.isPlaying = false;
-    this.MarginLeft = 8;
+    this.MarginLeft = eolePx(8);
     this.MarginRightStandard = 42;
     this.MarginRightFromCover = 10;
     this.CoverSize = properties.showlistCoverMaxSize;
@@ -1375,10 +1375,10 @@ oShowList = function(parentPanelName) {
 			this.paddingTop = eoleFontPx(g_fsize)*5;
 			this.paddingBot = 35;
 		} else {
-			this.marginTop = 20;
+			this.marginTop = eolePx(20);
 			this.marginBot = 15;
-			this.coverMarginTop = 35;
-			this.paddingTop = eoleFontPx(g_fsize)*5+22;
+			this.coverMarginTop = eolePx(35);
+			this.paddingTop = eoleFontPx(g_fsize)*5+eolePx(22);
 			this.paddingBot = 12;
 		}
 		this.margins_plus_paddings = this.paddingTop + this.paddingBot + (this.marginTop+this.marginBot);
@@ -4776,15 +4776,15 @@ oBrowser = function(name) {
 
 							var cglyph = (i == g_showlist.idx) ? cover.retract_img : cover.extend_img;
 							if (cglyph && cglyph.glyph) {
-								var cs = Math.round(22 * glyphUiScale());
-								var cf = buttonGlyphFont((cglyph.size || 20) * glyphUiScale());
+								var cs = eoleGlyphPx(22);
+								var cf = buttonGlyphFont(eoleGlyphPx(cglyph.size || 20));
 								if (cf) gr.GdiDrawText(String.fromCharCode(cglyph.glyph), cf, 0xFFFFFF,
 									Math.round(ax + awhalf - cs / 2), Math.round(coverTop + awhalf - cs / 2), cs, cs,
 									0x00000001 | 0x00000004 | 0x00000020 | 0x00000800);
 							} else if (i == g_showlist.idx) {
-								gr.DrawImage(cover.retract_img, ax + awhalf-11, coverTop+awhalf-11, 22, 22, 0, 0, 22, 22);
+								var _cszR = eoleGlyphPx(22); gr.DrawImage(cover.retract_img, Math.round(ax + awhalf - _cszR / 2), Math.round(coverTop + awhalf - _cszR / 2), _cszR, _cszR, 0, 0, 22, 22);
 							} else {
-								gr.DrawImage(cover.extend_img, ax + awhalf-11, coverTop+awhalf-11, 22, 22, 0, 0, 22, 22);
+								var _cszE = eoleGlyphPx(22); gr.DrawImage(cover.extend_img, Math.round(ax + awhalf - _cszE / 2), Math.round(coverTop + awhalf - _cszE / 2), _cszE, _cszE, 0, 0, 22, 22);
 							}
 						} else if(this.activeIndex<0 && g_cursor.getActiveZone()=="cover"+i) {
 							g_cursor.setCursor(IDC_ARROW,25);

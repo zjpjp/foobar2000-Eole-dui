@@ -3084,7 +3084,7 @@ button = function (normal, hover, down, name, tooltip_text) {
 		if(this.state==ButtonStates.hide) return false;
         var bimg = this.img[this.state] || this.img[0];
         if (bimg && bimg.glyph) {
-            var bf = buttonGlyphFont((typeof glyphSize === 'number' && glyphSize > 0) ? glyphSize : (bimg.size || 18) * glyphUiScale());
+            var bf = buttonGlyphFont((typeof glyphSize === 'number' && glyphSize > 0) ? glyphSize : eoleGlyphPx(bimg.size || 18));
             if (!bf) return false;
             gr.GdiDrawText(String.fromCharCode(bimg.glyph), bf,
                 this.state == ButtonStates.hover ? colors.full_txt : (normalColor || colors.normal_txt),

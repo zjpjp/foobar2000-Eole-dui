@@ -5826,7 +5826,12 @@ function on_mouse_leave() {
 function get_metrics(finalize_groups) {
 	var finalize_groups = typeof finalize_groups !== 'undefined' ? finalize_groups : false;
 
-	g_zoom_percent = Math.floor(g_fsize / 12 * 100);
+	// 行高/栏高/滚动条/滤镜框/封面块全由这个百分比换算；接口缩放（DPI 归一化）必须并入，
+	// 否则 200% 下文字翻倍而行高、栏高原地不动。
+	var _spDpi = 1;
+	try { _spDpi = (typeof eoleFactor === 'function') ? eoleFactor() : 1; } catch (eSPD) { _spDpi = 1; }
+	if (!(_spDpi > 1)) _spDpi = 1;
+	g_zoom_percent = Math.floor(g_fsize / 12 * 100 * _spDpi);
 
 	properties.groupHeaderRowsNumber = properties.groupHeaderRowsNumberSimple;
     if(!properties.showGroupHeaders) properties.extraRowsNumber=0;
@@ -5839,8 +5844,8 @@ function get_metrics(finalize_groups) {
     cPlaylistManager.scrollbarWidth = Math.floor(cPlaylistManager.default_scrollbarWidth * g_zoom_percent / 100);
 
     if(properties.showHeaderBar) {
-		if(main_panel_state.isEqual(0) && properties.ParentName=="MainPanel") properties.headerBarHeight = properties.libraryHeaderBarHeight-1;
-		else properties.headerBarHeight = properties.defaultHeaderBarHeight-1;
+		if(main_panel_state.isEqual(0) && properties.ParentName=="MainPanel") properties.headerBarHeight = Math.round((properties.libraryHeaderBarHeight-1) * _spDpi);
+		else properties.headerBarHeight = Math.round((properties.defaultHeaderBarHeight-1) * _spDpi);
     } else {
         properties.headerBarHeight = 0;
     };
@@ -5859,7 +5864,7 @@ function get_metrics(finalize_groups) {
 	cover.max_h = properties.groupHeaderRowsNumber * sgHdrPx();
 
     cFilterBox.w = Math.floor(cFilterBox.default_w * g_zoom_percent / 100);
-    cFilterBox.h = Math.round(cFilterBox.default_h * 100 / 100);
+    cFilterBox.h = Math.round(cFilterBox.default_h * g_zoom_percent / 100);
 
 	if(properties.doubleRowText)
 		properties.addedRows_end = Math.round(properties.addedRows_end_default/2)-((properties.showGroupHeaders)?properties.extraRowsNumber:0);

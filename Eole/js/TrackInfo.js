@@ -232,9 +232,9 @@ function SimpleButton(x, y, w, h, text, tooltip_text, fonClick, fonDbleClick, N_
 
         if (b_img && b_img.glyph) {
             if (opacity <= 0) return;
-            var gf = buttonGlyphFont(b_img.size || 26);
+            var gf = buttonGlyphFont(eoleGlyphPx(b_img.size || 26));
             if (!gf) return;
-            var gw = b_img.Width || 68, gh = b_img.Height || 68;
+            var gw = eoleGlyphPx(b_img.Width || 68), gh = eoleGlyphPx(b_img.Height || 68);
             gr.GdiDrawText(String.fromCharCode(b_img.glyph), gf, b_img.color == 'btns' ? colors.btns : 0xFFFFFF,
                 this.x + Math.round((this.w - gw) / 2), this.y + Math.round((this.h - gh) / 2),
                 gw, gh, 0x00000001 | 0x00000004 | 0x00000020 | 0x00000800);

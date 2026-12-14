@@ -23,12 +23,12 @@ var margin_left=28;
 var rightpadding=6;
 var sgState = window.GetProperty("主面板·分组标题状态", true);
 var sgClassical = window.GetProperty("主面板·古典分组状态", false);
-var sgSwitchW = 38, sgSwitchH = 18, sgSwitchArc = 9, sgSwitchGap = 6, sgKnobD = 12, sgKnobPad = 3;
+var sgSwitchW = eolePx(38), sgSwitchH = eolePx(18), sgSwitchArc = eolePx(9), sgSwitchGap = eolePx(6), sgKnobD = eolePx(12), sgKnobPad = eolePx(3);
 var sgLabelW = 28, sgLabelTxt = "分组";
 var sgTemplateLabelW = 28, sgTemplateLabelTxt = "乐章";
 var sgAutoLabelW = 28, sgAutoLabelTxt = "自动";
-var sgToggleW = 72, sgToggleH = 22, sgToggleShift = 24, sgToggleGap = 10;
-var sgTemplateToggleW = 72, sgAutoToggleW = 72;
+var sgToggleW = eolePx(72), sgToggleH = eolePx(22), sgToggleShift = eolePx(24), sgToggleGap = eolePx(10);
+var sgTemplateToggleW = eolePx(72), sgAutoToggleW = eolePx(72);
 var sgAuto = window.GetProperty("主面板·自动分组状态", false);
 var sgTemplateRetry1 = false, sgTemplateRetry2 = false;
 var sgToggleNeedRebuild = true;
@@ -43,7 +43,7 @@ function get_colors() {
 	if (typeof buttons !== 'undefined' && buttons && buttons.groupToggle) positionButtons();
 } get_colors();
 function setGroupToggleBtn() {
-	var px_h = 22;                        
+	var px_h = eolePx(22);                        
 	var fnt = null;
 	try {
 		if (typeof g_fname !== 'undefined' && g_fname) fnt = g_font.plus2;
@@ -222,14 +222,15 @@ function positionButtons(){
 	var ui_s = phUiScale();
 	var hdr_icon = Math.max(18, Math.round(26 * ui_s));
 	var glyph_size = Math.max(11, Math.round(18 * ui_s));
-	buttons.Settings.w = 28;
-	buttons.Settings.h = 28;
-	buttons.Settings.y = Math.max(0, Math.round((wh - 28) / 2));
-	buttons.Settings.x = ww - 40;
+	var set_w = Math.max(18, Math.round(28 * ui_s));
+	buttons.Settings.w = set_w;
+	buttons.Settings.h = set_w;
+	buttons.Settings.y = Math.max(0, Math.round((wh - set_w) / 2));
+	buttons.Settings.x = ww - Math.round(40 * ui_s);
 	buttons.filtersToggle.w = hdr_icon;
 	buttons.filtersToggle.h = hdr_icon;
 	buttons.filtersToggle.y = Math.max(0, Math.round((wh - hdr_icon) / 2));
-	buttons.filtersToggle.x = ww - 12 - hdr_icon;
+	buttons.filtersToggle.x = ww - Math.round(12 * ui_s) - hdr_icon;
 	var filters_glyph = { glyph: 0xE70D, size: glyph_size, Width: hdr_icon, Height: hdr_icon };
 	buttons.filtersToggle.N_img = filters_glyph;
 	buttons.filtersToggle.H_img = filters_glyph;
@@ -297,7 +298,12 @@ function phUiScale() {
 	var base = fs - adj;
 	if (!(base > 8)) base = fs || 12;
 	var s = fs / base;
-	return Math.min(1.6, Math.max(0.6, s));
+	// 接口缩放（DPI 归一化）也要计入，否则高 DPI 下图标与图标框不增长
+	try {
+		var d = (typeof eoleFactor === 'function') ? eoleFactor() : 1;
+		if (d > s) s = d;
+	} catch (ePHS) {   }
+	return Math.min(3, Math.max(0.6, s));
 }
 
 function SimpleButton(x, y, w, h, text, tooltip_text, fonClick, fonDbleClick, N_img, H_img, state,opacity) {

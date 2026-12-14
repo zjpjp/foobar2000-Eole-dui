@@ -255,7 +255,7 @@ function arrange(arg) {
 
     var suffix = ['LIB', 'PLAYLIST', 'BIO', 'LXBOX', 'MDROP', 'MPV', 'THEME'][mode] || 'LIB';
     var right = mini ? w : eoleSetting('NOWPLAYING' + suffix, nowPlayingDefault(suffix)) ?
-        Math.min(eoleSetting('RIGHTPLAYLISTWIDTH', 210), Math.floor(w * 0.4)) : 0;
+        Math.min(esPx(eoleSetting('RIGHTPLAYLISTWIDTH', 210)), Math.floor(w * 0.4)) : 0;
     var mainWidth = w - right - railW;
 
     var panelCount = 0;
@@ -400,13 +400,13 @@ function arrange(arg) {
 
     if (!mini) {
         if (mode === 0) {
-            var left = eoleSetting('LIBRARYFILTER', 1) ? Math.min(eoleSetting('LIBRARYFILTERWIDTH', 180), mainWidth * 0.4) : 0;
+            var left = eoleSetting('LIBRARYFILTER', 1) ? Math.min(esPx(eoleSetting('LIBRARYFILTERWIDTH', 180)), mainWidth * 0.4) : 0;
             mp(eoleSetting('LIBRARYTREE', 1) ? ['LibraryTree', 'LibraryFilter'] : ['LibraryFilter', 'LibraryTree'],
                 0, top, left, bodyHeight);
             mp('GraphicBrowser', left, top, mainWidth - left, bodyHeight);
 
         } else if (mode === 1) {
-            var manager = Math.min(eoleSetting('PLAYLISTPANELWIDTH', 180), mainWidth * 0.35);
+            var manager = Math.min(esPx(eoleSetting('PLAYLISTPANELWIDTH', 180)), mainWidth * 0.35);
             mp('SmoothPlaylistManager', 0, top, manager, bodyHeight);
             var area = mainWidth - manager, filterMode = eoleSetting('FILTERSPANEL', 3);
             var filterHeight = bodyHeight * ([0, .2, .3, .4, .6, 1][filterMode] || 0);
@@ -463,7 +463,7 @@ function arrange(arg) {
         } else if (mode === 6) {
             mp('ThemeSettings', 0, top, mainWidth, bodyHeight) ||
                 (function () {
-                    var left = eoleSetting('LIBRARYFILTER', 1) ? Math.min(eoleSetting('LIBRARYFILTERWIDTH', 180), mainWidth * 0.4) : 0;
+                    var left = eoleSetting('LIBRARYFILTER', 1) ? Math.min(esPx(eoleSetting('LIBRARYFILTERWIDTH', 180)), mainWidth * 0.4) : 0;
                     mp(eoleSetting('LIBRARYTREE', 1) ? ['LibraryTree', 'LibraryFilter'] : ['LibraryFilter', 'LibraryTree'],
                         0, top, left, bodyHeight);
                     mp('GraphicBrowser', left, top, mainWidth - left, bodyHeight);

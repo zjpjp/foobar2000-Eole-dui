@@ -69,7 +69,14 @@ function tsPropInt(name, def, lo, hi) {
     return tsClamp(n, lo, hi);
 }
 function tsFontDelta() { return 0; }
-function tsRowH() { return tsPropInt(TS_PROP_ROWH, TS_BASE_ROWH, 40, 120); }
+function tsRowH() {
+    // 行高属性按逻辑像素保存，实际绘制要高 DPI 换算；tsK() 由此推出，内部尺寸整体跟随
+    var v = tsPropInt(TS_PROP_ROWH, TS_BASE_ROWH, 40, 120);
+    var d = 1;
+    try { d = (typeof eoleFactor === 'function') ? eoleFactor() : 1; } catch (eTSH) { d = 1; }
+    if (!(d > 1)) d = 1;
+    return Math.max(1, Math.round(v * d));
+}
 
 var TS_PROP_ROWH_ONCE = '设置·行高已归一';
 function tsRowHNormalize() {

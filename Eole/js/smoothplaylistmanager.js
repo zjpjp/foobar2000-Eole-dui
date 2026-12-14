@@ -127,8 +127,13 @@ function pmUiScale() {
 	var base = g_fsize - adj;
 	if(!(base > 8)) base = g_fsize || 15;
 	var s = g_fsize / base;
+	// 接口缩放（DPI 归一化）并入，否则高 DPI 下图标不增长
+	try {
+		var d = (typeof eoleFactor === 'function') ? eoleFactor() : 1;
+		if(d > s) s = d;
+	} catch(ePMS) {   }
 	if(!(s > 0.5)) s = 0.5;
-	if(s > 1.8) s = 1.8;
+	if(s > 3) s = 3;
 	return s;
 }
 function get_pm_mdl2_font() {
@@ -2326,6 +2331,8 @@ var g_1x1 = false;
 var g_last = 0;
 var isScrolling = false;
 var g_zoom_percent = 100;
+// 接口缩放（DPI 归一化）：行高/栏高/滚动条/滤镜框都按此百分比换算
+try { var _pgz = (typeof eoleFactor === 'function') ? eoleFactor() : 1; if (_pgz > 1.001) g_zoom_percent = Math.round(100 * _pgz); } catch (ePGZ) { g_zoom_percent = 100; }
 
 var g_filterbox = null;
 var filter_text = "";

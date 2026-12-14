@@ -1127,7 +1127,7 @@ function adapt_buttons_to_layout(){
 		buttons.Max.w = buttons.Reduce.w = btn.width_window_btns_mini;
 		buttons.Pin.setVisibility(false);
 
-		buttons.Settings.w = 41+buttons.Settings.N_img.Width+btn.padding[1]/2;
+		buttons.Settings.w = tb_ui_px(41)+buttons.Settings.N_img.Width+tb_ui_px(btn.padding[1])/2;
 		buttons.Settings.displayLabel(true);
 	} else {
 		main_panel_btns.hide = false;
@@ -1180,7 +1180,7 @@ function adapt_buttons_to_layout(){
 			buttons.Settings.w = buttons.Settings.N_img.Width+5+(compact_titlebar.isEqual(2)?19:0);
 			buttons.Settings.displayLabel(false);
 		} else {
-			buttons.Settings.w = 43+buttons.Settings.N_img.Width+btn.padding[1]/2;
+			buttons.Settings.w = tb_ui_px(43)+buttons.Settings.N_img.Width+tb_ui_px(btn.padding[1])/2;
 			buttons.Settings.displayLabel(true);
 		}
 		if (railTitleMode()) {

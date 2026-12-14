@@ -113,30 +113,29 @@ var LYRICS_WBTN_GLYPHS = {
 };
 var LYRICS_SEARCH_CMD = '视图/ESLyric/搜索歌词...';
 
+// 标题区几何统一跟随归一化缩放（100% 与原值一致）
+function lxPx(v){ return (typeof eolePx === 'function') ? eolePx(v) : v; }
 function specLayoutH(){
 	var h = parseInt(properties.spec_height, 10);
 	if (!isFinite(h) || h <= 0) h = 76;
 	h = Math.max(24, Math.min(240, h));
 	return properties.spec_show ? h : 0;
 }
+function btnBandH(){
+	// 横线下方那一行（宽度按钮）的保留高度：单行+信息+按钮+歌词宽度可调时才需要
+	if (!properties.show_buttons) return 0;
+	if (!properties.single_line_info || properties.hide_info) return 0;
+	if (!lyricsWidthEnabled()) return 0;
+	return lxPx(6) + lxPx(LYRICS_WBTN_H) + lxPx(2);
+}
 function infoBaseH(){
 	if (properties.hide_info) return 0;
-	if (properties.single_line_info) {
-
-
-		var extra = 0;
-		if (properties.show_buttons && g_bioHeading) {
-			var rowH = Math.max(lyricBtnSize(), LYRICS_WBTN_H);
-			var need = g_bioHeading.lineY + 6 + rowH + 2;
-			extra = Math.max(0, need - LYRICS_TITLE_BASE_SINGLE);
-		}
-		return LYRICS_TITLE_BASE_SINGLE + extra;
-	}
-	return LYRICS_TITLE_BASE_MULTI;
+	if (properties.single_line_info) return lxPx(LYRICS_TITLE_BASE_SINGLE) + btnBandH();
+	return lxPx(LYRICS_TITLE_BASE_MULTI);
 }
 function titleAreaH(){
 	var h = infoBaseH() + specLayoutH();
-	return Math.max(LYRICS_TITLE_MIN_H, Math.min(LYRICS_TITLE_MAX_H, h));
+	return Math.max(lxPx(LYRICS_TITLE_MIN_H), Math.min(lxPx(LYRICS_TITLE_MAX_H), h));
 }
 function syncSpecLayout(){
 	var h = titleAreaH();
@@ -153,12 +152,12 @@ function lyricBtnSize(){
 	var s = Math.round((typeof g_fsize === 'number' && g_fsize > 0 ? g_fsize : 14) * 1.5);
 	if (s < 20) s = 20;
 	if (s > 30) s = 30;
-	return s;
+	return lxPx(s);
 }
 function setLyricBtnGlyph(btn, glyph, size){
 	if (!btn) return;
 	var f = null;
-	try { f = buttonGlyphFont(size > 0 ? size : (lyricBtnSize() - 4)); } catch (eGF) { f = null; }
+	try { f = buttonGlyphFont(size > 0 ? size : (lyricBtnSize() - lxPx(4))); } catch (eGF) { f = null; }
 	if (!f) return;
 	btn.glyph = glyph;
 	btn.glyph_font = f;
@@ -186,11 +185,11 @@ function btnInsets(){
 	if (!properties.show_buttons) return o;
 	var bs = lyricBtnSize();
 	if (properties.single_line_info && !properties.hide_info) {
-		o.r = bs + LYRICS_BTN_GAP;
+		o.r = bs + lxPx(LYRICS_BTN_GAP);
 		return o;
 	}
-	o.r = 2 * bs + LYRICS_BTN_GAP;
-	if (lyricsWidthEnabled()) o.l = 2 * LYRICS_WBTN_W + LYRICS_WBTN_GAP + LYRICS_BTN_GAP;
+	o.r = 2 * bs + lxPx(LYRICS_BTN_GAP);
+	if (lyricsWidthEnabled()) o.l = 2 * lxPx(LYRICS_WBTN_W) + lxPx(LYRICS_WBTN_GAP) + lxPx(LYRICS_BTN_GAP);
 	return o;
 }
 function btnsTotalW(){
@@ -240,16 +239,16 @@ function build_buttons(){
 	buttons = {
 		Search: new JSButton(0, 0, bs, bs, "", "lyricsearch", "搜索歌词（ESLyric）", false, function () { openLyricSearch(); }, false, img, img),
 		Spec: new JSButton(0, 0, bs, bs, "", "lyricspec", "显隐频谱", false, function () { toggleSpecShow(); }, false, img, img),
-		LyricsUp: new JSButton(0, 0, LYRICS_WBTN_W, LYRICS_WBTN_H, "", "lyricsup", "放大歌词 / 缩小简介", false, function () { stepLyricsWidth(1); }, false, img, img),
-		LyricsDown: new JSButton(0, 0, LYRICS_WBTN_W, LYRICS_WBTN_H, "", "lyricsdown", "缩小歌词 / 放大简介", false, function () { stepLyricsWidth(-1); }, false, img, img)
+		LyricsUp: new JSButton(0, 0, lxPx(LYRICS_WBTN_W), lxPx(LYRICS_WBTN_H), "", "lyricsup", "放大歌词 / 缩小简介", false, function () { stepLyricsWidth(1); }, false, img, img),
+		LyricsDown: new JSButton(0, 0, lxPx(LYRICS_WBTN_W), lxPx(LYRICS_WBTN_H), "", "lyricsdown", "缩小歌词 / 放大简介", false, function () { stepLyricsWidth(-1); }, false, img, img)
 	};
 
 	all_btns = new JSButtonGroup("top-right", padding_right, padding_top, 'all_btns', true);
-	all_btns.addButtons(buttons, [0, 0, 0, LYRICS_BTN_GAP]);
+	all_btns.addButtons(buttons, [0, 0, 0, lxPx(LYRICS_BTN_GAP)]);
 	setLyricBtnGlyph(buttons.Spec, LYRICS_BTN_GLYPHS.spec);
 	setLyricBtnGlyph(buttons.Search, LYRICS_BTN_GLYPHS.search);
-	setLyricBtnGlyph(buttons.LyricsUp, LYRICS_WBTN_GLYPHS.up, LYRICS_WBTN_H - 6);
-	setLyricBtnGlyph(buttons.LyricsDown, LYRICS_WBTN_GLYPHS.down, LYRICS_WBTN_H - 6);
+	setLyricBtnGlyph(buttons.LyricsUp, LYRICS_WBTN_GLYPHS.up, lxPx(LYRICS_WBTN_H) - lxPx(6));
+	setLyricBtnGlyph(buttons.LyricsDown, LYRICS_WBTN_GLYPHS.down, lxPx(LYRICS_WBTN_H) - lxPx(6));
 }
 function positionButtons(){
 	if (!all_btns) return;
@@ -279,13 +278,13 @@ function drawWidthButtons(gr, dividerY, textX, specH) {
 	var i;
 	if (!list.length) return;
 	if (!(dividerY > 0)) return;   
-	var by = Math.round(dividerY + 6);
+	var by = Math.round(dividerY + lxPx(6));
 	var show = widthButtonsVisible();
 	
 	if (show && wh > 0) {
 		var limit = wh - (specH > 0 ? specH : 0);
-		if (by + LYRICS_WBTN_H > limit) by = limit - LYRICS_WBTN_H;
-		if (by < dividerY + 2) by = Math.round(dividerY + 2);
+		if (by + lxPx(LYRICS_WBTN_H) > limit) by = limit - lxPx(LYRICS_WBTN_H);
+		if (by < dividerY + lxPx(2)) by = Math.round(dividerY + lxPx(2));
 	}
 	if (!show) {
 		for (i = 0; i < list.length; i++) list[i].visible = false;
@@ -298,7 +297,7 @@ function drawWidthButtons(gr, dividerY, textX, specH) {
 		list[i].visible = true;
 		list[i].glyph_hover_color = hovCol;
 		list[i].draw(gr, bx, by);
-		bx += LYRICS_WBTN_W + LYRICS_WBTN_GAP;
+		bx += lxPx(LYRICS_WBTN_W) + lxPx(LYRICS_WBTN_GAP);
 	}
 }
 function drawAllButtons(gr, lay, dividerY) {
@@ -311,7 +310,7 @@ function drawAllButtons(gr, lay, dividerY) {
 		for (i = 0; i < arrows.length; i++) arrows[i].visible = false;
 		return;
 	}
-	var bs = lyricBtnSize(), gap = LYRICS_BTN_GAP;
+	var bs = lyricBtnSize(), gap = lxPx(LYRICS_BTN_GAP);
 	var hovCol = null;
 	try { if (colors && typeof colors.highlight === 'number') hovCol = colors.highlight; } catch (eBH) { hovCol = null; }
 
@@ -370,7 +369,7 @@ function drawAllButtons(gr, lay, dividerY) {
 		arrows[i].visible = true;
 		arrows[i].glyph_hover_color = hovCol;
 		arrows[i].draw(gr, lx, ay);
-		lx += LYRICS_WBTN_W + LYRICS_WBTN_GAP;
+		lx += lxPx(LYRICS_WBTN_W) + lxPx(LYRICS_WBTN_GAP);
 	}
 }
 function on_mouse_move(x,y,m){
@@ -403,11 +402,11 @@ function on_key_down(vkey) {
 function on_size(w, h) {
     ww = w;
     wh = h;
-	var pad = Math.max(10, Math.min(35, Math.round(w * 0.07)));
+	var pad = Math.max(lxPx(10), Math.min(lxPx(35), Math.round(w * 0.07)));
 	padding_left = pad;
 	padding_right = pad;
+	padding_top = lxPx(27);
 	lyricsText_Width = -1;
-	requestBioHeading();
 }
 
 function on_paint(gr) {
@@ -434,15 +433,8 @@ function on_paint(gr) {
 		positionButtons();
 	}
 	var specH = specAreaHeight(lay);
-	var textH = wh - specH;
+	var textH = wh - specH - btnBandH();   // 预留横线下方按钮行的高度，文字只在这个区域内居中
 	var y = (textH >= lay.total) ? Math.round((textH - lay.total) / 2) : 0;
-
-	var singleAlign = !!(properties.single_line_info && !properties.hide_info && g_bioHeading && lay.total > 0);
-	if (!singleAlign && properties.single_line_info && !g_bioHeading) requestBioHeading();
-	if (singleAlign) {
-		y = g_bioHeading.top + Math.round((g_bioHeading.h - lay.lh) / 2);
-		if (y < 0) y = 0;
-	}
 	var textW = lay.text_w ? lay.text_w : 0;
 	for (var i = 0; i < lay.lines.length; i++) {
 		var ln = lay.lines[i];
@@ -461,7 +453,7 @@ function on_paint(gr) {
 			ur = RGBA((hv >> 16) & 0xFF, (hv >> 8) & 0xFF, hv & 0xFF, 130);
 		}
 		if (ur === null) ur = (colors && typeof colors.pm_item_separator_line !== 'undefined') ? colors.pm_item_separator_line : colors.faded_txt;
-		var uy = singleAlign ? g_bioHeading.lineY : (y + 5);
+		var uy = y + lxPx(5);
 		gr.DrawLine(padding_left, uy, ww - padding_right, uy, 1.0, ur);
 		dividerY = uy;
 	}
@@ -830,9 +822,6 @@ function on_notify_data(name, info) {
 		case "cover_cache_finalized":
 			window.Repaint();
 		break;
-		case "bio_heading_geom":
-			setBioHeading(info);
-		break;
     }
 }
 var g_tf_header = null;
@@ -840,34 +829,15 @@ var g_tf_header_src = '';
 var g_header_text = null;
 var g_header_drawn = null;
 
-var g_bioHeading = null;
-var g_bioAsked = false;
-function requestBioHeading(){
-	if (g_bioAsked) return;
-	g_bioAsked = true;
-	try { window.NotifyOthers("bio_heading_geom_req", 1); } catch (eBR) {   }
-
-	setTimeout(function () { if (!g_bioHeading) g_bioAsked = false; }, 1500);
-}
-function setBioHeading(info){
-	var p = ("" + info).split("|");
-	if (p.length < 3) return;
-	var lineY = parseInt(p[0], 10), top = parseInt(p[1], 10), fh = parseInt(p[2], 10);
-	if (!isFinite(lineY) || !isFinite(top) || !isFinite(fh) || fh < 1) return;
-	var old = g_bioHeading;
-	g_bioHeading = { lineY: lineY, top: top, h: fh };
-	if (!old || old.lineY !== lineY || old.top !== top || old.h !== fh) {
-
-		if (properties.single_line_info && properties.show_buttons) { try { syncSpecLayout(); } catch (eSSL) {   } }
-		window.Repaint();
-	}
-}
 function lxRefresh() {
 	try { g_header_text = null; window.Repaint(); } catch (e) {   }
 }
 
 function build_header_font() {
-	var fs = (properties.title_font_size > 0) ? eoleFontPx(properties.title_font_size) : (eoleFontPx((typeof g_fdsize === 'number' && g_fdsize > 0 ? g_fdsize : g_fsize) + 1));
+	// g_fdsize 已经是 DPI 校正后的字号（round(g_fsize * g_fontDpi)），这里只能再乘一次缩放，
+	// 直接拿它喂 eoleFontPx 会变成双重放大（200% 时约 4 倍）。基数统一用未缩放的 g_fsize。
+	var baseFs = (typeof g_fsize === 'number' && g_fsize > 0) ? g_fsize : 14;
+	var fs = (properties.title_font_size > 0) ? eoleFontPx(properties.title_font_size) : eoleFontPx(baseFs + 1);
 	font_title = gdi.Font(g_fname, fs, g_fstyle);
 	g_header_text = null;
 	g_header_layout = null;
@@ -917,7 +887,8 @@ function headerLayout(gr) {
 	var single = !!properties.single_line_info;
 	var lines = hiddenInfo ? [] : headerLines();
 	var key = (hiddenInfo ? "hidden" : (single ? "single" : "multi")) + "|" + lines.join("\n") + "|" + ww + "|" + wh
-		+ "|" + properties.title_font_size + "|" + (typeof g_fsize !== 'undefined' ? g_fsize : 0) + "|" + btnsTotalW();
+		+ "|" + properties.title_font_size + "|" + (typeof g_fsize !== 'undefined' ? g_fsize : 0) + "|" + btnsTotalW()
+		+ "|" + (typeof g_fdsize !== 'undefined' ? g_fdsize : 0);
 	if (g_header_layout && g_header_layout.key === key) return g_header_layout;
 
 	if (hiddenInfo) {
@@ -1391,8 +1362,8 @@ function specAreaHeight(lay) {
 	if (room < 16) return 0;
 	
 	if (properties.single_line_info && !properties.hide_info && properties.show_buttons) {
-		var dY = g_bioHeading ? g_bioHeading.lineY : (lay.total > 0 ? lay.total + 5 : 0);
-		var cap = wh - (dY + 6 + LYRICS_WBTN_H + 2);
+		var dY = (lay.total > 0 ? lay.total + lxPx(5) : 0);
+		var cap = wh - (dY + lxPx(6) + lxPx(LYRICS_WBTN_H) + lxPx(2));
 		if (cap < room) room = cap;
 		if (room < 16) return 0;
 	}
