@@ -723,6 +723,69 @@ class Images {
 		filmStrip.check(newArr);
 	}
 
+	// ===== 主题扩展：Lxbox 艺术家图缓存兜底 =====
+	// Biography 自身目录没有可用图像时，从 %profile%\Lxbox\cache\artist\ 取艺术家图。
+	// 该目录由 Lxbox 写入，文件名就是艺术家名（不含专辑），与 Biography 的「艺术家 - 专辑」不同，
+	// 故单独探测；两边非法字符清洗规则可能不同，直探失败时退化为目录扫描 + 归一化比较。
+	lxboxArtCacheDir() {
+		return fb.ProfilePath + 'Lxbox\\cache\\artist\\';
+	}
+
+	lxboxArtNames() {
+		const a = this.artist ? String(this.artist).trim() : '';
+		if (!a) return [];
+		const out = [a];
+		const first = a.split(/\s*(?:;|&|\/|,|\bfeat\.?\b|\bft\.?\b|\bvs\.?\b)\s*/i)[0].trim();
+		if (first && first !== a) out.push(first);
+		return out;
+	}
+
+	lxboxArtNorm(s) {
+		return String(s || '').toLowerCase().replace(/[\\\/:*?"<>|]/g, '').replace(/[\s\-_.,'’"()\[\]]/g, '').trim();
+	}
+
+	lxboxArtCachePths() {
+		const out = [];
+		try {
+			const dir = this.lxboxArtCacheDir();
+			const names = this.lxboxArtNames();
+			if (!names.length) return out;
+			const exts = this.ext.map(v => v[0] === '.' ? v : '.' + v);
+			let files = null;
+			names.some(n => {
+				const c = $.clean(n);
+				if (c) {
+					const hit = exts.some(x => {
+						const f = dir + c + x;
+						if ($.file(f)) { out.push(f); return true; }
+					});
+					if (hit) return true;
+				}
+				if (!files) {
+					files = [];
+					exts.forEach(x => { try { files = files.concat(utils.Glob(dir + '*' + x)); } catch (eG) {   } });
+				}
+				const key = this.lxboxArtNorm(n);
+				const same = files.filter(f => this.lxboxArtNorm(f.substring(dir.length).replace(/\.[^.]+$/, '')) === key);
+				if (same.length) { same.forEach(f => out.push(f)); return true; }
+			});
+		} catch (eLx) {   }
+		return out;
+	}
+
+	lxboxArtFill() {
+		const pths = this.lxboxArtCachePths();
+		if (!pths.length) return false;
+		try {
+			this.art.list = pths.slice();
+			this.art.images = pths.slice();
+			this.art.ix = 0;
+			art.cache = {};
+			try { filmStrip.logScrollPos(this.art.list); } catch (eFL) {   }
+		} catch (eLF) { return false; }
+		return true;
+	}
+
 	getArtImg(update, bypass) {
 		if (!ppt.artistView || ppt.text_only && !ui.style.isBlur && !ppt.showFilmStrip) return;
 		if (!bypass && (panel.id.lyricsSource || panel.id.nowplayingSource || panel.id.propsSource)) {
@@ -732,6 +795,8 @@ class Images {
 		if (!this.art.done || update) {
 			this.art.done = true;
 			if (this.artist) this.getArtImages();
+			// Biography 自己没有艺术家图时，用 Lxbox 抓的艺术家图兜底
+			if (!this.art.images.length) this.lxboxArtFill();
 		}
 		this.setCheckArr(ppt.cycPhoto ? this.art.images[this.art.ix] : null);
 		this.loadArtImage();
