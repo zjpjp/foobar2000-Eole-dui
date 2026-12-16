@@ -31,7 +31,7 @@ var properties = {
     bio_stick_to_dark_theme: window.GetProperty("艺术家简介·跟随深色主题", false),
     visualization_dark_theme: window.GetProperty("可视化·深色主题", false),
 	playandrandom: window.GetProperty("全局·播放与随机",false),
-    cursor_style: window.GetProperty("显示·滑块样式", 0),	//0 circle, 1 full disk, 2 full disk on hover
+    cursor_style: window.GetProperty("显示·滑块样式", 0),
 	panelFontAdjustement: -1,      
 	volumeA1waysVisible: window.GetProperty("显示·始终显示音量条", false),
 	twoLinesDetails: window.GetProperty("显示·信息显示两行", false),
@@ -60,7 +60,6 @@ oImageCache = function () {
 		try{img = this.cachelist[cachekey];}catch (e) {   }
 		if (typeof(img) == "undefined" || img == null && globalProperties.enableDiskCache ) {
 			cache_filename = check_cache(metadb, 0, cachekey);
-			// load img from cache
 			if(cache_filename) {
 				img = load_image_from_cache_direct(cache_filename);
 				cover_path = cache_filename;
@@ -109,7 +108,7 @@ var g_text_title="";
 var g_text_second_line="";
 var g_text_title_prefix="";
 var time_e = fb.TitleFormat("%playback_time%");
-var time_t = fb.TitleFormat("$if(%length_seconds%,%length_seconds%,'直播中')");
+var time_t = fb.TitleFormat("$if(%length_seconds%,%length_seconds%,'" + EOLE_LIVE_TEXT + "')");
 var time_r = fb.TitleFormat("$if(%length%,-%playback_time_remaining%,%playback_time%)");
 function make_tf_rating(){
 	return fb.TitleFormat("$if2(" + (globalProperties.use_ratings_file_tags ? "$meta(rating)" : "%rating%") + ",0)");
@@ -125,7 +124,6 @@ var g_dragndrop_x = 0;
 var g_dragndrop_y = 0;
 var g_dragndrop_timer = false;
 var g_dragndrop_targetPlaylistId = -1;
-// --- Volume and progress bars
 progress_vars = {
 	ellipse_border_size:1,
 	ellipse_diameter_hover:15,
@@ -209,10 +207,10 @@ function transport_glyph_font(px){
 var g_volume_glyph_ok = false;
 try { g_volume_glyph_ok = !!utils.CheckFont('Segoe Fluent Icons'); } catch(eVG) { g_volume_glyph_ok = false; }
 var VOLUME_GLYPHS = {
-	mute: '\uE74F',  /* Mute */
-	zero: '\uE993',  /* Volume0 */
-	one: '\uE994',   /* Volume1 */
-	two: '\uE995'    /* Volume2 */
+	mute: '\uE74F',  
+	zero: '\uE993',  
+	one: '\uE994',   
+	two: '\uE995'    
 };
 function volume_glyph_font(){
 	if(!g_volume_glyph_ok) return null;
@@ -433,7 +431,6 @@ function build_images(){
 	scheduler_stop_img_hover = scheduler_stop_img = null;
 	scheduler_donothing_img_hover = scheduler_donothing_img = null;
 	open_img_hover = open_img = null;
-	// “更多...”按钮：复刻 GraphicBrowser「设置...」的竖排三个方块点（GDI 位图），不使用 E8FD 字形；无 hover 底色，悬停仅提亮
 	var more_dots_w = ctl_px(28), more_dots_h = ctl_px(32);
 	var more_dots_dot = Math.max(2, ctl_px(2));
 	var more_dots_gap = Math.max(1, ctl_px(3));
@@ -444,7 +441,7 @@ function build_images(){
 	var more_dots_g = more_img.GetGraphics();
 		more_dots_g.SetSmoothingMode(0);
 		for(var more_dots_i=0; more_dots_i<3; more_dots_i++){
-			more_dots_g.FillSolidRect(more_dots_x, more_dots_y0 + more_dots_i*(more_dots_dot+more_dots_gap), more_dots_dot, more_dots_dot, colors.faded_txt);
+			more_dots_g.FillSolidRect(more_dots_x, more_dots_y0 + more_dots_i*(more_dots_dot+more_dots_gap), more_dots_dot, more_dots_dot, colors.normal_txt);
 		}
 	more_img.ReleaseGraphics(more_dots_g);
 	more_img_hover = gdi.CreateImage(more_dots_w, more_dots_h);
@@ -454,7 +451,6 @@ function build_images(){
 			more_dots_g.FillSolidRect(more_dots_x, more_dots_y0 + more_dots_j*(more_dots_dot+more_dots_gap), more_dots_dot, more_dots_dot, colors.normal_txt);
 		}
 	more_img_hover.ReleaseGraphics(more_dots_g);
-
 
 	slider_cursor = gdi.CreateImage(volume_vars.ellipse_diameter_start+3, volume_vars.ellipse_diameter_start+3);
 	gb = slider_cursor.GetGraphics();
@@ -775,7 +771,7 @@ function build_buttons(){
 
 	buttons = {
 		Prev: new SimpleButton(button_left_m, button_top_m, ctl_px(41), ctl_px(41), "Prev", "上一首" ,false, function () {
-			fb_play_from_playing(-1) //fb.Prev();
+			fb_play_from_playing(-1)
 			g_tooltip.Deactivate();
 		},false,prev_img,prev_img_hover),
 		Pause: new SimpleButton(button_sep_value+button_left_m, button_top_m, ctl_px(41), ctl_px(41), "播放", "播放/暂停",false, function () {
@@ -784,7 +780,7 @@ function build_buttons(){
 			g_tooltip.Deactivate();
 		},false,play_img,play_img_hover),
 		Next: new SimpleButton(button_sep_value*2+button_left_m, button_top_m, ctl_px(41), ctl_px(41), "下一首", "下一首",false, function () {
-			fb_play_from_playing(1) //fb.Next();
+			fb_play_from_playing(1)
 			g_tooltip.Deactivate();
 		},false,next_img,next_img_hover),
 		Stop: new SimpleButton(button_sep_value*3+button_left_m, button_top_m, ctl_px(41), ctl_px(41), "停止", "停止播放",false, function () {
@@ -799,11 +795,11 @@ function build_buttons(){
 	buttons.Stop.transportGlyph = TRANSPORT_GLYPHS.stop;
 	buttons_mini = {
 		Prev: new SimpleButton(-ctl_px(75)-mini_btns.button_width-2, mini_btns.button_top_m, ctl_px(21), ctl_px(21), "Prev", "上一首",false, function () {
-			fb_play_from_playing(-1) //fb.Prev();
+			fb_play_from_playing(-1)
 			g_tooltip.Deactivate();
 		},false,mini_prev_img,mini_prev_img_hover),
 		Next: new SimpleButton(-ctl_px(75), mini_btns.button_top_m, ctl_px(21), ctl_px(21), "下一首", "下一首",false, function () {
-			fb_play_from_playing(1) //fb.Next();
+			fb_play_from_playing(1)
 			g_tooltip.Deactivate();
 		},false,mini_next_img,mini_next_img_hover)
 
@@ -819,7 +815,7 @@ function build_buttons(){
 		More: new SimpleButton(-button_right_m-(button_width+button_padding)*(displayed_button++), buttons_right_top_m, button_width, ctl_px(32), "更多", "更多...", function () {
 				moreMenu(window.Width, 15);
 				g_tooltip.Deactivate();
-		},false,false,more_img,more_img_hover),
+		},false,false,more_img,more_img_hover,false,true),
 		Scheduler: new SimpleButton(-button_right_m-(button_width+button_padding)*(displayed_button++), buttons_right_top_m, button_width, ctl_px(32), "电源计划", "停止/关机电源计划...", function () {
 				schedulerMenu(window.Width + buttons_right.Scheduler.x - 152, 15);
 				g_tooltip.Deactivate();
@@ -889,7 +885,6 @@ function build_buttons(){
 			fb.VolumeMute();
 		},false,volume1_img,volume1_img_hover),
 	}
-	// More 使用 build_images() 生成的三点位图（more_img/more_img_hover），不走字形分支
 	buttons_right.Equalizer.buttonGlyph = RIGHT_GLYPHS.equalizer;
 	buttons_right.Device.buttonGlyph = RIGHT_GLYPHS.device;
 	buttons_right.Open.buttonGlyph = RIGHT_GLYPHS.open;
@@ -942,7 +937,6 @@ function layout_right_buttons(){
 	var more_right_m = ctl_px(6);
 	var more_left_m = ctl_px(8);
 	var moreVisible = (!compact && buttons_right.More && buttons_right.More.state != ButtonStates.hide);
-	// More 与左侧按钮组的间距单独收紧（小于常规 button_padding），整排按钮向右靠近 More
 	var cursor = moreVisible ? (more_right_m + more_w + more_left_m) : (button_right_m - button_width);
 	for (var oi = 0; oi < order.length; oi++) {
 		var btn = buttons_right[order[oi]];
@@ -993,7 +987,7 @@ function get_text(metadb) {
 
     if (metadb) {
 		current_played_track = metadb;
-	
+
 		if(properties.custom_firstRow=="") {
 			var infos = properties.default_firstRow.Eval();
 			infos = infos.replace(/\r?\n/gm, ' ').split(" ^^ ");
@@ -1019,7 +1013,7 @@ function get_text(metadb) {
 			g_text_artist =  "";
 			if(!mini_controlbar.isActive() && properties.twoLinesDetails) g_text_second_line = properties.tf_custom_secondRow.Eval();
 		}
-		if(TimeTotal=="直播中") {
+		if(TimeTotal==EOLE_LIVE_TEXT) {
 			var _lxi2 = lxInfoOf(metadb);
 			if(!mini_controlbar.isActive() && properties.twoLinesDetails)
 				g_text_second_line = _lxi2 ? (_lxi2.album || '') : metadb.RawPath;
@@ -1111,10 +1105,8 @@ function calculate_onsize_vars(w, h){
 	}
 	calculateVolumeSize();
 
-	//Progress
     ww_progress = w-progress_margin_left-progress_margin_right;
 }
-
 
 function on_paint(gr) {
 	try {
@@ -1131,9 +1123,6 @@ function on_paint(gr) {
 	} catch (eBGOwn) {   }
 	gr.SetTextRenderingHint(globalProperties.TextRendering);
 
-
-	//Progress
-    //Dynamic place the progress bar
     var offset_progress_top = 0;
     if (!mini_controlbar.isActive() && g_panel.get_title_secondary_length(gr) > 0 && properties.showTrackInfo){
         offset_progress_top = ctl_px(10);
@@ -1142,7 +1131,7 @@ function on_paint(gr) {
 		var margin_top_adapted = progress_margin_top;
 	}
 	g_progress_band_bottom = margin_top_adapted + 46;
-    
+
 	if(ww_progress > 0 && !(hideProgressWhenVolumeChange && VolumeSliderActive)) {
 		if(properties.cursor_style==2 && !(progress_vars.hover_slider || progress_vars.drag)) ellipse_radius = 0;
 		else ellipse_radius = Math.ceil(progress_vars.ellipse_diameter/2);
@@ -1168,14 +1157,12 @@ function on_paint(gr) {
 		}
     }
 
-	//Track Info
 	if(!(hideProgressWhenVolumeChange && VolumeSliderActive)) {
 		if(properties.showTrackInfo){
 			timeInfo_length = g_panel.get_time_length(gr);
             var title_prefix_length = 0;
             if (properties.showTrackPrefix)
                 title_prefix_length = g_panel.get_title_prefix_length(gr);
-            //prefix text (discnum.tracknum)
             var th_title = title_line_height(gr, scheduler_string+g_text_title, font_adjusted);
             if (properties.showTrackPrefix)
                 gr.DrawText(g_text_title_prefix, font_adjusted , colors.normal_txt, progress_margin_left, margin_top_adapted + title_margin_top, ww_progress - timeInfo_length, th_title,  DT_LEFT | DT_BOTTOM | DT_END_ELLIPSIS | DT_NOPREFIX);
@@ -1203,7 +1190,6 @@ function on_paint(gr) {
 			gr.DrawText(TimeTotal, time_font, colors.normal_txt, progress_margin_left+ww_progress+15, time_box_top, get_time_total_width(), 40, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 		}
 	}
-	//Volume
 	if(VolumeSliderActive) {
 		if(layout_state.isEqual(1)) {
 			var vgf = volume_glyph_font();
@@ -1274,18 +1260,17 @@ function is_hover_track_info(x,y){
     return false;
 }
 function setVolume(val){
-	// fb.volume goes from -100 to 0
 	var volume = (val-volume_vars.margin_left) / volume_vars.width;
 	volume = (volume<0) ? 0 : (volume<1) ? volume : 1;
-	
+
 	volume_log = (volume==0)?0:1/2*Math.log10(volume)+1;
-	
+
 	fb.Volume = 100 * (Math.pow(volume_log,1/2) - 1);
 }
 function fbVolumeFromX(x){
 	var volume = (x-volume_vars.margin_left) / volume_vars.width;
 	volume = (volume<0) ? 0 : (volume<1) ? volume : 1;
-	
+
 	volume_log = (volume==0)?0:1/2*Math.log10(volume)+1;
 	volum_return = 100 * (Math.pow(volume_log,1/2) - 1)
 	if(isNaN(volum_return)) volum_return = -100;	
@@ -1298,7 +1283,6 @@ function getVolume(){
 }
 function on_mouse_lbtn_down(x,y,m){
 	if(g_cursor.x!=x || g_cursor.y!=y) on_mouse_move(x,y);
-	//Volume
     if(is_hover_volume_slider(x,y) && !is_hover_volume_btn(x,y)) {
 		volume_vars.drag = true;
 		setVolume(x);
@@ -1306,8 +1290,7 @@ function on_mouse_lbtn_down(x,y,m){
 
 	g_resizing.on_mouse("lbtn_down", x, y, m);
 
-	//Time Display
-    if (is_hover_time_elapsed(x,y) && TimeTotalSeconds!="直播中") {
+    if (is_hover_time_elapsed(x,y) && TimeTotalSeconds!=EOLE_LIVE_TEXT) {
 		properties.remaining_time=!properties.remaining_time;
         window.SetProperty("显示剩余时间", properties.remaining_time);
         window.NotifyOthers("remainingToggle", properties.remaining_time);
@@ -1319,7 +1302,6 @@ function on_mouse_lbtn_down(x,y,m){
 		showNowPlaying();
 	}
 
-	//Progress
     if (g_length_progress > 0 && is_hover_progress(x,y) && !(layout_state.isEqual(1) && VolumeSliderActive)) {
         progress_vars.drag = true;
 		g_cursor.x=-1;
@@ -1335,14 +1317,12 @@ function on_mouse_lbtn_down(x,y,m){
 }
 
 function on_mouse_lbtn_up(x,y,m){
-	//Volume
 	g_cursor.x=-1;
 
 	volume_vars.drag = false;
 
 	g_resizing.on_mouse("lbtn_up", x, y, m);
 
-	//Progress
     if (g_length_progress > 0 && progress_vars.drag) {
         fb.PlaybackTime = g_length_progress * g_pos_progress / ww_progress;
 		if(!is_hover_progress(x,y)) g_tooltip.Deactivate();
@@ -1404,7 +1384,6 @@ function on_mouse_move(x,y,m){
 
 	g_resizing.on_mouse("move", x, y, m);
 
-	//Volume
 	if(!is_over_panel){
 		is_over_panel = true;
 		if(layout_state.isEqual(1)) full_repaint = true;
@@ -1442,7 +1421,7 @@ function on_mouse_move(x,y,m){
 			setVolume(x);	
 		}
 	}
-	if(is_hover_time_elapsed(x,y) && TimeTotalSeconds!="直播中"){
+	if(is_hover_time_elapsed(x,y) && TimeTotalSeconds!=EOLE_LIVE_TEXT){
 		if(g_cursor.getCursor!=IDC_HAND){
 			g_cursor.setCursor(IDC_HAND,"time");
 		}
@@ -1461,9 +1440,8 @@ function on_mouse_move(x,y,m){
 	} else if(g_cursor.getActiveZone()=='title'){
 		g_cursor.setCursor(IDC_ARROW,14);
 	}
-	//Progress
 	m_pos_progress = clamp(x-progress_margin_left, 0, ww_progress);
-	if(is_hover_progress(x,y) && TimeTotalSeconds!="直播中"){
+	if(is_hover_progress(x,y) && TimeTotalSeconds!=EOLE_LIVE_TEXT){
 		g_cursor.setCursor(IDC_HAND,"progress");
 		hooverprogress=true;
 		if(!repaint_progress) {
@@ -1512,7 +1490,6 @@ function on_mouse_move(x,y,m){
 
 	g_tooltip.onMouse("move", x, y, m);
 
-	//Buttons
 	if(!progress_vars.drag && !volume_vars.drag){
 		var old = cur_btn;
 		cur_btn = chooseButton(x, y);
@@ -1567,7 +1544,7 @@ function on_mouse_wheel(step, stepstrait, delta){
 	if(typeof(stepstrait) == "undefined" || typeof(delta) == "undefined") intern_step = step;
 	else intern_step = stepstrait/delta;
 
-	if(utils.IsKeyPressed(VK_CONTROL)) { // zoom all elements
+	if(utils.IsKeyPressed(VK_CONTROL)) {
 		var zoomStep = 1;
 		var previous = globalProperties.fontAdjustement;
 		if(!timers.mouseWheel) {
@@ -1688,7 +1665,6 @@ function on_playback_new_track(metadb) {
 	window.Repaint();
 }
 function on_playback_stop(reason) {
-	// reason: 0 user, 1 eof, 2 starting_another.
 	if((scheduler.shutdown_after_current || scheduler.hibernate_after_current || scheduler.shutdown_after_playlist || scheduler.hibernate_after_playlist) && reason!=0 && reason!=2){
 		if(!scheduler_timer) {
 			setSchedulerText();window.Repaint();
@@ -1722,8 +1698,8 @@ function on_playback_stop(reason) {
     g_pos_progress = 0;
     progress_vars.drag = false;
 	switch(reason) {
-	case 0: // user stop
-	case 1: // eof (e.g. end of playlist)
+	case 0:
+	case 1:
 		if(properties.playandrandom && reason==1){
 			scheduler_timer = setTimeout(function() {
 				playAndRandom_triggered = false;
@@ -1739,7 +1715,7 @@ function on_playback_stop(reason) {
 			calculate_onsize_vars(ww, wh);
 		}
 		break;
-	case 2: // starting_another (only called on user action, i.e. click on next button)
+	case 2:
 		break;
 	};
 
@@ -1767,14 +1743,14 @@ function oPanel(){
 		this.title_txt = title_txt;
 		this.title_length = -1;
 	}
-  
+
 	this.get_title_length = function(gr){
 		if(this.title_length<0){
 			this.title_length = gr.CalcTextWidth(this.scheduler_txt+this.title_txt, font_adjusted);
 		}
 		return this.title_length;
 	}
-    
+
 	this.set_title_prefix_text = function(title_prefix_txt){
 		this.title_prefix_txt = title_prefix_txt;
 		this.title_prefix_length = -1;
@@ -1796,7 +1772,7 @@ function oPanel(){
 		}
 		return this.title_secondary_length;
 	}    
-    
+
 	this.set_fullTitle_length = function(gr){
 		this.fullTitle_length =  this.get_title_length(gr)+this.get_artist_length(gr);
 	}
@@ -1828,7 +1804,6 @@ function oPanel(){
 		this.title_length = -1;
 	}
 }
-//=================================================// Drag'n'Drop Callbacks
 function on_drag_enter() {
 };
 
@@ -1889,7 +1864,7 @@ function evalTimeDisplayed(time,first_eval){
 	}
 	if(typeof time !== 'undefined' && time!=''){
 		TimeElapsed = time.toHHMMSS();
-		if(TimeTotalSeconds=="直播中") {
+		if(TimeTotalSeconds==EOLE_LIVE_TEXT) {
 			TimeRemaining = TimeElapsed;
 		} else {
 			TimeRemaining = TimeTotalSeconds - time;
@@ -2984,7 +2959,7 @@ function draw_controls_menu(x,y){
 			_quickSearchMenu.AppendTo(_menu, MF_STRING, "快速搜索...");			
 			_menu.AppendMenuItem(MF_STRING, 2, "属性");
 		}
-		
+
 		if(utils.IsKeyPressed(VK_SHIFT)) {
 			_menu.AppendMenuItem(MF_STRING, 100, "属性 ");
 			_menu.AppendMenuItem(MF_STRING, 101, "配置...");
@@ -3105,7 +3080,7 @@ function draw_settings_menu(x,y){
 		_menu_track_infos.CheckMenuItem(3031, custom_rows);
         if(custom_rows) _menu_track_infos.AppendMenuItem(properties.showTrackInfo?MF_STRING:MF_GRAYED, 3032, "重置");		
 		_menu_track_infos.AppendTo(_menu,MF_STRING, "曲目详情");
-		
+
 		_menu.AppendMenuItem(MF_STRING, 3030, "始终显示音量条");
 		_menu.CheckMenuItem(3030, properties.volumeA1waysVisible);		
 		_menu.AppendMenuItem(MF_STRING, 3016, "显示当前播放封面");
@@ -3355,9 +3330,8 @@ function draw_settings_menu(x,y){
 		_menu_button = undefined;
         return true;
 }
-// ===================================================== // Buttons standard function
 
-function SimpleButton(x, y, w, h, text, tooltip_text, fonDown, fonUp, fonDbleClick, N_img, H_img, state) {
+function SimpleButton(x, y, w, h, text, tooltip_text, fonDown, fonUp, fonDbleClick, N_img, H_img, state, cornerHover) {
     this.state = state ? state : ButtonStates.normal;
     this.x = x;
     this.y = y;
@@ -3372,6 +3346,7 @@ function SimpleButton(x, y, w, h, text, tooltip_text, fonDown, fonUp, fonDbleCli
     this.N_img = N_img;
     this.H_img = H_img;
     this.D_img = H_img;
+    this.cornerHover = !!cornerHover;
 	this.cursor = IDC_ARROW;
 	this.tooltip_activated = false;
     this.containXY = function (x, y) {
@@ -3399,6 +3374,11 @@ function SimpleButton(x, y, w, h, text, tooltip_text, fonDown, fonUp, fonDbleCli
 		else var real_x_position = +this.x;
 
         if (this.state == ButtonStates.hide || this.hide) return;
+		if(this.cornerHover && (this.state == ButtonStates.hover || this.state == ButtonStates.down)){
+			var cbg = (this.state == ButtonStates.down) ? (properties.darklayout ? GetGrey(255, 80) : GetGrey(0, 45)) : (properties.darklayout ? GetGrey(255, 50) : GetGrey(0, 27));
+			var carc = ctl_px(6);
+			gr.FillRoundRect(real_x_position, this.y, this.w, this.h, carc, carc, cbg);
+		}
         if(this.ratingGlyph){
             var rgf = rating_glyph_font(ctl_px(21));
             if(!rgf) return;
@@ -3506,7 +3486,7 @@ function SimpleButton(x, y, w, h, text, tooltip_text, fonDown, fonUp, fonDbleCli
 				this.D_img=volume_img_hover_mini;
 			}
         }
-		
+
         switch (this.state) {
 			case ButtonStates.normal:
 				b_img=this.N_img;
@@ -3680,8 +3660,6 @@ function chooseButton(x, y) {
     return null;
 }
 
-//=================================================// Cover Tools
-
 function on_init(){
 	g_cursor = new oCursor();
 	g_panel = new oPanel();
@@ -3697,4 +3675,3 @@ function on_init(){
 	setSchedulerText();
 }
 on_init();
-

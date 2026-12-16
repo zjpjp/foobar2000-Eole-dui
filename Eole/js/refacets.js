@@ -22,24 +22,24 @@ var first_on_size = true;
 var properties = {
 	panelName: 'refacets',
     ParentName:  window.GetProperty("属性·父面板", ""),
-    followFocusChange: window.GetProperty("属性·跟随焦点变化", false), // only in source mode = Playlist
-    sourceMode: window.GetProperty("属性·来源模式", 0), // 0 = Library, 1 = Playlist, 2 = Playlist named like below, 3 = Filter selection from a lower filter order
+    followFocusChange: window.GetProperty("属性·跟随焦点变化", false),
+    sourceMode: window.GetProperty("属性·来源模式", 0),
     sourcePlaylist: globalProperties.selection_playlist,
     selectionPlaylist: globalProperties.selection_playlist,
     playingPlaylist: globalProperties.playing_playlist,
     filterPlaylist: globalProperties.filter_playlist,	
     filterOrder: window.GetProperty("属性·筛选顺序", 0),
-    tagMode: window.GetProperty("属性·标签模式", 3), // 1 = album, 2 = artist, 3 = genre
-    albumArtId: 0, // 0 = front
+    tagMode: window.GetProperty("属性·标签模式", 3),
+    albumArtId: 0,
     tagModedisplay1: window.GetProperty("属性·显示模式(标签1)", 2),
     tagModedisplay2: window.GetProperty("属性·显示模式(标签2)", 0),
     tagModedisplay3: window.GetProperty("属性·显示模式(标签3)", 0),
     circleDisplay1: window.GetProperty("属性·圆形模式(标签1)", false),
     circleDisplay2: window.GetProperty("属性·圆形模式(标签2)", false),
     circleDisplay3: window.GetProperty("属性·圆形模式(标签3)", false),
-    displayMode: window.GetProperty("属性·显示模式", 0), // 0 = text, 1 = stamps + text, 2 = lines + text, 3 = grid + text
-    displayModeGridNoText: window.GetProperty("属性·显示模式(网格无文字)", false), // 3 = grid, without text
-    drawItemsCounter: window.GetProperty("属性·分组内显示条目数量", false), // Available in display mode 0 = text, 2 = lines + text
+    displayMode: window.GetProperty("属性·显示模式", 0),
+    displayModeGridNoText: window.GetProperty("属性·显示模式(网格无文字)", false),
+    drawItemsCounter: window.GetProperty("属性·分组内显示条目数量", false),
     drawItemsCounter1: window.GetProperty("属性·显示条目数量(标签1)", true),
     drawItemsCounter2: window.GetProperty("属性·显示条目数量(标签2)", true),
     drawItemsCounter3: window.GetProperty("属性·显示条目数量(标签3)", true),
@@ -137,7 +137,7 @@ var properties = {
 };
 if(properties.ParentName=="Library") properties.adapt_to_playlist = false;
 if(properties.ParentName=="Playlists") properties.showLibraryTreeSwitch = false;
-	
+
 var TF = {
 	genre: fb.TitleFormat('%genre%'),
 	albumartist: fb.TitleFormat("%album artist%"),
@@ -235,11 +235,6 @@ timers = {
 	avoid_on_library_items_removed: false,
 };
 
-/*
-===================================================================================================
-    Images cache
-===================================================================================================
-*/
 function reset_cover_timers() {
     if(timers.coverDone) {
         timers.coverDone && clearTimeout(timers.coverDone);
@@ -313,11 +308,6 @@ function on_get_album_art_done(metadb, art_id, image, image_path) {
     };
 };
 
-/*
-===================================================================================================
-    Objects
-===================================================================================================
-*/
 oPlaylist = function(idx, rowId) {
     this.idx = idx;
     this.rowId = rowId;
@@ -328,8 +318,7 @@ oPlaylist = function(idx, rowId) {
 oPlaylistManager = function(name) {
     this.name = name;
     this.playlists = [];
-    this.state = 0;  // 0 = hidden, 1 = visible
-    // metrics
+    this.state = 0;
     this.scroll = 0;
     this.offset = 0;
     this.w = 250;
@@ -341,7 +330,6 @@ oPlaylistManager = function(name) {
     this.drop_done = false;
 	this.refresh_required = false;
     this.adjustPanelHeight = function() {
-        // adjust panel height to avoid blank area under last visible item in the displayed list
         var target_total_rows = Math.floor((this.default_h - cPlaylistManager.topbarHeight) / cPlaylistManager.rowHeight);
         if(this.rowTotal != -1 && this.rowTotal < target_total_rows) target_total_rows = this.rowTotal;
         this.h = cPlaylistManager.topbarHeight + (target_total_rows * cPlaylistManager.rowHeight);
@@ -362,7 +350,6 @@ oPlaylistManager = function(name) {
         this.h = h;
         this.totalRows = Math.floor((this.h - cPlaylistManager.topbarHeight) / cPlaylistManager.rowHeight);
 
-        // adjust panel height / rowHeight + rowTotal (! refresh must have been executed once to have a valide rowTotal)
         this.adjustPanelHeight();
     };
 
@@ -428,13 +415,11 @@ oPlaylistManager = function(name) {
         };
         this.rowTotal = rowId;
 
-        // adjust panel height / rowHeight + rowTotal
         this.adjustPanelHeight();
 
         if(reset_scroll || this.rowTotal <= this.totalRows) {
             this.scroll = 0;
         } else {
-            //check it total playlist is coherent with scroll value
             if(this.scroll > this.rowTotal - this.totalRows) {
                   this.scroll = this.rowTotal - this.totalRows;
             };
@@ -446,7 +431,6 @@ oPlaylistManager = function(name) {
 
 			if(this.refresh_required) this.populate(exclude_active = false, reset_scroll = false);
 
-            // metrics
             var cx = this.x - this.offset;
             var ch = cPlaylistManager.rowHeight;
             var cw = this.w;
@@ -456,7 +440,6 @@ oPlaylistManager = function(name) {
             var bg_color = colors.pm_bg;
             var txt_color = colors.pm_txt;
 			var gradient_size = 30;
-            // scrollbar metrics
             if(this.rowTotal > this.totalRows) {
                 this.scr_y = this.y + cPlaylistManager.topbarHeight;
                 this.scr_w = cPlaylistManager.scrollbarWidth;
@@ -467,17 +450,13 @@ oPlaylistManager = function(name) {
                 this.scr_h = 0;
             };
 
-			//Overlay
 			var height_top_fix = (properties.showHeaderBar ? (properties.showTagSwitcherBar ? g_tagswitcherbar.default_height+properties.headerBarHeight : properties.headerBarHeight) : 0)
             gr.FillSolidRect(0, height_top_fix+1, ww, wh-height_top_fix-1, colors.pm_overlay);
 
-			//Shadows
 			gr.FillGradRect(cx,this.y-gradient_size,ww-(brw.draw_right_line?1:0),gradient_size,90,colors.pm_shadow_on,colors.pm_shadow_off,0)
 			gr.FillGradRect(cx,this.y + this.h + cPlaylistManager.botbarHeight,ww-(brw.draw_right_line?1:0),gradient_size,90,colors.pm_shadow_on,colors.pm_shadow_off,1.0)
-			//Main BG
 			gr.FillSolidRect(cx, this.y, this.w, this.h + cPlaylistManager.botbarHeight + 1, colors.pm_bg);
 
-            // ** items **
             var rowIdx = 0;
             var totalp = this.playlists.length;
             var start_ = this.scroll;
@@ -487,11 +466,8 @@ oPlaylistManager = function(name) {
                 cy = this.y + cPlaylistManager.topbarHeight + rowIdx*ch;
                 this.playlists[i].y = cy;
 
-                // ** item bg **
                 gr.FillSolidRect(cx + bg_margin_left+5, cy + bg_margin_top-3, cw - bg_margin_left*2-10 - this.scr_w, 1, colors.pm_item_separator_line);
 
-                // ** item text **
-                // playlist total items
                 if(cPlaylistManager.showTotalItems) {
                     t = plman.PlaylistItemCount(this.playlists[i].idx);
                     tw = gr.CalcTextWidth(t+"  ", g_font.min1);
@@ -500,7 +476,6 @@ oPlaylistManager = function(name) {
                     tw = 0;
                 };
 
-				//draw playing playlist icon
 				if(fb.IsPlaying && this.playlists[i].idx == plman.PlayingPlaylist){
 					var pp = images.playing_playlist;
 					gr.GdiDrawText(pp.glyph, pp.font, txt_color,
@@ -509,14 +484,12 @@ oPlaylistManager = function(name) {
 					playlistname_padding_left = pp.Width - 6;
 				} else playlistname_padding_left = 0;
 
-                // draw playlist name
                 if((this.activeIndex == i + 1 && cPlaylistManager.blink_counter < 0) || (cPlaylistManager.blink_id == i + 1 && cPlaylistManager.blink_row != 0)) {
                     gr.GdiDrawText("+ " + this.playlists[i].name , g_font.boldplus1, txt_color, cx + playlistname_padding_left + bg_margin_left + txt_margin, cy, cw - bg_margin_left*2 - txt_margin*2 - tw - this.scr_w, ch, DT_LEFT | DT_CALCRECT | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
                 } else {
                     gr.GdiDrawText(this.playlists[i].name , g_font.normal, txt_color, cx + playlistname_padding_left + bg_margin_left + txt_margin, cy, cw - bg_margin_left*2 - txt_margin*2 - tw - this.scr_w, ch, DT_LEFT | DT_CALCRECT | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
                 };
 
-                // draw flashing item on lbtn_up after a drag'n drop
                 if(cPlaylistManager.blink_counter > -1) {
                     if(cPlaylistManager.blink_row != 0) {
                         if(i == cPlaylistManager.blink_id - 1) {
@@ -530,8 +503,6 @@ oPlaylistManager = function(name) {
                 rowIdx++;
             };
 
-            // top bar
-            // draw flashing top bar item on lbtn_up after a drag'n drop
             if(cPlaylistManager.blink_counter > -1) {
                 if(cPlaylistManager.blink_row == 0) {
 					gr.GdiDrawText("+ 发送到新播放列表" , g_font.boldplus1, txt_color, cx + bg_margin_left + txt_margin, this.y + cPlaylistManager.topbarHeight - 30, cw - bg_margin_left*2 - txt_margin*2 - tw - this.scr_w, ch, DT_LEFT | DT_CALCRECT | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
@@ -554,7 +525,6 @@ oPlaylistManager = function(name) {
                 };
             };
 
-            // draw activeIndex hover frame
             if(cPlaylistManager.blink_counter > -1 && cPlaylistManager.blink_row > 0) {
                 cy_ = this.y + cPlaylistManager.blink_row * ch;
                 gr.DrawRect(cx + bg_margin_left, cy_ + bg_margin_top +(cPlaylistManager.topbarHeight-33), cw - bg_margin_left*2 - this.scr_w - 1, ch, 1.0, colors.pm_blink_rectline);
@@ -568,11 +538,9 @@ oPlaylistManager = function(name) {
                 };
             };
 
-            // scrollbar
             if(this.scr_w > 0) {
                 this.scr_cursor_h = (this.scr_h / (ch * this.rowTotal)) * this.scr_h;
                 if(this.scr_cursor_h < 20) this.scr_cursor_h = 20;
-                // set cursor y pos
                 var ratio = (this.scroll * ch) / (this.rowTotal * ch - this.scr_h);
                 this.scr_cursor_y = this.scr_y + Math.round((this.scr_h - this.scr_cursor_h) * ratio);
 
@@ -591,7 +559,6 @@ oPlaylistManager = function(name) {
         switch(event) {
             case "move":
 
-                // get active item index at x,y coords...
                 this.activeIndex = -1;
                 if(this.ishover) {
                     this.activeRow = Math.ceil((y-cPlaylistManager.topbarHeight - this.y +30) / cPlaylistManager.rowHeight) - 1;
@@ -644,19 +611,16 @@ oPlaylistManager = function(name) {
                     if(this.activeIndex > -1 && brw.selectedIndex > -1) {
                         brw.metadblist_selection = brw.getSelectedItems();
                         if(this.activeRow == 0) {
-                            // send to a new playlist
                             this.drop_done = true;
                             runMainMenuCommand("File/New playlist");
                             plman.InsertPlaylistItems(plman.PlaylistCount-1, 0, brw.metadblist_selection, false);
                         } else {
-                            // send to selected (hover) playlist
                             this.drop_done = true;
                             var row_idx = this.activeIndex - 1;
                             var playlist_idx = this.playlists[row_idx].idx;
                             var insert_index = plman.PlaylistItemCount(playlist_idx);
                             plman.InsertPlaylistItems(playlist_idx, insert_index, brw.metadblist_selection, false);
                         };
-                        // timer to blink the playlist item where tracks have been droped!
                         if(this.drop_done) {
                             if(!cPlaylistManager.blink_timer) {
                                 cPlaylistManager.blink_x = x;
@@ -673,7 +637,6 @@ oPlaylistManager = function(name) {
                                         cPlaylistManager.blink_counter = -1;
                                         cPlaylistManager.blink_id = null;
                                         this.drop_done = false;
-                                        // close pman
                                         if(!timers.hidePlaylistManager) {
                                             timers.hidePlaylistManager = setInterval(pman.hidePanel, 30);
                                         };
@@ -977,7 +940,7 @@ oTagSwitcherBar = function() {
 	this.setItems_infos();
 	this.images = {};
 	this.hide_bt = false;
-	this.default_height = eoleGlyphPx(properties.TagSwitcherBarHeight); // 栏高跟随字符图标缩放基准（100% 缩放下仍为 33）
+	this.default_height = eoleGlyphPx(properties.TagSwitcherBarHeight);
 
     this.setHideButton = function(){
         this.hscr_btn_w = eoleGlyphPx(18);
@@ -1007,7 +970,6 @@ oTagSwitcherBar = function() {
 		this.h = h;
 		this.font_size = font_size;
 		this.setHideButton();
-		// 缩放档位变化时刷新标签按钮的图标框：button 的 w/h 取自 spec，构造后不会自动跟着缩放
 		var ri_box = eoleGlyphPx(28);
 		for(var ri = 0; ri < this.item_bts.length; ri++){
 			var ri_spec = { glyph: this.items_glyph[ri], size: 16, Width: ri_box, Height: ri_box };
@@ -1142,37 +1104,31 @@ oScrollbar = function(themed) {
     };
 
     this.setButtons = function() {
-        // normal scroll_up Image
 		this.upImage_normal = gdi.CreateImage(70, 70);
 		var gb = this.upImage_normal.GetGraphics();
 		DrawPolyStar(gb, 11, 16, 44, 1, 3, 0, colors.normal_txt, colors.faded_txt, 0, 255);
         this.upImage_normal.ReleaseGraphics(gb);
 
-        // hover scroll_up Image
 		this.upImage_hover = gdi.CreateImage(70, 70);
 		var gb = this.upImage_hover.GetGraphics();
 		DrawPolyStar(gb, 11, 16, 44, 1, 3, 0, colors.faded_txt, colors.faded_txt, 0, 255);
         this.upImage_hover.ReleaseGraphics(gb);
 
-        // down scroll_up Image
 		this.upImage_down = gdi.CreateImage(70, 70);
 		gb = this.upImage_down.GetGraphics();
 		DrawPolyStar(gb, 11, 13, 44, 1, 3, 0, colors.normal_txt, colors.faded_txt, 0, 255);
         this.upImage_down.ReleaseGraphics(gb);
 
-        // normal scroll_down Image
 		this.downImage_normal = gdi.CreateImage(70, 70);
 		gb = this.downImage_normal.GetGraphics();
 		DrawPolyStar(gb, 11, 10, 44, 1, 3, 0, colors.normal_txt, colors.faded_txt, 180, 255);
         this.downImage_normal.ReleaseGraphics(gb);
 
-        // hover scroll_down Image
 		this.downImage_hover = gdi.CreateImage(70, 70);
 		gb = this.downImage_hover.GetGraphics();
 		DrawPolyStar(gb, 11, 10, 44, 1, 3, 1, colors.faded_txt, colors.faded_txt, 180, 255);
         this.downImage_hover.ReleaseGraphics(gb);
 
-        // down scroll_down Image
 		this.downImage_down = gdi.CreateImage(70, 70);
 		gb = this.downImage_down.GetGraphics();
 		DrawPolyStar(gb, 11, 13, 44, 1, 3, 0, colors.normal_txt, colors.faded_txt, 180, 255);
@@ -1194,28 +1150,23 @@ oScrollbar = function(themed) {
     };
 
     this.setCursorButton = function() {
-        // normal cursor Image
         this.cursorImage_normal = gdi.CreateImage(this.cursorw, this.cursorh);
         var gb = this.cursorImage_normal.GetGraphics();
 		gb.FillSolidRect(this.cursorw-cScrollBar.normalWidth-1, cScrollBar.marginTop, cScrollBar.normalWidth-2, this.cursorh-cScrollBar.marginTop-cScrollBar.marginBottom, colors.scrollbar_normal_cursor);
 
         this.cursorImage_normal.ReleaseGraphics(gb);
 
-        // hover cursor Image
         this.cursorImage_hover = gdi.CreateImage(this.cursorw, this.cursorh);
         gb = this.cursorImage_hover.GetGraphics();
-        // Draw Themed Scrollbar (lg/col)
 		gb.FillSolidRect(this.cursorw-cScrollBar.hoverWidth, 0, cScrollBar.hoverWidth, this.cursorh,colors.scrollbar_hover_cursor);
         this.cursorImage_hover.ReleaseGraphics(gb);
 
-        // down cursor Image
         this.cursorImage_down = gdi.CreateImage(this.cursorw, this.cursorh);
         gb = this.cursorImage_down.GetGraphics();
 		gb.FillSolidRect(this.cursorw-cScrollBar.downWidth, 0, cScrollBar.downWidth, this.cursorh,colors.scrollbar_down_cursor);
 
         this.cursorImage_down.ReleaseGraphics(gb);
 
-        // create/refresh cursor Button in buttons array
         this.buttons[this.buttonType.cursor] = new button(this.cursorImage_normal, this.cursorImage_hover, this.cursorImage_down,"scrollbarcursor");
         this.buttons[this.buttonType.cursor].x = this.x;
         this.buttons[this.buttonType.cursor].y = this.cursory;
@@ -1223,7 +1174,6 @@ oScrollbar = function(themed) {
 
     this.draw = function(gr) {
 
-        // scrollbar buttons
         if(cScrollBar.visible) this.buttons[this.buttonType.cursor].draw(gr, this.x, this.cursory, 255);
         if(this.showButtons && properties.drawUpAndDownScrollbar) {
             this.buttons[this.buttonType.up].draw(gr, this.x, this.y, 255);
@@ -1236,9 +1186,7 @@ oScrollbar = function(themed) {
         this.total = (brw.rowsCount+properties.addedRows_end);
         this.rowh = properties.rowHeight;
         this.totalh = this.total * this.rowh;
-        // set scrollbar visibility
         cScrollBar.visible = (this.totalh > brw.h);
-        // set cursor width/height
         this.cursorw = cScrollBar.activeWidth;
         if(this.total > 0) {
             this.cursorh = Math.round((brw.h / this.totalh) * this.areah);
@@ -1247,13 +1195,11 @@ oScrollbar = function(themed) {
         } else {
             this.cursorh = cScrollBar.minCursorHeight;
         };
-        // set cursor y pos
         this.setCursorY();
         if(this.cursorh != prev_cursorh) this.setCursorButton();
     };
 
     this.setCursorY = function() {
-        // set cursor y pos
         var ratio = scroll / (this.totalh - brw.h);
         this.cursory = this.areay + Math.round((this.areah - this.cursorh) * ratio);
     };
@@ -1276,9 +1222,7 @@ oScrollbar = function(themed) {
     };
 
     this.setScrollFromCursorPos = function() {
-        // calc ratio of the scroll cursor to calc the equivalent item for the full list (with gh)
         var ratio = (this.cursory - this.areay) / (this.areah - this.cursorh);
-        // calc idx of the item (of the full list with gh) to display at top of the panel list (visible)
         scroll = Math.round((this.totalh - brw.h) * ratio);
     };
 
@@ -1360,11 +1304,10 @@ oScrollbar = function(themed) {
                 if((this.isHoverCursor || this.cursorDrag) && !this.buttonClick && !this.isHoverEmptyArea) {
                     this.cursorCheck(event, x, y);
                 } else {
-                    // buttons events
                     var bt_state = ButtonStates.normal;
                     for(var i = 1; i < 3; i++) {
                         switch(i) {
-                            case 1: // up button
+                            case 1:
                                 bt_state = this.buttons[i].checkstate(event, x, y);
                                 if((event == "down" && bt_state == ButtonStates.down) || (event == "dblclk" && bt_state == ButtonStates.hover)) {
                                     this.buttonClick = true;
@@ -1382,7 +1325,7 @@ oScrollbar = function(themed) {
                                     };
                                 };
                                 break;
-                            case 2: // down button
+                            case 2:
                                 bt_state = this.buttons[i].checkstate(event, x, y);
                                 if((event == "down" && bt_state == ButtonStates.down) || (event == "dblclk" && bt_state == ButtonStates.hover)) {
                                     this.buttonClick = true;
@@ -1403,9 +1346,7 @@ oScrollbar = function(themed) {
                         };
                     };
                     if(!this.buttonClick && this.isHoverEmptyArea) {
-                        // check click on empty area scrollbar
                         if(y < this.cursory) {
-                            // up
                             this.buttonClick = true;
                             scroll = scroll - scroll_step_page;
                             scroll = check_scroll(scroll);
@@ -1420,7 +1361,6 @@ oScrollbar = function(themed) {
                                 }, 80);
                             };
                         } else {
-                            // down
                             this.buttonClick = true;
                             scroll = scroll + scroll_step_page;
                             scroll = check_scroll(scroll);
@@ -1457,7 +1397,6 @@ oScrollbar = function(themed) {
                 for(var i = 1; i < 3; i++) {
                     this.buttons[i].checkstate(event, x, y);
                 };
-				//Cursor hover state on whole scrollbar zone
                 break;
             case "wheel":
                 if(!this.buttonClick) {
@@ -1612,11 +1551,9 @@ oBrowser = function(name) {
         switch(properties.displayMode) {
             case 1:
             case 3:
-                // *** STAMP MODES ***
                 this.stampDrawMode = (properties.displayMode == 1 ? true : false);
                 this.thumb_w = properties.thumbnailWidth;
                 this.marginLR = 0;
-                // set margins betweens album stamps
                 if(properties.displayMode == 1) {
                     this.marginTop = 0;
                     this.marginBot = 0;
@@ -1636,10 +1573,8 @@ oBrowser = function(name) {
                     this.marginCover = 0;
 					this.marginLR = 2;
                 };
-                // Adjust Column
                 this.totalColumns = Math.floor((this.w - this.marginLR * 2) / this.thumb_w);
                 if(this.totalColumns < properties.MinNumberOfColumns) this.totalColumns = properties.MinNumberOfColumns;
-                // count total of rows for the whole library
                 this.rowsCount = Math.ceil(this.groups.length / this.totalColumns);
                 var gapeWidth = (this.w - this.marginLR * 2) - (this.totalColumns * this.thumb_w);
 				if(properties.displayMode == 3 && properties.displayModeGridNoText)
@@ -1647,47 +1582,39 @@ oBrowser = function(name) {
 				else
 					var deltaToAdd = Math.floor(gapeWidth / this.totalColumns);
                 this.thumbnailWidth = this.thumb_w + deltaToAdd;
-                // calc size of the cover art
                 cover.max_w = (this.thumbnailWidth - (this.marginSide * 2) - (this.marginCover * 2));
-                // Adjust Row & showList bloc Height
                 if(properties.displayMode == 1) {
-                    this.rowHeight = 5 + cover.max_w + this.firstRowHeight + this.secondRowHeight + properties.botStampHeight; //properties.botStampHeight;
+                    this.rowHeight = 5 + cover.max_w + this.firstRowHeight + this.secondRowHeight + properties.botStampHeight;
                 } else {
                     this.rowHeight = cover.max_w;
                 };
                 break;
             case 0:
             case 2:
-                // *** LINE MODES ***
                 this.stampDrawMode = true;
                 this.thumb_w = this.w;
                 this.marginLR = 0;
-                // set margins betweens album stamps
                 this.marginTop = (properties.displayMode > 0 ? 0 : 0);
                 this.marginBot = (properties.displayMode > 0 ? 0 : 0);
                 this.marginSide = 0;
                 this.marginCover = (properties.displayMode > 0 ? 7 : 5);
-                // Adjust Column
                 this.totalColumns = 1;
-                // count total of rows for the whole library
                 this.rowsCount = this.groups.length;
                 this.thumbnailWidth = this.thumb_w;
 
-                // Adjust Row & showList bloc Height
                 switch(properties.tagMode) {
-                    case 1: // album
+                    case 1:
                         this.rowHeight = (properties.displayMode == 0 ? Math.ceil(properties.lineHeightMin * 1.7): Math.ceil(properties.lineHeightMin * 1.7));
                         break;
-                    case 2: // artist
+                    case 2:
 						if(properties.displayMode == 0) this.rowHeight =  properties.lineHeightMin;
 						else this.rowHeight =  Math.ceil(properties.lineHeightMin * 1.5);
                         break;
-                    case 3: // genre
+                    case 3:
 						if(properties.displayMode == 0) this.rowHeight =  properties.lineHeightMin;
 						else this.rowHeight =  Math.ceil(properties.lineHeightMin * 1.5);
                         break;
                 }
-                // calc size of the cover art
                 cover.max_w = (this.rowHeight - (this.marginCover * 2));
                 break;
         };
@@ -1707,7 +1634,6 @@ oBrowser = function(name) {
         scroll = check_scroll(scroll);
         scroll_ = scroll;
 
-        // scrollbar update
         this.scrollbar.updateScrollbar();
 
         this.repaint();
@@ -1728,7 +1654,6 @@ oBrowser = function(name) {
         scroll = check_scroll(scroll);
         scroll_ = scroll;
 
-        // scrollbar update
         this.scrollbar.updateScrollbar();
 
         this.update();
@@ -1758,7 +1683,7 @@ oBrowser = function(name) {
             if(found) break;
         };
 
-        if(found) { // scroll to item
+        if(found) {
 
             if(properties.showAllItem && this.groups.length>1 && a == 0) a += 1;
             switch(properties.displayMode) {
@@ -1882,13 +1807,13 @@ oBrowser = function(name) {
         var flag = [];
 		this.groups.splice(0, this.groups.length);
         switch(properties.tagMode) {
-            case 1: // album
+            case 1:
 				var tf = fb.TitleFormat(properties.tf_groupkey_album);
 				break;
-            case 2: // artist
+            case 2:
                 var tf = fb.TitleFormat(properties.tf_groupkey_artist);
                 break;
-            case 3: // genre
+            case 3:
                 var tf = fb.TitleFormat(properties.tf_groupkey_genre);
                 break;
         };
@@ -1906,25 +1831,18 @@ oBrowser = function(name) {
 			var added = false;
 
 			for (var j = 0; j < arr.length; j++) {
-				//Get index  containing the non-1st genre, use groupcache rather than this.groups for performance
 				var dest = groupcache.indexOf(arr[j]);
 
-				//Apply search filter if given
 				if (str_filter.length > 0)
 				{
-					//If current item (set to lower case for matching) does not contain str_filter, continue to next item without adding
 					if (arr[j].toLowerCase().search(str_filter) == -1) continue;
 				}
-				if (dest == -1) { //If returns index of -1, group does not exist; create
-					//Push group to groupcache and sort array
+				if (dest == -1) {
 					groupcache.push(arr[j]);
 					groupcache.sort();
 					dest = groupcache.indexOf(arr[j]);
-					//Create new group at sorted index
 					this.groups.splice(dest, 0, new oGroup(g, i, handle, arr[j], arr[j]));
-					//Add song to group playlist
 					this.groups[dest].pl.Add(handle);
-					//Add to aggregate item, 'added' used to prevent duplicate entries on multiple value tags
 					if (added == false) {
 						if(properties.showAllItem) {
 							tr_all.push(arr[j]);
@@ -1933,7 +1851,6 @@ oBrowser = function(name) {
 						t_all++;
 						added = true;
 					}
-					//Set group date, artist, album, and add track titles to array
 					this.groups[dest].date = tf_date.EvalWithMetadb(handle);
 					this.groups[dest].artist_name = tf_artist.EvalWithMetadb(handle);
 					var _lxi = lxInfoOf(handle);
@@ -1941,18 +1858,14 @@ oBrowser = function(name) {
 					this.groups[dest].album = tf_album.EvalWithMetadb(handle);
 					this.groups[dest].tra.push(tf_title.EvalWithMetadb(handle));
 					this.groups[dest].traIndex.push(i);
-                    //Update group count
 					g++;
-				} else { //Add track to group if the group exists
-                    //Compare track index against group index, allows for sorting based on group sorting while
-                    //being much faster overall compared to the OrderByFormat function
+				} else {
 					if (this.groups[dest].traIndex[0] > i) {
 						this.groups[dest].pl.Insert(0, handle);
 						this.groups[dest].start = i;
 					} else {
 						this.groups[dest].pl.Insert(this.groups[dest].count, handle);
 					}
-					//Add to aggregate item
 					if (added == false) {
 						if(properties.showAllItem) {
 							tr_all.push(arr[j]);
@@ -1961,15 +1874,12 @@ oBrowser = function(name) {
 						t_all++;
 						added = true;
 					}
-					//Add title to array
 					this.groups[dest].tra.push(tf_title.EvalWithMetadb(handle));
-					//Update group item count
 					this.groups[dest].count += 1;
 				}
 			}
 		};
 
-        //Update group metadb & index (needed for correct 1st item thumbnail) and remove prefixes if set
 		for (var i = 0; i < g; i++) {
 			this.groups[i].index = i;
 			this.groups[i].metadb = this.groups[i].pl[0];
@@ -1979,14 +1889,12 @@ oBrowser = function(name) {
 			if(properties.removePrefix) this.groups[i].removePrefix();
 		}
 
-		// add 1st group ("ALL" item)
 		if(properties.showAllItem && g > 1) {
 			this.groups.unshift(new oGroup(0, 0, null, null,""));
 			this.groups[0].finalize(t_all, tr_all, pl_all);
 		};
 
 		if(properties.removePrefix) this.sort();
-        // free memory
         tr_all.splice(0, tr_all.length);
         flag.splice(0, flag.length);
 		groupcache.splice(0, groupcache.length);
@@ -2003,7 +1911,7 @@ oBrowser = function(name) {
 		else this.groups.sort(standardSorting);
 	}
     this.populate = function(is_first_populate, call_id, force_sourceMode, force_playlist) {
-		
+
 		this.current_sourceMode = properties.sourceMode;
 		if((!filter1_state.isActive() && properties.filterOrder==1) || (!filter1_state.isActive() && !filter2_state.isActive() && properties.filterOrder==2))
 			this.current_sourceMode = 0;
@@ -2018,21 +1926,20 @@ oBrowser = function(name) {
 		if(!globalProperties.loaded_covers2memory) g_image_cache.resetAll();
 		scroll = scroll_ = 0;
 
-        // define sort order
         switch(properties.tagMode) {
-            case 1: // album
+            case 1:
                 if(properties.tf_groupkey_album == properties.tf_groupkey_album_default) this.customGroups = false;
 				else this.customGroups = true;
 				if(properties.tf_sort_album=='') properties.tf_sort_album = properties.albumsTFsortingdefault;
 				var TFsorting = properties.tf_sort_album;
 				break;
-            case 2: // artist
+            case 2:
 				if(properties.tf_groupkey_artist == properties.tf_groupkey_artist_default) this.customGroups = false;
 				else this.customGroups = true;
 				if(properties.tf_sort_artist=='') properties.tf_sort_artist = properties.artistsTFsortingdefault;
 				var TFsorting = properties.tf_sort_artist;
                 break;
-            case 3: // genre
+            case 3:
 				if(properties.tf_groupkey_genre == properties.tf_groupkey_genre_default) this.customGroups = false;
 				else this.customGroups = true;
 				if(properties.tf_sort_genre=='') properties.tf_sort_genre = properties.genresTFsortingdefault;
@@ -2044,10 +1951,8 @@ oBrowser = function(name) {
 			this.list = plman.GetPlaylistItems(force_playlist);
 			this.sourcePlaylistIdx = force_playlist;
 		} else if(this.populate_sourceMode == 0) {
-            // populate library
             this.list = fb.GetLibraryItems();
         } else if(this.populate_sourceMode == 2) {
-			// Find the source playlist
 			var total = plman.PlaylistCount;
 
 			var pfound = false;
@@ -2059,7 +1964,6 @@ oBrowser = function(name) {
 				if(pfound) break;
 			};
 
-            // populate library
             if(this.sourceIdx>-1) {
 				this.sourcePlaylistIdx = this.sourceIdx;
 				this.list = plman.GetPlaylistItems(this.sourceIdx);
@@ -2067,7 +1971,6 @@ oBrowser = function(name) {
 				this.list = fb.GetLibraryItems();
 			}
         } else if(this.populate_sourceMode == 3) {
-            // populate current playlist
 			if(!browser_refresh_required && !is_first_populate) return;
 			if(!g_first_populate_done) {
 				this.list = fb.GetLibraryItems();
@@ -2080,7 +1983,6 @@ oBrowser = function(name) {
 			this.list = plman.GetPlaylistItems(plman.ActivePlaylist);
 			this.sourcePlaylistIdx = plman.ActivePlaylist;
         };
-		// sort the list
 		if(TFsorting.length > 0) {
 			this.list.OrderByFormat(fb.TitleFormat(TFsorting), 1);
 		};
@@ -2221,7 +2123,6 @@ oBrowser = function(name) {
 
         if(this.groups.length == 0) return;
 
-        // check if playlists are present
         var items2remove = [];
 		var inserted = false;
 		var clearPlaylist = false;
@@ -2231,9 +2132,8 @@ oBrowser = function(name) {
 		var playlistToInsert = -1;
 		var positionToInsert = -1;
 		this.setReceiverPlaylist();
-		
+
         if(index_to>-1 && index_to>index){
-            // *** insert tracks into this.pidx_to_send playlist
 			for(var i = index; i <= index_to; i++) {
 				if(!arrayContains(this.MultipleSelectedIndex,i) && i!=this.selectedIndex) {
 					this.MultipleSelectedIndex.push(i);
@@ -2246,7 +2146,6 @@ oBrowser = function(name) {
 		}
         else if(utils.IsKeyPressed(VK_CONTROL) && this.MultipleSelectedIndex.length>0) {
 			 var from = plman.PlaylistItemCount(this.pidx_to_send);
-            // *** insert tracks into this.pidx_to_send playlist
             if(!arrayContains(this.MultipleSelectedIndex,index)) {
 				toInsert.InsertRange(toInsert.Count,this.groups[index].pl);
 				playlistToInsert = this.pidx_to_send;
@@ -2255,7 +2154,7 @@ oBrowser = function(name) {
 			}
         } else {
             if(fb.IsPlaying) {
-                if(plman.PlayingPlaylist == this.pidx_to_send) { // playing playlist is this.name_to_send
+                if(plman.PlayingPlaylist == this.pidx_to_send) {
 					window.NotifyOthers("avoid_on_playlists_changed",true);
                     plman.RenamePlaylist(this.pidx_to_send, properties.playingPlaylist);
                     if(this.pfound_playingPlaylist) {
@@ -2265,7 +2164,6 @@ oBrowser = function(name) {
                         this.pidx_playing = plman.PlaylistCount;
                         plman.CreatePlaylist(this.pidx_playing, this.name_to_send);
                     };
-                    // *** insert tracks into this.pidx_playing playlist
 					playlistToInsert = this.pidx_playing;
 					positionToInsert = 0;
 					toInsert.InsertRange(toInsert.Count,this.groups[index].pl);
@@ -2282,7 +2180,6 @@ oBrowser = function(name) {
 						setPlaybackPlaylist_timer = false;
 					}, 125);					
                 } else {
-                    // *** insert tracks into this.pidx_to_send playlist
 					clearPlaylist = true;
 					playlistToInsert = this.pidx_to_send;
 					positionToInsert = 0;
@@ -2290,7 +2187,6 @@ oBrowser = function(name) {
 					inserted = true;
                 };
             } else {
-                // *** insert tracks into this.pidx_to_send playlist
 				clearPlaylist = true;
 				playlistToInsert = this.pidx_to_send;
 				positionToInsert = 0;
@@ -2303,7 +2199,7 @@ oBrowser = function(name) {
 			plman.UndoBackup(playlistToInsert);
 			if(clearPlaylist){
 				plman.ClearPlaylist(playlistToInsert);
-				
+
 			} else if(items2remove.length>0){
 				plman.SetPlaylistSelection(playlistToInsert, items2remove, true);
 				plman.RemovePlaylistSelection(playlistToInsert, false);
@@ -2320,20 +2216,17 @@ oBrowser = function(name) {
 
     this.getlimits = function() {
 
-        // get visible stamps limits (start & end indexes)
         if(this.groups.length <= this.totalRowsVis * this.totalColumns) {
             var start_ = 0;
             var end_ = this.groups.length;
         } else {
             var start_ = Math.round(scroll_/this.rowHeight) * this.totalColumns;
             var end_ = Math.round((scroll_ + wh + this.rowHeight) / this.rowHeight) * this.totalColumns;
-            // check values / limits
 			if(properties.showAllItem && end_ < 5) end_ = 5;
             end_ = (this.groups.length < end_) ? this.groups.length : end_;
             start_ = start_ > 0 ? start_ - this.totalColumns : (start_ < 0 ? 0 : start_);
         };
 
-        // save limits calculated into globals var
         g_start_ = start_;
         g_end_ = end_;
     };
@@ -2389,7 +2282,6 @@ oBrowser = function(name) {
 				repaint_main = false;
 				repaintforced = false;
 				gr.SetTextRenderingHint(globalProperties.TextRendering);
-				// draw visible stamps (loop)
 				clipListArea(gr, this.y);
 				for(var i = g_start_; i < g_end_; i++) {
 
@@ -2402,9 +2294,7 @@ oBrowser = function(name) {
 
 					if(ay < this.y && properties.first_item_top_margin >= 0) continue;
 
-					//Request Image
 					if(properties.displayMode > 0) {
-						// get cover
 						if(properties.showAllItem && i == 0 && total > 1) {
 							this.groups[i].cover_img = images.all;
 						} else {
@@ -2449,19 +2339,15 @@ oBrowser = function(name) {
 						};
 					};
 
-					if(ay >= (0 - this.rowHeight) && ay < this.y + this.h) { // if stamp visible, we have to draw it
-
-						// parse stored tags
+					if(ay >= (0 - this.rowHeight) && ay < this.y + this.h) {
 
 						if(this.stampDrawMode) {
-							// BG under cover
 							if((properties.displayMode == 0 || properties.displayMode == 2) && properties.drawAlternateBG) {
 								if(i % 2 == 0 && !(i == this.selectedIndex || arrayContains(this.MultipleSelectedIndex,i))) {
 									if(i==0) gr.FillSolidRect(ax, ay-properties.first_item_top_margin, aw, ah+properties.first_item_top_margin, colors.alternate_row);
 									else gr.FillSolidRect(ax, ay, aw, ah, colors.alternate_row);
 								};
 							}
-							// background selection
 							if(((i == this.selectedIndex || arrayContains(this.MultipleSelectedIndex,i)) && (plman.GetPlaylistName(plman.ActivePlaylist)==this.name_to_send)) || i == g_rightClickedIndex || i == this.tempSelectedItem) {
 
 								this.groups[i].selected = true;
@@ -2473,16 +2359,16 @@ oBrowser = function(name) {
 								hover_y = ay;
 								hover_w = aw-1;
 								hover_h = ah-1;
-								if(ay<this.rowHeight) { //first row
+								if(ay<this.rowHeight) {
 									hover_y = ay-1;
 									hover_h = ah;
-								} else if(ay>wh-this.rowHeight-10) { //first row
+								} else if(ay>wh-this.rowHeight-10) {
 									hover_h = ah;
 								}
-								if(ax<aw/2){ //first column
+								if(ax<aw/2){
 									hover_x = ax-1;
 									hover_w = aw;
-								} else if(ax>aw*(this.totalColumns-2)+aw/2){ //last column
+								} else if(ax>aw*(this.totalColumns-2)+aw/2){
 									hover_w = aw+2;
 								}
 
@@ -2491,12 +2377,10 @@ oBrowser = function(name) {
 										gr.FillSolidRect(ax, ay-properties.first_item_top_margin-1, aw, ah+properties.first_item_top_margin+1, colors.selected_item_bg);
 									else
 										gr.FillSolidRect(ax, ay, aw, ah, colors.selected_item_bg);
-									//top
 									if(i!=0 && this.groups[i-1].selected != true){
 										gr.FillSolidRect(ax, ay, aw-colors.track_gradient_size-colors.padding_gradient, 1, colors.selected_item_line);
 										if(colors.track_gradient_size) gr.FillGradRect(ax+aw-colors.track_gradient_size-colors.padding_gradient, ay, colors.track_gradient_size, 1, 0, colors.selected_item_line, colors.selected_item_line_off, 1.0);
 									}
-									//bottom
 
 									gr.FillSolidRect(ax, ay+ah-1, aw-colors.track_gradient_size-colors.padding_gradient, 1, colors.selected_item_line);
 									if(colors.track_gradient_size) gr.FillGradRect(ax+aw-colors.track_gradient_size-colors.padding_gradient, ay+ah-1, colors.track_gradient_size, 1, 0, colors.selected_item_line, colors.selected_item_line_off, 1.0);
@@ -2510,8 +2394,7 @@ oBrowser = function(name) {
 								txt_color1 = colors.normal_txt;
 								txt_color2 = colors.faded_txt;
 							};
-						} else { // panelMode = 3 (Grid)
-							// background selection
+						} else {
 							if(i == this.selectedIndex) {
 								txt_color1 = colors.full_txt;
 								txt_color2 = colors.full_txt;
@@ -2545,16 +2428,16 @@ oBrowser = function(name) {
 												hover_y = ay;
 												hover_w = aw-1;
 												hover_h = ah-1;
-												if(ay<this.rowHeight) { //first row
+												if(ay<this.rowHeight) {
 													hover_y = ay-1;
 													hover_h = ah;
-												} else if(ay>wh-this.rowHeight-10) { //first row
+												} else if(ay>wh-this.rowHeight-10) {
 													hover_h = ah;
 												}
-												if(ax<aw/2){ //first column
+												if(ax<aw/2){
 													hover_x = ax-1;
 													hover_w = aw;
-												} else if(ax>aw*(this.totalColumns-2)+aw/2){ //last column
+												} else if(ax>aw*(this.totalColumns-2)+aw/2){
 													hover_w = aw+2;
 												}
 												gr.FillSolidRect(hover_x, hover_y, hover_w+1, hover_h+1, colors.selected_item_bg);
@@ -2568,7 +2451,6 @@ oBrowser = function(name) {
 								};
 								coverTop = properties.displayMode == 1 ? ay + 10 : ay;
 
-								// draw cover
 								if(typeof this.groups[i].cover_img == "string"){
 									this.groups[i].cover_img = globalProperties.nocover_img;
 								}
@@ -2593,7 +2475,6 @@ oBrowser = function(name) {
 										var im_h = (rh * coverWidth);
 									};
 
-									// save coords ALL cover image:
 									if(properties.showAllItem && i == 0 && total > 1) {
 										all_x = ax + Math.round((aw - im_w) / 2);
 										all_y = coverTop + coverWidth - im_h;
@@ -2613,7 +2494,6 @@ oBrowser = function(name) {
 										}
 										if(!properties.circleMode || properties.displayMode != 1) gr.DrawRect(ax + Math.round((aw - im_w) / 2), coverTop + coverWidth - im_h, im_w - 1, im_h - 1, 1.0, colors.normal_txt & 0x25ffffff);
 									};
-									// grid text background rect
 									if(properties.displayMode == 3) {
 										if(i == this.selectedIndex || i == this.tempSelectedItem || i == this.activeIndex || g_rightClickedIndex == i) {
 											if(properties.displayModeGridNoText)
@@ -2628,7 +2508,6 @@ oBrowser = function(name) {
 										gr.DrawRect(ax + Math.round((aw - im_w) / 2), coverTop + coverWidth - im_h, im_w - 1, im_h - 1, 1.0, colors.normal_txt & 0x25ffffff);
 								};
 
-								// in Grid mode (panelMode = 3), if cover is in portrait mode, adjust width to the stamp width
 								if(properties.displayMode == 3 && im_h > im_w) {
 									var frame_w = coverWidth;
 									var frame_h = im_h;
@@ -2637,9 +2516,8 @@ oBrowser = function(name) {
 									var frame_h = im_h;
 								};
 
-								if(properties.displayMode == 1) { // panelMode = 1 (Art + bottom labels)
-									// draw text
-									if(properties.showAllItem && i == 0 && total > 1) { // aggregate item ( [ALL] )
+								if(properties.displayMode == 1) {
+									if(properties.showAllItem && i == 0 && total > 1) {
 										try{
 											gr.GdiDrawText("所有项目", g_font.normal, txt_color1, ax + Math.round((aw - coverWidth) / 2), (coverTop + 5 + coverWidth), coverWidth, this.firstRowHeight, DT_CENTER | DT_TOP | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 											gr.GdiDrawText(""+(total-1)+" items", g_font.min1, txt_color2, ax + Math.round((aw - coverWidth) / 2), (coverTop + 5 + coverWidth + this.firstRowHeight), coverWidth, this.secondRowHeight, DT_CENTER | DT_TOP | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
@@ -2685,9 +2563,8 @@ oBrowser = function(name) {
 											};
 										} catch (e) {   }
 									};
-								} else if(this.groups[i].cover_img) { // panelMode = 3 (Grid)
-									// draw text
-									if(properties.showAllItem && i == 0 && total > 1) { // aggregate item ( [ALL] )
+								} else if(this.groups[i].cover_img) {
+									if(properties.showAllItem && i == 0 && total > 1) {
 										this.groups[i].firstRow = "All "+(this.customGroups?"items":'albums');
 										this.groups[i].secondRow = this.groups[i].count+" item"+(this.groups[i].count>1?'s':'');
 									} else {
@@ -2726,7 +2603,6 @@ oBrowser = function(name) {
 							case 2:
 								coverTop = ay;
 								if(properties.displayMode == 2) {
-									// draw cover
 									this.coverMarginLeft = this.marginCover;
 									if(typeof this.groups[i].cover_img == "string"){
 										this.groups[i].cover_img = globalProperties.nocover_img;
@@ -2758,7 +2634,6 @@ oBrowser = function(name) {
 
 										var deltaY = Math.floor((ah - im_h)/2);
 										var deltaX = Math.floor((coverWidth - im_w)/2);
-										// save coords ALL cover image:
 										if(properties.showAllItem && i == 0 && total > 1) {
 											all_x = Math.round(this.margin_left/2) + ax + this.coverMarginLeft+deltaX;
 											all_y = coverTop + deltaY;
@@ -2789,7 +2664,6 @@ oBrowser = function(name) {
 									};
 								};
 
-								// Hover effect
 								if(((g_rightClickedIndex > -1 && g_rightClickedIndex == i) || i == this.activeIndex) && !(this.scrollbar.cursorDrag || this.scrollbar.cursorHover)) {
 									if(i==0)
 										gr.FillSolidRect(ax, ay-properties.first_item_top_margin, colors.width_marker_hover_item, ah+properties.first_item_top_margin, colors.marker_hover_item);
@@ -2803,23 +2677,22 @@ oBrowser = function(name) {
 									items_counter_width = gr.CalcTextWidth(items_counter_txt,g_font.min1)+10;
 								} else items_counter_width=0;
 
-								// draw text
-								if(properties.showAllItem && i==0 && total > 1) { // [ALL] item
+								if(properties.showAllItem && i==0 && total > 1) {
 									switch(properties.tagMode) {
-										case 1: // album
+										case 1:
 											try{
 												gr.GdiDrawText("所有项目", g_font.normal, txt_color1, this.margin_left + ax + coverWidth + this.marginCover*2, ay - properties.textLineHeight, aw - coverWidth - this.marginCover*3-this.textMarginRight - items_counter_width, ah, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 												if(properties.drawItemsCounter) gr.GdiDrawText(items_counter_txt, g_font.min2, txt_color2, this.margin_left + ax + coverWidth + this.marginCover*2, ay - properties.textLineHeight, aw - coverWidth - this.marginCover*3-this.textMarginRight - this.margin_right, ah, DT_RIGHT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 												gr.GdiDrawText("("+(total-1)+(!(properties.tf_groupkey_album == properties.tf_groupkey_album_default && properties.album_customGroup_label == "")?'个分组）':"张专辑）"), g_font.min1, txt_color2, this.margin_left + ax + coverWidth + this.marginCover*2, ay + properties.textLineHeight, aw - coverWidth - this.marginCover*3-this.textMarginRight, ah, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 											} catch (e) {   }
 											break;
-										case 2: // artist
+										case 2:
 											try{
 												gr.GdiDrawText("所有（"+(total-1)+(!(properties.tf_groupkey_artist == properties.tf_groupkey_artist_default && properties.artist_customGroup_label == "")?'个分组）':"个艺术家）"), g_font.normal, txt_color1, this.margin_left + ax + coverWidth + this.marginCover*2, ay, aw - coverWidth - this.marginCover*3-this.textMarginRight - items_counter_width, ah, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 												if(properties.drawItemsCounter) gr.GdiDrawText(items_counter_txt, g_font.min2, txt_color2, this.margin_left + ax + coverWidth + this.marginCover*2, ay, aw - coverWidth - this.marginCover*3-this.textMarginRight - this.margin_right, ah, DT_RIGHT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 											} catch (e) {   }
 											break;
-										case 3: // genre
+										case 3:
 											try{
 												gr.GdiDrawText("所有（"+(total-1)+(!(properties.tf_groupkey_genre == properties.tf_groupkey_genre_default && properties.genre_customGroup_label == "")?'个分组）':"个流派）"), g_font.normal, ((i == this.selectedIndex && plman.GetPlaylistName(plman.ActivePlaylist)==this.name_to_send) ? colors.selected_txt : txt_color1), this.margin_left + ax + coverWidth + this.marginCover*2, ay, aw - coverWidth - this.marginCover*3-this.textMarginRight - items_counter_width, ah, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 												if(properties.drawItemsCounter) gr.GdiDrawText(items_counter_txt, g_font.min2, txt_color2, this.margin_left + ax + coverWidth + this.marginCover*2, ay, aw - coverWidth - this.marginCover*3-this.textMarginRight - this.margin_right, ah, DT_RIGHT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
@@ -2834,7 +2707,7 @@ oBrowser = function(name) {
 									} else this.groups[i].items_counter_width = 0;
 
 									switch(properties.tagMode) {
-										case 1: // album
+										case 1:
 											if(!this.customGroups){
 												if(this.groups[i].album == "?") {
 													if(this.groups[i].count > 1) {
@@ -2874,7 +2747,7 @@ oBrowser = function(name) {
 												if(this.groups[i].tracktype != 3) gr.GdiDrawText(this.groups[i].secondRow, font2, txt_color2, this.margin_left + ax + coverWidth + this.marginCover*2, ay + properties.textLineHeight, available_width2, ah, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 											} catch (e) {   }
 											break;
-										case 2: // artist
+										case 2:
 											try{
 												this.groups[i].tooltipText = this.groups[i].groupkey;
 
@@ -2887,7 +2760,7 @@ oBrowser = function(name) {
 												 if(properties.drawItemsCounter) gr.GdiDrawText(items_counter_txt, g_font.min1, txt_color2, this.margin_left + ax + coverWidth + this.marginCover*2, ay, aw - coverWidth - this.marginCover*3-this.textMarginRight - this.margin_right, ah, DT_RIGHT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 											} catch (e) {   }
 											break;
-										case 3: // genre
+										case 3:
 											try{
 												this.groups[i].tooltipText = this.groups[i].groupkey;
 
@@ -2907,7 +2780,6 @@ oBrowser = function(name) {
 
 					};
 
-					// set next column index
 					if(cx == this.totalColumns - 1) {
 						cx = 0;
 					} else {
@@ -2919,7 +2791,6 @@ oBrowser = function(name) {
 					gr.FillGradRect(0, wh-colors.fading_bottom_height, ww, colors.fading_bottom_height, 90, colors.grad_bottom_color2,  colors.grad_bottom_color_library_panel,1);
 				else
 					gr.FillGradRect(0, wh-colors.fading_bottom_height, ww, colors.fading_bottom_height, 90, colors.grad_bottom_color2,  colors.grad_bottom_color1,1);
-				// Incremental Search Display
 				if(cList.search_string.length > 0) {
 					brw.tt_x = Math.floor(((brw.w) / 2) - (((cList.search_string.length*13)+(10*2)) / 2));
 					brw.tt_y = brw.y + Math.floor((brw.h / 2) - 30);
@@ -2931,9 +2802,7 @@ oBrowser = function(name) {
 					} catch (e) {   };
 				};
 
-				// fill ALL cover image with the 1st four cover art found
 				if(properties.displayMode > 0) {
-					// get cover
 					if(all_x > -1 && properties.showAllItem && g_start_ == 0 && total > 1) {
 						var ii_w = Math.floor(all_w / 2)+(properties.displayMode==3 && properties.displayModeGridNoText?1:0);
 						var ii_h = Math.floor(all_h / 2)+(properties.displayMode==3 && properties.displayModeGridNoText?1:0);
@@ -3005,7 +2874,7 @@ oBrowser = function(name) {
 
 					};
 				};
-			} else if(g_first_populate_done){ // no items, filter is empty
+			} else if(g_first_populate_done){
 					var px = 0;
 					var line_width = Math.min(130,Math.round(this.w-40));
 					var py = this.y + Math.round(this.h  / 2)-1;
@@ -3023,7 +2892,7 @@ oBrowser = function(name) {
 					} else {
 						gr.GdiDrawText(text2, g_font.plus1, colors.faded_txt, this.x, py - 50, this.w, 100, DT_CENTER | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 					}
-			} else { // no track, playlist is empty
+			} else {
 					var px = 0;
 					var line_width = Math.min(130,Math.round(this.w-40));
 					var py = this.y + Math.round(this.h  / 2)-1;
@@ -3033,7 +2902,6 @@ oBrowser = function(name) {
 			};
 
 			this.draw_right_line = (properties.DrawRightLine && (!(properties.filterOrder==2) && !(!filter3_state.isActive() && properties.filterOrder==1) && !(!filter3_state.isActive() && !filter2_state.isActive() && properties.filterOrder==0) || main_panel_state.isEqual(0)));
-            // draw top header bar
             unclipListArea(gr);
             if(properties.showHeaderBar) {
                 var item_txt = new Array("个群组", "张专辑", "个歌手", "个流派");
@@ -3041,7 +2909,6 @@ oBrowser = function(name) {
 				var txt_id = this.customGroups?0:properties.tagMode;
                 var boxText = nb_groups+" "+item_txt[txt_id]+(nb_groups > 1 ? "  " : "  ");
 
-                // draw background part above playlist (headerbar)
 				var height_top_fix2 = (properties.showTagSwitcherBar) ? g_tagswitcherbar.default_height : 0;
 
 				if(g_filterbox.inputbox.text.length==0) {
@@ -3053,7 +2920,6 @@ oBrowser = function(name) {
 				}
             };
 
-            // draw tag switcher bar
             if(properties.showTagSwitcherBar) {
 				g_tagswitcherbar.draw(gr,0,0);
 			}
@@ -3064,7 +2930,6 @@ oBrowser = function(name) {
 
 			if(g_resizing.isResizing()) gr.FillSolidRect(ww-1, 0, 1, wh, colors.dragdrop_marker_line);
 
-            // draw scrollbar
             if(cScrollBar.enabled && pman.state !=1) {
                 this.scrollbar && this.scrollbar.draw(gr);
             };
@@ -3176,7 +3041,6 @@ oBrowser = function(name) {
     this.on_mouse = function(event, x, y, delta) {
         this.ishover = this._isHover(x, y);
 
-        // get active item index at x,y coords...
         this.activeIndex = -1;
 		this.is_hover_scrollbar = this.scrollbar._isHover(x, y);
         if(this.ishover && !this.is_hover_scrollbar) {
@@ -3210,7 +3074,7 @@ oBrowser = function(name) {
 							this.items_sent = true;
 						}
                     };
-                    this.repaint(); // avirer
+                    this.repaint();
                 };
                 break;
             case "up":
@@ -3230,7 +3094,6 @@ oBrowser = function(name) {
                 if(this.ishover) {
                     if(brw.activeIndex > -1) {
                         if(this.current_sourceMode == 0 || this.current_sourceMode == 2 || this.current_sourceMode == 1 || this.current_sourceMode == 3) {
-                            // play first track of the selection
 							g_active_playlist = plman.ActivePlaylist;
 							plman.ExecutePlaylistDefaultAction(g_active_playlist, 0);
                         } else {
@@ -3303,7 +3166,6 @@ oBrowser = function(name) {
 								}
 							}
 							var effect = fb.DoDragDrop(window.ID, items, g_drop_effect.copy | g_drop_effect.move | g_drop_effect.link, options);
-							// nothing happens here until the mouse button is released
 							pman.on_mouse("leave", 0, 0);
 							items = undefined;
 						};
@@ -3365,7 +3227,6 @@ oBrowser = function(name) {
 		brw.timerCounter = 0;
 		this.g_time = setInterval(function() {
 			brw.timerCounter++;
-			//Restart if the animation is desyncronised
 			try{
 				if(Math.abs(brw.timerStartTime+brw.timerCounter*globalProperties.refreshRate-Date.now())>500){
 					brw.startTimer();
@@ -3534,7 +3395,7 @@ oBrowser = function(name) {
             var _menu2 = window.CreatePopupMenu();
 			var _rowHeight = window.CreatePopupMenu();
             var idx;
-			
+
 			if(properties.ParentName!="Library"){
 				_menu0.AppendMenuItem(MF_STRING, 50, "媒体库");
 				_menu0.AppendMenuItem(MF_STRING, 51, "播放列表");
@@ -3553,7 +3414,7 @@ oBrowser = function(name) {
             _menu12.CheckMenuItem(115, !(properties.tf_groupkey_artist == properties.tf_groupkey_artist_default && properties.artist_customGroup_label == "" && (properties.tf_sort_artist == properties.tf_sort_artist_default||properties.tf_sort_artist=='')));
 
             _menu11.AppendMenuItem(MF_STRING, 111, "默认（%album%）");
-			
+
             _menu11.CheckMenuItem(111, properties.tf_groupkey_album == properties.tf_groupkey_album_default && properties.album_customGroup_label == "" && (properties.tf_sort_album == properties.tf_sort_album_default||properties.tf_sort_album==''));
             _menu11.AppendMenuItem(MF_STRING, 114, "自定义标题格式...");
             _menu11.CheckMenuItem(114, !(properties.tf_groupkey_album == properties.tf_groupkey_album_default && properties.album_customGroup_label == "" && (properties.tf_sort_album == properties.tf_sort_album_default||properties.tf_sort_album=='')));
@@ -3595,6 +3456,8 @@ oBrowser = function(name) {
             _menu2.CheckMenuItem(912, properties.drawItemsCounter);
             _menu2.AppendMenuItem(MF_STRING, 916, "显示工具提示");
             _menu2.CheckMenuItem(916, properties.showToolTip);
+            _menu2.AppendMenuItem(MF_STRING, 919, "交替行背景");
+            _menu2.CheckMenuItem(919, properties.drawAlternateBG);
 
             _menu2.AppendTo(_menu,MF_STRING, "显示");
 
@@ -3619,7 +3482,7 @@ oBrowser = function(name) {
 
 			_menu.AppendMenuItem(MF_STRING, 2997, "拖放时显示播放列表面板");
 			_menu.CheckMenuItem(2997, properties.DropInplaylist);
-			
+
 			_menu.AppendMenuItem(MF_STRING, 2998, "排序忽略冠词（the/les/los）");
 			_menu.CheckMenuItem(2998, properties.removePrefix);			
 
@@ -3797,6 +3660,11 @@ oBrowser = function(name) {
 					window.NotifyOthers("showFiltersTogglerBtn",properties.showFiltersTogglerBtn);
 					brw.repaint();
                     break;
+                case (idx == 919):
+                    properties.drawAlternateBG = !properties.drawAlternateBG;
+                    window.SetProperty("属性·交替行背景(备用)", properties.drawAlternateBG);
+                    window.Repaint();
+                    break;
                 case (idx == 915):
 					enableCoversAtStartupGlobally();
 					break;
@@ -3913,16 +3781,13 @@ oBrowser = function(name) {
         var gstart;
         var pid = -1;
 
-        // exit if no search string in cache
         if(cList.search_string.length <= 0) return true;
 
         var total = this.groups.length;
 
-        // 1st char of the search string
         var first_chr = cList.search_string.substring(0,1);
         var len = cList.search_string.length;
 
-        // which start point for the search
         if(total > 1000) {
             groupkey = this.groups[Math.floor(total / 2)].groupkey;
             chr = groupkey.substring(0,1);
@@ -3949,20 +3814,19 @@ oBrowser = function(name) {
             };
         };
 
-        if(pid >= 0) { // found
+        if(pid >= 0) {
             g_focus_id = pid;
             plman.ClearPlaylistSelection(g_active_playlist);
             plman.SetPlaylistSelectionSingle(g_active_playlist, g_focus_id, true);
             plman.SetPlaylistFocusItem(g_active_playlist, g_focus_id);
             this.showItemFromItemIndex(g_focus_id);
-        } else { // not found on "album artist" TAG, new search on "artist" TAG
+        } else {
             cList.inc_search_noresult = true;
             brw.repaint();
         };
 
         cList.clear_incsearch_timer && clearTimeout(cList.clear_incsearch_timer);
         cList.clear_incsearch_timer = setTimeout(function () {
-            // reset incremental search string after 1 seconds without any key pressed
             cList.search_string = "";
             cList.inc_search_noresult = false;
             brw.repaint();
@@ -3988,22 +3852,15 @@ oBrowser = function(name) {
 	}
 };
 
-/*
-===================================================================================================
-    Main
-===================================================================================================
-*/
 var brw = null;
 var g_1x1 = false;
 var g_last = 0;
 var isScrolling = false;
 var g_zoom_percent = 100;
-// 接口缩放（DPI 归一化）：只参与尺寸换算，不改变 g_zoom_percent 表示字号缩放的语义
 try { var _rgz = (typeof eoleFactor === 'function') ? eoleFactor() : 1; if (_rgz > 1.001) g_zoom_percent = Math.round(100 * _rgz); } catch (eRGZ) { g_zoom_percent = 100; }
 
 var g_filterbox = null;
 var filter_text = "";
-
 
 var ww = 0, wh = 0;
 var g_metadb = null;
@@ -4014,7 +3871,6 @@ clipboard = {
 
 var g_active_playlist = null;
 
-// boolean to avoid callbacks
 var g_avoid_on_playlists_changed = false;
 var g_avoid_on_playlist_switch = false;
 var g_avoid_on_item_focus_change = false;
@@ -4022,7 +3878,6 @@ var g_avoid_on_playlist_items_added = false;
 var g_avoid_on_playlist_items_removed = false;
 var g_avoid_on_playlist_switch_callbacks = false;
 var g_avoid_on_playlist_items_reordered = false;
-// mouse actions
 var g_lbtn_click = false;
 var g_rbtn_click = false;
 var g_first_populate_done = false;
@@ -4037,7 +3892,6 @@ var g_image_cache = false;
 var g_rightClickedIndex = -1;
 
 var PanelToggleButtons_height=0;
-// START
 function on_size(w, h) {
     rfNowPlayingRefresh();
     window.DlgCode = 0x0004;
@@ -4057,7 +3911,6 @@ function on_size(w, h) {
 		window.MinWidth = 1;
 		window.MinHeight = 1;
 
-		// set Size of browser
 		height_top_fix = (properties.showHeaderBar ? properties.headerBarHeight : 0) + (properties.showTagSwitcherBar ? g_tagswitcherbar.default_height : 0);
 		brw.setSize(0, height_top_fix, ww, wh - height_top_fix);
 		update_size = false;
@@ -4072,7 +3925,6 @@ function set_update_function(string){
 	}
 	else Update_Required_function=string;
 }
-
 
 function on_paint(gr) {
 	try {
@@ -4090,8 +3942,6 @@ function on_paint(gr) {
 	if(update_size) on_size(window.Width, window.Height);
 
     if(!g_1x1) {
-        // draw background under playlist
-
 
         brw && brw.draw(gr);
 
@@ -4100,7 +3950,6 @@ function on_paint(gr) {
 		}
 
         if(properties.showHeaderBar) {
-            // inputBox
             if(cFilterBox.enabled && g_filterbox) {
                 if(g_filterbox.inputbox.visible) {
 					var htfix = (properties.showTagSwitcherBar) ? g_tagswitcherbar.default_height : 0;
@@ -4117,11 +3966,9 @@ function on_mouse_lbtn_down(x, y, m) {
 
 	var isResizing = g_resizing.on_mouse("lbtn_down", x, y, m, !brw.scrollbar.cursorHover && main_panel_state.isEqual(0));
 	if(!isResizing){
-		// stop inertia
 		if(cTouch.timer) {
 			window.ClearInterval(cTouch.timer);
 			cTouch.timer = false;
-			// stop scrolling but not abrupt, add a little offset for the stop
 			if(Math.abs(scroll - scroll_) > properties.rowHeight) {
 				scroll = (scroll > scroll_ ? scroll_ + properties.rowHeight : scroll_ - properties.rowHeight);
 				scroll = check_scroll(scroll);
@@ -4164,7 +4011,6 @@ function on_mouse_lbtn_down(x, y, m) {
 			brw.on_mouse("down", x, y);
 		};
 
-		// inputBox
 		if(properties.showHeaderBar && cFilterBox.enabled && g_filterbox.inputbox.visible) {
 			g_filterbox.on_mouse("lbtn_down", x, y);
 		};
@@ -4185,7 +4031,6 @@ function on_mouse_lbtn_up(x, y, m) {
 				return;
 			}
 		}		
-		// inputBox
 		if(properties.showHeaderBar && cFilterBox.enabled && g_filterbox.inputbox.visible) {
 			g_filterbox.on_mouse("lbtn_up", x, y);
 		};
@@ -4210,7 +4055,6 @@ function on_mouse_lbtn_up(x, y, m) {
 			};
 		};
 
-		// create scroll inertia on mouse lbtn up
 		if(cTouch.down) {
 			cTouch.down = false;
 			cTouch.y_end = y;
@@ -4249,7 +4093,6 @@ function on_mouse_lbtn_dblclk(x, y, mask) {
 function on_mouse_rbtn_down(x, y, mask) {
     g_rbtn_click = true;
 
-        // inputBox
         if(properties.showHeaderBar && cFilterBox.enabled && g_filterbox.inputbox.visible) {
             g_filterbox.on_mouse("rbtn_down", x, y);
         };
@@ -4313,7 +4156,6 @@ function on_mouse_move(x, y, m) {
 			brw.on_mouse("leave", -1, -1);
 			return;
 		}
-		// inputBox
 		if(properties.showHeaderBar && cFilterBox.enabled && g_filterbox.inputbox.visible && !brw.drag_moving) {
 			g_filterbox.on_mouse("move", x, y);
 		};
@@ -4349,10 +4191,10 @@ function on_mouse_wheel(step, stepstrait, delta){
         cTouch.timer = false;
     };
 
-    if(utils.IsKeyPressed(VK_SHIFT)) { // zoom cover size only
+    if(utils.IsKeyPressed(VK_SHIFT)) {
 		brw.setRowHeight(intern_step);
     } else {
-        if(utils.IsKeyPressed(VK_CONTROL)) { // zoom all elements)
+        if(utils.IsKeyPressed(VK_CONTROL)) {
             var zoomStep = 1;
             var previous = globalProperties.fontAdjustement;
             if(!timers.mouseWheel) {
@@ -4387,7 +4229,6 @@ function on_mouse_wheel(step, stepstrait, delta){
 function on_mouse_leave() {
 	g_cursor.onMouse("leave", -1, -1);
 	g_resizing.on_mouse("leave", -1, -1);
-    // inputBox
     if(properties.showHeaderBar && cFilterBox.enabled && g_filterbox.inputbox.visible) {
         g_filterbox.on_mouse("leave", 0, 0);
     };
@@ -4445,7 +4286,6 @@ function on_drag_over(action, x, y, mask) {
     g_cursor.x = x;
     g_cursor.y = y;
 }
-//=================================================// Metrics & Fonts & Colors & Images
 function get_metrics() {
     properties.displayMode = properties["tagModedisplay" + properties.tagMode];
     properties.circleMode = properties["circleDisplay" + properties.tagMode];
@@ -4456,7 +4296,6 @@ function get_metrics() {
 	properties.thumbnailWidth = properties["thumbnailWidth" + properties.tagMode];
 	properties.default_lineHeightMin = properties["default_lineHeightMin" + properties.tagMode];
 	properties.AlbumArtFallback = properties["AlbumArtFallback" + properties.tagMode];
-    // scroll step
     switch(properties.displayMode) {
         case 0:
         case 2:
@@ -4479,8 +4318,8 @@ function get_metrics() {
 
     properties.botStampHeight = Math.floor(properties.default_botStampHeight * g_zoom_percent / 100);
     properties.botGridHeight = Math.floor(properties.default_botGridHeight * g_zoom_percent / 100);
-    properties.botTextRowHeight = Math.floor(properties.default_botTextRowHeight * g_zoom_percent / 100); // panelMode 1 || 3
-    properties.textLineHeight = Math.floor(properties.lineHeightMin*0.28); // panelMode 0 || 2（lineHeightMin 已含缩放，不能再乘一次）
+    properties.botTextRowHeight = Math.floor(properties.default_botTextRowHeight * g_zoom_percent / 100);
+    properties.textLineHeight = Math.floor(properties.lineHeightMin*0.28);
     if(properties.MinNumberOfColumns<1) properties.MinNumberOfColumns=1;
 
     if(properties.showHeaderBar) {
@@ -4595,17 +4434,14 @@ function on_colours_changed() {
 function on_script_unload() {
 };
 
-//=================================================// Keyboard Callbacks
 function on_key_up(vkey) {
     if(cSettings.visible) {
 
     } else {
-        // inputBox
         if(properties.showHeaderBar && cFilterBox.enabled && g_filterbox.inputbox.visible) {
             g_filterbox.on_key("up", vkey);
         };
 
-        // scroll keys up and down RESET (step and timers)
         brw.keypressed = false;
         cScrollBar.timerCounter = -1;
         cScrollBar.timerID && clearTimeout(cScrollBar.timerID);
@@ -4624,7 +4460,6 @@ function on_key_down(vkey) {
     if(cSettings.visible) {
 
     } else {
-        // inputBox
         if(properties.showHeaderBar && cFilterBox.enabled && g_filterbox.inputbox.visible) {
 			active_filterbox = g_filterbox.inputbox.isActive();
             g_filterbox.on_key("down", vkey);			
@@ -4716,7 +4551,6 @@ function on_key_down(vkey) {
                 };
                 break;
             case VK_RETURN:
-                // play/enqueue focused item
                 break;
             case VK_END:
                 if(brw.rowsCount > 0) {
@@ -4738,64 +4572,64 @@ function on_key_down(vkey) {
             switch(mask) {
                 case KMask.shift:
                     switch(vkey) {
-                        case VK_SHIFT: // SHIFT key alone
+                        case VK_SHIFT:
 
                             break;
-                        case VK_UP: // SHIFT + KEY UP
+                        case VK_UP:
 
                             break;
-                        case VK_DOWN: // SHIFT + KEY DOWN
+                        case VK_DOWN:
 
                             break;
                     };
                     break;
                 case KMask.ctrl:
-                    if(vkey==65) { // CTRL+A
+                    if(vkey==65) {
 
                     };
-                    if(vkey==66) { // CTRL+B
+                    if(vkey==66) {
                         cScrollBar.enabled = !cScrollBar.enabled;
                         window.SetProperty("显示·显示滚动条", cScrollBar.enabled);
                         get_metrics();
                         brw.repaint();
                     };
-                    if(vkey==88) { // CTRL+X
+                    if(vkey==88) {
                         if(!plman.IsAutoPlaylist(act_pls)) {
 
                         };
                     };
-                    if(vkey==67) { // CTRL+C
+                    if(vkey==67) {
 
                     };
-                    if(vkey==86) { // CTRL+V
+                    if(vkey==86) {
 
                     };
-                    if(vkey==70) { // CTRL+F
+                    if(vkey==70) {
                         runMainMenuCommand("Edit/Search");
                     };
-                    if(vkey==73) { // CTRL+I
+                    if(vkey==73) {
 
                     };
-                    if(vkey==78) { // CTRL+N
+                    if(vkey==78) {
                         runMainMenuCommand("File/New playlist");
                     };
-                    if(vkey==79) { // CTRL+O
+                    if(vkey==79) {
                         runMainMenuCommand("File/Open...");
                     };
-                    if(vkey==80) { // CTRL+P
+                    if(vkey==80) {
                         runMainMenuCommand("File/Preferences");
                     };
-                    if(vkey==83) { // CTRL+S
+                    if(vkey==83) {
                         runMainMenuCommand("File/Save playlist...");
                     };
-                    if(vkey==84) { // CTRL+T
+                    if(vkey==84) {
                         properties.showHeaderBar = !properties.showHeaderBar;
                         window.SetProperty("显示·显示顶栏", properties.showHeaderBar);
                         get_metrics();
                         brw.scrollbar.updateScrollbar();
                         brw.repaint();
                     };
-                    if(vkey == 48 || vkey == 96) { // CTRL+0
+                    if(vkey == 48 || vkey == 96) {
                         var previous = globalProperties.fontAdjustement;
                         if(!timers.mouseWheel) {
                             globalProperties.fontAdjustement = 0;
@@ -4812,10 +4646,10 @@ function on_key_down(vkey) {
                     break;
                 case KMask.alt:
                     switch(vkey) {
-                    case 65: // ALT+A
+                    case 65:
                         runMainMenuCommand("View/Always on Top");
                         break;
-                    case VK_ALT: // ALT key alone
+                    case VK_ALT:
                         break;
                     };
                     break;
@@ -4827,7 +4661,6 @@ function on_key_down(vkey) {
 
 function on_char(code) {
 
-    // inputBox
     if(properties.showHeaderBar && cFilterBox.enabled && g_filterbox.inputbox.visible) {
         g_filterbox.on_char(code);
     };
@@ -4842,7 +4675,7 @@ function on_char(code) {
                 brw.tt_y = brw.y + Math.floor((brw.h / 2) - 30);
                 brw.tt_w = ((cList.search_string.length*13)+(10*2));
                 brw.tt_h = 60;
-                if(code==32 && cList.search_string.length==0) return true; // SPACE Char not allowed on 1st char
+                if(code==32 && cList.search_string.length==0) return true;
                 if(cList.search_string.length <= 20 && brw.tt_w <= brw.w - 20) {
                     if (code > 31) {
                         cList.search_string = cList.search_string + String.fromCharCode(code).toUpperCase();
@@ -4861,7 +4694,6 @@ function on_char(code) {
         };
     };
 };
-//=================================================// Playback Callbacks
 function on_playback_new_track(metadb){
     g_metadb = metadb;
 	if(window.IsVisible) {
@@ -4874,15 +4706,14 @@ function on_playback_new_track(metadb){
 function on_playback_stop(reason) {
     g_metadb = null;
     switch(reason) {
-    case 0: // user stop
-    case 1: // eof (e.g. end of playlist)
+    case 0:
+    case 1:
         brw.repaint();
         break;
-    case 2: // starting_another (only called on user action, i.e. click on next button)
+    case 2:
         break;
     };
 };
-//=================================================// Library Callbacks
 function on_library_items_added() {
 	if(g_avoid_on_library_items_added) {
 		g_avoid_on_library_items_added=false;
@@ -4916,7 +4747,6 @@ function on_library_items_removed() {
 		timers.avoid_on_library_items_added = false;
 	}, 200);
 };
-//=================================================// Playlist Callbacks
 function on_playlists_changed() {
 	if(!g_avoid_on_playlists_changed){
 		brw.searchPlaylists();
@@ -4929,7 +4759,6 @@ function on_playlists_changed() {
 				g_active_playlist = plman.ActivePlaylist;
 			};
 
-			// refresh playlists list
 			pman.populate(exclude_active = false, reset_scroll = false);
 
 		} else {
@@ -4945,7 +4774,7 @@ function on_playlist_switch() {
 		if(g_avoid_on_playlist_switch_callbacks) {
 			if(timers.avoidPlaylistSwitch) clearTimeout(timers.avoidPlaylistSwitch);
 			timers.avoidPlaylistSwitch = setTimeout(function() {
-				g_avoid_on_playlist_switch_callbacks = false; // when avoid set in playlists_changed afeter a send to a new playlist action in JSSP
+				g_avoid_on_playlist_switch_callbacks = false;
 				clearTimeout(timers.avoidPlaylistSwitch);
 				timers.avoidPlaylistSwitch = false;
 			}, 500);
@@ -4962,7 +4791,6 @@ function on_playlist_switch() {
 			brw.populate(false,7);
 		};
 
-		// refresh playlists list
 		pman.populate(exclude_active = false, reset_scroll = false);
 		brw.repaint();
 	} else {
@@ -5008,7 +4836,6 @@ function on_playlist_items_removed(playlist_idx, new_count) {
 function on_playlist_items_reordered(playlist_idx) {
 };
 
-
 function on_metadb_changed(metadbs, fromhook) {
 	playing_track_new_count = parseInt(playing_track_playcount,10)+1
 	try{
@@ -5021,7 +4848,6 @@ function on_metadb_changed(metadbs, fromhook) {
 		g_avoid_on_metadb_changed = false;
 		return;
 	}
-	// rebuild list
 	var inLibrary = false;
 	for(i=0; i < metadbs.Count; i++){
 		inLibrary = fb.IsMetadbInMediaLibrary(metadbs[i]);
@@ -5067,7 +4893,6 @@ function on_focus(is_focused) {
 	}
 };
 
-//=================================================// Custom functions
 function check_scroll(scroll___){
     if(scroll___ < 0)
         scroll___ = 0;
@@ -5087,7 +4912,6 @@ function g_sendResponse() {
 	    filter_text = g_filterbox.inputbox.text;
     };
 
-    // filter in current panel
     brw.populate(true,13);
 };
 
@@ -5345,8 +5169,6 @@ function updateIndividualFilterState(){
 	}
 }
 
-// TOggle buttons -------------------------------------
-//Mouse events
 var cur_btn = null;
 var g_down = false;
 

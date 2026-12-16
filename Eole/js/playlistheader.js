@@ -23,7 +23,7 @@ var margin_left=28;
 var rightpadding=6;
 var sgState = window.GetProperty("主面板·分组标题状态", true);
 var sgClassical = window.GetProperty("主面板·古典分组状态", false);
-var sgSwitchW = eolePx(38), sgSwitchH = eolePx(18), sgSwitchArc = eolePx(9), sgSwitchGap = eolePx(6), sgKnobD = eolePx(12), sgKnobPad = eolePx(3);
+var sgSwitchW = eolePx(38), sgSwitchH = eolePx(18), sgSwitchGap = eolePx(6), sgKnobD = eolePx(12), sgKnobPad = eolePx(3);
 var sgLabelW = 28, sgLabelTxt = "分组";
 var sgTemplateLabelW = 28, sgTemplateLabelTxt = "乐章";
 var sgAutoLabelW = 28, sgAutoLabelTxt = "自动";
@@ -147,12 +147,30 @@ buttons = {
     },{ glyph: 0xE70D, size: 20, Width: 28, Height: 28 },{ glyph: 0xE70D, size: 20, Width: 28, Height: 28 },ButtonStates.normal,224),
 }
 
+function sgFillPill(gr, x, y, w, h, color) {
+	var d = Math.min(w, h), half = Math.floor(d / 2);
+	var rw = Math.max(0, w - half * 2);
+	if (rw > 0) gr.FillSolidRect(x + half, y, rw, h, color);
+	if (half > 0) {
+		try {
+			gr.PushClip(x, y, half, h);
+			gr.FillEllipse(x, y, d, d, color);
+			gr.PopClip();
+			gr.PushClip(x + w - half, y, half, h);
+			gr.FillEllipse(x + w - d, y, d, d, color);
+			gr.PopClip();
+		} catch (ePill) {
+			try { gr.PopClip(); } catch (ePillPop) {   }
+		}
+	}
+}
+
 function sgDrawPillToggle(gr, btn, label, label_w, on) {
 	if (btn.state == ButtonStates.hide) return;
 	var hovered = (btn.state == ButtonStates.hover);
-	var sh = sgSwitchH, arc = sgSwitchArc;
+	var sh = sgSwitchH;
 	var tx = btn.x, ty = btn.y, th = btn.h;
-	/* DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX */
+
 	gr.DrawText(label, g_font.plus2, colors.normal_txt, tx, ty, label_w, th,
 		0x00000004 | 0x00000020 | 0x00000010);
 	var x0 = tx + label_w + sgSwitchGap;
@@ -164,7 +182,7 @@ function sgDrawPillToggle(gr, btn, label, label_w, on) {
 		track_col = properties.darklayout ? GetGrey(255, hovered ? 78 : 46) : GetGrey(0, hovered ? 78 : 46);
 	}
 	try { gr.SetSmoothingMode(2); } catch (eSM0) {   }
-	gr.FillRoundRect(x0, y0, sgSwitchW, sh, arc, arc, track_col);
+	sgFillPill(gr, x0, y0, sgSwitchW, sh, track_col);
 	var kd = sgKnobD;
 	var kx = on ? x0 + sgSwitchW - sgKnobPad - kd : x0 + sgKnobPad;
 	var ky = y0 + Math.round((sh - kd) / 2);
@@ -267,7 +285,6 @@ function positionButtons(){
 	}
 }
 
-//=================================================// Titleformat field
 var TF = {
 	genre: "$if(%length%,%Genre%,'流媒体')",
 	artist: "$if(%length%,%artist%,'流媒体')",
@@ -284,7 +301,6 @@ for (var t in TF)
 var timers = {
 	callback_avoid_populate:false
 }
-//Mouse events
 var cur_btn = null;
 var g_down = false;
 
@@ -298,7 +314,6 @@ function phUiScale() {
 	var base = fs - adj;
 	if (!(base > 8)) base = fs || 12;
 	var s = fs / base;
-	// 接口缩放（DPI 归一化）也要计入，否则高 DPI 下图标与图标框不增长
 	try {
 		var d = (typeof eoleFactor === 'function') ? eoleFactor() : 1;
 		if (d > s) s = d;
@@ -567,9 +582,9 @@ function draw_menu(x, y) {
 	buildDisplayMenu(basemenu);
 
 	if(!plman.IsAutoPlaylist(plman.ActivePlaylist)){
-		var SortMenu = window.CreatePopupMenu(); //Custom Entries
+		var SortMenu = window.CreatePopupMenu();
 		SortMenu.AppendTo(basemenu, MF_STRING, "排序方式");
-		
+
 		SortMenu.AppendMenuItem(MF_STRING, 3001, "艺术家 / 专辑 / 音轨号");
 		SortMenu.AppendMenuItem(MF_STRING, 3002, "专辑 / 音轨号");
 		SortMenu.AppendMenuItem(MF_STRING, 3003, "音轨号");
@@ -603,7 +618,7 @@ function draw_menu(x, y) {
 
     idx = 0;
     idx = basemenu.TrackPopupMenu(x, y, 0x0008);
-	
+
     switch (true) {
 	case(idx > 1 && idx < 800) :
 		Context.ExecuteByID(idx - 2);
@@ -794,7 +809,7 @@ function on_mouse_rbtn_up(x, y){
 function on_mouse_wheel(step, stepstrait, delta){
 	if(typeof(stepstrait) == "undefined" || typeof(delta) == "undefined") intern_step = step;
 	else intern_step = stepstrait/delta;
-	if(utils.IsKeyPressed(VK_CONTROL)) { // zoom all elements
+	if(utils.IsKeyPressed(VK_CONTROL)) {
 		var zoomStep = 1;
 		var previous = globalProperties.fontAdjustement;
 		if(!timers.mouseWheel) {
@@ -833,8 +848,6 @@ function saveFilterState(){
 	window.SetProperty("属性·已保存的筛选状态", properties.savedFilterState);
 	window.NotifyOthers("save_filter_state",properties.savedFilterState);
 }
-
-// START
 
 playlistInfo = function(){
 	this.selected_count = 0;
@@ -936,7 +949,7 @@ playlistInfo = function(){
 			var displayed_albums = this.albums_count;
 		}
 		if(displayed_count>0) {
-			
+
 			totalMth=Math.floor(timetodraw/2592000); r_timetodraw=timetodraw-totalMth*2592000;
 			totalW=Math.floor(r_timetodraw/604800); r_timetodraw=r_timetodraw-totalW*604800;
 			totalD=Math.floor(r_timetodraw/86400); r_timetodraw=r_timetodraw-totalD*86400;
@@ -944,7 +957,7 @@ playlistInfo = function(){
 			totalM=Math.floor(r_timetodraw/60); r_timetodraw=r_timetodraw-totalM*60;
 			totalS=Math.round(r_timetodraw);
 			totalS = (totalS > 9) ? totalS : '0' + totalS;
-			
+
 			txt_month = (totalMth > 0) ? `${totalMth}个月，`: '';
 			txt_week = (totalW > 0) ? `${totalW}周 ` : '';
 			txt_day = (totalD > 0) ? `${totalD}天 ` : '';
@@ -954,7 +967,6 @@ playlistInfo = function(){
 			this.time_txt = `${txt_month}${txt_week}${txt_day}${txt_hour}${txt_mins}${totalS}秒`;
 			this.items_txt=displayed_albums+'张专辑';
 
-			// Main Text, Left justified
 			var filtered_playlist = "";
 			if(this.playlist_name==globalProperties.filter_playlist && properties.filtred_playlist_idx>-1){
 				var filtered_playlist = plman.GetPlaylistName(properties.filtred_playlist_idx);
@@ -1021,7 +1033,6 @@ function on_size(w, h) {
 	positionButtons();
 }
 
-
 function on_paint(gr) {
 	if (sgToggleNeedRebuild) {
 		try {
@@ -1050,8 +1061,6 @@ function on_paint(gr) {
 		g_pinfo.refresh(true, 10 + g_pinfo.refresh_needed);
 		g_pinfo.refresh_needed = 0;
 	}
-
-
 
 	if(properties.showStats) {
 		if(g_pinfo.items_width < 0) {

@@ -1,4 +1,4 @@
-﻿﻿
+﻿
 var SHOW_LYRICS_BTNS_CFG = fb.ProfilePath + 'Eole\\eole-settings\\show_lyrics_btns.cfg';
 function readShowLyricsBtns() {
 	try {
@@ -14,13 +14,12 @@ var show_lyrics_btns = readShowLyricsBtns();
 var ww = 0,
 	wh = 0;
 
-
 var eoleDarkState = null;
 setTimeout(function () {
 	if (typeof ui === 'undefined' || !ui || typeof on_colours_changed !== 'function') return;
 	try { window.NotifyOthers('fw_theme_request', true); } catch (e) {}
 }, 700);
-		
+
 function on_colours_changed() {
 	ui.getColours();
 	alb_scrollbar.setCol();
@@ -243,7 +242,6 @@ function on_mouse_leave() {
 }
 
 function on_mouse_mbtn_up(x, y, mask) {
-	// hacks at default settings blocks on_mouse_mbtn_up, at least in windows; workaround configure hacks: main window > move with > caption only & ensure pseudo-caption doesn't overlap buttons
 	switch (true) {
 		case mask == 0x0004:
 			panel.inactivate();
@@ -335,8 +333,6 @@ function on_mouse_wheel(step) {
 	}
 }
 
-
-
 function lxRefresh() {
 	try {
 		if (typeof panel !== 'undefined' && panel && panel.getList) panel.getList(true, true);
@@ -349,9 +345,16 @@ function lxRefresh() {
 }
 
 function on_notify_data(name, info) {
-	
+
+	if (name === 'lx_cover_ready' || name === 'lx_cover_path' || name === 'lx_cover_map_file') {
+		try {
+			if (typeof img !== 'undefined' && img && img.lxCoverNotify) img.lxCoverNotify(name, info);
+		} catch (eLxCover) {   }
+		return;
+	}
+
 	if (typeof lxNotify === 'function' && lxNotify(name, info)) return;
-	
+
 	if (name === 'eole_theme_dark') {
 		const _s = String(info === undefined ? '' : info);
 		const _i = _s.indexOf('|');
@@ -373,7 +376,7 @@ function on_notify_data(name, info) {
 	}
 	switch (name) {
 		case 'fullscreenWallpaper': {
-			
+
 			let fwOn = (info === true || Number(info) === 1);
 			try { if (typeof fw_setOn === 'function') fw_setOn(fwOn); } catch (eFW0) { }
 			try { window.SupportPseudoTransparency = fwOn; } catch (eFW1) { }
@@ -490,7 +493,7 @@ function on_notify_data(name, info) {
 			}
 			break;
 		case 'bio_followSelectedTrack':
-			if (!panel.id.lyricsSource && !panel.id.nowplayingSource) { // if enabled, panel has to be in prefer nowplaying mode
+			if (!panel.id.lyricsSource && !panel.id.nowplayingSource) {
 				if (panel.id.focus !== info) {
 					panel.id.focus = ppt.focus = info;
 					panel.changed();
@@ -512,7 +515,7 @@ function on_notify_data(name, info) {
 			break;
 		case 'bio_webRequest':
 			clone = String(info);
-			server.urlRequested[clone] = Date.now(); // if multiServer enabled, limit URL requests for same item to one
+			server.urlRequested[clone] = Date.now();
 			break;
 		case 'newThemeColours':
 			if (!ppt.themed) break;
@@ -583,7 +586,6 @@ function on_paint(gr) {
 	bioDrawBottomFade(gr);
 }
 
-
 function drawLyricsBtns(gr) {
 	if (!show_lyrics_btns || !btns_manager || !btns_manager.buttons) return;
 	try {
@@ -603,7 +605,6 @@ function drawLyricsBtns(gr) {
 		btns_manager.draw(gr);
 	} catch (eDLB) {}
 }
-
 
 var g_headingGeo = '';
 function publishHeadingGeom(force) {

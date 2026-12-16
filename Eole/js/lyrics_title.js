@@ -51,7 +51,6 @@ var properties = {
 
 	esl_highlight_bold: window.GetProperty("歌词·高亮行加粗", false),
 
-
 	esl_bg_type: window.GetProperty("歌词·背景类型(0纯色 1图片 2动态模糊 3仿真透明)", 3),
 	title_format: window.GetProperty("歌词·标题文字(title format，留空显示 歌词)", WSH_DEFAULT_TITLE_FORMAT),
 	title_font_size: window.GetProperty("歌词·标题字号(0=跟随主题)", 0),
@@ -91,7 +90,6 @@ var properties = {
 	} catch (eMig) {   }
 })();
 
-
 var LYRICS_TITLE_BASE_MULTI = 126;
 var LYRICS_TITLE_BASE_SINGLE = 40;
 var LYRICS_TITLE_MIN_H = 28;
@@ -100,7 +98,7 @@ var TITLE_H_CFG = fb.ProfilePath + 'Eole\\eole-settings\\lyrics_title_h.cfg';
 
 var LYRICS_BTN_GLYPHS = {
 	spec: '\uE659',        
-	search: '\uE721'       /* Search */
+	search: '\uE721'       
 };
 var LYRICS_BTN_GAP = 6;
 
@@ -113,7 +111,6 @@ var LYRICS_WBTN_GLYPHS = {
 };
 var LYRICS_SEARCH_CMD = '视图/ESLyric/搜索歌词...';
 
-// 标题区几何统一跟随归一化缩放（100% 与原值一致）
 function lxPx(v){ return (typeof eolePx === 'function') ? eolePx(v) : v; }
 function specLayoutH(){
 	var h = parseInt(properties.spec_height, 10);
@@ -122,7 +119,6 @@ function specLayoutH(){
 	return properties.spec_show ? h : 0;
 }
 function btnBandH(){
-	// 横线下方那一行（宽度按钮）的保留高度：单行+信息+按钮+歌词宽度可调时才需要
 	if (!properties.show_buttons) return 0;
 	if (!properties.single_line_info || properties.hide_info) return 0;
 	if (!lyricsWidthEnabled()) return 0;
@@ -280,7 +276,7 @@ function drawWidthButtons(gr, dividerY, textX, specH) {
 	if (!(dividerY > 0)) return;   
 	var by = Math.round(dividerY + lxPx(6));
 	var show = widthButtonsVisible();
-	
+
 	if (show && wh > 0) {
 		var limit = wh - (specH > 0 ? specH : 0);
 		if (by + lxPx(LYRICS_WBTN_H) > limit) by = limit - lxPx(LYRICS_WBTN_H);
@@ -315,10 +311,10 @@ function drawAllButtons(gr, lay, dividerY) {
 	try { if (colors && typeof colors.highlight === 'number') hovCol = colors.highlight; } catch (eBH) { hovCol = null; }
 
 	if (dividerY > 0) {
-		
+
 		var bx = Math.max(0, ww - padding_right - bs);
 		var specBtn = buttons && buttons.Spec, srchBtn = buttons && buttons.Search;
-		
+
 		var specH1 = lay ? specAreaHeight(lay) : 0;
 		var belowY = Math.round(dividerY + 6);
 		if (specH1 > 0 || wh > 0) {
@@ -339,18 +335,17 @@ function drawAllButtons(gr, lay, dividerY) {
 		return;   
 	}
 
-	
 	var specH = lay ? specAreaHeight(lay) : 0;
 	var textH = wh - specH;
 	var hy = padding_top;
 	if (lay && lay.total > 0) {
 		var ty = (textH >= lay.total) ? Math.round((textH - lay.total) / 2) : 0;
-		
+
 		hy = ty + Math.round(Math.max(0, (lay.lh - bs) / 2));
 	} else if (textH > bs) {
 		hy = Math.round((textH - bs) / 2);
 	}
-	
+
 	var rightW = list.length * bs + (list.length - 1) * gap;
 	var rx = Math.max(0, ww - padding_right - rightW);
 	for (i = 0; i < list.length; i++) {
@@ -359,7 +354,7 @@ function drawAllButtons(gr, lay, dividerY) {
 		list[i].draw(gr, rx, hy);
 		rx += bs + gap;
 	}
-	
+
 	var showArrows = lyricsWidthEnabled();
 	var lx = Math.max(2, Math.round(padding_left));
 	for (i = 0; i < arrows.length; i++) {
@@ -433,7 +428,7 @@ function on_paint(gr) {
 		positionButtons();
 	}
 	var specH = specAreaHeight(lay);
-	var textH = wh - specH - btnBandH();   // 预留横线下方按钮行的高度，文字只在这个区域内居中
+	var textH = wh - specH - btnBandH();
 	var y = (textH >= lay.total) ? Math.round((textH - lay.total) / 2) : 0;
 	var textW = lay.text_w ? lay.text_w : 0;
 	for (var i = 0; i < lay.lines.length; i++) {
@@ -445,7 +440,6 @@ function on_paint(gr) {
 	}
 	var dividerY = -1;
 	if (properties.single_line_info && !properties.hide_info && lay.total > 0) {
-
 
 		var ur = null;
 		if (colors && typeof colors.highlight !== 'undefined' && colors.highlight !== null) {
@@ -474,7 +468,6 @@ function on_font_changed() {
     all_btns.calculateSize(true);
 	window.Repaint();
 };
-
 
 function appleCoverColours() {
 	var dark = true;
@@ -530,12 +523,16 @@ function eslSyncBgType(wallOn, force) {
 	try { eslPanel = esl.GetAll(); }
 	catch (e) { eslLog("GetAll()：" + eslErr(e)); eslPanel = null; }
 	if (!eslPanel) return false;
-	var on = false;
+	var on = null;
 	if (typeof wallOn !== 'undefined') {
 		on = !!wallOn;
 	} else {
-		try { on = (typeof fw_sharedOn === 'function') ? !!fw_sharedOn(true) : false; } catch (eFW) { on = false; }
+		try {
+			if (typeof fw_sharedState === 'function') on = fw_sharedState(true);
+			else if (typeof fw_sharedOn === 'function') on = !!fw_sharedOn(true);
+		} catch (eFW) { on = null; }
 	}
+	if (on === null || typeof on === 'undefined') return false;
 	var p = on ? 3 : 0;
 	properties.esl_bg_type = p;
 	try { window.SetProperty("歌词·背景类型(0纯色 1图片 2动态模糊 3仿真透明)", p); } catch (eP) {   }
@@ -745,7 +742,7 @@ function set_update_function(string){
 function on_mouse_wheel(step, stepstrait, delta){
 	if(typeof(stepstrait) == "undefined" || typeof(delta) == "undefined") intern_step = step;
 	else intern_step = stepstrait/delta;
-	if(utils.IsKeyPressed(VK_CONTROL)) { // zoom all elements
+	if(utils.IsKeyPressed(VK_CONTROL)) {
 		var zoomStep = 1;
 		var previous = globalProperties.fontAdjustement;
 		if(!timers.mouseWheel) {
@@ -834,8 +831,6 @@ function lxRefresh() {
 }
 
 function build_header_font() {
-	// g_fdsize 已经是 DPI 校正后的字号（round(g_fsize * g_fontDpi)），这里只能再乘一次缩放，
-	// 直接拿它喂 eoleFontPx 会变成双重放大（200% 时约 4 倍）。基数统一用未缩放的 g_fsize。
 	var baseFs = (typeof g_fsize === 'number' && g_fsize > 0) ? g_fsize : 14;
 	var fs = (properties.title_font_size > 0) ? eoleFontPx(properties.title_font_size) : eoleFontPx(baseFs + 1);
 	font_title = gdi.Font(g_fname, fs, g_fstyle);
@@ -897,15 +892,14 @@ function headerLayout(gr) {
 		return g_header_layout;
 	}
 
-	
 	var insets = btnInsets();
 	var textL, textR;
 	if (single) {
-		
+
 		textL = Math.max(2, Math.round(padding_left));
 		textR = Math.max(2, Math.round(padding_right + insets.r));
 	} else {
-		
+
 		var m = Math.max(padding_left + insets.l, padding_right + insets.r);
 		textL = textR = Math.max(2, Math.round(m));
 	}
@@ -1329,7 +1323,7 @@ function specAnalyse(dt) {
 				mag = Math.sqrt(energy / Math.max(1, cnt));
 			}
 			var db = 20 * Math.log(Math.max(1e-12, mag)) / Math.LN10;
-			target = (db + 72) / 72;     // -72dB..0dB → 0..1
+			target = (db + 72) / 72;
 			if (target < 0) target = 0; else if (target > 0.98) target = 0.98;
 		}
 
@@ -1360,7 +1354,7 @@ function specAreaHeight(lay) {
 	if (wh < 80) return 0;
 	var room = wh - lay.total - (lay.total > 0 ? 4 : 0);
 	if (room < 16) return 0;
-	
+
 	if (properties.single_line_info && !properties.hide_info && properties.show_buttons) {
 		var dY = (lay.total > 0 ? lay.total + lxPx(5) : 0);
 		var cap = wh - (dY + lxPx(6) + lxPx(LYRICS_WBTN_H) + lxPx(2));

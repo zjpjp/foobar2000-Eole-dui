@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 
 window.DlgCode = 0x004;
 
@@ -110,8 +110,6 @@ class UserInterface {
 		this.setSbar();
 	}
 
-	// Methods
-
 	assignColours() {
 		const prop = ['text', 'text_h', 'headingBtn', 'headingText', 'stars', 'summary', 'rectOv', 'rectOvBor', 'line', 'bg', 'frame', 'bgTrans'];
 		this.col.txt = '';
@@ -194,7 +192,6 @@ class UserInterface {
 
 	draw(gr) {
 
-
 		let fwGlass = false;
 		try {
 			
@@ -231,8 +228,8 @@ class UserInterface {
 
 	getBlurColours() {
 		switch (true) {
-			case !ppt.themed: // has to be able to create image: uses original themes
-				if (ppt.theme > 4) ppt.theme = 0; // reset if coming from themed & out of bounds
+			case !ppt.themed:
+				if (ppt.theme > 4) ppt.theme = 0;
 				this.style.isBlur = ppt.theme > 0;
 				this.blur = {
 					alpha: $.clamp(ppt.blurAlpha, 0, 100) / 30,
@@ -257,7 +254,7 @@ class UserInterface {
 					}
 				}
 				break;
-			case ppt.themed: // sent image
+			case ppt.themed:
 				this.style.isBlur = ppt.theme || ppt.themeBgImage;
 				this.blur.blend = ppt.theme == 6 || ppt.theme == 7;
 				this.blur.dark = ppt.theme == 1 && !ppt.themeLight || ppt.theme == 2 && !ppt.themeLight || ppt.theme == 3 || ppt.theme == 4 || ppt.theme == 5 || ppt.theme == 9;
@@ -278,7 +275,6 @@ class UserInterface {
 		this.getItemColours();
 		if (ppt.themed) {
 			if ((ppt.theme == 0 || ppt.theme == 6 || ppt.theme == 7) && this.themeColour && ppt.themeColour) {
-				// nothing to do
 			} else {
 				this.themeColour = {
 					name: 'User interface',
@@ -299,11 +295,11 @@ class UserInterface {
 	}
 
 	getFont(init) {
-		const DetectWine = () => { /*Detects if user is running Wine on Linux or MacOs, default Wine mount point is Z:\*/
+		const DetectWine = () => { 
 			const diskLetters = Array.from(Array(26)).map((e, i) => i + 65).map((x) => `${String.fromCharCode(x)}:\\`);
 			const paths = ['bin\\bash', 'bin\\ls', 'bin\\sh', 'etc\\fstab'];
 			return diskLetters.some(d => {
-				try { // Needed when permission error occurs and current SMP implementation is broken for some devices....
+				try {
 					return utils.IsDirectory(d) ? paths.some(p => utils.IsFile(d + p)) : false;
 				} catch (e) {return false;}
 			});
@@ -314,7 +310,7 @@ class UserInterface {
 		} else if (this.dui) this.font.main = window.GetFontDUI(3);
 		else this.font.main = window.GetFontCUI(0);
 
-		if (!this.font.main || /tahoma/i.test(this.font.main.Name) && DetectWine()) { // Windows: check still needed (test MS Serif or Modern, neither can be used); Wine: tahoma is default system font, but bold and some unicode characters don't work: if Wine + tahoma detected changed to Segoe UI (if that's not installed, tahoma is still used) 
+		if (!this.font.main || /tahoma/i.test(this.font.main.Name) && DetectWine()) {
 			this.font.main = gdi.Font('Segoe UI', 16, 0);
 			$.trace('Spider Monkey Panel is unable to use your default font. Using Segoe UI at default size & style instead');
 		}
@@ -350,7 +346,6 @@ class UserInterface {
 
 		this.font.message = gdi.Font(this.font.main.Name, this.font.main.Size * 1.5, 1);
 		this.font.small = gdi.Font(this.font.main.Name, Math.round(this.font.main.Size * 12 / 14), this.font.main.Style);
-
 
 		this.narrowSbarWidth = ppt.narrowSbarWidth == 0 ? $.clamp(Math.floor(this.font.main.Size / 7), 2, 10) : ppt.narrowSbarWidth;
 		if (this.id.local) {
@@ -529,7 +524,6 @@ class UserInterface {
 	isLightBackground() {
 		let isLightBg = this.isLightCol(this.col.bg == 0 ? 0xff000000 : this.col.bg);
 		if (ppt.themed && (ppt.theme == 0 || ppt.theme == 6 || ppt.theme == 7) && this.themeColour && ppt.themeColour) {
-			// do nothing
 		} else {
 			if (this.blur.light) isLightBg = true;
 			else if (this.blur.dark) isLightBg = false;
@@ -711,7 +705,7 @@ class UserInterface {
 		ppt.touchStep = $.clamp(ppt.touchStep, 1, 10);
 		ppt.sbarType = $.value(ppt.sbarType, 0, 0);
 		this.sbar.type = Math.min(ppt.sbarType, 2);
-		if (ppt.sbarType == 2) { // light mode only
+		if (ppt.sbarType == 2) {
 			this.theme = window.CreateThemeManager('scrollbar');
 			$.gr(21, 21, false, g => {
 				try {

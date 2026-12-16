@@ -1,184 +1,14 @@
-﻿// ================================================== // Biography changes for Eole
-// update SMPbiography.js with biography/main.js, with the following changes:
-// in const files = [ add 'eole.js', and add this file inside biography/scripts
-
-// Replace biography/utils.js code with the following
-/*
-let my_utils = {}
-
-biography_root = theme_scripts_path+"\\biography";
-biography_assets = biography_root+"\\assets\\";
-biography_scripts = biography_root+"\\scripts\\";
-
-my_utils.getAsset = assetFile => utils.ReadTextFile(biography_assets+`${assetFile}`);
-my_utils.getImageAsset = assetFile => gdi.Image(biography_assets+`/images/${assetFile}`);
-my_utils.getFlagAsset = assetFile => gdi.Image(biography_assets+`/images/flags/${assetFile}`); 
-my_utils.getScriptPath = biography_scripts;
-
-my_utils.packageInfo = {};
-my_utils.packageInfo.Directories = {};
-my_utils.packageInfo.Directories.Assets = biography_assets;
-my_utils.packageInfo.Directories.Scripts = biography_scripts;
-my_utils.packageInfo.Directories.Storage = ProfilePath+"yttm";
-my_utils.packagePath = biography_root;
-
-//my_utils.scriptInfo = window.ScriptInfo;
-//my_utils.packageInfo = utils.GetPackageInfo(my_utils.scriptInfo.PackageId);
-//my_utils.packagePath = `${my_utils.packageInfo.Directories.Root}/`;
-
-//my_utils.getAsset = assetFile => utils.ReadTextFile(`${my_utils.packageInfo.Directories.Assets}/${assetFile}`);
-//my_utils.getImageAsset = assetFile => gdi.Image(`${my_utils.packageInfo.Directories.Assets}/images/${assetFile}`);
-//my_utils.getScriptPath = `${my_utils.packageInfo.Directories.Scripts}/`;
-*/
-
-// In callbacks.js
-// at the very beggining add : 
-/*
-	var show_lyrics_btns = window.GetProperty("show lyrics btns", false);
-	var ww = 0,
-		wh = 0;
-*/
-// Update on_mouse_lbtn_down, on_mouse_lbtn_up, on_mouse_leave, on_mouse_move {
-/*
-function on_mouse_lbtn_down(x, y) {
-	if(g_cursor.x!=x || g_cursor.y!=y) on_mouse_move(x,y);		
-	var hover_btn = btns_manager.on_mouse("lbtn_down",x, y);
-	if(!hover_btn){
-		// previous code
-	}
-}
-function on_mouse_lbtn_up(x, y) {
-	var down_btn = btns_manager.on_mouse("lbtn_up",x, y);
-	if(!down_btn){	
-		// previous code
-	}
-}
-function on_mouse_leave() {
-	// previous code
-	btns_manager.on_mouse("leave");
-	g_cursor.x = 0;
-    g_cursor.y = 0;	
-}
-
-function on_mouse_move(x, y, m) {
-    if(x == g_cursor.x && y == g_cursor.y) return;
-	g_cursor.onMouse("move", x, y, m);	  	
-	// previous code
-	btns_manager.on_mouse("move",x, y);
-}
-*/
-// Add to on_notify_data
-/*
-		case 'show_lyrics_btns':
-			show_lyrics_btns = info;
-			window.SetProperty("show lyrics btns", show_lyrics_btns);
-			window.Repaint();
-			break;	
-		case "lyrics_state": lyrics_state.value = info; positionButtons(); break;
-*/
-// Modify on_size
-/*
-function on_size() {
-	ww = window.Width;
-	wh = window.Height;
-	// previous code
-}
-*/
-
-// Modify on_paint
-/*
-function on_paint() {
-	// previous code
-	if(show_lyrics_btns) btns_manager.draw(gr);		
-}
-	
-*/
-
-// Add to function on_key_down(vkey) {switch(vkey) {
-// case VK_ESCAPE: if(g_uihacks.getFullscreenState()) g_uihacks.toggleFullscreen(); break; 
-
+﻿
 // Comment window.NotifyOthers("bio_imgChange", 0) in scripts/timers.js
 
-// In move(x, y) { function of buttons.js 
-// replace if (!resize.down) window.SetCursor(!hand && !seeker.hand && !filmStrip.hand ? 32512 : 32649);
-// with code below :
-/*
-	if (!resize.down) {
-		if(!hand && !seeker.hand && !filmStrip.hand && !(btns_manager.cur_btn && btns_manager.cur_btn.state == ButtonStates.hover)) {
-			window.SetCursor(32512);
-			this.hand = false;
-		} else if(hover_btn){
-			window.SetCursor(32649);
-			this.hand = true;
-		}
-	}
-*/
-
-// In draw(gr) function of images.js, in if (ppt.imgSeeker && ppt.imgSeekerDots == 0) {
-// comment some line as below and make the seeker minimal width 2 px using this code : Math.max(prog,2)
-/*
-		if (ppt.imgSeeker && ppt.imgSeekerDots == 0) { // bar
-			prog = this.dn ? $.clamp(panel.m.x - this.bar.x1, 0, this.bar.w1) : (ppt.artistView ? img.art.ix + 0.5 : img.cov.ix + 0.5) * this.bar.w1 / this.imgNo;
-			//gr.DrawRect(this.bar.x1, this.bar.y2, this.bar.w1, this.bar.h, ui.style.l_w, RGB(128, 128, 128));
-			gr.FillSolidRect(this.bar.x2, this.bar.y3, this.bar.w1 - ui.style.l_w, this.bar.h - ui.style.l_w, RGBA(0, 0, 0, 75));
-			gr.FillSolidRect(this.bar.x2, this.bar.y3, Math.max(prog,2) - ui.style.l_w, this.bar.h - ui.style.l_w, RGB(255, 255, 255));
-			//gr.SetSmoothingMode(2);
-			//gr.FillEllipse(this.bar.x2 + prog - Math.round((this.bar.grip_h) / 2), this.bar.y3 - this.bar.gripOffset, this.bar.grip_h, this.bar.grip_h, RGB(245, 245, 245));
-			//gr.DrawEllipse(this.bar.x2 + prog - Math.round((this.bar.grip_h) / 2), this.bar.y3 - this.bar.gripOffset, this.bar.grip_h, this.bar.grip_h, ui.style.l_w, RGB(128, 128, 128));
-			//gr.SetSmoothingMode(0);
-		}
-*/
-
-//In menu.js, delete MF_STRING and MF_GRAYED at the beggining
-
-/* ------------------------------------------------------------------------------------------------------------------------------- */
-/* ---------------------- BELOW ARE CHANGES MADE TO PREVIOUS VERSION, NOT USED ANYMORE.... WAITING FOR WILB UPDATE ----------------*/
-/* ------------------------------------------------------------------------------------------------------------------------------- */
-
-// For the image seekbar vertical position, create a new function 
-/*
-	const imgbar_metrics = (top_padding) => {
-		this.bar.y2 = Math.round(this.bar.y1 + top_padding - this.bar.h / 2) - this.bar.overlapCorr;
-		this.bar.y3 = this.bar.y2 + Math.ceil(ui.l_h / 2);
-		this.bar.y4 = top_padding - this.bar.overlapCorr;
-		this.bar.y5 = top_padding - this.bar.overlapCorr;	
-	} 
-*/
 // Call it instead of the this.bar.yXXX definitions in const bar_metrics = (horizontal, vertical) => { with imgbar_metrics(nhh * 0.9);
-
-
-// Call it in this.draw = gr => { of the Images object
-// if (!ppt.text_only && cur_img) imgbar_metrics(ya+cur_img.Height-15);
-
-// Comment some drawing in switch (ppt.imgBarDots) {} in this.draw = gr => { of the Images object 
-
-// Update this.click function of panel object:
-/*function Panel() {
-	this.click = (x, y) => {
-	if (!ppt.autoEnlarge && !this.text_trace && img.trace(x, y) && !ppt.text_only && !ppt.img_only) {
-		this.mode(1);
-	} else if(!ppt.autoEnlarge && ppt.img_only) {
-		this.mode(0); 
-		this.move(x,y,false);
-	} else {
-		// Previous this.click code
-	}
-}*/
-
-// Remove in this.trace function of Images object if (!ppt.autoEnlarge) return true;
-/* function Images() {
-	this.trace = (x, y) => {
-		// if (!ppt.autoEnlarge) return true;
-		// previous code
-	}
-*/
 
 function SimpleButtonManager(){
 	this.buttons = {};
 	this.cur_btn = null;
 	this.cur_btn_down = null;	
 	this.g_down = false;	
-	
+
 	this.enabled = false;
 	this.addButton = function(name, x, y, w, h, text, tooltip_text, fonClick, fonDbleClick, N_img, H_img, state,opacity){
 		this.buttons[name] = new SimpleButton(name, x, y, w, h, text, tooltip_text, fonClick, fonDbleClick, N_img, H_img, state,opacity);
@@ -278,7 +108,7 @@ function SimpleButton(name, x, y, w, h, text, tooltip_text, fonClick, fonDbleCli
 	this.tooltip_activated = false;
 	if (typeof opacity == "undefined") this.opacity = 255;
 	else this.opacity = opacity;
-	
+
     this.containXY = function (x, y) {
 		if(this.x<0) return (window.Width+this.x-this.w <= x) && (x <= window.Width+this.x) && (this.y <= y) && (y <= this.y + this.h);
         else return (this.x <= x) && (x <= this.x + this.w) && (this.y <= y) && (y <= this.y + this.h);
@@ -296,15 +126,15 @@ function SimpleButton(name, x, y, w, h, text, tooltip_text, fonClick, fonDbleCli
         return old_state;
     }    
     this.draw = function (gr) {
-				
+
 		if(this.first_draw && this.text!="") {
 			this.w = gr.CalcTextWidth(this.text, g_font.normal)+(this.N_img ? this.N_img.Width : 0);
 		}
 		this.first_draw=false;		
-		
+
 		if(this.x<0) var real_x_position = window.Width+this.x-this.w;
 		else var real_x_position = this.x;		
-		
+
         if (this.state == ButtonStates.hide || this.hide) return;
         var b_img=this.N_img;        
         switch (this.state)
@@ -317,7 +147,7 @@ function SimpleButton(name, x, y, w, h, text, tooltip_text, fonClick, fonDbleCli
             break;
         case ButtonStates.down:
             break;
-            
+
         case ButtonStates.hide:
             return;
         }
@@ -451,9 +281,6 @@ positionButtons();
 get_colors();
 get_font();
 
-
-
-
 var eoleBioDarkTxtCache = null;
 function eoleBioDarkTxt() {
 	if (eoleBioDarkTxtCache) return eoleBioDarkTxtCache;
@@ -481,7 +308,7 @@ var EOLE_BIO_DARK_TXT_H = GetGrey(230);
 
 	var orig_getUIColours = ui.getUIColours;
 	ui.getUIColours = function () {
-		
+
 		var customColours = !!(ppt.themed && ppt.themeColour && (ppt.theme == 0 || ppt.theme == 6 || ppt.theme == 7));
 		var ret = orig_getUIColours.apply(this, arguments);
 		try {
@@ -494,6 +321,5 @@ var EOLE_BIO_DARK_TXT_H = GetGrey(230);
 		return ret;
 	};
 
-	
 	try { ui.getColours(); } catch (e) {}
 })();

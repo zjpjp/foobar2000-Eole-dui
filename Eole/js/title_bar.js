@@ -1,5 +1,4 @@
-﻿// Restore Eole header controls hidden in the original FCL preset.
-var HEADER_BTN_KEYS = [
+﻿var HEADER_BTN_KEYS = [
     ["显示·显示明暗切换按钮", "_DISPLAY: show light switch btn"],
     ["显示·显示全屏按钮",     "_DISPLAY: show fullscreen btn"],
     ["显示·显示布局配置按钮", "_DISPLAY: show configure layout btn"],
@@ -275,7 +274,6 @@ var btn = {
 	left_m_hide_search_compact_mini:20,
 	margin:15,
 };
-
 
 var ww = 0, wh = 0;
 var caption_title_default = "无音频输出（未播放音乐）";
@@ -608,8 +606,8 @@ function setMaxButton(){
 }
 
 var TB_GLYPHS = {
-	menu: '\uE700',          /* GlobalNavButton */
-	library: '\uE8F1',       /* Library */
+	menu: '\uE700',          
+	library: '\uE8F1',       
 	playlists: '\uE90B',      
 	artistBio: '\uE779',      
 	visualization: '\uE8D6',  
@@ -621,11 +619,11 @@ var TB_GLYPHS = {
 	lightswitchLight: '\uE706',  
 	lightswitchDark: '\uE708',   
 	fullscreen: '\uE9E3',     
-	search: '\uE721',        /* Search */
-	minimize: '\uE921',      /* ChromeMinimize */
+	search: '\uE721',        
+	minimize: '\uE921',      
 	maximize: '\uE922',       
 	restoreMax: '\uE923',     
-	close: '\uE8BB',         /* ChromeClose */
+	close: '\uE8BB',         
 	pinOn: '\uE718',
 	pinOff: '\uE77A',
 	mini: '\uE73F',           
@@ -774,7 +772,7 @@ function build_buttons(){
 		else buttons.NowPlaying.H_img = images.nowplaying_off_icon;
 		buttons.NowPlaying.N_img = buttons.NowPlaying.H_img;
 		buttons.NowPlaying.D_img = buttons.NowPlaying.H_img;
-		
+
 		buttons.ConfigLayout.H_img = images.config_layout_img;
 		buttons.ConfigLayout.N_img = images.config_layout_img;
 		buttons.ConfigLayout.D_img = buttons.ConfigLayout.H_img;
@@ -898,7 +896,7 @@ function build_buttons(){
 					window.Repaint();
 				}, 120);
 			},false,images.max_icon,images.max_icon,-1,false,colors.titlebar_btn_hover_bg,true),
-			Mini: new JSButton(-135, 0, btn.width_window_btns, btn.height_window_btns, "", "mini", "迷你播放器", false, function () {
+			Mini: new JSButton(-135, 0, btn.width_window_btns, btn.height_window_btns, "", "mini", "迷你模式", false, function () {
 				toggleLayoutMode();get_colors();g_searchbox.adapt_look_to_layout();
 			},false,images.mini_icon,images.mini_icon,-1,false,colors.titlebar_btn_hover_bg,true),
 			Reduce: new JSButton(-180, 0, btn.width_window_btns, btn.height_window_btns, "", "reduce", "", false, function () {
@@ -966,9 +964,27 @@ function searchDlgCodeSync() {
 }
 var MINI_MODE_WIDTH = 300;
 
+var g_tbAppliedClientW = 0;
+function tbOuterW(clientW) {
+	var v = Number(clientW);
+	if (!(v > 0)) return 0;
+	var bw = 0;
+	try {
+		var b = Number(fb.Window.Width) - Number(window.Width);
+		if (isFinite(b) && b > 0 && b < 64) bw = b;
+	} catch (eTW) { bw = 0; }
+	return Math.round(v + bw);
+}
 function setFoobarWindowWidth(newWidth) {
 	newWidth = Math.round(newWidth);
 	if (!(newWidth > 0)) return false;
+	g_tbAppliedClientW = newWidth;
+	var nbw = 0;
+	try {
+		var _bw = Number(fb.Window.Width) - Number(window.Width);
+		if (isFinite(_bw) && _bw > 0 && _bw < 64) nbw = _bw;
+	} catch (eBw) { nbw = 0; }
+	if (nbw > 0) newWidth = Math.round(newWidth + nbw);
 	function widthApplied(target) {
 		var got = 0;
 		try { got = Number(target.Width); } catch (e) { got = 0; }
@@ -1009,8 +1025,12 @@ function toggleLayoutMode(new_layout_state, main_window_state){
 
 	if(new_layout_state == 1) {
 		if(!g_uihacks.getFullscreenState() && g_uihacks.getMainWindowState()==0){
-			properties.fullMode_savedwidth=window.Width;
-			window.SetProperty("完整模式·保存宽度", properties.fullMode_savedwidth);
+			var _cwIn = Number(window.Width) || 0, _swIn = Number(properties.fullMode_savedwidth) || 0;
+			var _ownIn = (g_tbAppliedClientW > 0 && Math.abs(_cwIn - g_tbAppliedClientW) <= 2);
+			if (_cwIn > 0 && !_ownIn && !(_swIn > 0 && _cwIn < _swIn && (_swIn - _cwIn) < 8)) {
+				properties.fullMode_savedwidth = _cwIn;
+				window.SetProperty("完整模式·保存宽度", _cwIn);
+			}
 		} else {
 			g_uihacks.setFullscreenState(false);
 			g_uihacks.setMainWindowState(main_window_state);
@@ -1020,9 +1040,9 @@ function toggleLayoutMode(new_layout_state, main_window_state){
 			g_railMode = false;
 			try { adapt_buttons_to_layout(); } catch (eRailMini) {   }
 		}
-		g_uihacks.setMinWidth(globalProperties.miniMode_minwidth);
+		g_uihacks.setMinWidth(tbOuterW(globalProperties.miniMode_minwidth));
 		g_uihacks.setMinHeight(globalProperties.miniMode_minwidth);
-		g_uihacks.setMaxWidth(properties.miniMode_savedwidth);
+		g_uihacks.setMaxWidth(tbOuterW(properties.miniMode_savedwidth));
 
 		var miniWidth = properties.miniMode_savedwidth;
 		if (!(miniWidth >= globalProperties.miniMode_minwidth) || miniWidth > 600) {
@@ -1041,14 +1061,24 @@ function toggleLayoutMode(new_layout_state, main_window_state){
 		}, 100);
 		window.SetTimeout(function () { try { setFoobarWindowWidth(miniWidth); } catch (eMW2) {   } }, 300);
 		window.SetTimeout(function () { try { setFoobarWindowWidth(miniWidth); } catch (eMW3) {   } }, 600);
+		window.SetTimeout(function () {
+			try {
+				var got = Number(window.Width) || 0;
+				if (got > 0 && Math.abs(got - miniWidth) > 2) setFoobarWindowWidth(miniWidth);
+			} catch (eMW5) {   }
+		}, 800);
 		adapt_buttons_to_layout();
 	} else {
 		var restoreWidth = properties.fullMode_savedwidth;
 		if (!(restoreWidth >= globalProperties.fullMode_minwidth)) restoreWidth = properties.fullMode_defaultwidth;
 
 		if(layout_state.isEqual(1) && !g_uihacks.getFullscreenState() && g_uihacks.getMainWindowState()==0){
-			properties.miniMode_savedwidth=window.Width;
-			window.SetProperty("迷你模式·保存宽度", properties.miniMode_savedwidth);
+			var _cwOut = Number(window.Width) || 0, _swOut = Number(properties.miniMode_savedwidth) || 0;
+			var _ownOut = (g_tbAppliedClientW > 0 && Math.abs(_cwOut - g_tbAppliedClientW) <= 2);
+			if (_cwOut > 0 && !_ownOut && !(_swOut > 0 && _cwOut < _swOut && (_swOut - _cwOut) < 8)) {
+				properties.miniMode_savedwidth = _cwOut;
+				window.SetProperty("迷你模式·保存宽度", _cwOut);
+			}
 		} else if(!g_uihacks.getFullscreenState() && g_uihacks.getMainWindowState()==0){
 			properties.fullMode_savedwidth=window.Width;
 			window.SetProperty("完整模式·保存宽度", properties.fullMode_savedwidth);
@@ -1058,8 +1088,9 @@ function toggleLayoutMode(new_layout_state, main_window_state){
 			g_uihacks.setMainWindowState(main_window_state);
 		}
 		layout_state.setValue(0);
+		try { g_uihacks.setMaxWidth(0); g_uihacks.disableMaxSize(); } catch (eMxClr) {   }
 		g_uihacks.enableMinSize();
-		g_uihacks.setMinWidth(Math.max(properties.fullMode_savedwidth,globalProperties.fullMode_minwidth));
+		g_uihacks.setMinWidth(tbOuterW(Math.max(properties.fullMode_savedwidth,globalProperties.fullMode_minwidth)));
 		try{
 			g_uihacks.setMinHeight(Math.max(properties.fullMode_pmanagerheight+(mini_controlbar.isActive()?(showtrackinfo_big.isActive()?properties.compactcontrolsHeight:properties.compactNoTrackcontrolsHeight):properties.fullcontrolsHeight)+(compact_titlebar.isActive()?(compact_titlebar.isEqual(2)?properties.compact_titlebar_big_height:properties.compact_titlebar_height):properties.full_titlebar_height),globalProperties.fullMode_minheight) + 1);
 		} catch (e) {
@@ -1068,13 +1099,19 @@ function toggleLayoutMode(new_layout_state, main_window_state){
 		minsize_disabling = setTimeout(function(){
 			clearTimeout(minsize_disabling);
 			minsize_disabling = false;
-			g_uihacks.setMinWidth(650);
+			g_uihacks.setMinWidth(tbOuterW(650));
 			g_uihacks.setMinHeight(300);
 			setFoobarWindowWidth(restoreWidth);
 		}, 100);
 		setFoobarWindowWidth(restoreWidth);
 		window.SetTimeout(function () { try { setFoobarWindowWidth(restoreWidth); } catch (eRW2) {   } }, 300);
 		window.SetTimeout(function () { try { setFoobarWindowWidth(restoreWidth); } catch (eRW3) {   } }, 600);
+		window.SetTimeout(function () {
+			try {
+				var got2 = Number(window.Width) || 0;
+				if (got2 > 0 && Math.abs(got2 - restoreWidth) > 2) setFoobarWindowWidth(restoreWidth);
+			} catch (eRW5) {   }
+		}, 800);
 		adapt_buttons_to_layout();
 		set_main_btns_visibility();
 	}
@@ -1125,7 +1162,8 @@ function adapt_buttons_to_layout(){
 		buttons.Close.w = btn.width_window_close_mini;
 		window_btns.setBtnsHeight(btn.height_window_btns_mini);
 		buttons.Max.w = buttons.Reduce.w = btn.width_window_btns_mini;
-		buttons.Pin.setVisibility(false);
+		buttons.Pin.w = btn.width_window_btns_mini;
+		buttons.Pin.setVisibility(tb_glyph_ready());
 
 		buttons.Settings.w = tb_ui_px(41)+buttons.Settings.N_img.Width+tb_ui_px(btn.padding[1])/2;
 		buttons.Settings.displayLabel(true);
@@ -1140,7 +1178,7 @@ function adapt_buttons_to_layout(){
 		buttons.Mini.N_img = images.mini_icon;
 		buttons.Mini.H_img = buttons.Mini.N_img;
 		buttons.Mini.D_img = buttons.Mini.H_img;
-		buttons.Mini.tooltip_text = "迷你播放器";
+		buttons.Mini.tooltip_text = "迷你模式";
 		tb_set_mini_glyph(false);
 		buttons.Pin.setVisibility(true);
 
@@ -1149,11 +1187,11 @@ function adapt_buttons_to_layout(){
 		else buttons.Fullscreen.setVisibility(true);
 
 		buttons.Settings.calculate_size = true;
-		
+
 		if(!properties.showConfigLayoutBtn)
 			buttons.ConfigLayout.setVisibility(false);
 		else buttons.ConfigLayout.setVisibility(true);
-		
+
 		if(!properties.showRightSidebarBtn)
 			buttons.RightSidebar.setVisibility(false);
 		else buttons.RightSidebar.setVisibility(true);		
@@ -1225,7 +1263,7 @@ function adapt_buttons_to_layout(){
 				additional_btns.setBtnsWidth(tb_ui_px(btn.width_small_btns_compact_big));				
 			}
 			compact_btns.x = 0;
-			
+
 		} else {
 			compact_btns.x = 0;
 			topleft_btns.setBtnsHeight(btn.height-3);
@@ -1346,7 +1384,6 @@ function set_main_btns_visibility(){
 	else buttons.Playlists.setVisibility(true);
 	buttons.Library.setVisibility(true);
 }
-// -------------------------------- WSH Callbacks -------------------------------------------
 function on_size(w, h) {
 	try { if (typeof eoleDpiNoteSize === 'function') eoleDpiNoteSize(w, h); } catch (eDS) {   }
     ww = Math.max(w,globalProperties.miniMode_minwidth);
@@ -1476,6 +1513,29 @@ function SetPseudoCaption(){
 	}
 }
 
+var TB_WIN10_TOPBORDER = false;
+try { TB_WIN10_TOPBORDER = utils.SystemInfo.Build < 22000; } catch (eTBW10) {   }
+function tbShouldDrawTopBorder(){
+	if (!TB_WIN10_TOPBORDER) return false;
+	try {
+		if (typeof chromeRead === 'function' && chromeRead().frame) return false;
+	} catch (eTBKW) {   }
+	try {
+		if (fb.Window.IsMaximized) return false;
+		if (fb.Window.Fullscreen) return false;
+	} catch (eTBM) {   }
+	return true;
+}
+function tbTopBorderColor(){
+	var bg = 0xff1e1e1e;
+	try {
+		if (colors && colors.normal_bg !== undefined && colors.normal_bg !== null) bg = colors.normal_bg;
+		else if (typeof fw_solidBgColour === 'function') bg = fw_solidBgColour();
+	} catch (eTBC) {   }
+	var lum = (0.299 * getRed(bg) + 0.587 * getGreen(bg) + 0.114 * getBlue(bg)) / 255;
+	if (lum < 0.5) return blendColors(bg, 0xffffffff, 0.16);
+	return blendColors(bg, 0xff000000, 0.45);
+}
 function on_paint(gr) {
 	try {
 		if (typeof fw_sharedOn === 'function' && fw_sharedOn() &&
@@ -1505,6 +1565,10 @@ function on_paint(gr) {
 	}
 
 	if (railTitleMode()) { try { railPaintExtras(gr); } catch (eRPE) {   } }
+
+	if (tbShouldDrawTopBorder()) {
+		try { gr.FillSolidRect(0, 0, window.Width, 1, tbTopBorderColor()); } catch (eTBD) {   }
+	}
 
 }
 var MPV_VIDEO_EXT = ['mp4','m4v','mov','webm','ogv'];
@@ -1649,11 +1713,11 @@ function lxRefresh() {
 }
 function on_playback_stop(reason) {
 	switch(reason) {
-	case 0: // user stop
-	case 1: // eof (e.g. end of playlist)
+	case 0:
+	case 1:
 		caption_title = caption_title_default;
 		break;
-	case 2: // starting_another (only called on user action, i.e. click on next button)
+	case 2:
 		break;
 	};
 	if(reason !== 2) { try { mpvAutoLeave(); } catch (eMpv) {   } }
@@ -1699,7 +1763,7 @@ function on_mouse_rbtn_down(x, y, mask) {
 function on_mouse_wheel(step, stepstrait, delta){
 	if(typeof(stepstrait) == "undefined" || typeof(delta) == "undefined") intern_step = step;
 	else intern_step = stepstrait/delta;
-	if(utils.IsKeyPressed(VK_CONTROL)) { // zoom all elements
+	if(utils.IsKeyPressed(VK_CONTROL)) {
 		var zoomStep = 1;
 		var previous = globalProperties.fontAdjustement;
 		if(!timers.mouseWheel) {
@@ -1720,6 +1784,23 @@ function on_mouse_wheel(step, stepstrait, delta){
 			};
 		};
 	}
+}
+function restartFoobar() {
+    var launched = false;
+    try {
+        var root = String(fb.FoobarPath || '');
+        if (root) {
+            if (root.charAt(root.length - 1) !== '\\') root += '\\';
+            var exe = root + 'foobar2000.exe';
+            var cmd = 'cmd /c ping -n 3 127.0.0.1 >nul & start "" "' + exe + '"';
+            new ActiveXObject('WScript.Shell').Run(cmd, 0, false);
+            launched = true;
+        }
+    } catch (eRestart) {   }
+    if (!launched) {
+        try { fb.RunMainMenuCommand('File/Restart'); return; } catch (eRestart2) {   }
+    }
+    try { fb.Exit(); } catch (eExit) {   }
 }
 function on_mouse_rbtn_up(x, y){
         var _menu = window.CreatePopupMenu();
@@ -1742,15 +1823,12 @@ function on_mouse_rbtn_up(x, y){
 			else if(_mpIdx === 4) _menu.CheckMenuItem(8, true);
 			else if(_mpIdx === 5) _menu.CheckMenuItem(9, true);
 			else _menu.CheckMenuItem(10, true);
-			_menu.AppendMenuItem(railTitleMode() ? MF_GRAYED : MF_STRING, 6, "迷你播放器");
-			if(g_uihacks.getFullscreenState())
-				_menu.AppendMenuItem(MF_STRING, 5, "退出全屏");
-			else
-				_menu.AppendMenuItem(MF_STRING, 5, "全屏");
+			_menu.AppendMenuItem(MF_STRING, 6, "迷你模式");
 		} else {
 			_menu.AppendMenuItem(MF_STRING, 7, "切换到标准播放器");
 		}
 
+		_menu.AppendMenuItem(MF_STRING, 104, "重启软件");
 		if(utils.IsKeyPressed(VK_SHIFT)) {
 			_menu.AppendMenuItem(MF_STRING, 100, "属性 ");
 			_menu.AppendMenuItem(MF_STRING, 101, "配置...");
@@ -1806,6 +1884,9 @@ function on_mouse_rbtn_up(x, y){
 			case (idx == 103):
 				draw_settings_menu(x,y);
                 break;
+            case (idx == 104):
+                restartFoobar();
+                return true;
             default:
 				return true;
         }
@@ -1826,11 +1907,11 @@ function draw_settings_menu(x,y){
 		if (isNaN(tbMode)) tbMode = 0;
 		if (tbMode === 3) _menu.CheckMenuItem(1815, true);
 		else _menu.CheckMenuRadioItem(1811, 1813, tbMode + 1811);
-		
+
 		var tbInfoGray = compact_titlebar.isActive() && layout_state.isEqual(0) && !railTitleMode();
 		_menu.AppendMenuItem(tbInfoGray?MF_GRAYED:MF_STRING, 1800, "标题栏显示曲目信息");
 		_menu.CheckMenuItem(1800, properties.tracktitle_ontop)
-		_menu.AppendMenuItem(tbInfoGray?MF_GRAYED:MF_STRING, 1809, "标题栏曲目信息格式...");
+		_menu.AppendMenuItem(tbInfoGray?MF_GRAYED:MF_STRING, 1809, "标题栏曲目信息格式");
 		_menu.AppendMenuItem(MF_STRING, 1805, "面板按钮文字大写");
 		_menu.CheckMenuItem(1805, properties.toUpperCase)
 		_menu.AppendMenuItem(MF_STRING, 1810, "迷你主菜单按钮");
@@ -1859,9 +1940,6 @@ function draw_settings_menu(x,y){
 		_menu_button.AppendMenuItem(MF_STRING, 1816, "搜索按钮");
 		_menu_button.CheckMenuItem(1816, properties.showSearchBtn);
 		_menu_button.AppendTo(_menu,MF_STRING, "按钮...");
-
-
-
 
         idx = _menu.TrackPopupMenu(x,y);
         switch(true) {
@@ -2061,7 +2139,7 @@ function draw_layout_menu(x,y){
 	var now_playing_state = getNowPlayingState();
 	if(now_playing_state==1) nowplaying.AppendMenuItem(MF_STRING, 4027, "隐藏");
 	else nowplaying.AppendMenuItem(MF_STRING, 4027, "显示、隐藏");
-	
+
 	right_menu_trackdetails.AppendMenuItem(MF_STRING, 202, "顶部");	
 	right_menu_trackdetails.AppendMenuItem(MF_STRING, 203, "底部");			
 	right_menu_trackdetails.AppendMenuItem(MF_STRING, 204, "隐藏");
@@ -2334,14 +2412,14 @@ function draw_main_menu(x,y){
 
     contextman.InitNowPlaying();
 
-    var child1 = window.CreatePopupMenu(); //File
-    var child2 = window.CreatePopupMenu(); //Edit
-    var child3 = window.CreatePopupMenu(); //View
-    var child4 = window.CreatePopupMenu(); //Playback
-    var child5 = window.CreatePopupMenu(); //Library
-    var child6 = window.CreatePopupMenu(); //Help
-    var child7 = window.CreatePopupMenu(); //Now playing
-	
+    var child1 = window.CreatePopupMenu();
+    var child2 = window.CreatePopupMenu();
+    var child3 = window.CreatePopupMenu();
+    var child4 = window.CreatePopupMenu();
+    var child5 = window.CreatePopupMenu();
+    var child6 = window.CreatePopupMenu();
+    var child7 = window.CreatePopupMenu();
+
     var menuman1 = fb.CreateMainMenuManager();
     var menuman2 = fb.CreateMainMenuManager();
     var menuman3 = fb.CreateMainMenuManager();
@@ -2507,7 +2585,7 @@ function draw_main_menu(x,y){
 	schedulerMenu.AppendTo(skin_settings_menu, MF_STRING, "电源计划设置");
 
 	if(layout_state.isEqual(0)) {
-		skin_settings_menu.AppendMenuItem(MF_STRING, 4010, "迷你播放器");
+		skin_settings_menu.AppendMenuItem(MF_STRING, 4010, "迷你模式");
 		if(g_uihacks.getFullscreenState())
 			skin_settings_menu.AppendMenuItem(MF_STRING, 4009, "退出全屏");
 		else
@@ -2902,6 +2980,7 @@ function darkApply(area, val) {
 }
 
 function on_notify_data(name, info) {
+	if (name === 'eole_mini_width') { try { var _ml = Math.round(Number(info && info[0]) || 0), _mp = Math.round(Number(info && info[1]) || 0); if (_ml > 0 && _mp > 0) { properties.miniMode_savedwidth = _mp; window.SetProperty('迷你模式·保存宽度', _mp); if (layout_state.isEqual(1)) { try { setFoobarWindowWidth(_mp); } catch (eMWa) {   } } } } catch (eMWb) {   } return; }
 	if (name === 'eole_theme_dark') { var _s = String(info === undefined ? '' : info), _i = _s.indexOf('|'), _a = (_i >= 0 ? _s.substring(0, _i) : _s), _v = ((_i >= 0 ? _s.substring(_i + 1) : '') === '1'); darkApply(_a, _v); return; }
 	if (typeof syncStateFromNotify === 'function' && syncStateFromNotify(name, info)) {
 		try {
@@ -3257,7 +3336,6 @@ function on_notify_data(name, info) {
 	}
 }
 
-// ----------------------- Search Object ---------------------------
 oSearch = function() {
 	this.w = 0;
 	this.h = 0;
@@ -3416,8 +3494,8 @@ oSearch = function() {
 		if(layout_state.isEqual(0)){
 			var grad_width = 10;
 			var grad_hadd = 2;
-			gr.FillSolidRect(this.x+this.w-1, this.y+1+grad_width-grad_hadd, 1, this.h-2-grad_width+grad_hadd, colors.search_line); //right line
-			gr.FillGradRect(this.x+this.w-1, this.y+1-grad_hadd, 1, grad_width, 90, colors.normal_bg, colors.search_line, 1.0); //right line
+			gr.FillSolidRect(this.x+this.w-1, this.y+1+grad_width-grad_hadd, 1, this.h-2-grad_width+grad_hadd, colors.search_line);
+			gr.FillGradRect(this.x+this.w-1, this.y+1-grad_hadd, 1, grad_width, 90, colors.normal_bg, colors.search_line, 1.0);
 		}
     };
 	this.resetSearch = function() {
@@ -3471,7 +3549,6 @@ oSearch = function() {
 				this.search_history_bt.checkstate("move", x, y);
                 if((this.inputbox.text.length > 0 || (!(properties.alwaysShowSearch && !compact_titlebar.isActive()) && layout_state.isEqual(0))) && !this.hide) this.reset_bt.checkstate("move", x, y);
 				else this.search_bt.checkstate("move", x, y);
-
 
                 break;
             case "leave":
@@ -3557,7 +3634,6 @@ function g_launchSearch(play_results) {
 	return;
 };
 
-// ---------- Search history ------------------
 searchHistory = function () {
     this.historyList = Array();
     this.searchExist = function (search_item) {
@@ -3595,7 +3671,6 @@ searchHistory = function () {
     this.readSearchHistoryIni = function () {
 		if(g_files.FileExists(SettingsPath + "SearchHistory.ini")) {
 			historyFile = g_files.OpenTextFile(SettingsPath + "SearchHistory.ini", 1);
-			// Read from the file and add the results.
 			while (!historyFile.AtEndOfStream){
 				read_history = historyFile.ReadLine();
 				var args = read_history.split(" ## ");
@@ -3636,7 +3711,7 @@ function draw_searchHistory_menu(x, y) {
 	}
 	basemenu.AppendMenuItem(MF_STRING, 1000, "输入时搜索");
 	basemenu.CheckMenuItem(1000, properties.autosearch);
-	
+
     idx = 0;
     idx = basemenu.TrackPopupMenu(x, y, 0x0008);
 
@@ -3674,10 +3749,50 @@ function build_fw_menu() {
 	fw_menu = window.CreatePopupMenu();
 
 	var on = fw_enabled();
-	fw_menu.AppendMenuItem(MF_STRING, FW_ID_ON, "启用");
-	fw_menu.CheckMenuItem(FW_ID_ON, on);
-	fw_menu.AppendMenuItem(MF_STRING, FW_ID_OFF, "关闭");
-	fw_menu.CheckMenuItem(FW_ID_OFF, !on);
+	fw_menu.AppendMenuItem(MF_STRING, FW_ID_ON, "启用/关闭");
+	fw_menu.CheckMenuItem(FW_ID_ON, !!on);
+
+	var st = 0, d2dOK = false;
+	try { st = fw_styleRaw(); } catch (eSt) { st = 0; }
+	try { d2dOK = (typeof d2d !== 'undefined'); } catch (eD2) { d2dOK = false; }
+	var style_menu = window.CreatePopupMenu();
+	style_menu.AppendMenuItem(MF_STRING, FW_ID_STYLE0, "纯色遮罩");
+	style_menu.AppendMenuItem(MF_STRING, FW_ID_STYLE1, "云母 Mica");
+	style_menu.AppendMenuItem(MF_STRING, FW_ID_STYLE2, "亚克力 Acrylic");
+	style_menu.AppendMenuItem(MF_STRING, FW_ID_STYLE3, "液态玻璃 Liquid Glass");
+	style_menu.CheckMenuRadioItem(FW_ID_STYLE0, FW_ID_STYLE3, FW_ID_STYLE0 + st);
+	if (!d2dOK) style_menu.AppendMenuItem(MF_GRAYED, 0, "（宿主无 Direct2D，后三种会回落为纯色遮罩）");
+	style_menu.AppendTo(fw_menu, MF_STRING, "背景样式");
+
+	var sat_menu = window.CreatePopupMenu();
+	var styleOn = (st >= 1);
+	var sv = 100;
+	try { sv = fw_sat(st); } catch (eSv) { sv = 100; }
+	sat_menu.AppendMenuItem(styleOn ? MF_STRING : MF_GRAYED, FW_ID_SAT_INC, "提高 +5");
+	sat_menu.AppendMenuItem(styleOn ? MF_STRING : MF_GRAYED, FW_ID_SAT_DEC, "降低 -5");
+	sat_menu.AppendMenuItem(MF_GRAYED, 0, styleOn ? ("当前 " + sv + " · " + fw_styleName(st)) : "当前样式不使用饱和度");
+	sat_menu.AppendTo(fw_menu, MF_STRING, "饱和度");
+
+	var grain_menu = window.CreatePopupMenu();
+	var grainOn = (st === 2);
+	var gv0 = 0;
+	try { gv0 = fw_grain(); } catch (eGv) { gv0 = 0; }
+	grain_menu.AppendMenuItem(grainOn ? MF_STRING : MF_GRAYED, FW_ID_GRAIN_INC, "增强 +5");
+	grain_menu.AppendMenuItem(grainOn ? MF_STRING : MF_GRAYED, FW_ID_GRAIN_DEC, "减弱 -5");
+	grain_menu.AppendMenuItem(MF_GRAYED, 0, grainOn ? ("当前 " + gv0) : "仅亚克力使用");
+	grain_menu.AppendTo(fw_menu, MF_STRING, "颗粒强度");
+
+	var fx_menu = window.CreatePopupMenu();
+	var fxOn = (st === 3);
+	var lv0 = 0, rv0 = 0;
+	try { lv0 = fw_gloss(); } catch (eLv) { lv0 = 0; }
+	try { rv0 = fw_refract(); } catch (eRv) { rv0 = 0; }
+	fx_menu.AppendMenuItem(fxOn ? MF_STRING : MF_GRAYED, FW_ID_GLOSS_INC, "高光 +5");
+	fx_menu.AppendMenuItem(fxOn ? MF_STRING : MF_GRAYED, FW_ID_GLOSS_DEC, "高光 -5");
+	fx_menu.AppendMenuItem(fxOn ? MF_STRING : MF_GRAYED, FW_ID_REFR_INC, "边缘 +5");
+	fx_menu.AppendMenuItem(fxOn ? MF_STRING : MF_GRAYED, FW_ID_REFR_DEC, "边缘 -5");
+	fx_menu.AppendMenuItem(MF_GRAYED, 0, fxOn ? ("当前 高光 " + lv0 + " · 边缘 " + rv0) : "仅液态玻璃使用");
+	fx_menu.AppendTo(fw_menu, MF_STRING, "高光与边缘");
 
 	var src_menu = window.CreatePopupMenu();
 	src_menu.AppendMenuItem(MF_STRING, FW_ID_SRC0, "跟随封面");
@@ -3728,19 +3843,12 @@ function build_fw_menu() {
 	mask_menu.AppendMenuItem(MF_STRING, FW_ID_MASK_INC, "加深 +10");
 	mask_menu.AppendMenuItem(MF_STRING, FW_ID_MASK_DEC, "减淡 -10");
 	mask_menu.AppendMenuItem(MF_GRAYED, 0, "当前 " + a + " · " + (fw_isDark() ? "深色" : "浅色"));
-	mask_menu.AppendMenuItem(MF_STRING, FW_ID_MASK_0, "无蒙版");
+	mask_menu.AppendMenuItem(MF_STRING, FW_ID_MASK_0, "无遮罩");
 	mask_menu.AppendMenuItem(MF_STRING, FW_ID_MASK_120, "轻 120");
 	mask_menu.AppendMenuItem(MF_STRING, FW_ID_MASK_180, "中 180");
 	mask_menu.AppendMenuItem(MF_STRING, FW_ID_MASK_230, "重 230");
-	mask_menu.AppendTo(fw_menu, MF_STRING, "蒙版浓度");
+	mask_menu.AppendTo(fw_menu, MF_STRING, "遮罩强度");
 
-	var q_menu = window.CreatePopupMenu();
-	q_menu.AppendMenuItem(MF_STRING, FW_ID_Q1, "标准");
-	q_menu.AppendMenuItem(MF_STRING, FW_ID_Q2, "高 1.5x");
-	q_menu.AppendMenuItem(MF_STRING, FW_ID_Q3, "极高 2x");
-	q_menu.CheckMenuRadioItem(FW_ID_Q1, FW_ID_Q3,
-		FW_ID_Q1 + (fw_quality() - 1));
-	q_menu.AppendTo(fw_menu, MF_STRING, "壁纸质量");
 	fw_menu.AppendMenuItem(MF_STRING, FW_ID_REFRESH, "刷新壁纸");
 	fw_menu.AppendMenuItem(MF_STRING, 5301, "监视DUI深浅色");
 	fw_menu.CheckMenuItem(5301, properties.darklayout_follow_cui);
@@ -3754,11 +3862,25 @@ function fw_handle_menu(idx) {
 
 	switch (true) {
 		case (idx == FW_ID_ON):
-			fw_broadcast(true); dirty = true;
+			fw_broadcast(!fw_enabled()); dirty = true;
 			break;
 		case (idx == FW_ID_OFF):
 			fw_broadcast(false); dirty = true;
 			break;
+
+		case (idx == FW_ID_STYLE0): fw_setStyle(0); dirty = true; break;
+		case (idx == FW_ID_STYLE1): fw_setStyle(1); dirty = true; break;
+		case (idx == FW_ID_STYLE2): fw_setStyle(2); dirty = true; break;
+		case (idx == FW_ID_STYLE3): fw_setStyle(3); dirty = true; break;
+
+		case (idx == FW_ID_SAT_INC): { var sa1 = 100; try { sa1 = fw_sat(); } catch (eSa) { sa1 = 100; } fw_setSat(sa1 + 5); dirty = true; break; }
+		case (idx == FW_ID_SAT_DEC): { var sa2 = 100; try { sa2 = fw_sat(); } catch (eSb) { sa2 = 100; } fw_setSat(sa2 - 5); dirty = true; break; }
+		case (idx == FW_ID_GRAIN_INC): { var gr1 = 0; try { gr1 = fw_grain(); } catch (eGa) { gr1 = 0; } fw_setGrain(gr1 + 5); dirty = true; break; }
+		case (idx == FW_ID_GRAIN_DEC): { var gr2 = 0; try { gr2 = fw_grain(); } catch (eGb) { gr2 = 0; } fw_setGrain(gr2 - 5); dirty = true; break; }
+		case (idx == FW_ID_GLOSS_INC): { var gl1 = 0; try { gl1 = fw_gloss(); } catch (eGc) { gl1 = 0; } fw_setGloss(gl1 + 5); dirty = true; break; }
+		case (idx == FW_ID_GLOSS_DEC): { var gl2 = 0; try { gl2 = fw_gloss(); } catch (eGd) { gl2 = 0; } fw_setGloss(gl2 - 5); dirty = true; break; }
+		case (idx == FW_ID_REFR_INC): { var rf1 = 0; try { rf1 = fw_refract(); } catch (eGe) { rf1 = 0; } fw_setRefract(rf1 + 5); dirty = true; break; }
+		case (idx == FW_ID_REFR_DEC): { var rf2 = 0; try { rf2 = fw_refract(); } catch (eGf) { rf2 = 0; } fw_setRefract(rf2 - 5); dirty = true; break; }
 
 		case (idx == FW_ID_SRC0): window.SetProperty(FW_PROP_SOURCE, 0); dirty = true; break;
 		case (idx == FW_ID_SRC1): window.SetProperty(FW_PROP_SOURCE, 1); dirty = true; break;
@@ -3808,10 +3930,6 @@ function fw_handle_menu(idx) {
 		case (idx == FW_ID_MASK_120): fw_setMask(120); dirty = true; break;
 		case (idx == FW_ID_MASK_180): fw_setMask(180); dirty = true; break;
 		case (idx == FW_ID_MASK_230): fw_setMask(230); dirty = true; break;
-
-		case (idx == FW_ID_Q1): window.SetProperty(FW_PROP_QUALITY, 1); dirty = true; break;
-		case (idx == FW_ID_Q2): window.SetProperty(FW_PROP_QUALITY, 2); dirty = true; break;
-		case (idx == FW_ID_Q3): window.SetProperty(FW_PROP_QUALITY, 3); dirty = true; break;
 
 		case (idx == FW_ID_REFRESH):
 			dirty = true;
@@ -3871,23 +3989,15 @@ function on_init(){
 	g_uihacks.setAero(0,0,1,0);
 
 	if(fb.IsPlaying) caption_title = fb.TitleFormat(lxFillFormat("[%artist%  -  ][%album%[  -  %tracknumber%] : ]%title%[  -  %date%]")).Eval();
-	if(settings_file_not_found){
+	var eoleFirstRun = (typeof eoleIsFirstRun === 'function') ? eoleIsFirstRun() : settings_file_not_found;
+	if(eoleFirstRun){
+		try { if (typeof eoleMarkInstalled === 'function') eoleMarkInstalled(); } catch (eMarkInstall) {   }
 		var welcome_msg_timer = setTimeout(function(){
 			chooseMemorySettings(" ", "<div class='titleBig'>看起来您刚刚安装了此主题？</div><div class='separator'></div><br/>请完整阅读此弹窗，尤其是底部文字，以了解 Eole 图像缓存的工作方式。\n\n下方设置会影响性能、封面分辨率以及此皮肤的内存占用。\n\n如果之后遇到性能问题或内存不足错误，可以前往 Foobar > 皮肤设置 > 封面与内存占用 将其调低。相反，如果一切运行正常，则可以调高。如果您不完全理解这些内容，请保留默认设置。",'<br/>实用提示：大多数面板都可右键单击打开设置菜单。<br/><br/>注意：Eole 使用封面缓存。封面缓存是一点一点建立的：当显示封面时，如果尚未存入缓存，就会加入缓存，因此首次显示任意封面时会稍慢，但第二次显示会快得多。<br/><br/>此缓存基于 %album artist% 与 %album% 标签。<br/><br/>如果更新了已有封面，需要触发缓存刷新：右键单击需要刷新的封面，会出现相应菜单项。<br/><br/>','MemoryDialog','您可以在下方减小内存中封存的封面宽度。此数值越低，此皮肤的内存占用就越低。注意：如果降得太低，封面会显得模糊。');
-			theme_version.setValue(globalProperties.theme_version);
 			clearTimeout(welcome_msg_timer);
 			welcome_msg_timer=false;
 		}, 200);
 		RefreshPSS();
-	} else if(versionCompare(theme_version.getValue(),globalProperties.lastest_breaking_version)<0
-		&& window.GetProperty("全局·已确认配置版本")!==globalProperties.theme_version) {
-		window.SetProperty("全局·已确认配置版本", globalProperties.theme_version);
-		theme_version.setValue(globalProperties.theme_version, false);
-		var welcome_msg_timer = setTimeout(function(){
-			NoticeBox(" ","<div class='titleBig'>导入 fcl 文件，Eole v"+(globalProperties.lastest_breaking_version)+" 及更高版本</div><div class='separator'></div><br/>看起来您的 Columns UI 配置文件已过时，需要导入新的配置文件。您可能会丢失对此主题所做的一些自定义，但之后可以快速恢复。<br/><br/>在首选项页面（Foobar > 文件 > 首选项）中，前往<br/>显示 > Columns UI > 主选项卡 > 导入配置...<br/><br/>然后导入此文件：[YOUR_FOOBAR_DIRECTORY]/themes/eole/columnsUI_eole.fcl", "知道了，打开首选项","以后再说",'runMainMenuCommand("File/Preferences")');
-			clearTimeout(welcome_msg_timer);
-			welcome_msg_timer=false;
-		}, 200);
 	}
 	setTimeout(on_colours_changed, 100);
 	try { window.NotifyOthers('rail_lxbox_visible', properties.show_visualization ? 1 : 0); } catch (eLX0) {   }

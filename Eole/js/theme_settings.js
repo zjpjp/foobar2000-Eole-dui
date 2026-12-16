@@ -30,10 +30,7 @@ var properties = {
     panelFontAdjustement: 0
 };
 
-
 var TS_PAD = 24;              
-
-
 
 var g_ts = {
     scroll: 0,
@@ -46,10 +43,14 @@ var g_ts = {
     sbHot: false,
     sbGrab: 0,
     mouse: { x: -1, y: -1 },
-    collapsed: {},
+    section: '',
+    sections: [],
+    tabItems: [],
+    tabAnim: null,
+    tabTimer: 0,
+    capImgs: {},
     rows: null
 };
-
 
 function tsInt(v, def) {
     var n = parseInt(v);
@@ -70,7 +71,6 @@ function tsPropInt(name, def, lo, hi) {
 }
 function tsFontDelta() { return 0; }
 function tsRowH() {
-    // 行高属性按逻辑像素保存，实际绘制要高 DPI 换算；tsK() 由此推出，内部尺寸整体跟随
     var v = tsPropInt(TS_PROP_ROWH, TS_BASE_ROWH, 40, 120);
     var d = 1;
     try { d = (typeof eoleFactor === 'function') ? eoleFactor() : 1; } catch (eTSH) { d = 1; }
@@ -124,7 +124,7 @@ function tsHeadingFont() {
 }
 
 function tsMdl2Font() {
-    var gs = eoleFontPx(Math.round(36 * tsK()));
+    var gs = Math.max(1, Math.round(36 * tsK()));
     if (!tsMdl2Font._f || tsMdl2Font._s !== gs) {
         try { tsMdl2Font._f = gdi.Font(TS_MDL2, gs); } catch (e) { tsMdl2Font._f = null; }
         tsMdl2Font._s = gs;
@@ -133,7 +133,7 @@ function tsMdl2Font() {
 }
 
 function tsMdl2Small() {
-    var gs = eoleFontPx(Math.round(12 * tsK()));
+    var gs = Math.max(1, Math.round(12 * tsK()));
     if (!tsMdl2Small._f || tsMdl2Small._s !== gs) {
         try { tsMdl2Small._f = gdi.Font(TS_MDL2, gs); } catch (e) { tsMdl2Small._f = null; }
         tsMdl2Small._s = gs;
@@ -221,6 +221,10 @@ function tsColors() {
             ctrlBgHover: GetGrey(255, 30),
             ctrlBorder: GetGrey(255, 40),
             pillBg: GetGrey(255, 45),
+            tabActiveBorder: RGBA(255, 255, 255, 55),
+            tabActiveGlow: RGBA(15, 177, 255, 36),
+            tabText: tsDarkTxt(),
+            tabTextHover: tsDarkTxt(),
             on: RGB(15, 177, 255),
             knob: GetGrey(255)
         };
@@ -241,12 +245,14 @@ function tsColors() {
         ctrlBgHover: GetGrey(0, 24),
         ctrlBorder: GetGrey(0, 40),
         pillBg: GetGrey(0, 35),
+        tabActiveBorder: RGBA(255, 255, 255, 90),
+        tabActiveGlow: RGBA(0, 130, 210, 24),
+            tabText: GetGrey(25),
+            tabTextHover: GetGrey(25),
         on: RGB(0, 130, 210),
         knob: GetGrey(255)
     };
 }
-
-/* ---------------------------------------------------------------- THEME.cfg */
 
 function tsCfgPath() {
     return SettingsPath + 'THEME.cfg';
@@ -257,13 +263,8 @@ function tsLoadCfg() {
         var t = utils.ReadTextFile(tsCfgPath());
         if (t) {
             var o = JSON.parse(String(t).replace(/^\uFEFF/, ''));
-            if (o && o.collapsed && typeof o.collapsed === 'object') {
-                var col = {};
-                for (var k in o.collapsed) {
-                    if (!o.collapsed.hasOwnProperty(k)) continue;
-                    col[String(k).replace(/@\d+$/, '')] = o.collapsed[k];
-                }
-                g_ts.collapsed = col;
+            if (o && typeof o.section === 'string' && o.section) {
+                g_ts.section = o.section;
             }
         }
     } catch (e) {   }
@@ -271,7 +272,16 @@ function tsLoadCfg() {
 
 function tsSaveCfg() {
     try {
-        var body = JSON.stringify({ collapsed: g_ts.collapsed });
+        var data = {};
+        try {
+            var raw = String(utils.ReadTextFile(tsCfgPath()) || '').replace(/^\uFEFF/, '');
+            if (raw && raw.replace(/\s+/g, '')) {
+                var parsed = JSON.parse(raw);
+                if (parsed && typeof parsed === 'object') data = parsed;
+            }
+        } catch (eRead) { data = {}; }
+        data.section = g_ts.section;
+        var body = JSON.stringify(data);
         if (typeof writeCfgAtomic === 'function') writeCfgAtomic(tsCfgPath(), body);
         else utils.WriteTextFile(tsCfgPath(), body);
     } catch (e) {   }
@@ -287,13 +297,23 @@ function tsRun(cmd) {
     return false;
 }
 
+function tsCopyText(text) {
+    var s = String(text == null ? '' : text);
+    if (!s) return false;
+    try { if (utils && utils.SetClipboardText) { utils.SetClipboardText(s); return true; } } catch (e0) {   }
+    try {
+        var ie = new ActiveXObject('htmlfile');
+        ie.parentWindow.clipboardData.setData('Text', s);
+        return true;
+    } catch (e1) {   }
+    try { if (utils && utils.SetClipboard) { utils.SetClipboard(s); return true; } } catch (e2) {   }
+    return false;
+}
+
 function tsOpenFolder(path) {
     if (!path) return;
     tsRun('explorer.exe "' + String(path) + '"');
 }
-
-
-
 
 function tsSetDiskCache(v) {
     globalProperties.enableDiskCache = !!v;
@@ -308,7 +328,6 @@ function tsSetDeleteCache(v) {
     try { window.NotifyOthers('DeleteCacheState', globalProperties.deleteDiskCache); } catch (eDC) {   }
     window.Repaint();
 }
-
 
 function tsFwApply() {
     try { fw_cfgWrite(); } catch (e0) {   }
@@ -326,11 +345,6 @@ function tsSetWallEnabled(v) {
 
 function tsSetWallSource(v) {
     try { window.SetProperty(FW_PROP_SOURCE, tsInt(v, 0)); } catch (e) {   }
-    tsFwApply();
-}
-
-function tsSetWallQuality(v) {
-    try { window.SetProperty(FW_PROP_QUALITY, tsClamp(tsInt(v, 1), 1, 3)); } catch (e) {   }
     tsFwApply();
 }
 
@@ -396,11 +410,9 @@ function tsWallPresetMenu(x, y) {
     tsFwApply();
 }
 
-
 function tsHeading(text, h, noFold) {
     return { kind: 'heading', text: text, h: h || tsRowH(), fold: (noFold ? false : true) };
 }
-
 
 var g_ctrl = {
     rows: 0, prefix: 0, volume: 0, cursor: 0, trackinfo: 0,
@@ -417,7 +429,6 @@ function tsQueryControl() {
     g_ctrl.querying = false;
 }
 
-
 var g_tb = {
     titleinfo: 0, uppercase: 0, minimenu: 0, search: 0, remember: 0, hide_lxbox: 0,
     btn_nowplaying: 0, btn_configlayout: 0, btn_rightsidebar: 0,
@@ -429,7 +440,6 @@ function tsQueryTitlebar() {
     g_tb.valid = false;
     try { window.NotifyOthers('ts_titlebar_get', 1); } catch (e) {   }
 }
-
 
 var TS_PROP_FONT_MODE = '全局·字体样式';
 var TS_PROP_FONT_NAME = '全局·字体名称';
@@ -582,6 +592,21 @@ function tsRows() {
             set: function (v) { tsSetWallEnabled(v); }
         });
         R.push({
+            id: 'wallstyle', label: '背景样式', desc: '纯色遮罩 / 云母 / 亚克力 / 液态玻璃（后三种需要 Direct2D）',
+            kind: 'choice',
+            labels: ['纯色遮罩', '云母', '亚克力', '液态玻璃'],
+            get: function () {
+                var s = 0;
+                try { s = tsInt(fw_styleRaw(), 0); } catch (eWS) { s = 0; }
+                return tsClamp(s, 0, 3);
+            },
+            set: function (v) {
+                try { fw_setStyle(tsInt(v, 0)); } catch (eWS2) {   }
+                g_ts.rows = null;
+                tsFwApply();
+            }
+        });
+        R.push({
             id: 'wallsrc', label: '壁纸来源', desc: '跟随封面 / 本地图片 / 封面优先',
             kind: 'choice',
             labels: ['跟随封面', '本地图片', '封面优先'],
@@ -612,18 +637,59 @@ function tsRows() {
             format: function (v) { return String(v); }
         });
         R.push({
-            id: 'wallmask', label: '蒙版浓度', desc: '全屏壁纸全局项：压在壁纸上的一层底色，越深文字越清楚',
+            id: 'wallmask', label: '遮罩强度', desc: '压在壁纸上的一层底色，所有样式通用：深色蒙黑、浅色蒙白，越强文字越清楚',
             kind: 'slider', step: 10, min: 0, max: 255,
             get: function () { return tsClamp(Math.round(fw_maskRaw()), 0, 255); },
             set: function (v) { try { fw_setMask(tsInt(v, 0)); } catch (e3) {   } tsFwApply(); },
             format: function (v) { return String(v); }
         });
         R.push({
-            id: 'wallq', label: '壁纸质量', desc: '越高越清晰，显存占用也越大',
-            kind: 'choice',
-            labels: ['标准', '高 1.5x', '极高 2x'],
-            get: function () { return tsClamp(tsInt(fw_quality(), 1), 1, 3) - 1; },
-            set: function (v) { tsSetWallQuality(tsInt(v, 0) + 1); }
+            id: 'wallsat', label: '饱和度', desc: '云母往下压、亚克力往上提，各样式各记一份',
+            kind: 'slider', step: 5, min: 30, max: 150,
+            when: function () { try { return fw_styleRaw() >= 1; } catch (eW1) { return false; } },
+            get: function () {
+                var v = 100;
+                try { v = fw_sat(); } catch (eSG) { v = 100; }
+                return tsClamp(Math.round(v), 30, 150);
+            },
+            set: function (v) { try { fw_setSat(tsInt(v, 100)); } catch (eSS) {   } tsFwApply(); },
+            format: function (v) { return String(v); }
+        });
+        R.push({
+            id: 'wallgrain', label: '颗粒强度', desc: '亚克力特有的噪声层，0 = 干净玻璃',
+            kind: 'slider', step: 5, min: 0, max: 100,
+            when: function () { try { return fw_styleRaw() === 2; } catch (eW2) { return false; } },
+            get: function () {
+                var v = 0;
+                try { v = fw_grain(); } catch (eGG) { v = 0; }
+                return tsClamp(Math.round(v), 0, 100);
+            },
+            set: function (v) { try { fw_setGrain(tsInt(v, 0)); } catch (eGS) {   } tsFwApply(); },
+            format: function (v) { return String(v); }
+        });
+        R.push({
+            id: 'wallgloss', label: '边缘高光', desc: '液态玻璃的顶缘高光与底缘内侧阴影',
+            kind: 'slider', step: 5, min: 0, max: 100,
+            when: function () { try { return fw_styleRaw() === 3; } catch (eW3) { return false; } },
+            get: function () {
+                var v = 0;
+                try { v = fw_gloss(); } catch (eLG) { v = 0; }
+                return tsClamp(Math.round(v), 0, 100);
+            },
+            set: function (v) { try { fw_setGloss(tsInt(v, 0)); } catch (eLS) {   } tsFwApply(); },
+            format: function (v) { return String(v); }
+        });
+        R.push({
+            id: 'wallrefract', label: '边缘暗角', desc: '液态玻璃的左右边缘压暗，做出镜片厚度感（非真实折射）',
+            kind: 'slider', step: 5, min: 0, max: 100,
+            when: function () { try { return fw_styleRaw() === 3; } catch (eW4) { return false; } },
+            get: function () {
+                var v = 0;
+                try { v = fw_refract(); } catch (eRG) { v = 0; }
+                return tsClamp(Math.round(v), 0, 100);
+            },
+            set: function (v) { try { fw_setRefract(tsInt(v, 0)); } catch (eRS) {   } tsFwApply(); },
+            format: function (v) { return String(v); }
         });
         R.push({
             id: 'wallrefresh', label: '刷新壁纸', desc: '换过封面或图片后重建一次壁纸',
@@ -640,7 +706,7 @@ function tsRows() {
         R.push(tsHeading('封面与缓存'));
         R.push({
             id: 'mem', label: '内存占用策略', desc: '改动会重载所有面板，请稍等一两秒',
-            kind: 'menu',
+            kind: 'menu', menuW: 145,
             labels: ['最小占用', '保留已加载封面', '启动加载所有封面', '启动加载封面与艺术家'],
             get: function () { return tsClamp(tsInt(globalProperties.mem_solicitation, 0), 0, 3); },
             set: function (v) { setMemoryUsageGlobally(tsInt(v, 0)); }
@@ -689,24 +755,104 @@ function tsRows() {
     {
         R.push(tsHeading('窗口与字体'));
         R.push({
-            id: 'frame', label: '隐藏原生边框与标题栏',
-            desc: '打开为隐藏，由自绘标题栏拖动窗口（主题默认隐藏）',
-            kind: 'toggle',
-            get: function () { return chromeRead().frame ? 0 : 1; },
-            set: function (v) { var s = chromeRead(); s.frame = !v; chromeApply(s); window.Repaint(); }
+            id: 'chrome3', label: '原生界面元素',
+            kind: 'toggle3',
+            items: [
+                {
+                    label: '隐藏边框标题栏',
+                    get: function () { return chromeRead().frame ? 0 : 1; },
+                    set: function (v) { var s = chromeRead(); s.frame = !v; chromeApply(s); window.Repaint(); }
+                },
+                {
+                    label: '隐藏fB2K菜单栏',
+                    get: function () { return chromeRead().menu ? 0 : 1; },
+                    set: function (v) { var s = chromeRead(); s.menu = !v; chromeApply(s); window.Repaint(); }
+                },
+                {
+                    label: '隐藏fB2K状态栏',
+                    get: function () { return chromeRead().status ? 0 : 1; },
+                    set: function (v) { var s = chromeRead(); s.status = !v; chromeApply(s); window.Repaint(); }
+                },
+                {
+                    label: '隐藏系统强调色边框',
+                    get: function () { return chromeRead().hideaccent ? 1 : 0; },
+                    set: function (v) {
+                        try {
+                            var s = winCfgRead();
+                            s.hideaccent = v ? true : false;
+                            winCfgWriteRaw(s);
+                        } catch (eAB1) {   }
+                        try { window.NotifyOthers('eole_frame_style', 1); } catch (eAB2) {   }
+                        window.Repaint();
+                    }
+                }
+            ]
         });
         R.push({
-            id: 'menu', label: '隐藏原生菜单栏',
-            desc: '打开为隐藏，菜单仍可从标题栏按钮打开',
-            kind: 'toggle',
-            get: function () { return chromeRead().menu ? 0 : 1; },
-            set: function (v) { var s = chromeRead(); s.menu = !v; chromeApply(s); window.Repaint(); }
+            id: 'winsize', label: '窗口尺寸（客户区像素，不含系统边框）',
+            desc: '宽 × 高，逻辑像素，点数值框直接输入；0＝该边不改。位置保持左上角不动，最大化/全屏时跳过',
+            kind: 'sizepair',
+            getW: function () { return tsInt(window.GetProperty("窗口·宽", 0), 0); },
+            getH: function () { return tsInt(window.GetProperty("窗口·高", 0), 0); },
+            setW: function (v) {
+                try { window.SetProperty("窗口·宽", tsInt(v, 0)); } catch (eW1s) {   }
+                var wNow = tsInt(v, 0), hNow = tsInt(window.GetProperty("窗口·高", 0), 0);
+                try { window.NotifyOthers('eole_window_size', [wNow, hNow]); } catch (eW2s) {   }
+                try { eoleClientSizeApply(wNow, hNow); } catch (eW3s) {   }
+            },
+            setH: function (v) {
+                try { window.SetProperty("窗口·高", tsInt(v, 0)); } catch (eH1s) {   }
+                var hNow2 = tsInt(v, 0), wNow2 = tsInt(window.GetProperty("窗口·宽", 0), 0);
+                try { window.NotifyOthers('eole_window_size', [wNow2, hNow2]); } catch (eH2s) {   }
+                try { eoleClientSizeApply(wNow2, hNow2); } catch (eH3s) {   }
+            }
         });
         R.push({
-            id: 'status', label: '隐藏原生状态栏',
-            kind: 'toggle',
-            get: function () { return chromeRead().status ? 0 : 1; },
-            set: function (v) { var s = chromeRead(); s.status = !v; chromeApply(s); window.Repaint(); }
+            id: 'miniwinw', label: '迷你模式宽度（像素）',
+            desc: '逻辑像素，点数值框输入；0＝不改。写入标题栏的迷你宽度（同时换算成物理像素），只在切换进迷你布局时套用',
+            kind: 'step', step: 10, min: 0, max: 3840, ask: true,
+            get: function () {
+                try {
+                    var lw = tsInt(window.GetProperty("迷你播放器·逻辑宽度", 0), 0);
+                    if (lw > 0) return lw;
+                    var pw = tsInt(window.GetProperty("迷你模式·保存宽度", 0), 0);
+                    if (pw > 0) { var f = 1; try { f = eoleFactor() || 1; } catch (eML0) { f = 1; } return Math.round(pw / f); }
+                    return 0;
+                } catch (eML1) { return 0; }
+            },
+            set: function (v) {
+                var lw = Math.max(0, tsInt(v, 0));
+                try { window.SetProperty("迷你播放器·逻辑宽度", lw); } catch (eML2) {   }
+                var pw = 0;
+                try { pw = lw > 0 ? eolePx(lw) : 0; } catch (eML3) { pw = lw; }
+                try { window.NotifyOthers('eole_mini_width', [lw, pw]); } catch (eML4) {   }
+                window.Repaint();
+            },
+            format: function (v) { return v > 0 ? v + ' px' : '不设置'; }
+        });
+        R.push({
+            id: 'leftpct', label: '左侧媒体库树宽度（比例）',
+            desc: '占窗口宽度百分比，默认 20%，范围 10 – 40；主菜单「增加宽度/减小宽度」按比例步进',
+            kind: 'step', step: 1, min: 10, max: 40, ask: true,
+            get: function () { try { return Math.round(eolePctRead().l); } catch (eL0) { return 20; } },
+            set: function (v) { try { var d = eolePctRead(); d.l = eolePctClamp(v); eolePctWrite(d); } catch (eL1) {   } window.Repaint(); },
+            format: function (v) { return v + ' %'; }
+        });
+        R.push({
+            id: 'midpct', label: '左侧播放列表管理器宽度（比例）',
+            desc: '占窗口宽度百分比，默认 20%，范围 10 – 40；拖分割条或右键「增加宽度」按比例步进',
+            kind: 'step', step: 1, min: 10, max: 40, ask: true,
+            get: function () { try { return Math.round(eolePctRead().m); } catch (eMt0) { return 20; } },
+            set: function (v) { try { var d = eolePctRead(); d.m = eolePctClamp(v, 40); eolePctWrite(d); } catch (eMt1) {   } window.Repaint(); },
+            format: function (v) { return v + ' %'; }
+        });
+        R.push({
+            id: 'rightpct', label: '右侧播放列表宽度（比例）',
+            desc: '占窗口宽度百分比，默认 20%，范围 10 – 40；拖动分割条会反算回百分比',
+            kind: 'step', step: 1, min: 10, max: 40, ask: true,
+            get: function () { try { return Math.round(eolePctRead().r); } catch (eR0) { return 20; } },
+            set: function (v) { try { var d = eolePctRead(); d.r = eolePctClamp(v); eolePctWrite(d); } catch (eR1) {   } window.Repaint(); },
+            format: function (v) { return v + ' %'; }
         });
         R.push({
             id: 'fontmode', label: '字体样式',
@@ -767,10 +913,10 @@ function tsRows() {
         });
         R.push({
             id: 'gh_eole_x64_蓝奏云', label: 'Eole x64 蓝奏云下载（验证码：hobt）',
-            desc: 'https://wwbgz.lanzouu.com/b02z38ft7g',
+            desc: 'https://wwbgz.lanzouu.com/b02z38ft7g　点“打开”会同时把验证码 hobt 复制到剪贴板',
             kind: 'button', button: '打开',
             get: function () { return 0; }, set: function () {},
-            action: function () { tsRun('https://wwbgz.lanzouu.com/b02z38ft7g'); }
+            action: function () { tsRun('https://wwbgz.lanzouu.com/b02z38ft7g'); tsCopyText('hobt'); }
         });
     }
 
@@ -778,29 +924,35 @@ function tsRows() {
         if (!R[i].h) R[i].h = tsRowH();
     }
 
-    var secIdx = 0, curSec = null, withSec = [];
+    var secIdx = 0, curSec = null, sections = [], curRows = null;
     for (var k = 0; k < R.length; ++k) {
         if (R[k].kind === 'heading') {
             curSec = 's' + (secIdx++);
-            R[k].sec = curSec;
-            R[k].id = 'sec_' + curSec;
-        } else if (curSec) {
-            R[k].sec = curSec;
+            curRows = [];
+            sections.push({ id: curSec, title: R[k].text, rows: curRows });
+        } else if (curRows) {
+            curRows.push(R[k]);
         }
-        withSec.push(R[k]);
     }
-    var V = [];
-    curSec = null;
-    for (var m = 0; m < withSec.length; ++m) {
-        var rr = withSec[m];
-        if (rr.kind === 'heading') { V.push(rr); curSec = (rr.fold === false ? null : rr.sec); continue; }
-        if (curSec && g_ts.collapsed[curSec]) continue;    
-        V.push(rr);
+    g_ts.sections = sections;
+    var active = g_ts.section, hasActive = false;
+    for (var s = 0; s < sections.length; ++s) {
+        if (sections[s].id === active) { hasActive = true; break; }
     }
-    R = V;
-
-    g_ts.rows = R;
-    return R;
+    if (!hasActive && sections.length) {
+        active = sections[0].id;
+        g_ts.section = active;
+    }
+    var activeRows = [];
+    for (var s2 = 0; s2 < sections.length; ++s2) {
+        if (sections[s2].id === active) { activeRows = sections[s2].rows; break; }
+    }
+    R = activeRows;
+    g_ts.rows = R.filter(function (r) {
+        if (!r || typeof r.when !== 'function') return true;
+        try { return !!r.when(); } catch (eWhen) { return true; }
+    });
+    return g_ts.rows;
 }
 
 function tsRowById(id) {
@@ -809,13 +961,69 @@ function tsRowById(id) {
     return null;
 }
 
-
 function tsFontPx() {
     var base = 13;
     try { if (typeof g_fsize === 'number' && isFinite(g_fsize)) base = (typeof g_fdsize === 'number' && g_fdsize > 0) ? g_fdsize : g_fsize; } catch (eFP) { base = 13; }
     return Math.max(9, Math.round(base + tsFontDelta()));
 }
-function tsHeaderH() { return Math.round(eoleFontPx(Math.round(12 * tsK()))); }
+function tsTabFont(bold) {
+    var sz = Math.max(9, Math.round(tsFontPx() + 2));
+    var fam = 'Microsoft YaHei UI';
+    try { if (typeof g_fname === 'string' && g_fname) fam = g_fname; } catch (eTF) { fam = 'Microsoft YaHei UI'; }
+    if (!tsTabFont._f || tsTabFont._s !== sz || tsTabFont._m !== fam) {
+        tsTabFont._f = null;
+        tsTabFont._s = sz;
+        tsTabFont._m = fam;
+    }
+    if (!tsTabFont._f) {
+        try { tsTabFont._f = gdi.Font(fam, sz, 0); } catch (eTF2) { tsTabFont._f = null; }
+    }
+    return tsTabFont._f || tsFont('normal');
+}
+
+function tsTabsGeom(gr, secs) {
+    var k = tsK();
+    var n = secs ? secs.length : 0;
+    var inset = Math.max(3, Math.round(4 * k));
+    var gap = Math.max(2, Math.round(2 * k));
+    var h = Math.round(36 * k);
+    var maxW = 0;
+    for (var i = 0; i < n; ++i) {
+        var tw = gr ? tsTextW(gr, secs[i].title, tsTabFont(false)) : 0;
+        if (tw > maxW) maxW = tw;
+    }
+    var pillW = Math.max(Math.round(86 * k), Math.round(maxW + 36 * k));
+    var wantW = pillW * n + gap * Math.max(0, n - 1) + inset * 2;
+    var maxOuter = Math.max(1, ww - TS_PAD * 2);
+    var w = Math.min(maxOuter, wantW);
+    var x = Math.round((ww - w) / 2);
+    var y = Math.round(10 * k);
+    return { x: x, y: y, w: w, h: h, inset: inset, gap: gap };
+}
+function tsTabLayout(gr) {
+    var secs = g_ts.sections || [];
+    var g = tsTabsGeom(gr, secs);
+    var n = secs.length;
+    var innerX = g.x + g.inset;
+    var innerW = Math.max(1, g.w - g.inset * 2);
+    var avail = Math.max(1, innerW - g.gap * Math.max(0, n - 1));
+    var base = n > 0 ? Math.floor(avail / n) : 0;
+    var rem = n > 0 ? (avail - base * n) : 0;
+    var cy = g.y + g.inset;
+    var ch = Math.max(1, g.h - g.inset * 2);
+    var items = [];
+    var cx = innerX;
+    for (var i = 0; i < n; ++i) {
+        var cw = base + (i < rem ? 1 : 0);
+        items.push({ id: secs[i].id, title: secs[i].title, x: cx, y: cy, w: cw, h: ch });
+        cx += cw + g.gap;
+    }
+    return { outer: g, items: items };
+}
+function tsHeaderH() {
+    var k = tsK();
+    return Math.round(10 * k) + Math.round(36 * k) + Math.round(12 * k);
+}
 
 function tsContentRect() {
     var x = TS_PAD;
@@ -844,32 +1052,162 @@ function tsDrawRows(gr, c) {
     for (var i = 0; i < rows.length; ++i) {
         var row = rows[i];
         var visible = (y + row.h > cr.y) && (y < cr.y + cr.h);
-        if (visible) tsDrawRow(gr, c, row, cr, y);
+        if (visible) {
+            if (i === 0) gr.FillSolidRect(cr.x, y, cr.w, 1, c.rowLine);
+            tsDrawRow(gr, c, row, cr, y);
+        }
         y += row.h;
     }
 
     try { gr.PopClip(); } catch (eClip2) {   }
 
+    tsDrawTabs(gr, c);
     tsDrawScrollbar(gr, c, cr);
 }
 
-function tsDrawRow(gr, c, row, cr, y) {
-    if (row.kind === 'heading') {
-        var canFold = (row.fold !== false);
-        var hKey = row.sec || row.id;
-        var folded = canFold && !!g_ts.collapsed[hKey];
-        var ar = tsMdl2Small();
-        if (canFold && ar) {
-            tsText(gr, folded ? '\uE76C' : '\uE70D', ar, c.sub,
-                cr.x, y, 14, row.h, DT_CENTER | DT_VCENTER | DT_NOPREFIX);
-        }
-        tsText(gr, row.text, tsHeadingFont(), c.text, cr.x + (canFold ? 16 : 2), y, cr.w - (canFold ? 16 : 2), row.h,
-            DT_LEFT | DT_VCENTER | DT_NOPREFIX);
-        gr.FillSolidRect(cr.x, y + row.h - 1, cr.w, 1, c.rowLine);
-        if (row.id && canFold) g_ts.hits.push({ id: row.id, y: y, h: row.h, ctrl: null, kind: 'heading' });
-        return;
+function tsCapsulePath(x, y, w, h) {
+    var r = Math.min(w, h) / 2;
+    var cy = y + h / 2;
+    var lx = x + r, rx = x + w - r;
+    var seg = 32;
+    var pts = [];
+    var i, a;
+    for (i = 0; i <= seg; ++i) {
+        a = -Math.PI / 2 + Math.PI * i / seg;
+        pts.push(rx + r * Math.cos(a), cy + r * Math.sin(a));
     }
+    for (i = 0; i <= seg; ++i) {
+        a = Math.PI / 2 + Math.PI * i / seg;
+        pts.push(lx + r * Math.cos(a), cy + r * Math.sin(a));
+    }
+    return pts;
+}
 
+function tsFillCapsule(gr, x, y, w, h, color) {
+    x = Math.round(x); y = Math.round(y);
+    w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h));
+    try {
+        gr.FillPolygon(color, 1, tsCapsulePath(x, y, w, h));
+        return;
+    } catch (eCapPoly) {   }
+    var d = Math.min(w, h), half = Math.floor(d / 2);
+    var rw = Math.max(0, w - half * 2);
+    try {
+        if (rw > 0) gr.FillSolidRect(x + half, y, rw, h, color);
+        if (half > 0) {
+            gr.PushClip(x, y, half, h);
+            gr.FillEllipse(x, y, d, d, color);
+            gr.PopClip();
+            gr.PushClip(x + w - half, y, half, h);
+            gr.FillEllipse(x + w - d, y, d, d, color);
+            gr.PopClip();
+        }
+    } catch (eCap) {
+        try { gr.PopClip(); } catch (eCapPop) {   }
+        try { gr.FillSolidRect(x, y, w, h, color); } catch (eCap2) {   }
+    }
+}
+
+function tsStrokeCapsule(gr, x, y, w, h, color) {
+    x = Math.round(x); y = Math.round(y);
+    w = Math.max(2, Math.round(w)); h = Math.max(2, Math.round(h));
+    var lw = Math.max(1, Math.round(tsK()));
+    var inset = lw / 2;
+    try {
+        var sw = Math.max(1, w - lw), sh = Math.max(1, h - lw);
+        gr.DrawPolygon(color, lw, tsCapsulePath(x + inset, y + inset, sw, sh));
+        return;
+    } catch (eStrPoly) {   }
+    var r = Math.max(1, (h - 1) / 2);
+    var rr = Math.max(0, r - inset);
+    var cy = y + (h - 1) / 2;
+    var lx = x + r, rx = x + w - 1 - r;
+    var top = cy - rr, bot = cy + rr;
+    var ed = Math.max(1, Math.round(2 * rr));
+    var exL = Math.round(x + inset);
+    var exR = Math.round(x + w - h + inset);
+    var ey = Math.round(y + inset);
+    try {
+        gr.DrawLine(Math.round(lx), Math.round(top), Math.round(rx), Math.round(top), lw, color);
+        gr.DrawLine(Math.round(lx), Math.round(bot), Math.round(rx), Math.round(bot), lw, color);
+        var clipL = Math.max(1, Math.ceil(lx) - x + 1);
+        gr.PushClip(x, y, clipL, h);
+        gr.DrawEllipse(exL, ey, ed, ed, lw, color);
+        gr.PopClip();
+        var rxStart = Math.floor(rx);
+        gr.PushClip(rxStart, y, Math.max(1, x + w - rxStart), h);
+        gr.DrawEllipse(exR, ey, ed, ed, lw, color);
+        gr.PopClip();
+    } catch (eStr) {
+        try { gr.PopClip(); } catch (eStr2) {   }
+    }
+}
+function tsTabCurrentRect() {
+    var now = Date.now();
+    var a = g_ts.tabAnim;
+    if (a) {
+        var t = (now - a.start) / a.dur;
+        if (t >= 1) {
+            g_ts.tabAnim = null;
+            return { x: a.toX, y: a.y, w: a.toW, h: a.h };
+        }
+        var e = 1 - Math.pow(1 - t, 3);
+        return { x: a.fromX + (a.toX - a.fromX) * e, y: a.y, w: a.fromW + (a.toW - a.fromW) * e, h: a.h };
+    }
+    var items = g_ts.tabItems || [];
+    for (var i = 0; i < items.length; ++i) {
+        if (items[i].id === g_ts.section) return { x: items[i].x, y: items[i].y, w: items[i].w, h: items[i].h };
+    }
+    return null;
+}
+
+function tsTabAnimKick() {
+    if (g_ts.tabTimer) return;
+    g_ts.tabTimer = window.SetInterval(function () {
+        try { window.Repaint(); } catch (eTR0) {   }
+        if (!g_ts.tabAnim || Date.now() - g_ts.tabAnim.start >= g_ts.tabAnim.dur) {
+            try { window.ClearInterval(g_ts.tabTimer); } catch (eTR1) {   }
+            g_ts.tabTimer = 0;
+            try { window.Repaint(); } catch (eTR2) {   }
+        }
+    }, 16);
+}
+
+function tsDrawTabs(gr, c) {
+    var L = tsTabLayout(gr);
+    if (!L.items.length) return;
+    g_ts.tabItems = L.items;
+    try { gr.SetSmoothingMode(2); } catch (eSm0) {   }
+    var o = L.outer;
+    tsFillCapsule(gr, o.x, o.y, o.w, o.h, c.ctrlBg);
+    tsStrokeCapsule(gr, o.x, o.y, o.w, o.h, c.ctrlBorder);
+    var i;
+    for (i = 0; i < L.items.length; ++i) {
+        var it = L.items[i];
+        var hov = tsMouseIn(it.x, it.y, it.w, it.h);
+        if (it.id !== g_ts.section && hov) {
+            tsFillCapsule(gr, it.x, it.y, it.w, it.h, c.ctrlBgHover);
+        }
+        g_ts.hits.push({ id: 'tab_' + it.id, x: it.x, y: it.y, w: it.w, h: it.h, kind: 'tab', section: it.id });
+    }
+    var ar = tsTabCurrentRect();
+    if (ar) {
+        tsFillCapsule(gr, ar.x - 1, ar.y - 1, ar.w + 2, ar.h + 2, c.tabActiveGlow);
+        tsFillCapsule(gr, ar.x, ar.y, ar.w, ar.h, c.accent);
+        tsStrokeCapsule(gr, ar.x, ar.y, ar.w, ar.h, c.tabActiveBorder);
+    }
+    for (i = 0; i < L.items.length; ++i) {
+        var it2 = L.items[i];
+        var active = (it2.id === g_ts.section);
+        var hov2 = tsMouseIn(it2.x, it2.y, it2.w, it2.h);
+        tsText(gr, it2.title, tsTabFont(false), active ? c.accentText : (hov2 ? c.tabTextHover : c.tabText),
+            it2.x + 4, it2.y, Math.max(1, it2.w - 8), it2.h,
+            DT_CENTER | DT_VCENTER | DT_NOPREFIX | DT_END_ELLIPSIS);
+    }
+    try { gr.SetSmoothingMode(0); } catch (eSm1) {   }
+}
+
+function tsDrawRow(gr, c, row, cr, y) {
     if (row.kind === 'divider') {
         var dy = y + Math.floor(row.h / 2);
         gr.FillSolidRect(cr.x, dy, cr.w, Math.max(1, Math.round(tsK())), c.on);
@@ -887,6 +1225,10 @@ function tsDrawRow(gr, c, row, cr, y) {
     }
 
     var geo = tsDrawControl(gr, c, row, cr, y);
+    if (row.kind === 'toggle3') {
+        if (row.id) g_ts.hits.push({ id: row.id, y: y, h: row.h, ctrl: geo, kind: row.kind });
+        return;
+    }
 
     var textX = cr.x + 16;
     var ctrlW = geo ? geo.w : 0;
@@ -997,7 +1339,6 @@ function tsDrawMiniMenu(gr, c, row, rightX, y) {
     return { left: left, menu: { x: bx, y: by, w: mw, h: bh } };
 }
 
-
 function tsIconGlyph(it) {
     var g = it && it.glyph;
     if (!g) return '';
@@ -1009,7 +1350,7 @@ function tsIconGlyph(it) {
     return g;
 }
 function tsIconGlyphFont() {
-    var px = eoleFontPx(Math.max(12, Math.round(20 * tsK())));
+    var px = Math.max(12, Math.round(20 * tsK()));
     if (!tsIconGlyphFont._f || tsIconGlyphFont._s !== px) {
         try { tsIconGlyphFont._f = gdi.Font(TS_MDL2, px); } catch (eIG) { tsIconGlyphFont._f = null; }
         tsIconGlyphFont._s = px;
@@ -1060,6 +1401,24 @@ function tsDrawControl(gr, c, row, cr, y) {
             DT_CENTER | DT_VCENTER | DT_NOPREFIX);
         return { x: mx, y: my, w: mw, h: mh, type: 'menu' };
 
+    } else if (row.kind === 'sizepair') {
+        var ksp = tsK();
+        var vwsp = Math.round(76 * ksp), gsp = Math.round(6 * ksp), chsp = Math.round(28 * ksp);
+        var sepsp = Math.round(18 * ksp);
+        var totsp = vwsp * 2 + gsp * 2 + sepsp;
+        var xsp = right - totsp;
+        var ysp = y + Math.round((row.h - chsp) / 2);
+        var wBox = { x: xsp, y: ysp, w: vwsp, h: chsp };
+        var hBox = { x: xsp + vwsp + gsp + sepsp + gsp, y: ysp, w: vwsp, h: chsp };
+        var vwv = 0, vhv = 0;
+        try { vwv = tsInt(row.getW(), 0); } catch (eSP1) { vwv = 0; }
+        try { vhv = tsInt(row.getH(), 0); } catch (eSP2) { vhv = 0; }
+        gr.FillSolidRect(wBox.x, ysp, vwsp, chsp, tsMouseIn(wBox.x, ysp, vwsp, chsp) ? c.ctrlBgHover : c.ctrlBg);
+        tsText(gr, vwv > 0 ? vwv + ' px' : '宽', tsFont('min1'), c.value, wBox.x, ysp, vwsp, chsp, DT_CENTER | DT_VCENTER | DT_NOPREFIX);
+        tsText(gr, '\u00D7', tsFont('min1'), c.sub, xsp + vwsp + gsp, ysp, sepsp, chsp, DT_CENTER | DT_VCENTER | DT_NOPREFIX);
+        gr.FillSolidRect(hBox.x, ysp, vwsp, chsp, tsMouseIn(hBox.x, ysp, vwsp, chsp) ? c.ctrlBgHover : c.ctrlBg);
+        tsText(gr, vhv > 0 ? vhv + ' px' : '高', tsFont('min1'), c.value, hBox.x, ysp, vwsp, chsp, DT_CENTER | DT_VCENTER | DT_NOPREFIX);
+        return { x: xsp, y: ysp, w: totsp, h: chsp, type: 'sizepair', wBox: wBox, hBox: hBox };
     } else if (row.kind === 'step') {
         var kk = tsK();
         var bw = Math.round(28 * kk), vw = Math.round(78 * kk);
@@ -1081,7 +1440,7 @@ function tsDrawControl(gr, c, row, cr, y) {
             DT_CENTER | DT_VCENTER | DT_NOPREFIX | DT_END_ELLIPSIS);
         gr.FillSolidRect(plus.x, sy, bw, chh, tsMouseIn(plus.x, sy, bw, chh) ? c.ctrlBgHover : c.ctrlBg);
         tsText(gr, '+', tsFont('plus1'), c.text, plus.x, sy, bw, chh, DT_CENTER | DT_VCENTER | DT_NOPREFIX);
-        return { x: sx, y: sy, w: tot, h: chh, type: 'step', minus: minus, plus: plus };
+        return { x: sx, y: sy, w: tot, h: chh, type: 'step', minus: minus, plus: plus, value: { x: sx + bw + gap, y: sy, w: vw, h: chh } };
 
     } else if (row.kind === 'slider') {
         var ks = tsK();
@@ -1138,7 +1497,7 @@ function tsDrawControl(gr, c, row, cr, y) {
     } else if (row.kind === 'btn3') {
         var tri3 = tsDrawTriButtons(gr, c, row, right, y, tsK());
         return { x: tri3.x, y: tri3.y, w: tri3.w, h: tri3.h, type: 'btn3', items: tri3.items };
-    
+
     } else if (row.kind === 'menu_toggle') {
         var km = tsK();
         var tw2 = Math.round(100 * km), th2 = Math.round(42 * km);
@@ -1227,6 +1586,36 @@ function tsDrawControl(gr, c, row, cr, y) {
         }
         return { x: tx, y: ty, w: tw, h: th, type: 'toggle' };
 
+    } else if (row.kind === 'toggle3') {
+        var k3t = tsK();
+        var items3 = row.items || [];
+        var n3 = items3.length;
+        var left3 = cr.x + 16;
+        var right3 = cr.x + cr.w - 12;
+        var gap3t = Math.round(12 * k3t);
+        var colW3 = Math.max(40, Math.floor((right3 - left3 - gap3t * Math.max(0, n3 - 1)) / Math.max(1, n3)));
+        var sw3 = Math.round(42 * k3t);
+        var mf3 = tsMdl2Font();
+        var cells3 = [];
+        for (var i3t = 0; i3t < n3; ++i3t) {
+            var item3 = items3[i3t] || {};
+            var cx3 = left3 + i3t * (colW3 + gap3t);
+            var on3 = false;
+            try { on3 = !!item3.get(); } catch (eT3G) { on3 = false; }
+            var hov3 = tsMouseIn(cx3, y, colW3, row.h);
+            var lw3 = Math.max(1, colW3 - sw3 - Math.round(6 * k3t));
+            var tw3 = Math.min(lw3, tsTextW(gr, item3.label || '', tsFont('normal')));
+            tsText(gr, item3.label || '', tsFont('normal'), c.text, cx3, y, tw3 + 2, row.h,
+                DT_LEFT | DT_VCENTER | DT_NOPREFIX | DT_END_ELLIPSIS);
+            var tx3 = cx3 + tw3 + Math.round(6 * k3t);
+            var ty3 = y + Math.round((row.h - Math.round(42 * k3t)) / 2);
+            var glyph3 = on3 ? '\uF19F' : '\uF19E';
+            var gcol3 = on3 ? c.on : (hov3 ? c.text : c.sub);
+            if (mf3) tsText(gr, glyph3, mf3, gcol3, tx3, ty3, sw3, Math.round(42 * k3t), DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+            cells3.push({ x: cx3, y: y, w: colW3, h: row.h, i: i3t });
+        }
+        return { x: left3, y: y, w: right3 - left3, h: row.h, type: 'toggle3', items: cells3 };
+
     } else if (row.kind === 'button') {
         var btxt = row.button || '打开';
         var bwd = Math.max(90, Math.round(tsTextW(gr, btxt, tsFont('min1'))) + 34);
@@ -1268,13 +1657,16 @@ function tsDrawScrollbar(gr, c, cr) {
     gr.FillSolidRect(ww - gm.w, gm.y, gm.w, gm.h, col);
 }
 
-
 function tsHitAt(x, y) {
     var cr = tsContentRect();
-    if (x < cr.x - 4 || x > cr.x + cr.w + 4) return null;
-    if (y < cr.y || y > cr.y + cr.h) return null;
     for (var i = 0; i < g_ts.hits.length; ++i) {
         var h = g_ts.hits[i];
+        if (h.kind === 'tab') {
+            if (x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h) return h;
+            continue;
+        }
+        if (x < cr.x - 4 || x > cr.x + cr.w + 4) continue;
+        if (y < cr.y || y > cr.y + cr.h) continue;
         if (y >= h.y && y < h.y + h.h) return h;
     }
     return null;
@@ -1311,8 +1703,31 @@ function tsHitControl(hit, x, y) {
 
 function tsRowClickable(hit) {
     if (!hit || !hit.kind) return false;
-    return hit.kind === 'toggle' || hit.kind === 'menu' || hit.kind === 'button' ||
-        hit.kind === 'heading' || hit.kind === 'tri';
+    return hit.kind === 'toggle' || hit.kind === 'toggle3' || hit.kind === 'menu' || hit.kind === 'button' ||
+        hit.kind === 'tab' || hit.kind === 'tri' || hit.kind === 'sizepair';
+}
+
+function tsSelectSection(id) {
+    if (!id || g_ts.section === id) return;
+    var cur = tsTabCurrentRect();
+    var to = null;
+    var items = g_ts.tabItems || [];
+    for (var i = 0; i < items.length; ++i) {
+        if (items[i].id === id) { to = items[i]; break; }
+    }
+    if (cur && to && (Math.abs(to.x - cur.x) > 0.2 || Math.abs(to.w - cur.w) > 0.2)) {
+        g_ts.tabAnim = {
+            fromX: cur.x, fromW: cur.w,
+            toX: to.x, toW: to.w, y: to.y, h: to.h,
+            start: Date.now(), dur: 220
+        };
+        tsTabAnimKick();
+    }
+    g_ts.section = id;
+    g_ts.rows = null;
+    g_ts.scroll = 0;
+    tsSaveCfg();
+    window.Repaint();
 }
 
 function tsScrollTo(y) {
@@ -1426,15 +1841,6 @@ function tsOpenListMenu(labels, cur, x, y, onPick) {
 function tsApplyClick(hit, row, x, y) {
     if (!row) return;
 
-    if (row.kind === 'heading') {
-        var key = row.sec || row.id;
-        g_ts.collapsed[key] = !g_ts.collapsed[key];
-        g_ts.rows = null;
-        tsSaveCfg();
-        window.Repaint();
-        return;
-    }
-
     if (row.kind === 'tri') {
         var its = (hit.ctrl && hit.ctrl.items) ? hit.ctrl.items : [];
         for (var k = 0; k < its.length; ++k) {
@@ -1484,7 +1890,7 @@ function tsApplyClick(hit, row, x, y) {
         }
         return;
     }
-    
+
     if (row.kind === 'iconbar') {
         var ci = hit.ctrl || {};
         var listI = ci.items || [];
@@ -1567,11 +1973,44 @@ function tsApplyClick(hit, row, x, y) {
         return;
     }
 
+    if (row.kind === 'sizepair') {
+        var cs = hit.ctrl;
+        if (!cs || !(x >= cs.x && x < cs.x + cs.w && y >= cs.y && y < cs.y + cs.h)) return;
+        var isH = (cs.hBox && x >= cs.hBox.x);
+        var curSp = 0;
+        try { curSp = tsInt(isH ? row.getH() : row.getW(), 0); } catch (eSZ0) { curSp = 0; }
+        var rawSp = null;
+        try {
+            rawSp = utils.InputBox(window.ID,
+                isH ? '输入窗口高度（客户区逻辑像素，0＝不改）' : '输入窗口宽度（客户区逻辑像素，0＝不改）',
+                '窗口尺寸', String(curSp), false);
+        } catch (eSZ1) { rawSp = null; }
+        if (rawSp === null || rawSp === undefined) return;
+        var nvSp = tsInt(String(rawSp).replace(/[^\d]/g, ''), curSp);
+        if (nvSp < 0) nvSp = 0;
+        if (nvSp > 7680) nvSp = 7680;
+        if (nvSp === curSp) return;
+        try { if (isH) row.setH(nvSp); else row.setW(nvSp); } catch (eSZ2) {   }
+        window.Repaint();
+        return;
+    }
     if (row.kind === 'step') {
         var c = hit.ctrl;
         var cur = 0;
         try { cur = tsInt(row.get(), 0); } catch (e2) { cur = 0; }
         var nv = cur;
+        if (row.ask && c.value && x >= c.value.x && x < c.value.x + c.value.w && y >= c.value.y && y < c.value.y + c.value.h) {
+            var inp = null;
+            try { inp = utils.InputBox(window.ID, '直接输入数值', String(row.label || ''), String(cur), false); } catch (eIn) { inp = null; }
+            if (inp === null || inp === undefined) return;
+            var nvIn = tsInt(String(inp).replace(/[^\d-]/g, ''), cur);
+            if (row.min !== undefined) nvIn = Math.max(row.min, nvIn);
+            if (row.max !== undefined) nvIn = Math.min(row.max, nvIn);
+            if (nvIn === cur) return;
+            try { row.set(nvIn); } catch (eIn2) {   }
+            window.Repaint();
+            return;
+        }
         if (c.plus && x >= c.plus.x && x < c.plus.x + c.plus.w) nv = cur + tsInt(row.step, 1);
         else if (c.minus && x >= c.minus.x && x < c.minus.x + c.minus.w) nv = cur - tsInt(row.step, 1);
         else return;
@@ -1591,6 +2030,23 @@ function tsApplyClick(hit, row, x, y) {
         return;
     }
 
+    if (row.kind === 'toggle3') {
+        var ct3 = hit.ctrl;
+        var its3 = (ct3 && ct3.items) ? ct3.items : [];
+        for (var iT3 = 0; iT3 < its3.length; ++iT3) {
+            if (x >= its3[iT3].x && x < its3[iT3].x + its3[iT3].w) {
+                var itemT3 = (row.items || [])[its3[iT3].i];
+                if (!itemT3) return;
+                var nv3 = 1;
+                try { nv3 = itemT3.get() ? 0 : 1; } catch (eT3V) { nv3 = 1; }
+                try { itemT3.set(nv3); } catch (eT3S) {   }
+                window.Repaint();
+                return;
+            }
+        }
+        return;
+    }
+
     if (row.kind === 'button') {
         try { if (row.action) row.action(); } catch (e6) {   }
         window.Repaint();
@@ -1606,7 +2062,6 @@ function tsReloadAll() {
         try { reloadPanelSafe(); } catch (e3) {   }
     }, 350);
 }
-
 
 var g_ts_poll = 0;
 function tsPollStart() {
@@ -1629,19 +2084,16 @@ function on_size(w, h) {
     wh = Math.max(1, h);
 }
 
-function tsPseudoOn() {
-    try {
-        if (window.SupportPseudoTransparency !== true &&
-            window.SupportPseudoTransparency !== true) window.SupportPseudoTransparency = true;
-    } catch (ePT) {   }
-}
-
 function on_paint(gr) {
     if (!ww || !wh) return;
-    tsPseudoOn();
     var c = tsColors();
+    var fwOnTS = false;
     try {
-        if (typeof fw_sharedOn === 'function' && !fw_sharedOn()) {
+        fwOnTS = (typeof fw_sharedOn === 'function') ? !!fw_sharedOn() : false;
+        if (window.SupportPseudoTransparency !== fwOnTS) window.SupportPseudoTransparency = fwOnTS;
+    } catch (ePTTS) {   }
+    try {
+        if (!fwOnTS) {
             var bgOwnTS = (c && c.bg !== undefined && c.bg !== null)
                 ? c.bg
                 : ((colors && colors.normal_bg !== undefined && colors.normal_bg !== null)
@@ -1741,6 +2193,10 @@ function on_mouse_lbtn_up(x, y, m) {
     if (downId && downId !== hit.id) return;    
     if (!tsHitControl(hit, x, y) && !tsRowClickable(hit)) return;
 
+    if (hit.kind === 'tab') {
+        tsSelectSection(hit.section);
+        return;
+    }
     var row = tsRowById(hit.id);
     if (!row) return;
     tsApplyClick(hit, row, x, y);
@@ -1854,8 +2310,9 @@ function on_notify_data(name, info) {
             window.Repaint();
             break;
         case 'fullscreenWallpaper':
+            try { fw_setOn(info); } catch (eFWSet) {   }
             try {
-                window.SupportPseudoTransparency = (typeof fw_sharedOn === 'function' && fw_sharedOn());
+                window.SupportPseudoTransparency = (info === true || Number(info) === 1);
                 if (typeof get_colors_global === 'function') get_colors_global();
             } catch (eFW) {   }
             window.Repaint();
@@ -1960,7 +2417,6 @@ function on_notify_data(name, info) {
     }
 }
 
-
 try { get_font(); } catch (eFont) {   }
 
 tsLoadCfg();
@@ -1979,7 +2435,6 @@ try {
     window.SetTimeout(tsAnnounce, 800);
     window.SetTimeout(tsAnnounce, 2500);
 } catch (eAnn) {   }
-
 
 var TS_UPD_MANIFEST_URLS = [
     'https://raw.githubusercontent.com/zjpjp/foobar2000-Eole-dui/main/update_manifest.json',

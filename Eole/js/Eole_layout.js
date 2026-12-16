@@ -2,6 +2,16 @@
 
 try { window.EraseOnRepaint = false; } catch (eEO) {   }
 
+var g_fwDrawModeOk = 0;
+try {
+    window.DrawMode = 1;
+    var __fwProbe = d2d.Effect('{1feb6d69-2fe6-4ac9-8c58-1d7f93e7a6a5}');
+    if (__fwProbe) g_fwDrawModeOk = 1;
+    else throw new Error('d2d probe failed');
+} catch (eDMfs) {
+    g_fwDrawModeOk = 0;
+    try { window.DrawMode = 0; } catch (eDM2) {   }
+}
 try {
     include(fb.ProfilePath + 'Eole\\js\\theme_common.js');
 } catch (e) {   }
@@ -36,18 +46,11 @@ var previousLayout = "";
 var g_layoutScaleFactor = -1;
 
 function layoutScaleModeRaw() {
-    var mode = -1;
     try {
-        var list = utils.Glob(fb.ProfilePath + 'Eole\\eole-settings\\INTERFACESCALING_*');
-        if (list && list.length) {
-            for (var i = 0; i < list.length; ++i) {
-                var nm = String(list[i]);
-                var m = parseInt(nm.substring(nm.length - 1), 10);
-                if (m >= 0 && m <= 5) { mode = m; break; }
-            }
-        }
-    } catch (eGM) { mode = -1; }
-    return mode;
+        var mode = Number(eoleSetting('INTERFACESCALING', -1));
+        if (mode >= 0 && mode <= 5) return mode;
+    } catch (eGM) {   }
+    return -1;
 }
 
 function layoutQuantFactor(v) {
@@ -106,7 +109,6 @@ function railBreakWNow() {
     return base + Math.max(0, railExpandedWNow() - baseW);
 }
 
-
 var mode5Video = false;
 
 function videoNow() {
@@ -127,7 +129,6 @@ function mode5Refresh() {
     }, 0);
 }
 
-
 var mdFullscreen = false;
 
 var videoFullscreen = false;
@@ -139,9 +140,9 @@ var g_lyricsSpecH = 0;
 var g_lyricsTitleH = -1;
 
 var FINGERPRINT_KEYS = ['MAINPANEL', 'LAYOUT', 'COMPACTTITLEBAR', 'SIDEBARCOLLAPSED', 'SIDEBARWIDEBAR',
-    'LIBRARYFILTER', 'LIBRARYFILTERWIDTH',
-    'LIBRARYTREE', 'PLAYLISTPANELWIDTH', 'FILTERSPANEL', 'FILTER1', 'FILTER2', 'FILTER3', 'LYRICS',
-    'NOWPLAYINGLIB', 'NOWPLAYINGPLAYLIST', 'NOWPLAYINGBIO', 'NOWPLAYINGLXBOX', 'RIGHTPLAYLISTWIDTH',
+    'LIBRARYFILTER',
+    'LIBRARYTREE', 'FILTERSPANEL', 'FILTER1', 'FILTER2', 'FILTER3', 'LYRICS',
+    'NOWPLAYINGLIB', 'NOWPLAYINGPLAYLIST', 'NOWPLAYINGBIO', 'NOWPLAYINGLXBOX',
     'COVERPANELBIG', 'COVERPANELMINI', 'MINICONTROLBAR', 'SHOWTRACKINFOBIG', 'SHOWTRACKINFOSMALL',
     'TRACKINFOSLIB', 'TRACKINFOSPLAYLIST', 'TRACKINFOSBIO', 'TRACKINFOSLXBOX', 'TRACKINFOSMDROP',
     'NOWPLAYINGMDROP', 'TRACKINFOSTEXT', 'NOWPLAYINGMPV', 'TRACKINFOSMPV',
@@ -153,9 +154,9 @@ function nowPlayingDefault(suffix) {
     return (v === undefined) ? 1 : v;
 }
 
-
 var g_winMinKey = '';
 function applyWindowMinSize(mini) {
+
     var key = mini ? 'mini' : 'full';
     if (key === g_winMinKey) return;
     g_winMinKey = key;
@@ -187,7 +188,6 @@ function snapshot() {
     }
     return out.join(',');
 }
-
 
 function arrange(arg) {
     var plan = [];
@@ -224,7 +224,9 @@ function arrange(arg) {
 
     var fp = snapshot();
     if (fp !== null) {
-        var layoutKey = w + ":" + h + ":" + fp + ":" + railExpandedWNow() + ":" + g_tiSpecReserve + ":" + g_lyricsSpecH + ":" + g_lyricsTitleH;
+        var pctSig = '';
+        try { var _pg = eolePctRead(); pctSig = _pg.l + ':' + _pg.m + ':' + _pg.r; } catch (ePS) { pctSig = ''; }
+        var layoutKey = w + ":" + h + ":" + fp + ":" + railExpandedWNow() + ":" + g_tiSpecReserve + ":" + g_lyricsSpecH + ":" + g_lyricsTitleH + ":" + pctSig;
         if (arg !== 'force' && layoutKey === previousLayout) return;
         previousLayout = layoutKey;
     }
@@ -255,7 +257,7 @@ function arrange(arg) {
 
     var suffix = ['LIB', 'PLAYLIST', 'BIO', 'LXBOX', 'MDROP', 'MPV', 'THEME'][mode] || 'LIB';
     var right = mini ? w : eoleSetting('NOWPLAYING' + suffix, nowPlayingDefault(suffix)) ?
-        Math.min(esPx(eoleSetting('RIGHTPLAYLISTWIDTH', 210)), Math.floor(w * 0.4)) : 0;
+        Math.min(eolePanelWidthPx('r', w), Math.floor(w * 0.4)) : 0;
     var mainWidth = w - right - railW;
 
     var panelCount = 0;
@@ -400,13 +402,13 @@ function arrange(arg) {
 
     if (!mini) {
         if (mode === 0) {
-            var left = eoleSetting('LIBRARYFILTER', 1) ? Math.min(esPx(eoleSetting('LIBRARYFILTERWIDTH', 180)), mainWidth * 0.4) : 0;
+            var left = eoleSetting('LIBRARYFILTER', 1) ? Math.min(eolePanelWidthPx('l', w), mainWidth * 0.6) : 0;
             mp(eoleSetting('LIBRARYTREE', 1) ? ['LibraryTree', 'LibraryFilter'] : ['LibraryFilter', 'LibraryTree'],
                 0, top, left, bodyHeight);
             mp('GraphicBrowser', left, top, mainWidth - left, bodyHeight);
 
         } else if (mode === 1) {
-            var manager = Math.min(esPx(eoleSetting('PLAYLISTPANELWIDTH', 180)), mainWidth * 0.35);
+            var manager = Math.min(eolePanelWidthPx('m', w), mainWidth * 0.6);
             mp('SmoothPlaylistManager', 0, top, manager, bodyHeight);
             var area = mainWidth - manager, filterMode = eoleSetting('FILTERSPANEL', 3);
             var filterHeight = bodyHeight * ([0, .2, .3, .4, .6, 1][filterMode] || 0);
@@ -463,7 +465,7 @@ function arrange(arg) {
         } else if (mode === 6) {
             mp('ThemeSettings', 0, top, mainWidth, bodyHeight) ||
                 (function () {
-                    var left = eoleSetting('LIBRARYFILTER', 1) ? Math.min(esPx(eoleSetting('LIBRARYFILTERWIDTH', 180)), mainWidth * 0.4) : 0;
+                    var left = eoleSetting('LIBRARYFILTER', 1) ? Math.min(eolePanelWidthPx('l', w), mainWidth * 0.6) : 0;
                     mp(eoleSetting('LIBRARYTREE', 1) ? ['LibraryTree', 'LibraryFilter'] : ['LibraryFilter', 'LibraryTree'],
                         0, top, left, bodyHeight);
                     mp('GraphicBrowser', left, top, mainWidth - left, bodyHeight);
@@ -620,10 +622,10 @@ function on_colours_changed() {
     try { window.NotifyOthers('eole_theme_dark', 'wall|' + (fw_isDark() ? '1' : '0')); } catch (eB) {   }
 }
 
-function relayoutSoon() {
+function relayoutSoon(force) {
     window.SetTimeout(function () {
         try { wallGlassAll(false); } catch (eGA) {   }
-        try { arrange(); } catch (eA2) {   }
+        try { arrange(force ? 'force' : undefined); } catch (eA2) {   }
     }, 0);
 }
 
@@ -642,6 +644,9 @@ function darkApply(area, val) {
 }
 
 function on_notify_data(name, info) {
+	if (name === 'eole_panel_pct') { try { g_eolePct = { l: Number(info[0]), r: Number(info[1]), m: Number(info[2]) }; if (!isFinite(g_eolePct.l) || !isFinite(g_eolePct.r) || !isFinite(g_eolePct.m)) g_eolePct = null; } catch (ePP) { g_eolePct = null; } try { relayoutSoon(true); } catch (ePP2) {   } return; }
+	if (name === 'eole_window_size') { try { var _ws = (info && info.length) ? info : []; eoleClientSizeApply(_ws[0], _ws[1]); } catch (eWS) {   } return; }
+	if (name === 'eole_frame_style') { try { winCfgAppliedSig = ''; winCfgApply(winCfgRead()); } catch (eFS) {   } return; }
 	if (name === 'eole_theme_dark') { var _s = String(info === undefined ? '' : info), _i = _s.indexOf('|'), _a = (_i >= 0 ? _s.substring(0, _i) : _s), _v = ((_i >= 0 ? _s.substring(_i + 1) : '') === '1'); darkApply(_a, _v); return; }
 	if (typeof syncStateFromNotify === 'function' && syncStateFromNotify(name, info)) return;
     if (fw_onNotify(name, info)) return;
@@ -796,7 +801,7 @@ function wallEnsure(force, qOverride) {
         var __built = low ? fw_buildWallpaper(w, h, np, qOverride) : fw_buildWallpaper(w, h, np);
         wallImg = __built || __wallOld;
         wallKey = __built ? cacheKey : "";
-        
+
         if (!__built) wallFailAt = (new Date()).getTime();
     } catch (e2) {
         wallImg = __wallOld;
@@ -807,7 +812,6 @@ function wallEnsure(force, qOverride) {
     }
     return wallImg;
 }
-
 
 function wallQueue(ms, soft) {
     if (wallTimer) { clearTimeout(wallTimer); wallTimer = 0; }
@@ -821,7 +825,7 @@ function wallQueue(ms, soft) {
             try { same = wallKeySame(); } catch (eK) { same = false; }
             if (same) {
                 try { window.Repaint(); } catch (eR0) {   }
-                
+
                 return;
             }
         }
@@ -891,7 +895,10 @@ function on_paint(gr) {
         gr.FillSolidRect(0, 0, w, h, bg);
         return;
     }
-    gr.SetSmoothingMode(0);
+    try { gr.SetSmoothingMode(0); } catch (eSM) {   }
+    if (g_fwDrawModeOk) {
+        try { gr.FillSolidRect(0, 0, w, h, fw_isDark() ? GetGrey(30) : GetGrey(255)); } catch (eBase) {   }
+    }
     fw_drawWallpaper(gr, w, h, wallImg);
 }
 
@@ -915,7 +922,11 @@ window.SetTimeout(arrange, 30);
 window.SetTimeout(arrange, 150);
 
 window.SetTimeout(function () {
-    try { fwSeedShared(); } catch (e) {   }
+    var seededOn = null;
+    try { seededOn = fwSeedShared(); } catch (e) { seededOn = null; }
+    if (typeof seededOn === 'boolean') {
+        try { window.NotifyOthers("fullscreenWallpaper", seededOn); } catch (eN) {   }
+    }
     try { if (fw_sharedOn()) wallQueue(0); } catch (eF) {   }
 }, 300);
 
@@ -950,4 +961,3 @@ function videoFrameApply() {
     try { wallQueue(0); } catch (eVF2) {   }
 }
 window.SetInterval(videoFrameApply, 500);
-

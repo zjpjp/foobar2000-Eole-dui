@@ -5,8 +5,8 @@
 ;   不勾 → 便携安装：配置写入 <foobar2000 目录>\profile；主题放 <同目录>\themes
 ; 组件与 payload 按所选目录里 foobar2000.exe 的位数自动二选一。
 ; ============================================================
-#define MyAppName "Eole&Lxbox"
-#define MyAppVersion "V2.2.5"
+#define MyAppName "Eole & Lxbox"
+#define MyAppVersion "V2.2.6"
 #define MyAppPublisher "zjpjp"
 #define MyAppURL "https://github.com/zjpjp/foobar2000-Eole-dui"
 #define Src "C:\Users\Administrator\Documents\GitHub\foobar2000-Eole-dui"
@@ -15,13 +15,13 @@
 
 [Setup]
 AppId={{8E1F4A52-6B0D-4E6E-9A3B-E01E00000001}
-AppName=Eole&Lxbox
-AppVersion=V2.2.5
-AppVerName=Eole&Lxbox V2.2.5
-AppPublisher=zjpjp（QQ 414901338）
+AppName=Eole & Lxbox
+AppVersion=V2.2.6
+AppVerName=Eole & Lxbox V2.2.6
+AppPublisher=zjpjp（qq 414901338）
 AppCopyright=(C) 2020-2026 Ottodix & zjpjp (x64/x86)
 AppPublisherURL=https://github.com/zjpjp/foobar2000-Eole-dui
-VersionInfoVersion=2.2.5.0
+VersionInfoVersion=2.2.6.0
 VersionInfoProductVersion={#BuildDate}
 DefaultDirName={code:GetDefaultFb2kRoot}
 UsePreviousAppDir=yes
@@ -29,7 +29,7 @@ AppendDefaultDirName=no
 DirExistsWarning=no
 DisableProgramGroupPage=yes
 OutputDir=release
-OutputBaseFilename=Eole&Lxbox_setup
+OutputBaseFilename=Eole & Lxbox_setup
 SetupIconFile={#Src}\assets\setup.ico
 Compression=lzma2/max
 SolidCompression=yes
@@ -47,9 +47,8 @@ Name: "full"; Description: "完整安装（全部组件）"
 Name: "custom"; Description: "自定义安装（自行勾选组件）"; Flags: iscustom
 
 [Tasks]
-; 安装模式：只有一个勾选项，勾＝标准安装、不勾＝便携安装，不存在“两个都勾”
+; 安装模式：只有一个勾选项，勾＝标准安装、不勾＝便携安装。
 Name: "stdmode"; Description: {#MESS_STD}; GroupDescription: "安装模式："; Flags: unchecked
-; 附加选项（默认都不勾）
 Name: "openfolder"; Description: "安装完成后打开配置文件夹"; GroupDescription: "附加选项："; Flags: unchecked
 Name: "launchfb";   Description: "安装完成后启动 foobar2000";       GroupDescription: "附加选项："; Flags: unchecked
 

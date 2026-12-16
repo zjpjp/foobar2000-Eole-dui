@@ -4,7 +4,6 @@
 
   var NM = global.NM = global.NM || {};
 
-  /* ------------------------- UTF-8 ------------------------- */
   var _enc = global.TextEncoder ? new global.TextEncoder() : null;
   var _dec = global.TextDecoder ? new global.TextDecoder('utf-8') : null;
 
@@ -34,7 +33,6 @@
     try { return decodeURIComponent(escape(s)); } catch (e) { return s; }
   }
 
-  
   function toBytes(input) {
     if (input == null) return new Uint8Array(0);
     if (input instanceof Uint8Array) return input;
@@ -95,7 +93,6 @@
     return out;
   }
 
-  /* ------------------------- MD5 ------------------------- */
   var MD5_K = new Int32Array([
     0xd76aa478, 0xe8c7b756, 0x242070db, 0xc1bdceee, 0xf57c0faf, 0x4787c62a, 0xa8304613, 0xfd469501,
     0x698098d8, 0x8b44f7af, 0xffff5bb1, 0x895cd7be, 0x6b901122, 0xfd987193, 0xa679438e, 0x49b40821,
@@ -153,7 +150,6 @@
 
   function md5(input) { return toHex(md5Bytes(input)); }
 
-  /* ------------------------- SHA-256 ------------------------- */
   var SHA256_K = new Int32Array([
     0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
     0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
@@ -209,7 +205,6 @@
     return out;
   }
 
-  /* ------------------------- SHA-1 ------------------------- */
   function sha1Bytes(input) {
     var bytes = toBytes(input);
     var len = bytes.length;
@@ -248,7 +243,6 @@
     return out;
   }
 
-  /* ------------------------- AES ------------------------- */
   function rotl8(x, n) { return ((x << n) | (x >>> (8 - n))) & 0xff; }
 
   var SBOX = new Uint8Array(256);
@@ -392,7 +386,6 @@
     return bytes.subarray(0, bytes.length - pad);
   }
 
-  
   function aesEncrypt(data, mode, key, iv) {
     var m = parseMode(mode);
     var k = normalizeKeyLike(key);
@@ -450,7 +443,6 @@
     return unp.buffer.slice(unp.byteOffset, unp.byteOffset + unp.byteLength);
   }
 
-  
   function randomBytes(n) {
     var out = new Uint8Array(n | 0);
     if (global.crypto && global.crypto.getRandomValues) global.crypto.getRandomValues(out);
@@ -458,7 +450,6 @@
     return asBuffer(out);
   }
 
-  
   function asBuffer(bytes) {
     if (!bytes || typeof bytes !== 'object') return bytes;
     if (typeof bytes.toString === 'function' && bytes.__nmBuffer) return bytes;
@@ -475,7 +466,6 @@
     return bytes;
   }
 
-  
   function bufFrom(data, encoding) {
     if (typeof data === 'string') {
       var e = String(encoding || 'utf-8').toLowerCase();
@@ -513,7 +503,6 @@
     return asBuffer(out);
   }
 
-  
   NM.bytes = {
     utf8Encode: utf8Encode,
     utf8Decode: utf8Decode,

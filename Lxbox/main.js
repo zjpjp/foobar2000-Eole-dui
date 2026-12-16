@@ -1,6 +1,6 @@
 ﻿/*
  * Lxbox · main.js 结构索引（JSplitter 面板入口，单文件维护）
- * 版本 2.2.5 · 15687 行（含本索引 36 行） · 824 个顶层函数 · 2026-12-12
+ * 版本 2.2.6 · 15687 行（含本索引 36 行） · 824 个顶层函数 · 2026-12-12
  * 行号会随改动漂移，检索优先 Grep 函数名；本表给功能域起点与代表函数。
  * 同目录依赖：JavaScript\crypto.js、tagwriter.js、lx.js、providers.js（loadModule 加载，共享全局作用域）。
  *
@@ -35,7 +35,7 @@
  * 面板属性靠 getP/setP 存取，新增属性名一律 lx. 前缀。
  */
 
-var APP_VERSION = '2.2.5';
+var APP_VERSION = '2.2.6';
 window.DefineScript('Lxbox', { version: APP_VERSION });
 
 function getP(k, d) {
@@ -46,7 +46,6 @@ function setP(k, v) {
   try { window.SetProperty(k, v); } catch (e) {}
 }
 
-
 var lxRoot = '';
 try {
   lxRoot = String(fb.ProfilePath || '').replace(/[\\\/]+$/, '') + '\\Lxbox';
@@ -54,7 +53,6 @@ try {
 
 var MODULE_DIRS = [];
 var MODULE_NAMES = ['crypto.js', 'tagwriter.js', 'lx.js', 'providers.js', 'main.js'];
-
 
 function addModuleDir(p) {
   p = String(p || '').replace(/[\\\/]+$/, '');
@@ -166,7 +164,6 @@ try {
 }
 if (!moduleDir && tagWriterDir) moduleDir = tagWriterDir;
 
-
 var NM = window.NM;
 if (!NM) {
   throw new Error('模块已加载但 NM 未初始化（检查 crypto.js / lx.js / providers.js 是否完整）');
@@ -229,14 +226,14 @@ var TAB_DEFS = [
   { key: 'artist', label: '歌手' }
 ];
 var TAB_GAP = 6;
-var TAB_BOX_PAD = 3;      /* 分段控件容器内边距 */
-var HB_BOX_PAD = 3;       /* 右侧图标容器内边距 */
-var TAB_BOX_ARC = 8;      /* 容器圆角 */
-var TAB_SEG_ARC = 6;      /* 滑块圆角 */
+var TAB_BOX_PAD = 3;      
+var HB_BOX_PAD = 3;       
+var TAB_BOX_ARC = 8;      
+var TAB_SEG_ARC = 6;      
 
 function hdRow1H() { return Math.max(26, FONT_BASE + 8); }
 function hdRow2H() { return clamp(FONT_BASE + 10, 22, 28); }
-function brandW() { return Math.max(40, Math.round(hdRow1H() * 2)); }  /* = logo 实际宽度，避免右侧虚位 */
+function brandW() { return Math.max(40, Math.round(hdRow1H() * 2)); }  
 
 function pfBoxW() { return HEAD_SEL_W; }
 
@@ -486,7 +483,6 @@ var PALETTE = {
 var THEME = '';
 var C = {};
 
-/* 0xAARRGGBB */
 function A(colour, alpha) {
   alpha = clamp(Math.round(alpha), 0, 255);
   return ((alpha << 24) | (colour & 0x00FFFFFF)) >>> 0;
@@ -501,6 +497,7 @@ var L = {};
 var tab = clampTab(getP('lx.tab', 0));
 var hidePlatformRow = true;
 var fadeBottom = !!Number(getP('lx.fadeBottom', 1) || 0);
+var altRows = !!Number(getP('lx.altRows', 1) || 0);
 var fixedPlatform = String(getP('lx.fixedPlatform', 'wy') || 'wy');
 
 function platformKnown(p) {
@@ -553,7 +550,7 @@ var hbtnHot = false;
 var rightCollapsed = !!Number(getP('lx.rightCollapsed', 1));
 var sideWUser = Math.max(100, Number(getP('lx.sideW', BOARD_W)) || BOARD_W);
 var rightWUser = Math.max(160, Number(getP('lx.rightW', RIGHT_W)) || RIGHT_W);
-var colDrag = null;          /* { side:'left'|'right', x0, w0 } */
+var colDrag = null;          
 var colHotEdge = '';
 var rightTogHot = false;
 var rightScroll = 0;
@@ -622,7 +619,7 @@ function setCollKeywordOf(kind, kw) {
   collKeywordMem[kind] = String(kw || '');
 }
 
-var overlay = '';          /* '' | 'comments' | 'bio' */
+var overlay = '';          
 
 var overlayName = '';
 var overlaySubject = '';
@@ -655,7 +652,6 @@ var bioId = 0;
 var bioSongsFile = '';
 var bioSongsBusy = false;
 var bioSongsFull = false;
-
 
 var QUALITIES = ['auto', '128k', '320k', 'flac', 'flac24bit',
                  'hires', 'atmos', 'atmos_plus', 'master'];
@@ -943,7 +939,7 @@ function readColour(getter) {
   if (typeof getter !== 'function') return null;
   try {
     var c = getter();
-    if (typeof c === 'number' && isFinite(c) && c !== 0) return c;
+    if (typeof c === 'number' && isFinite(c)) return c;
   } catch (e) {}
   return null;
 }
@@ -991,13 +987,18 @@ function mixColour(a, b, t) {
   return (0xFF000000 | (r << 16) | (g << 8) | bl) >>> 0;
 }
 
+function altRowColour() {
+  try {
+    return A(0x000000, luminanceOf(C.bg) < 0.5 ? 30 : 3);
+  } catch (e) { return A(0x000000, 3); }
+}
+
 function fbUiColours() {
   var inst = -1;
   try { inst = Number(window.InstanceType); } catch (e) { inst = -1; }
   function dui(t) { return readColour(function () { return window.GetColourDUI(t); }); }
   function cui(t) { return readColour(function () { return window.GetColourCUI(t); }); }
 
-  
   var bg = null, fg = null, sel = null, hl = null;
   if (inst === 1) {
     fg = dui(ColorTypeDUI.text); bg = dui(ColorTypeDUI.background);
@@ -1021,16 +1022,16 @@ function fbUiColours() {
   bg = bg & 0xFFFFFF;
   if (fg == null) fg = luminanceOf(bg) >= 0.5 ? 0x1B2028 : 0xE8EEF7;
 
-  return { bg: bg, fg: fg & 0xFFFFFF, sel: sel ? (sel & 0xFFFFFF) : 0,
-           hl: hl ? (hl & 0xFFFFFF) : 0 };
+  return { bg: bg, fg: fg & 0xFFFFFF,
+           sel: sel == null ? null : (sel & 0xFFFFFF),
+           hl: hl == null ? null : (hl & 0xFFFFFF) };
 }
 function paletteFromFb(fbc) {
   var bg = fbc.bg, fg = fbc.fg;
   var light = luminanceOf(bg) >= 0.5;
 
-
-  var accent = (fbc.hl != null && fbc.hl >= 0 && fbc.hl !== 0) ? (fbc.hl & 0xFFFFFF)
-             : ((fbc.sel != null && fbc.sel >= 0 && fbc.sel !== 0) ? (fbc.sel & 0xFFFFFF)
+  var accent = (fbc.hl != null) ? (fbc.hl & 0xFFFFFF)
+             : ((fbc.sel != null) ? (fbc.sel & 0xFFFFFF)
              : (light ? 0x0E7BA6 : 0x4CD6FF));
 
   return {
@@ -1052,19 +1053,43 @@ function paletteFromFb(fbc) {
 
 var THEME_SIG = '';
 
-function fbTextColour() {
-  var fbc = fbUiColours();
-  if (fbc && typeof fbc.fg === 'number' && fbc.fg > 0) return fbc.fg & 0xFFFFFF;
+function parseColourValue(v) {
+  if (typeof v === 'number' && isFinite(v) && v >= 0) return v & 0xFFFFFF;
+  var s = String(v == null ? '' : v).trim();
+  if (!s) return null;
+  var m, hex;
+  if ((m = s.match(/^(?:#|0x)([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i))) {
+    hex = m[1];
+    if (hex.length === 3) hex = hex[0] + hex[0] + hex[1] + hex[1] + hex[2] + hex[2];
+    return parseInt(hex, 16) & 0xFFFFFF;
+  }
+  if (/^\d+$/.test(s)) {
+    var dec = parseInt(s, 10);
+    if (isFinite(dec) && dec >= 0) return dec & 0xFFFFFF;
+  }
+  if ((m = s.match(/^([0-9a-f]{6}|[0-9a-f]{8})$/i)) && /[a-f]/i.test(m[1])) {
+    return parseInt(m[1], 16) & 0xFFFFFF;
+  }
+  return null;
+}
+
+function customTextColour() {
+  try { return parseColourValue(getP('lx.fontColor', '')); } catch (e) { return null; }
+}
+
+function fbTextColour(fbc) {
+  if (!fbc) fbc = fbUiColours();
+  if (fbc && typeof fbc.fg === 'number' && isFinite(fbc.fg)) return fbc.fg & 0xFFFFFF;
   return -1;
 }
 
-function applyFontColour() {
-  var fc = fbTextColour();
-  if (fc < 0) return;
+function applyFontColour(fbc) {
+  var fc = customTextColour();
+  if (fc == null) fc = fbTextColour(fbc);
+  if (fc == null || fc < 0) return;
   var bg = C.bg & 0xFFFFFF;
-  if (Math.abs(luminanceOf(fc) - luminanceOf(bg)) < 0.25) return;
   C.text = (0xFF000000 | fc) >>> 0;
-  C.dim = mixColour(fc, bg, 0.35);
+  C.dim = mixColour(fc, bg, 0.42);
 }
 
 function applyTheme(force) {
@@ -1077,10 +1102,11 @@ function applyTheme(force) {
   if (artOn) {
     sig = 'art|' + t;
   } else {
-    sig = fbc ? ('fb|' + fbc.bg + ',' + fbc.fg + ',' + fbc.sel) : ('own|' + t);
+    sig = fbc ? ('fb|' + fbc.bg + ',' + fbc.fg + ',' + fbc.sel + ',' + fbc.hl) : ('own|' + t);
   }
   sig += '|h' + bgHue();
-  sig += '|t' + fbTextColour();
+  sig += '|t' + (fbc && fbc.fg != null ? (fbc.fg & 0xFFFFFF) : -1);
+  sig += '|fc' + customTextColour();
   if (!force && sig === THEME_SIG && C.text) return false;
   THEME_SIG = sig;
 
@@ -1097,8 +1123,8 @@ function applyTheme(force) {
       for (var k2 in fp) { if (fp.hasOwnProperty(k2)) C[k2] = fp[k2]; }
     }
   }
-  applyHueTint();
-  applyFontColour();
+  if (artOn) applyHueTint();
+  applyFontColour(fbc);
   return true;
 }
 
@@ -2785,7 +2811,6 @@ function writeCoverSidecar(audioPath, coverFile) {
 
 var TAG_WRITER = (NM && NM.tag) ? NM.tag : null;
 
-
 function embedCoverToFile(track, path, coverFile, fields) {
   if (!TAG_WRITER) {
     return { ok: false, unsupported: true, reason: '没有加载 tagwriter.js' };
@@ -2900,7 +2925,6 @@ var BG_A = {
 function btnFill(hot) { return hot ? solidTint(C.btnHot, 200) : solidTint(C.btn, 120); }
 function btnEdge(hot, on) { return on ? A(C.accent, 200) : A(C.line, hot ? 190 : 120); }
 
-/* 胶囊容器底色：与「播放全部」按钮同一套 */
 function cpFill(hot) { return hot ? solidTint(C.btnHot, 200) : solidTint(C.btn, 120); }
 
 var FR = { art: false, hover: false };
@@ -3166,8 +3190,6 @@ function computeLayout() {
     var hright = L.track.x + L.track.w - hpad - 2;
     L.hbtnPlay = { x: hright - 86, y: L.trackHeaderY, w: 86, h: 26 };
   }
-
-
 
   var ovRight = (L.right && L.right.w > 0) ? L.right.x : W;
   L.overlay = { x: 0, y: L.bodyTop, w: Math.max(80, Math.min(W, ovRight)), h: Math.max(0, L.bodyBottom - L.bodyTop) };
@@ -3527,11 +3549,11 @@ var VK_SHIFT_DIGITS = ')!@#$%^&*(';
 
 function vkChar(vkey) {
   var sh = keyPressed(0x10);
-  if (vkey >= 0x41 && vkey <= 0x5A) {                 /* A-Z */
+  if (vkey >= 0x41 && vkey <= 0x5A) {                 
     var c = String.fromCharCode(vkey);
     return sh ? c : c.toLowerCase();
   }
-  if (vkey >= 0x30 && vkey <= 0x39) {                 /* 0-9 */
+  if (vkey >= 0x30 && vkey <= 0x39) {                 
     return sh ? VK_SHIFT_DIGITS.charAt(vkey - 0x30) : String.fromCharCode(vkey);
   }
   if (vkey >= 0x60 && vkey <= 0x69) return String.fromCharCode(vkey - 0x30);
@@ -3555,7 +3577,7 @@ function editKey(vkey) {
   if (vkey === 0x0D) { commitEdit(); return true; }
   if (vkey === 0x1B) { cancelEdit(); return true; }
 
-  if (vkey === 0x08) {          /* Backspace */
+  if (vkey === 0x08) {          
     if (editAll) { editText = ''; editPos = 0; editAll = false; }
     else if (editPos > 0) {
       editText = editText.slice(0, editPos - 1) + editText.slice(editPos);
@@ -3563,7 +3585,7 @@ function editKey(vkey) {
     }
     editBlinkOn = true; repaint(); return true;
   }
-  if (vkey === 0x2E) {          /* Delete */
+  if (vkey === 0x2E) {          
     if (editAll) { editText = ''; editPos = 0; editAll = false; }
     else if (editPos < editText.length) {
       editText = editText.slice(0, editPos) + editText.slice(editPos + 1);
@@ -4418,14 +4440,14 @@ function extOfPath(p) {
 function audioKindOf(b) {
   if (!b || b.length < 4) return '';
   var b0 = b[0] & 0xFF, b1 = b[1] & 0xFF, b2 = b[2] & 0xFF, b3 = b[3] & 0xFF;
-  if (b0 === 0x49 && b1 === 0x44 && b2 === 0x33) return 'mp3';        /* ID3 */
-  if (b0 === 0x66 && b1 === 0x4C && b2 === 0x61 && b3 === 0x43) return 'flac';  /* fLaC */
-  if (b0 === 0x4F && b1 === 0x67 && b2 === 0x67 && b3 === 0x53) return 'ogg';   /* OggS */
-  if (b0 === 0x52 && b1 === 0x49 && b2 === 0x46 && b3 === 0x46) return 'wav';   /* RIFF */
-  if (b0 === 0x4D && b1 === 0x41 && b2 === 0x43 && b3 === 0x20) return 'ape';   /* MAC  */
-  if (b0 === 0x77 && b1 === 0x76 && b2 === 0x70 && b3 === 0x6B) return 'wv';    /* wvpk */
-  if (b0 === 0x46 && b1 === 0x4F && b2 === 0x52 && b3 === 0x4D) return 'aiff';  /* FORM */
-  if (b0 === 0x30 && b1 === 0x26 && b2 === 0xB2 && b3 === 0x75) return 'wma';   /* ASF  */
+  if (b0 === 0x49 && b1 === 0x44 && b2 === 0x33) return 'mp3';        
+  if (b0 === 0x66 && b1 === 0x4C && b2 === 0x61 && b3 === 0x43) return 'flac';  
+  if (b0 === 0x4F && b1 === 0x67 && b2 === 0x67 && b3 === 0x53) return 'ogg';   
+  if (b0 === 0x52 && b1 === 0x49 && b2 === 0x46 && b3 === 0x46) return 'wav';   
+  if (b0 === 0x4D && b1 === 0x41 && b2 === 0x43 && b3 === 0x20) return 'ape';   
+  if (b0 === 0x77 && b1 === 0x76 && b2 === 0x70 && b3 === 0x6B) return 'wv';    
+  if (b0 === 0x46 && b1 === 0x4F && b2 === 0x52 && b3 === 0x4D) return 'aiff';  
+  if (b0 === 0x30 && b1 === 0x26 && b2 === 0xB2 && b3 === 0x75) return 'wma';   
   if (b0 === 0xFF && (b1 & 0xE0) === 0xE0) return 'mp3';
   if (b.length >= 12 && b[4] === 0x66 && b[5] === 0x74 && b[6] === 0x79 && b[7] === 0x70) return 'm4a';
   return '';
@@ -4751,7 +4773,6 @@ function clearCache() {
   setStatus('已清空播放缓存：' + n + ' 项');
 }
 
-
 var withTimeout = NM.lx.withTimeout;
 
 var TAG_TOOL = null;
@@ -4836,7 +4857,6 @@ function genreOf(track) {
   return '';
 }
 
-/* ---------------- 标签写入开关 ---------------- */
 function tagOn(key, def) { return propOn('lx.' + key, def) ? true : false; }
 
 function tagFlags() {
@@ -4875,7 +4895,6 @@ function albumArtistOf(track) {
   }, function () { return ''; });
 }
 
-/* 逐字歌词开着时优先取网易云 yrc，取不到退回普通 LRC */
 function tagLyricText(track) {
   var f = tagFlags();
   if (!f.wordLyric) return fetchLyricText(track);
@@ -4894,8 +4913,6 @@ function tagLyricText(track) {
     return fetchLyricText(track);
   }, function () { return fetchLyricText(track); });
 }
-
-
 
 var txMetaCache = Object.create(null);
 var txMetaInflight = Object.create(null);
@@ -4964,7 +4981,6 @@ function tagMetaOf(track) {
     return out;
   }, function () { return out; });
 }
-
 
 var IC_CHECK = '\uE73A';
 var IC_BOX = '\uE739';
@@ -5295,7 +5311,6 @@ function lxItemCount(idx) {
   return -1;
 }
 
-
 function lxPathOfHandle(h) {
   var p = '';
   try { p = h ? String(h.Path || '') : ''; } catch (e0) { p = ''; }
@@ -5320,7 +5335,6 @@ function lxPlaylistPaths(idx) {
       }
     } catch (e1) { }
 
-    /* ② Count + Item(i) */
     try {
       var cnt = 0;
       try { cnt = Number(list.Count); } catch (e2) { cnt = 0; }
@@ -8523,7 +8537,6 @@ function bioRect() {
   return { x: x, y: 8, w: w, h: hdRow1H() };
 }
 
-
 function headGearRect() {
   if (headCompact()) return null;
   var x0 = tabsEnd() + Math.max(6, TAB_GAP);
@@ -8543,8 +8556,6 @@ function openHeadSettings() {
   setScroll = settingsLayout().maxScroll;
   repaint();
 }
-
-
 
 function headerButtonRect(key) {
   if (key === 'settings') return settingsRect();
@@ -8674,8 +8685,6 @@ function overlayCloseRect() {
   if (overlayHeadH(r) > 0) return { x: r.x + r.w - 34, y: r.y + 4, w: 28, h: 26 };
   return { x: r.x + r.w - 34, y: r.y + 4, w: 24, h: 24 };
 }
-
-
 
 function ensureVisible() {
   if (selected < 0) return;
@@ -8918,8 +8927,8 @@ function toFileUrl(p) {
        .replace(/\?/g, '%3F')
        .replace(/ /g, '%20');
   if (!s) return '';
-  if (s.slice(0, 2) === '//') return 'file://' + s.replace(/^\/+/, '');   /* \\srv\share\… */
-  if (/^[a-zA-Z]:/.test(s)) return 'file:///' + s;                        /* C:\… */
+  if (s.slice(0, 2) === '//') return 'file://' + s.replace(/^\/+/, '');   
+  if (/^[a-zA-Z]:/.test(s)) return 'file:///' + s;                        
   return s.charAt(0) === '/' ? 'file://' + s : 'file:///' + s;
 }
 
@@ -9074,7 +9083,6 @@ function durText(sec) {
   var r = s - m * 60;
   return m + ':' + (r < 10 ? '0' : '') + r;
 }
-
 
 function overlayRowCount() {
   var n = 0;
@@ -9239,7 +9247,6 @@ function buildDiagnosticLines(out, width) {
   });
 }
 
-
 function iconEllipse(gr, cx, cy, r, col, yMin, yMax, ry) {
   ry = ry || r;
   var y0 = Math.floor(cy - ry), y1 = Math.ceil(cy + ry);
@@ -9348,14 +9355,14 @@ function drawHeaderButtons(gr) {
 }
 
 var BRAND = '网络音乐';
-var BRAND_ASPECT = 2;          /* 800 × 400 */
+var BRAND_ASPECT = 2;          
 
 var brandLogo = null;
 var brandLogoChecked = false;
 
 function brandRect() {
   var ir = importRect();
-  return { x: ir.x, y: 8, w: ir.w, h: hdRow1H() };   /* 与胶囊入口同高同基线 */
+  return { x: ir.x, y: 8, w: ir.w, h: hdRow1H() };   
 }
 
 function brandLogoRect(r) {
@@ -9466,7 +9473,7 @@ function drawHeader(gr) {
   drawHeaderButtons(gr);
 }
 
-var sbGeom = {};        /* id -> { x, y, h, total, visible, offset } */
+var sbGeom = {};        
 var sbDrag = null;
 var sbGuard = false;
 var sbHotId = '';
@@ -9619,7 +9626,6 @@ function rebuildPlLen() {
     if (bn2 && !PL_LEN['n:' + bn2]) PL_LEN['n:' + bn2] = d;
   }
 }
-
 
 var rightMode = 'cache';
 var rightCacheHot = false;
@@ -10449,7 +10455,6 @@ function rightCoverCacheClear() {
   rightCoverCache = Object.create(null);
 }
 
-
 var DUR_CACHE = {};
 
 var DUR_SR = {
@@ -10877,6 +10882,7 @@ function drawRightPanel(gr) {
     var on = (i === rightSel);
     var hot = (i === rightHoverRow);
 
+    if (altRows && i % 2 === 0) gr.FillSolidRect(r.x, ry, r.w, RIGHT_ROW_H, altRowColour());
     if (on) drawSelFrame(gr, r.x + 2, ry, r.w - 4, RIGHT_ROW_H, C.accent);
 
     if (i === rightFlashRow) {
@@ -10943,6 +10949,7 @@ function drawBoardList(gr) {
     var ry = L.boardListY + (i - boardScroll) * rh;
     var on = i === boardIndex;
     var hot = i === hoverRow && hoverKind === 'board';
+    if (altRows && i % 2 === 0) gr.FillSolidRect(L.board.x, ry, L.board.w, rh, altRowColour());
     if (on) drawSelFrame(gr, L.board.x, ry, L.board.w, rh, C.accent);
     gr.GdiDrawText(boards[i].name, F.normal, on ? C.accent : C.text,
                    L.board.x + 10, ry, L.board.w - 20, rh, FLAG_LEFT);
@@ -10981,6 +10988,7 @@ function drawCollList(gr) {
     var ry = L.boardListY + (i - collScroll) * rh;
     var on = i === collIndex;
     var hot = i === hoverRow && hoverKind === 'coll';
+    if (altRows && i % 2 === 0) gr.FillSolidRect(L.board.x, ry, L.board.w, rh, altRowColour());
     if (on) drawSelFrame(gr, L.board.x, ry, L.board.w, rh, C.accent);
     var label = String(it.name || '(未命名)');
     var tip = String(it.artist || '');
@@ -11116,7 +11124,6 @@ function bridgeKeyOk(k) {
   return typeof k === 'string' && /^[0-9a-f]{32}$/.test(k);
 }
 
-// 内置便携 Node：固定 Lxbox\node\node.exe，只认这一份，不再回退系统安装的 Node。
 var NODE_MISS_LOGGED = false;
 
 function bridgePortableNodePath() {
@@ -11240,8 +11247,6 @@ function installNodeAction() {
   NODE_INSTALL_BUSY = true;
   setStatus('正在下载内置 Node（约 80 MB，无需管理员，请耐心等待）…');
   repaint();
-  // 下载动辄几十 MB，必须脱离面板生命周期：WshShell 直启、不等待、不设超时。
-  // 之前用 utils.RunCmdAsync(..., 8000)，8 秒超时会终止整个进程树，下载必然中途被杀。
   var psArgs = '-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + script + '"';
   var ok = false;
   try {
@@ -11292,7 +11297,6 @@ function installNodeAction() {
   })();
 }
 
-// 首次发现缺内置 Node：问一次是否下载；失败后 10 分钟内不再自动重试
 function bridgeAutoPrepareNode() {
   if (NODE_INSTALL_BUSY || NODE_AUTO_PREP_DONE) return;
   if (NODE_INSTALL_FAIL_AT && Date.now() - NODE_INSTALL_FAIL_AT < 10 * 60000) return;
@@ -11603,7 +11607,6 @@ function bridgeSpawn(info) {
   var nodeExe = nodeEffectivePath() || info.node;
   var bridgeArgs = '"' + info.app + '" --data "' + info.data + '" --key ' +
                    info.key + ' --sources "' + info.sources + '" --port ' + info.port;
-  // 只用 WshShell 直启：不经 powershell -Command（参数里带双引号会被截断，桥永远起不来）
   try {
     var sh = new ActiveXObject('WScript.Shell');
     sh.Run('"' + nodeExe + '" ' + bridgeArgs, 0, false);
@@ -11639,7 +11642,6 @@ function bridgeEnsureStarted() {
       };
       if (info.rebuilt) setTimeout(go, 900); else go();
     }
-    // 先问一次：桥可能已经在跑（上次留下的），连上就直接复用，不重复起
     bridgeStatusRaw(info).then(function (j) {
       if (j && j.ok) { BRIDGE_ALIVE = true; done(true); return; }
       startIt();
@@ -11652,7 +11654,6 @@ function bridgeEnsureStarted() {
   return p;
 }
 
-// 运行中请求失败：桥可能已经没了，10 秒内只自愈一次
 var BRIDGE_RECOVER_AT = 0;
 function bridgeRecover() {
   var now = Date.now();
@@ -11800,7 +11801,6 @@ setTimeout(function () {
   bridgeEnsureStarted();
 }, 1000);
 
-
 var SEARCH_PAD = 10;
 
 function searchBtnRect() {
@@ -11920,7 +11920,6 @@ function drawSearchBox(gr) {
   if (cr) ctrText(gr, IC_CLOSE, F.mdl2, crHot ? C.text : C.dim, cr);
 }
 
-
 function drawButtons(gr, i) {
   var r = rowButtonRects(i);
   var isHover = hoverRow === i && hoverKind === 'track';
@@ -11976,6 +11975,7 @@ function drawTrackList(gr) {
 
   for (var row = trackScroll; row < rows && row < trackScroll + vis; row++) {
     var ry = L.track.y + (row - trackScroll) * rh;
+    if (altRows && row % 2 === 0) gr.FillSolidRect(L.track.x, ry, L.track.w, rh, altRowColour());
     for (var c = 0; c < n; c++) {
       var i = row * n + c;
       if (i >= tracks.length) break;
@@ -12105,8 +12105,6 @@ function qualityBarHot(x, y) {
   return inRect(qualityRect(), x, y);
 }
 
-/* 胶囊底的下拉框：与标题栏入口同一套圆角观感 */
-/* 一排控件的外包胶囊：按命中矩形取并集 */
 function hitsBox(hits, pad) {
   if (!hits || !hits.length) return null;
   var x0 = 1e9, x1 = -1e9, y0 = 1e9, hh = 0, n = 0, i, r;
@@ -12139,7 +12137,6 @@ function drawGroupBox(gr, box, arc, off) {
   try { gr.SetSmoothingMode(0); } catch (eG3) {}
 }
 
-/* 段内滑块：容器里的一格 */
 function drawSegSlider(gr, r, fill, arc) {
   if (!fill) return;
   var x = r.x + 2, y = r.y + 3, w = r.w - 4, h = r.h - 6;
@@ -12153,8 +12150,6 @@ function drawSegSlider(gr, r, fill, arc) {
   try { gr.SetSmoothingMode(0); } catch (eS2) {}
 }
 
-/* 胶囊按钮：单颗按钮的通用外观 */
-/* 胶囊 / 按钮内文字：按实测字高居中，避免缩放后上下留白不等 */
 function ctrText(gr, t, f, col, r, fl) {
   if (!r) return;
   var th = 0;
@@ -12850,8 +12845,9 @@ function setBgArt(on) {
     dropBackdrop();
   }
   setStatus(on ? '已开启封面背景' : '已关闭封面背景（配色跟随 foobar2000）');
+  g_eraseOwn = null;
   syncEraseMode();
-  repaint();
+  try { window.Repaint(true); } catch (eRepaint) { repaint(); }
 }
 
 function refreshCurrentPage() {
@@ -12861,7 +12857,6 @@ function refreshCurrentPage() {
   else if (isBrowseTab() && collIndex >= 0) loadCollTracks(collIndex);
   else if (isBrowseTab()) runBrowseSearch();
 }
-
 
 function setSlider(o) {
   return { kind: 'slider', inline: true, id: o.id, label: o.label,
@@ -12957,6 +12952,13 @@ function lookSections() {
         options: [['2', '双行'], ['1', '单行']],
         onPick: function (v) {
           if (String(rowLines()) !== String(v)) toggleRowLines();
+          repaint();
+        } },
+      { kind: 'switch', id: 'altrows', label: '交替行背景', value: altRows ? '1' : '0',
+        onPick: function (v) {
+          setProp('lx.altRows', v);
+          altRows = (v === '1');
+          setStatus('交替行背景：' + (altRows ? '开' : '关'));
           repaint();
         } },
       { kind: 'seg', id: 'mbtn', label: '鼠标中键功能', value: mbtnMode(),
@@ -14479,7 +14481,7 @@ function on_mouse_move(x, y, mask) {
     else { colDragTo(x); return; }
   }
 
-  var drawHover = true;   /* hover 已统一，恒为真，保留为开关位 */
+  var drawHover = true;   
 
   if (setOpen || overlay) {
     if (sbDrag) {
@@ -14776,7 +14778,7 @@ function on_mouse_lbtn_down(x, y) {
       startScrollbarDragAt(x, y);
       return true;
     }
-    /* card */
+    
     if (setOpen) return settingsMouseDown(x, y);
     startScrollbarDragAt(x, y);
     return true;
@@ -14878,7 +14880,6 @@ function on_mouse_lbtn_up(x, y) {
     multiToggle(ck, keyPressed(0x10));
     return;
   }
-
 
   for (var b = 0; b < HEAD_BTNS.length; b++) {
     var btn = HEAD_BTNS[b];
@@ -15176,7 +15177,7 @@ function on_key_down(vkey) {
 
   if (editKind && editKey(vkey)) return;
 
-  if (vkey === 0x1B) {          // Esc
+  if (vkey === 0x1B) {
     if (setOpen) { closeSettings(); return; }
     if (overlay) closeOverlay();
     return;
@@ -15208,7 +15209,7 @@ function on_key_down(vkey) {
     return;
   }
 
-  if (vkey === 0xBF) {          // /
+  if (vkey === 0xBF) {
     if (isBrowseTab()) openBrowseSearch();
     else openSearch();
     return;
@@ -15221,7 +15222,7 @@ function on_key_down(vkey) {
     toggleBio();
     return;
   }
-  if (vkey === 0x74) {          // F5
+  if (vkey === 0x74) {
     reloadSources();
     return;
   }

@@ -72,7 +72,7 @@ class DldWikipedia {
 		this.searchItem = p_searchItem;
 		if (this.init) {
 			this.album = p_album;
-			if (p_type == '!stndBio') this.aridType = 2; // !stndBio recording or release methods can't be used
+			if (p_type == '!stndBio') this.aridType = 2;
 			this.artist = p_artist;
 			this.focus = p_focus;
 			this.force = p_force;
@@ -97,7 +97,7 @@ class DldWikipedia {
 				this.ar_mbid = $.eval('$trim($if3(%musicbrainz_artistid%,%musicbrainz artist id%,))', this.focus);
 				if (!this.ar_mbid || this.ar_mbid.length != 36) {
 					const related_artists = $.jsonParse(`${cfg.storageFolder.replace('{BA9557CE-7B4B-4E0E-9373-99F511E81252}', '{F5E9D9EB-42AD-4A47-B8EE-C9877A8E7851}')}related_artists.json`, {}, 'file');
-					this.ar_mbid = related_artists[this.artist.toUpperCase()]; // f&p says if it's a tag read
+					this.ar_mbid = related_artists[this.artist.toUpperCase()];
 				}
 				if ((!this.ar_mbid || this.ar_mbid.length != 36) && !this.force) this.ar_mbid = server.artistMbid[this.artist];
 				if (!this.ar_mbid || this.ar_mbid.length != 36) this.ar_mbid = '';
@@ -107,7 +107,7 @@ class DldWikipedia {
 
 		this.func = null;
 		this.xmlhttp = new ActiveXObject('Microsoft.XMLHTTP');
-		
+
 		switch (this.searchItem) {
 			case 0:
 				if (this.ar_mbid) return this.search(1);
@@ -182,9 +182,9 @@ class DldWikipedia {
 
 	analyse() {
 		switch (this.searchItem) {
-			case 0: // getArtistMbid
+			case 0:
 				switch (this.aridType) {
-					case 0: case 1: { // recording or release-group match
+					case 0: case 1: {
 						const data = $.jsonParse(this.xmlhttp.responseText, [], 'get', !this.aridType ? 'recordings' : 'release-groups');
 						if (!data.length) {
 							this.aridType = !this.aridType && this.album ? 1 : 2;
@@ -238,7 +238,7 @@ class DldWikipedia {
 						this.aridType = !this.aridType && this.album ? 1 : 2;
 						return this.search(this.ar_mbid ? 1 : 0);
 					}
-					case 2: { // artist name match: type 0: only accepted if single name match: others try wikipedia direct as can validate then
+					case 2: {
 						const data = $.jsonParse(this.xmlhttp.responseText, [], 'get', 'artists');
 						if (!data.length) {
 							if (this.doFallbackSearch()) return;
@@ -263,26 +263,26 @@ class DldWikipedia {
 								server.artistMbid[this.artist] = this.ar_mbid = aliases[0].id;
 								this.alias = aliases[0].name;
 							}
-							
+
 						}
 						if (!this.ar_mbid) {
-							if (this.doFallbackSearch()) return; // type 1-4
-							if (this.type || !$.file(this.pth)) return $.trace('wikipedia: ' + this.artist + (items.length > 1 || aliases.length > 1 ? ': unable to disambiguate multiple artists of same name: discriminators' + (!this.lookUpArt ? ', album name or track title, not matched' : ' N/A for menu look ups') : ': name not matched at musicbrainz'), true); // type 0 only
+							if (this.doFallbackSearch()) return;
+							if (this.type || !$.file(this.pth)) return $.trace('wikipedia: ' + this.artist + (items.length > 1 || aliases.length > 1 ? ': unable to disambiguate multiple artists of same name: discriminators' + (!this.lookUpArt ? ', album name or track title, not matched' : ' N/A for menu look ups') : ': name not matched at musicbrainz'), true);
 						}
 						return this.search(1);
 					}
 				}
 				break;
-			case 1: { // extractMbArtistLinks
+			case 1: {
 				let data;
 				data = $.jsonParse(this.xmlhttp.responseText, []);
-				this.related_artist = data.name != this.artist ? data.name : ''; // name could differ if related_artist or tag mbid; needed for direct en wikipedia validation
+				this.related_artist = data.name != this.artist ? data.name : '';
 				if (!this.type) {
 					this.genres = data['genres'].filter(v => v.count > 0).sort((a, b) => b.count - a.count);
 					$.take(this.genres, 5);
 					this.genres = this.genres.map(v => $.titlecase(v.name));
 				}
-				
+
 				let countryCode = '';
 				['area.iso-3166-1-codes.0', 'area.iso-3166-2-codes.0', 'begin-area.iso-3166-1-codes.0', 'begin-area.iso-3166-2-codes.0'].some(v => countryCode = $.jsonParse(this.xmlhttp.responseText, '', 'get', v));
 				this.saveCountryCode(countryCode, this.force);
@@ -330,10 +330,10 @@ class DldWikipedia {
 				this.save();
 				break;
 			}
-			case 2: { // getItemMbid
+			case 2: {
 				let data = $.jsonParse(this.xmlhttp.responseText, [], 'get', this.type != 2 && this.type != 4 ? 'release-groups' : 'works');
 				let list = [];
-				const filteredList = []; // check work disambiguation
+				const filteredList = [];
 				const ar = $.strip(this.related_artist || this.artist);
 				data.forEach(v => {
 					list.push({artist: this.artist, date: Date.parse(v['first-release-date']) || 0, rg_mbid: v.id, title: v.title, type: v['primary-type']});
@@ -367,7 +367,7 @@ class DldWikipedia {
 						this.artistWorksChecked = true;
 						return this.search(6);
 					}
-					if (this.type == 3) { // try song via works
+					if (this.type == 3) {
 						this.type = 4;
 						this.getRgMbid();
 						return this.search(2);
@@ -375,7 +375,7 @@ class DldWikipedia {
 				}
 				return this.search(3);
 			}
-			case 3: { // extractMbItemLinks
+			case 3: {
 				let data;
 				if (this.type != 4) {
 					data = $.jsonParse(this.xmlhttp.responseText, []);
@@ -386,7 +386,7 @@ class DldWikipedia {
 
 				data = $.jsonParse(this.xmlhttp.responseText, [], 'get', 'relations');
 				this.wikidata = '';
-				data.forEach(v => { // occasionally > 1 link: no obvious discriminators: use earliest: more likely to be main one (less likely to be a video etc)
+				data.forEach(v => {
 					if (v.type == 'wikidata') {
 						const newId = v.url.resource.split('/').pop();
 						const curId = this.wikidata.replace('Q', '');
@@ -409,11 +409,11 @@ class DldWikipedia {
 						return this.search(5);
 					}
 				}
-				if ((this.type == 2 || this.type == 4) && !this.artistWorksChecked) { // try all artist works if query doesn't yield correct match
+				if ((this.type == 2 || this.type == 4) && !this.artistWorksChecked) {
 					this.artistWorksChecked = true;
 					return this.search(6);
 				}
-				if (this.type == 3) { // try song via works
+				if (this.type == 3) {
 					this.type = 4;
 					this.getRgMbid();
 					return this.search(2);
@@ -421,7 +421,7 @@ class DldWikipedia {
 				this.save();
 				break;
 			}
-			case 4:	{ // parseWikidata
+			case 4:	{
 				const data = $.jsonParse(this.xmlhttp.responseText, {});
 				if (this.alwaysCheckArtistInWiki && this.type || !this.artistValidated && (this.type == 2 || this.type == 4 || this.fallBackDone)) this.artistValidated = this.wikidataArtist ? this.xmlhttp.responseText.includes(`${this.wikidataArtist}`) : false;
 				const wikititles = server.getObjKeyValue(data, 'title');
@@ -450,7 +450,7 @@ class DldWikipedia {
 					this.artistWorksChecked = true;
 					return this.search(6);
 				}
-				if (this.type == 3) { // try song via works
+				if (this.type == 3) {
 					this.type = 4;
 					this.getRgMbid();
 					return this.search(2);
@@ -458,18 +458,18 @@ class DldWikipedia {
 				this.save();
 				break;
 			}
-			case 5:	{ // parseWikipediaResponse
+			case 5:	{
 				const data = $.jsonParse(this.xmlhttp.responseText, {});
 				this.wiki = server.getObjKeyValue(data, 'extract')[0] || '';
 				const needArtistCheck = this.alwaysCheckArtistInWiki && this.type || this.type == 2 || this.type == 4 || this.fallBackDone;
-				
+
 				if (!this.artistValidated && needArtistCheck) {
 					this.artistValidated = this.includesArtist(this.wiki);
 				}
 
 				if (needArtistCheck && !this.artistValidated) {
 					this.wiki = '';
-					if ((this.type == 2 || this.type == 4) && !this.artistWorksChecked) { // try all artist works if query doesn't yield correct match
+					if ((this.type == 2 || this.type == 4) && !this.artistWorksChecked) {
 						this.artistWorksChecked = true;
 						return this.search(6);
 					}
@@ -479,7 +479,7 @@ class DldWikipedia {
 				this.save();
 				break;
 			}
-			case 6: { // artistWorks
+			case 6: {
 				const response = $.jsonParse(this.xmlhttp.responseText, [], 'get', 'works');
 				if (!this.offset) this.releases = $.jsonParse(this.xmlhttp.responseText, 0, 'get', 'work-count');
 				let list = [];
@@ -499,7 +499,7 @@ class DldWikipedia {
 				this.rg_mbid = list[i].rg_mbid;
 				return this.search(2);
 			}
-			case 7: { // directSearch
+			case 7: {
 				const data = $.jsonParse(this.xmlhttp.responseText, [], 'get', 'query.search');
 				const al = '\\balbum\\b|\\bep\\b';
 				const tr = '\\bsong\\b|\\bsingle\\b|\\binstrumental\\b';
@@ -520,7 +520,7 @@ class DldWikipedia {
 					this.wikidata = list[i].id;
 					this.artistValidated = true;
 					return this.search(4);
-				} else if (this.wikidataFirst) { // check 1st disambigOnly match if no full match
+				} else if (this.wikidataFirst) {
 					this.wikidata = this.wikidataFirst;
 					return this.search(4);
 				}
@@ -551,7 +551,7 @@ class DldWikipedia {
 	}
 
 	doFallbackSearch() {
-		if (this.type && !this.fallBackDone/* && !this.user_mbid*/) { // uncomment to block fallback if user_mbid
+		if (this.type && !this.fallBackDone) {
 			this.fallBackDone = true;
 			this.search(7);
 			return true;
@@ -560,16 +560,16 @@ class DldWikipedia {
 	}
 
 	formatWiki(source) {
-		const disambPage = /^.*may refer to:$/.test(source.split('\n')[0]); // disambiguation flag en only
-		if (disambPage || source == 'nicks') { // nicks = redirected en only
+		const disambPage = /^.*may refer to:$/.test(source.split('\n')[0]);
+		if (disambPage || source == 'nicks') {
 			this.wiki = '';
 			return;
 		}
-		const disallowed = 'See also|References|Sources|Book sources|External links|Bibliography'; // en only: mostly text return will have these stripped anyway
+		const disallowed = 'See also|References|Sources|Book sources|External links|Bibliography';
 		const headings = this.getHeadings(source);
 
 		let next = headings[0];
-		let content = source // abstract
+		let content = source
 			.substring(0, next ? next.start : undefined)
 			.trim();
 
@@ -581,7 +581,7 @@ class DldWikipedia {
 				.trim();
 				if (content.length > 150 && !RegExp(disallowed, 'i').test(v.title)) sections.push({title: v.title + '\r\n\r\n', content});
 		});
-		
+
 		let text = '';
 		sections.forEach(v=> {
 			text += (text ? '\r\n\r\n' : '') + v.title + this.tidyWiki(v.content, this.site == 'en'); 
@@ -641,7 +641,7 @@ class DldWikipedia {
 		return arr.some(v => {
 			const w = $.regexEscape(v);
 			return w && RegExp(`\\b${w}([\\s.,;:!?'"]|$)`, 'i').test(text);
-		}); // handle trailing accented etc
+		});
 	}
 
 	save() {
@@ -665,14 +665,14 @@ class DldWikipedia {
 
 		this.checkTypeOf();
 
-		if (this.site != 'en' && !cfg.wikipediaEnGenres) this.genres = this.type < 3 ? '' : []; // no fallback to mb genres if !en
+		if (this.site != 'en' && !cfg.wikipediaEnGenres) this.genres = this.type < 3 ? '' : [];
 		const genres = this.info.genre.length ? this.info.genre : this.genres.length ? this.genres : this.type < 3 ? '' : [];
 		if (genres && this.type < 3) this.wiki = txt.add(['Genre: ' + genres], this.wiki);
 
 		if (this.type == 1) {
 			this.wiki = txt.add([this.info.released], this.wiki);
 		}
-		
+
 		if (this.type > 0 && this.type < 3) {
 			this.wiki = txt.add([this.info.length], this.wiki);
 		}
@@ -685,7 +685,7 @@ class DldWikipedia {
 			}
 			if (this.fo) {
 				$.buildPth(this.fo);
-				
+
 				this.wiki = txt.add([`Wikipedia language: ${this.site.toUpperCase()}`], this.wiki);
 				$.save(this.pth, this.wiki, true);
 				server.res();
@@ -766,7 +766,7 @@ class Infobox {
 		.replace(/df=yes\|/i, '')
 		.replace(/df=y\|/i, '');
 	}
-	
+
 	cleanStr(n) {
 		n = this.cleanLists(n)
 		.replace(/\]\]\s+\[\[/g, ']], [[')
@@ -792,7 +792,7 @@ class Infobox {
 
 		const globalDuration1 = /{{Duration\|((\d+:)?\d+:\d+)}}/gi;
 		const globalDuration2 = /{{Duration\|(h=)?(\d+)?\|?m=(\d+)\|s=(\d+)}}/gi;
-		
+
 		if (duration1.test(n)) return {
 			pattern: globalDuration1,
 			replacer: '$1'
@@ -829,7 +829,7 @@ class Infobox {
 		let n = [];
 		let m = this.find(item, list, site);
 		if (!m) return n;
-		
+
 		m.forEach(v => {
 			const f = [];
 			const lc = v.toLowerCase();
@@ -850,7 +850,7 @@ class Infobox {
 		if (!m) return n;
 		if (site == 'es') m.length = 1;
 		if (site == 'it' && m.length > 1) return m.map(v => $.titlecase(v));
-			
+
 		const instances = this.instancesPattern(m[0]);
 
 		(m[0].match(instances.global) || []).forEach(v => {
@@ -858,8 +858,8 @@ class Infobox {
 			w = w[1] || w[0];
 			n.push(item == 'genre' ? $.titlecase(w) : w);
 		});
-		if (!n.length) n = m[0].split(/\|/); // plain text
-		n = n.filter(v => !/[[\]{}]/.test(v)); // disallow unrecognised
+		if (!n.length) n = m[0].split(/\|/);
+		n = n.filter(v => !/[[\]{}]/.test(v));
 		return n;
 	}
 
@@ -897,11 +897,11 @@ class Infobox {
 
 		let value = str.slice(index + sep.length).trim();
 
-		while (/\|[^=]+=($|\}\})/.test(value)) { // remove empty: | recorded   =
+		while (/\|[^=]+=($|\}\})/.test(value)) {
 			value = value.replace(/\|[^=|]+=($|\}\})/, '');
 		}
 
-		if (/\}\}$/.test(value)) { // handle infobox w/o wrapper
+		if (/\}\}$/.test(value)) {
 			const leadingCount = value.split('{').length - 1;
 			const trailingCount = value.split('}').length - 1;
 			if (leadingCount != trailingCount) value = value.replace(/\}\}$/, '');
@@ -970,7 +970,7 @@ class Infobox {
 
 			if (m) {
 				const count = m[0].match(birthDateGlobalPattern);
-				if (count && count.length > 1) return {}; // N/A if > 1 artist				
+				if (count && count.length > 1) return {};
 				const origin = m[0].replace(birthDateGlobalPattern, '').split('{{')[0].replace(/[[\]]/g, '').replace(/^,/, '').trim();
 				m = m[0].match(/(\d+)\s*\|(\d+)\s*\|(\d+)\s*/);
 				if (m) {
@@ -1076,7 +1076,7 @@ class Infobox {
 			const bornIn = this.getStr('birth_place', list);
 			const date = this.getLifespan(list);
 			const prefix = date.born ? 'Born In: ' : 'Founded In: ';
-			
+
 			let foundedIn = '';
 			if (bornIn) {
 				o.bornIn = `Born In: ${bornIn}`;
@@ -1086,7 +1086,7 @@ class Infobox {
 				foundedIn = this.getStr('origin', list);
 			}
 			if (foundedIn) foundedIn = prefix + foundedIn;
-			
+
 			o.active = this.getYearsActive('years_active', list);
 			o.active = o.active ? `Years Active: ${o.active.replace(/\u2013/g, ' \u2013 ').replace(/\s{2}/g, '')}` : '';
 			o.end = date.end ? date.end : '';
@@ -1127,7 +1127,7 @@ class Infobox {
 	isValidDate(date) {
 		return !isNaN(date.getTime());
 	}
-	
+
 	isFullDate(date) {
 		return RegExp(`^\\d+\\s+${this.months}\\s+(19|20)\\d{2}$`, 'i').test(date);
 	}
@@ -1153,7 +1153,7 @@ class Infobox {
 	parse(source) {
 		const infoBoxStartPattern = /{{\w*box/;
 		const startMatch = source.match(infoBoxStartPattern);
-		if (!startMatch) { // use whole source if no infobox wrapper
+		if (!startMatch) {
 			return {data: source, remainder: null};
 		}
 		const start = source.substring(startMatch.index);

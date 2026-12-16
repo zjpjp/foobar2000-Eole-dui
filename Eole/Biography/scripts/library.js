@@ -6,8 +6,6 @@ class Library {
 		this.update = true;
 	}
 
-	// Methods
-
 	getLibItems() {
 		if (!this.update) return this.db_lib;
 		this.update = false;

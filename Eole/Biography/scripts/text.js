@@ -41,7 +41,7 @@ class Text {
 
 		ppt.sourceHeading = $.clamp(ppt.sourceHeading, 0, 2);
 		ppt.trackHeading = $.clamp(ppt.trackHeading, 0, 2);
-		
+
 		this.avail = {
 			amalb: -1,
 			amtrk: -1,
@@ -119,7 +119,7 @@ class Text {
 			},
 			yrsActive: "Years Active: |Jahre aktiv: |A\\u00f1os de actividad: |Ann\\u00e9es d'activit\\u00e9: |Anni di attivit\\u00e0: |\\u6d3b\\u52d5\\u671f\\u9593: |Lata aktywno\\u015bci: |Anos de atividade: |\\u0410\\u043a\\u0442\\u0438\\u0432\\u043d\\u043e\\u0441\\u0442\\u044c \\(\\u043b\\u0435\\u0442\\): |\\u00c5r aktiv: |Aktif y\\u0131llar: |\\u6d3b\\u8dc3\\u5e74\\u4efd: |Born: |Geburtstag: |Fecha de nacimiento: |N\\u00e9\\(e\\) le: |Data di nascita: |\\u751f\\u5e74\\u6708\\u65e5: |Urodzony: |Data de nascimento: |\\u0413\\u043e\\u0434 \\u0440\\u043e\\u0436\\u0434\\u0435\\u043d\\u0438\\u044f: |F\\u00f6dd: |Do\\u011fum tarihi: |\\u51fa\\u751f: "
 		}
-		
+
 		this.bio.subhead = {
 			am: [cfg.amDisplayName, `${cfg.amDisplayName} ${this.bio.lang[cfg.lang.ix]}`],
 			lfm: [cfg.lfmDisplayName, `${cfg.lfmDisplayName} ${this.bio.lang[cfg.lang.ix]}`],
@@ -157,7 +157,7 @@ class Text {
 				rev: 20
 			}
 		}
-		
+
 		this.logo = {
 			fonts: ['Arial Black', 'Bauhaus 93', 'Blackadder ITC', 'Brush Script MT', 'Castellar', 'Colonna MT', 'Comic Sans MS', 'DomCasual BT', 'Forte', 'Freestyle Script', 'Harrington', 'Imprint MT Shadow', 'Informal Roman', 'Ink Free', 'Jokerman', 'Lucida Calligraphy', 'Lucida Handwriting', 'Magneto', 'Matura MT Script Capitals', 'Mistral', 'Monotype Corsiva', 'MV Boli', 'Old English Text MT', 'Pristina', 'Ravie', 'Script MT Bold', 'Segoe Print', 'Segoe Script', 'Segoe UI Black', 'Showcard Gothic', 'Snap ITC', 'Tango BT', 'Tempus Sans ITC', 'Viner Hand ITC', 'Vivaldi', 'Vladimir Script'],
 			id: '',
@@ -330,8 +330,6 @@ class Text {
 		this.loadReader();
 	}
 
-	// Methods
-
 	activateTooltip(value, type) {
 		if (tooltip.Text == value && [this.rev.ix == this.rev.cur_ix, this.bio.ix == this.bio.cur_ix][type]) return;
 		tooltip.Text = value;
@@ -407,7 +405,7 @@ class Text {
 						v[`${w}Line`] = (!v.property ? v.text : v.name) == this.rev.subhead[w][1] && !(this.ratingPos.line && panel.summary.show);
 						if (v[`${w}Line`]) {
 							const v_w = g.CalcTextWidth(v.text + ' ', this.ratingPos.line ? ui.font.main : ui.font.subHeadSource);
-							v[`${w}LineX1`] = i < 2 ? panel.text.l + v_w + (this.rating[w] >= 0 && (this.ratingPos.subHeading || this.ratingPos.line) ? but.rating.w2 : 0) + this.bio.sp : panel.text.l + this.rev[`${w}_w`].nohd + this.bio.sp; // noHd
+							v[`${w}LineX1`] = i < 2 ? panel.text.l + v_w + (this.rating[w] >= 0 && (this.ratingPos.subHeading || this.ratingPos.line) ? but.rating.w2 : 0) + this.bio.sp : panel.text.l + this.rev[`${w}_w`].nohd + this.bio.sp;
 							v[`${w}LineX2`] = Math.max(v[`${w}LineX1`], panel.text.l + panel.text.w);
 						}
 					});
@@ -479,14 +477,14 @@ class Text {
 		this.id.album = name.albID(panel.id.focus, 'simple');
 		const new_album = this.id.album != this.id.curAlbum;
 		if (new_album) this.id.alb = '';
-		
+
 		let new_composition = false;
 		if (ppt.classicalMusicMode) {
 			this.id.curComp = this.id.composition;
 			this.id.composition = $.eval(cfg.tf.artist + cfg.tf.albumArtist + cfg.tf.composition, panel.id.focus);
 			new_composition = this.id.composition != this.id.curComp;
 		}
-		
+
 		if (new_album || new_composition || upd) {
 			this.album = name.album(panel.id.focus);
 			this.albumartist = name.albumArtist(panel.id.focus);
@@ -866,11 +864,11 @@ class Text {
 						}
 						if (!item.sectionHeading || (!item.property ? i < f - 2 : i < f - 1)) {
 							if (!item.property) {
-								if (item.dropNegativeShadowLevel) { // nowplaying & lyrics only
+								if (item.dropNegativeShadowLevel) {
 									gr.GdiDrawText(item.text, item.font, ui.col.dropShadow, panel.text.l - item.dropNegativeShadowLevel, item_y + item.offset, panel.text.w, item.h2, item.align);
 									gr.GdiDrawText(item.text, item.font, ui.col.dropShadow, panel.text.l, item_y - item.dropNegativeShadowLevel + item.offset, panel.text.w, item.h2, item.align);
 								}
-								if (item.dropShadowLevel) { // nowplaying & lyrics only
+								if (item.dropShadowLevel) {
 									gr.GdiDrawText(item.text, item.font, ui.col.dropShadow, panel.text.l + item.dropShadowLevel, item_y + item.dropShadowLevel + item.offset, panel.text.w, item.h2, item.align);
 								}
 								gr.GdiDrawText(item.text, item.font, item.col, panel.text.l, item_y + item.offset, panel.text.w, item.h2, item.align);
@@ -919,11 +917,11 @@ class Text {
 						if (item.songLine) gr.DrawLine(item.songX1, iy, item.songX2, iy, ui.style.l_w, ui.col.centerLine);
 						if (!item.sectionHeading || (!item.property ? i < f - 2 : i < f - 1)) {
 							if (!item.property) {
-								if (item.dropNegativeShadowLevel) { // nowplaying & lyrics only
+								if (item.dropNegativeShadowLevel) {
 									gr.GdiDrawText(item.text, item.font, ui.col.dropShadow, panel.text.l - item.dropNegativeShadowLevel, item_y + item.offset, panel.text.w, item.h2, item.align);
 									gr.GdiDrawText(item.text, item.font, ui.col.dropShadow, panel.text.l, item_y - item.dropNegativeShadowLevel + item.offset, panel.text.w, item.h2, item.align);
 								}
-								if (item.dropShadowLevel) { // nowplaying & lyrics only
+								if (item.dropShadowLevel) {
 									gr.GdiDrawText(item.text, item.font, ui.col.dropShadow, panel.text.l + item.dropShadowLevel, item_y + item.dropShadowLevel + item.offset, panel.text.w, item.h2, item.align);
 								}
 								gr.GdiDrawText(item.text, item.font, item.col, panel.text.l, item_y + item.offset, panel.text.w, item.h2, item.align);
@@ -1008,7 +1006,7 @@ class Text {
 		const aa = $.tfEscape(name.albumArtist(!v.lyrics ? panel.id.focus : false, !v.lyrics ? false: true));
 		const l = $.tfEscape(name.album(!v.lyrics ? panel.id.focus : false, !v.lyrics ? false: true));
 		const tr = $.tfEscape(name.title(!v.lyrics ? panel.id.focus : false, !v.lyrics ? false: true));
-		item = item // substitue bio var + check advanced radio stream parser (tfBio & tfRev do lookUps not parser)
+		item = item
 			.replace(/((\$if|\$and|\$or|\$not|\$xor)(|\d)\(|\[)[^$%]*%bio_artist%/gi, a ? '$&#@!%path%#@!' : '$&').replace(/%bio_artist%/gi, a)
 			.replace(/((\$if|\$and|\$or|\$not|\$xor)(|\d)\(|\[)[^$%]*%bio_albumartist%/gi, aa ? '$&#@!%path%#@!' : '$&').replace(/%bio_albumartist%/gi, aa)
 			.replace(/((\$if|\$and|\$or|\$not|\$xor)(|\d)\(|\[)[^$%]*%bio_album%/gi, l ? '$&#@!%path%#@!' : '$&').replace(/%bio_album%/gi, l)
@@ -1166,7 +1164,7 @@ class Text {
 				if (this.rev.wikiAlb) sub[3] = this.checkNewLine(sub, 3);
 			}
 
-			if (sub[6]) { // 6 has extra handling: reserved for popular now or latest release
+			if (sub[6]) {
 				sub[6] = sub[6].split(';')[0].trim();
 				const sub6 = $.regexEscape(sub[6]);
 				text = text.replace(RegExp(sub6 + '; |' + sub6), '');
@@ -1181,7 +1179,7 @@ class Text {
 		}
 		if (ppt.expandLists) text = this.expandLists(type, text);
 		text = text.replace(/\u200b/g, '');
-	
+
 		switch (type) {
 			case 'amBio': text = text.replace('Genre: ', 'Genres: '); break;
 			case 'amRev':  text = text.replace(/(Album|Track)\s(Genre|Mood|Theme)(s|):\s/g, '$2$3: '); break;
@@ -1193,7 +1191,7 @@ class Text {
 			case 'wikiBio': if (!singleGenre) text = text.replace('Genre: ', 'Genres: '); break;
 			case 'wikiRev': text = text.replace(/Album\sGenres:\s/, singleGenre ? 'Genre: ' : 'Genres: ').replace(/Track\sGenre/, 'Genre').replace(/Track\sGenre/, 'Genre').replace(/Duration:\s/g, 'Length: '); break;
 		}
-		
+
 		if (panel.summary.show) {
 			if (str) {
 				str = str.trim();
@@ -1206,7 +1204,7 @@ class Text {
 
 	formatValue(n) {
 		n = n.split('\n')[0];
-		return n.length < 1001 ? n : `${n.slice(0, 1000)}...` // limit length to stop tooltip issues
+		return n.length < 1001 ? n : `${n.slice(0, 1000)}...`
 	}
 
 	get_ix(x, y) {
@@ -1479,7 +1477,7 @@ class Text {
 		$.gr(1, 1, false, g => {
 			w = g.CalcTextWidth(sub, ui.font.summary);
 			while (w > panel.text.w && sub.includes('\u2219')) {
-				const f = sub.lastIndexOf('\u2219'); // limit genres to 1 line
+				const f = sub.lastIndexOf('\u2219');
 				if (f != -1) sub = sub.slice(0, f).trim();
 				w = g.CalcTextWidth(suffix ? `${sub} ...` : sub, ui.font.summary);
 				end = ' ...';
@@ -1488,7 +1486,7 @@ class Text {
 		return sub + (suffix ? end : '');
 	}
 
-	getLogo(artist, n) { // experimental feature: disabled in release version: best in large panel
+	getLogo(artist, n) {
 		if (this[n].loaded.txt && this.reader[n].props && this.local && window.Name == 'Details' && panel.text.w && panel.text.h) {
 			const a = $.clean(artist);
 			const path = `D:\\artistlogos\\${a}.png`;
@@ -1598,7 +1596,7 @@ class Text {
 		}
 
 		const subHeadOn = ppt.sourceAll && ppt.sourceHeading || ppt.sourceHeading == 2;
-		if (!ppt.star) { // pref heading
+		if (!ppt.star) {
 			if (ui.stars == 1) this.ratingPos.heading = true;
 			else if (panel.summary.show) this.ratingPos.summary = true;
 			else if (subHeadOn) this.ratingPos.subHeading = true;
@@ -1623,7 +1621,7 @@ class Text {
 		}
 
 		if (this.ratingPos.text) return;
-		
+
 		this.rev[`${site}Alb`] = this.rev[`${site}Alb`].replace(/>>\sAlbum\srating:\s(.*?)\s<<\s{2}/, '');
 		this.rating[`${site}Str`] = '';
 		switch (true) {
@@ -1741,7 +1739,7 @@ class Text {
 			this[n].text = [];
 			const fallbackText = !ppt.heading ? this[n].fallbackText[1] : this[n].fallbackText[0];
 			const types = $.source.amLfmWikiTxt;
-			const types_1 = this.moveArrayItem(types, 0, 3); // first to last
+			const types_1 = this.moveArrayItem(types, 0, 3);
 			const types_2 = this.moveArrayItem(types_1, 0, 3);
 			const types_3 = this.moveArrayItem(types_2, 0, 3);
 			const source = ppt.artistView ? ppt.sourcebio : ppt.sourcerev;
@@ -1762,15 +1760,15 @@ class Text {
 
 				switch (true) {
 					case !ppt.sourceAll:
-						if (!ppt.lockBio) { // get target else fallback source
+						if (!ppt.lockBio) {
 							const isMainAvail = this.isMainAvail(n);
 							[type, types_1[source], types_2[source], types_3[source]].some(v => {
-								if (this[n][v] && (v != 'txt' || !isMainAvail)) { // favour amLfmWiki fallback if !prefer textreader/lyrics/props
+								if (this[n][v] && (v != 'txt' || !isMainAvail)) {
 									this[n].text[0] = this[n][v];
 									return this[n].loaded[v] = true;
 								}
 							});
-						} else { // locked
+						} else {
 							this[n].text[0] = this[n][type];
 							if (this[n][type]) this[n].loaded[type] = true;
 						}
@@ -1828,7 +1826,7 @@ class Text {
 				this[n].ln.x1 = panel.text.l + subHeadingWidth;
 				this[n].ln.x2 = Math.max(this[n].ln.x1, panel.text.l + panel.text.w);
 			}
-			if (caller != 'playbackTime') img.setCrop(true); // stop nowplaying time trigger
+			if (caller != 'playbackTime') img.setCrop(true);
 			if (ppt.artistView) {
 				const bioText = JSON.stringify(this.bio.text);
 				if (bioText != this.bio.cur || p_calc) this.artCalc();
@@ -1933,7 +1931,7 @@ class Text {
 			case 'wiki': return (['date', 'length', 'wiki'].some(v => $.getProp(o, v, false)) || ['composer', 'genre'].some(v => $.getProp(o, v, []).length)) ? 2 : -1;
 		}
 	}
-	
+
 	leave() {
 		this.deactivateTooltip();
 	}
@@ -2258,7 +2256,7 @@ class Text {
 
 	refresh(n) {
 		switch (n) {
-			case 0: // general style changes etc
+			case 0:
 				filmStrip.logScrollPos();
 				filmStrip.setFilmStripSize();
 				panel.setStyle();
@@ -2273,7 +2271,7 @@ class Text {
 				if (ppt.showFilmStrip && ppt.autoFilm) this.getScrollPos();
 				but.setLookUpPos();
 				break;
-			case 1: // onOff heading summary; setReviewType; toggle('sourceAll'); toggle('classicalMusicMode') all except setReviewType set scrollPos = {} to forcescrollReset
+			case 1:
 				ui.getFont();
 				ui.calcText();
 				panel.setStyle();
@@ -2288,7 +2286,7 @@ class Text {
 				but.refresh(true);
 				img.getImages();
 				break;
-			case 2: // reset zoom
+			case 2:
 				if (panel.style.inclTrackRev == 1) this.logScrollPos();
 				ui.getColours();
 				ui.getFont();
@@ -2304,7 +2302,7 @@ class Text {
 				img.getImages();
 				if (ppt.text_only && !ui.style.isBlur) this.paint();
 				break;
-			case 3: // wheel setZoom & resetStyle
+			case 3:
 				filmStrip.logScrollPos();
 				this.logScrollPos();
 				panel.setStyle();
@@ -2548,7 +2546,7 @@ class Text {
 			if (panel.summary.latest) {
 				const latestRelease = tag.getTag(bioLfm, this.bio.latestRelease, true);
 				if (latestRelease.tag) latest = latestRelease.label + latestRelease.tag;
-				
+
 			}
 			const b = this.getBornStr(en ? this.bio.wiki : bioLfm);
 			bornStr = b.bornStr;
@@ -2592,7 +2590,7 @@ class Text {
 		let wRev = '';
 		let wiki_tr_mod = 0;
 		let writer = '';
-		
+
 		if (!ppt.classicalMusicMode || panel.alb.ix) {
 			wRev = panel.getPth('rev', panel.id.focus, this.artist, this.album, '', cfg.supCache, a, aa, l, 'foWikiRev', true).pth;
 		} else if (!panel.alb.ix) {
@@ -2697,7 +2695,7 @@ class Text {
 					let label = 'Duration: ';
 					if (en) {
 						length = $.getProp(o, 'length', '');
-					} else if (panel.summary.other) { // static read
+					} else if (panel.summary.other) {
 						const trackLfmRev = $.jsonParse(panel.getPth('track', panel.id.focus, this.trackartist, 'Track Reviews', '', '', $.clean(this.trackartist), '', 'Track Reviews', 'foLfmRev', true).pth, false, 'file');
 						if (trackLfmRev && trackLfmRev[trk]) {
 							length = $.getProp(trackLfmRev[trk], 'length', '');

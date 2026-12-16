@@ -1,4 +1,5 @@
 ﻿var theme_name = "eole";
+var EOLE_LIVE_TEXT = "直播中";
 var _reloadFailNotified = false;
 function _reloadPanelNow(clear) {
 	if (typeof window.Reload === 'function') {
@@ -86,8 +87,7 @@ var foo_playcount = utils.CheckComponent("foo_playcount", true);
 var timers = [];
 
 var globalProperties = {
-	theme_version: '2.2.5',
-	lastest_breaking_version: '1.3.0',
+	theme_version: '2.2.6',
     thumbnailWidthMax: window.GetProperty("全局·缩略图最大宽度", 200),
     coverCacheWidthMax: window.GetProperty("全局·封面缓存最大宽度", 400),
 	TextRendering: 4,
@@ -132,19 +132,30 @@ var globalProperties = {
 }
 function RatingModeDir(){ return fb.ProfilePath + "Eole\\eole-settings\\"; }
 function RatingModeFile(use_file_tags){ return RatingModeDir() + "RATINGMODE_" + (use_file_tags ? "1" : "0"); }
+function RatingCfgFile(){ return RatingModeDir() + "rating.cfg"; }
 function ReadRatingMode(){
 	try {
-		if (utils.FileTest(RatingModeFile(false), 'e')) return false;
-		if (utils.FileTest(RatingModeFile(true), 'e')) return true;
+		var cfgPath = RatingCfgFile();
+		if (utils.FileTest(cfgPath, "e")) {
+			var cfgText = String(utils.ReadTextFile(cfgPath) || "").replace(/^\uFEFF/, "");
+			if (cfgText.replace(/\s+/g, "")) {
+				var cfg = JSON.parse(cfgText);
+				if (cfg && typeof cfg.useFileTags === "boolean") return cfg.useFileTags;
+			}
+		}
+		if (utils.FileTest(RatingModeFile(true), "e")) { WriteRatingMode(true); return true; }
+		if (utils.FileTest(RatingModeFile(false), "e")) { WriteRatingMode(false); return false; }
 	} catch (eRM) {   }
 	WriteRatingMode(false);
 	return false;
 }
 function WriteRatingMode(use_file_tags){
 	try {
-		var keep = RatingModeFile(!!use_file_tags), drop = RatingModeFile(!use_file_tags);
-		if (!utils.FileTest(keep, 'e')) utils.WriteTextFile(keep, "");
-		if (utils.FileTest(drop, 'e')) { try { g_files.DeleteFile(drop); } catch (eD) {   } }
+		utils.WriteTextFile(RatingCfgFile(), JSON.stringify({ useFileTags: !!use_file_tags }));
+		var oldFiles = [RatingModeFile(true), RatingModeFile(false)];
+		for (var i = 0; i < oldFiles.length; ++i) {
+			if (utils.FileTest(oldFiles[i], "e")) { try { g_files.DeleteFile(oldFiles[i]); } catch (eD) { } }
+		}
 	} catch (eWM) {   }
 }
 function ConfirmRatingFileMode(){
@@ -170,34 +181,6 @@ globalProperties.tf_order = fb.TitleFormat("%album artist%|%date%|%album%|%discn
 globalProperties.coverCacheWidthMax = Math.max(50,Math.min(2000,Number(globalProperties.coverCacheWidthMax)));
 if(isNaN(globalProperties.coverCacheWidthMax)) globalProperties.coverCacheWidthMax = 200;
 globalProperties.thumbnailWidthMax = Math.max(50,globalProperties.coverCacheWidthMax);
-function versionCompare(v1, v2, options) {
-    var lexicographical = options && options.lexicographical,
-        zeroExtend = options && options.zeroExtend,
-        v1parts = v1.replace('a','').replace('b','').split('.'),
-        v2parts = v2.replace('a','').replace('b','').split('.');
-    function isValidPart(x) {
-        return (lexicographical ? /^\d+[A-Za-z]*$/ : /^\d+$/).test(x);
-    }
-    if (!v1parts.every(isValidPart) || !v2parts.every(isValidPart)) {
-        return NaN;
-    }
-    if (zeroExtend) {
-        while (v1parts.length < v2parts.length) v1parts.push("0");
-        while (v2parts.length < v1parts.length) v2parts.push("0");
-    }
-    if (!lexicographical) {
-        v1parts = v1parts.map(Number);
-        v2parts = v2parts.map(Number);
-    }
-    for (var i = 0; i < v1parts.length; ++i) {
-        if (v2parts.length == i) return 1;
-        if (v1parts[i] == v2parts[i]) continue;
-        else if (v1parts[i] > v2parts[i]) return 1;
-        else return -1;
-    }
-    if (v1parts.length != v2parts.length) return -1;
-    return 0;
-}
 function setMemoryParameters(){
 	switch(true) {
 		case (globalProperties.mem_solicitation==0):
@@ -278,7 +261,6 @@ var cScrollBar = {
 	timerCounter: -1
 };
 
-/* Shared vertical scrollbar used by the cover browser. */
 oScrollbar = function(parentObjectName, noText) {
     this.parentObjName = parentObjectName;
     this.noTextFn = (typeof noText === 'function') ? noText : null;
@@ -286,11 +268,7 @@ oScrollbar = function(parentObjectName, noText) {
 	this.cursorHeight=0;
     this.buttons = Array(null, null, null);
     this.draw = function(gr, x, y) {
-        // draw background and buttons up & down
 
-        // draw up & down buttons
-
-        // draw cursor
         this.buttons[cScrollBar.ButtonType.cursor].draw(gr, this.x, this.cursorPos, 255);
     }
 	this.get_h_tot = function(){
@@ -336,11 +314,9 @@ oScrollbar = function(parentObjectName, noText) {
 			this.isVisible=true;
 			this.cursorWidth = this.w;
 			this.cursorWidthNormal = this.wnormal;
-			// calc cursor height
 			prevCursorHeight = this.cursorHeight
 			this.cursorHeight = Math.round((h_vis / h_tot) * this.area_h);
 			if(this.cursorHeight < cScrollBar.minHeight) this.cursorHeight = cScrollBar.minHeight;
-			// cursor pos
 			var ratio = offset / (h_tot - h_vis);
 			this.cursorPos = this.area_y + Math.round((this.area_h - this.cursorHeight) * ratio);
 			if (typeof this.buttons[0] === 'undefined' || this.buttons[0] == null || prevCursorHeight!=this.cursorHeight) {
@@ -370,36 +346,30 @@ oScrollbar = function(parentObjectName, noText) {
 	}
 
     this.setCursorButton = function() {
-        // normal cursor Image
         this.cursorImage_normal = gdi.CreateImage(this.cursorWidth, this.cursorHeight+2);
         var gb = this.cursorImage_normal.GetGraphics();
 			gb.FillSolidRect(this.cursorWidth-this.cursorWidthNormal-1, cScrollBar.marginTop-1, this.cursorWidthNormal, this.cursorHeight-cScrollBar.marginTop-cScrollBar.marginBottom+3, colors.scrollbar_cursor_outline);
 			gb.FillSolidRect(this.cursorWidth-this.cursorWidthNormal, cScrollBar.marginTop, this.cursorWidthNormal-2, this.cursorHeight-cScrollBar.marginTop-cScrollBar.marginBottom+1, colors.scrollbar_normal_cursor);
         this.cursorImage_normal.ReleaseGraphics(gb);
 
-        // hover cursor Image
         this.cursorImage_hover = gdi.CreateImage(this.cursorWidth, this.cursorHeight+2);
         gb = this.cursorImage_hover.GetGraphics();
 			gb.FillSolidRect(this.cursorWidth-cScrollBar.hoverWidth-1,0, cScrollBar.hoverWidth+2,this.cursorHeight+2,colors.scrollbar_cursor_outline);
 			gb.FillSolidRect(this.cursorWidth-cScrollBar.hoverWidth,1, cScrollBar.hoverWidth,this.cursorHeight,colors.scrollbar_hover_cursor);
         this.cursorImage_hover.ReleaseGraphics(gb);
 
-        // down cursor Image
         this.cursorImage_down = gdi.CreateImage(this.cursorWidth, this.cursorHeight+2);
         gb = this.cursorImage_down.GetGraphics();
 			gb.FillSolidRect(this.cursorWidth-cScrollBar.downWidth-1,0, cScrollBar.downWidth+2,this.cursorHeight+2,colors.scrollbar_cursor_outline);
 			gb.FillSolidRect(this.cursorWidth-cScrollBar.downWidth,1, cScrollBar.downWidth,this.cursorHeight,colors.scrollbar_down_cursor);
         this.cursorImage_down.ReleaseGraphics(gb);
 
-        // create/refresh cursor Button in buttons array
         this.buttons[cScrollBar.ButtonType.cursor] = new button(this.cursorImage_normal, this.cursorImage_hover, this.cursorImage_down,"scrollbarcursor");
     }
 
     this.setButtons = function() {
-        // normal scroll_up Image
         this.upImage_normal = gdi.CreateImage(this.w, this.w);
         var gb = this.upImage_normal.GetGraphics();
-        // Draw Themed Scrollbar (lg/col)
 		gb.SetSmoothingMode(2);
 		var mid_x = Math.round(this.w / 2);
 		gb.DrawLine(mid_x - 5, 10, mid_x - 1, 05, 2.0, colors.scrollbar_normal_cursor);
@@ -407,10 +377,8 @@ oScrollbar = function(parentObjectName, noText) {
 
         this.upImage_normal.ReleaseGraphics(gb);
 
-        // hover scroll_up Image
         this.upImage_hover = gdi.CreateImage(this.w, this.w);
         gb = this.upImage_hover.GetGraphics();
-        // Draw Themed Scrollbar (lg/col)
 		gb.SetSmoothingMode(2);
 		var mid_x = Math.round(this.w / 2);
 		gb.DrawLine(mid_x - 5, 10, mid_x - 1, 05, 2.0, colors.scrollbar_normal_cursor);
@@ -418,10 +386,8 @@ oScrollbar = function(parentObjectName, noText) {
 
         this.upImage_hover.ReleaseGraphics(gb);
 
-        // down scroll_up Image
         this.upImage_down = gdi.CreateImage(this.w, this.w);
         gb = this.upImage_down.GetGraphics();
-        // Draw Themed Scrollbar (lg/col)
 		gb.SetSmoothingMode(2);
 		var mid_x = Math.round(this.w / 2);
 		gb.DrawLine(mid_x - 5, 10, mid_x - 1, 05, 2.0, colors.scrollbar_normal_cursor);
@@ -429,10 +395,8 @@ oScrollbar = function(parentObjectName, noText) {
 
         this.upImage_down.ReleaseGraphics(gb);
 
-        // normal scroll_down Image
         this.downImage_normal = gdi.CreateImage(this.w, this.w);
         gb = this.downImage_normal.GetGraphics();
-        // Draw Themed Scrollbar (lg/col)
 		gb.SetSmoothingMode(2);
 		var mid_x = Math.round(this.w / 2);
 		gb.DrawLine(mid_x - 5, this.w - 11, mid_x - 1, this.w - 06, 2.0, colors.scrollbar_normal_cursor);
@@ -440,10 +404,8 @@ oScrollbar = function(parentObjectName, noText) {
 
         this.downImage_normal.ReleaseGraphics(gb);
 
-        // hover scroll_down Image
         this.downImage_hover = gdi.CreateImage(this.w, this.w);
         gb = this.downImage_hover.GetGraphics();
-        // Draw Themed Scrollbar (lg/col)
 		gb.SetSmoothingMode(2);
 		var mid_x = Math.round(this.w / 2);
 		gb.DrawLine(mid_x - 5, this.w - 11, mid_x - 1, this.w - 06, 2.0, colors.scrollbar_normal_cursor);
@@ -451,10 +413,8 @@ oScrollbar = function(parentObjectName, noText) {
 
         this.downImage_hover.ReleaseGraphics(gb);
 
-        // down scroll_down Image
         this.downImage_down = gdi.CreateImage(this.w, this.w);
         gb = this.downImage_down.GetGraphics();
-        // Draw Themed Scrollbar (lg/col)
 		gb.SetSmoothingMode(2);
 		var mid_x = Math.round(this.w / 2);
 		gb.DrawLine(mid_x - 5, this.w - 11, mid_x - 1, this.w - 06, 2.0, colors.scrollbar_normal_cursor);
@@ -483,16 +443,13 @@ oScrollbar = function(parentObjectName, noText) {
 		this.w = cScrollBar.activeWidth;
 		this.wnormal = wnormal;
 		this.h = h - (brw.headerBarHeight - ((this.noTextFn && this.noTextFn()) ? 0 : g_headerbar.white_space));
-		// scrollbar area for the cursor (<=> scrollbar height minus up & down buttons height)
 		this.area_y = this.y;
 		this.area_h = this.h;
         this.setButtons();
     }
 
 	this.setOffsetFromCursorPos = function() {
-        // calc ratio of the scroll cursor to calc the equivalent item for the full playlist (with gh)
         var ratio = (this.cursorPos - this.area_y) / (this.area_h - this.cursorHeight);
-        // calc idx of the item (of the full playlist with gh) to display at top of the panel list (visible)
         var newOffset = Math.round(((brw.rowsCount +  Math.round(g_showlist.delta)) - brw.totalRowsVis) * ratio);
         return newOffset;
     }
@@ -517,17 +474,18 @@ oScrollbar = function(parentObjectName, noText) {
         case "up":
 			this.buttons[0].checkstate(event, x, y);
             if(this.cursorDrag) {
-
-				if(g_showlist.y<0 && g_showlist.idx>-1) {
-					if(((scroll-g_showlist.h)%brw.rowHeight)/brw.rowHeight<0.5)
-						scroll = scroll - (scroll-g_showlist.h)%brw.rowHeight;
-					else
-						scroll = scroll + (brw.rowHeight-(scroll-g_showlist.h)%brw.rowHeight);
-				}
-				else  {
-					if((scroll%brw.rowHeight)/brw.rowHeight<0.5)
-						scroll = scroll - scroll%brw.rowHeight;
-					else scroll = scroll + (brw.rowHeight-scroll%brw.rowHeight);
+				if(this.parentObjName != "brw") {
+					if(g_showlist.y<0 && g_showlist.idx>-1) {
+						if(((scroll-g_showlist.h)%brw.rowHeight)/brw.rowHeight<0.5)
+							scroll = scroll - (scroll-g_showlist.h)%brw.rowHeight;
+						else
+							scroll = scroll + (brw.rowHeight-(scroll-g_showlist.h)%brw.rowHeight);
+					}
+					else  {
+						if((scroll%brw.rowHeight)/brw.rowHeight<0.5)
+							scroll = scroll - scroll%brw.rowHeight;
+						else scroll = scroll + (brw.rowHeight-scroll%brw.rowHeight);
+					}
 				}
 				this.repaint();
             }
@@ -544,7 +502,7 @@ oScrollbar = function(parentObjectName, noText) {
             if(this.cursorDrag) {
 				scroll += (y - this.cursorPrevY)*((brw.rowsCount/brw.totalRowsVis<1)?1:brw.rowsCount/brw.totalRowsVis);
 				scroll = g_scrollbar.check_scroll(scroll);
-				this.setCursor(brw.totalRowsVis*brw.rowHeight, brw.rowHeight*brw.rowsCount, scroll_);
+				this.setCursor(brw.totalRowsVis*brw.rowHeight, brw.rowHeight*brw.rowsCount, this.parentObjName == "brw" ? scroll : scroll_);
 				this.cursorPrevY = y
             }
             break;
@@ -558,23 +516,21 @@ oScrollbar = function(parentObjectName, noText) {
 	this.check = function(event, x, y) {
 		this.hover = (x >= this.x && x <= this.x + this.w && y > this.area_y && y < this.area_y + this.area_h);
 
-		// check cursor
 		this.cursorCheck(event, x, y);
 
-		// check other buttons
 		var totalButtonToCheck = 1;
 		for(var i = 1; i < totalButtonToCheck; i++) {
 			switch(event) {
 				case "dblclk":
 					switch(i) {
-						case 1: // up button
+						case 1:
 							if(this.buttons[i].checkstate(event, x, y) == ButtonStates.hover) {
 								brw.buttonclicked = true;
 								this.buttons[i].checkstate("down", x, y);
                                 on_mouse_wheel(1);
 							}
 							break;
-						case 2: // down button
+						case 2:
 							if(this.buttons[i].checkstate(event, x, y) == ButtonStates.hover) {
 								brw.buttonclicked = true;
 								this.buttons[i].checkstate("down", x, y);
@@ -585,14 +541,14 @@ oScrollbar = function(parentObjectName, noText) {
 					break;
 				case "down":
 					switch(i) {
-						case 1: // up button
+						case 1:
 							if(this.buttons[i].checkstate(event, x, y) == ButtonStates.down) {
 								brw.buttonclicked = true;
                                 on_mouse_wheel(1);
 
 							}
 							break;
-						case 2: // down button
+						case 2:
 							if(this.buttons[i].checkstate(event, x, y) == ButtonStates.down) {
 								brw.buttonclicked = true;
                                 on_mouse_wheel(-1);
@@ -697,7 +653,6 @@ var oCursor = function () {
 		return this.active_zone;
 	}
 }
-// HTML dialogs ---------------------------------------------------------------------
 function get_windows_version() {
     let version = '';
 	var WshShell = new ActiveXObject("WScript.Shell");
@@ -741,12 +696,7 @@ function HtmlMsg(msg_title, msg_content, btn_label){
 }
 function NoticeBox(msg_title, msg_content, btn_yes_label, btn_no_label, action){
 	function ok_callback(status, action) {
-		if(status=="ok"){
-			theme_version.setValue(globalProperties.theme_version);
-			eval(action);
-		}
-		else if(status=="never"){
-			theme_version.setValue(globalProperties.theme_version);
+		if(status=="ok" || status=="never"){
 			eval(action);
 		}
 	}
@@ -967,7 +917,7 @@ function clipListArea(gr, top) {
     _list_clip_state = false;
     if (!(top > 0)) return;
     try {
-        gr.SetClip(0, top, Math.max(1, ww), Math.max(1, wh - top));
+        gr.PushClip(0, top, Math.max(1, ww), Math.max(1, wh - top));
         _list_clip_state = true;
     } catch (e) {
         _list_clip_state = false;
@@ -976,12 +926,10 @@ function clipListArea(gr, top) {
 
 function unclipListArea(gr) {
     if (!_list_clip_state) return;
-    try { gr.ResetClip(); } catch (e) {   }
+    try { gr.PopClip(); } catch (e) {   }
     _list_clip_state = false;
 }
 
-
-//area ∈ minimode / library / playlists / bio / visualization / all
 function darkBroadcast(area, val) {
 	var s = String(area) + '|' + (val ? 1 : 0);
 	try { window.NotifyOthers('eole_theme_dark', s); } catch (eB1) {   }
@@ -993,7 +941,7 @@ function get_colors_global(){
 		colors.normal_bg = GetGrey(30);
 		if(globalProperties.colorsMainPanel==0 || globalProperties.colorsMainPanel==1){
 			colors.lightgrey_bg = GetGrey(30);
-			colors.alternate_row = GetGrey(0,0);
+			colors.alternate_row = GetGrey(0,30);
 			colors.selected_item_bg = GetGrey(255,0);
 			colors.selected_item_line = GetGrey(255,35);
 			colors.selected_item_line_off = GetGrey(255,0);
@@ -1071,7 +1019,7 @@ function get_colors_global(){
 		if(globalProperties.colorsMainPanel==0 || globalProperties.colorsMainPanel==1){
 			colors.normal_bg = GetGrey(255);
 			colors.lightgrey_bg = GetGrey(255);
-			colors.alternate_row = GetGrey(0,0);
+			colors.alternate_row = GetGrey(0,3);
 			colors.selected_item_bg = GetGrey(0,0);
 			colors.selected_item_line = GetGrey(0,37);
 			colors.selected_item_line_off = GetGrey(0,0);
@@ -1179,7 +1127,7 @@ function applyDuiColours() {
 
 	colors.normal_bg = 0xff000000 | bg;
 	colors.lightgrey_bg = blendColors(bg, fg, 0.04);
-	colors.alternate_row = 0xff000000 | bg;
+	colors.alternate_row = blendColors(bg, fg, 0.05);
 	colors.selected_item_bg = blendColors(bg, se, 0.18);
 	colors.selected_item_line = blendColors(bg, se, 0.38);
 	colors.selected_item_line_off = blendColors(bg, fg, 0.06);
@@ -1221,7 +1169,6 @@ function applyDuiColours() {
 	colors.dragimage_border = blendColors(bg, fg, 0.30);
 	colors.dragdrop_marker_line = blendColors(bg, se, 0.70);
 }
-//Files, Folders, FileSystemObject ----------------------------------------------------
 oFileSystObject = function () {
     this.fileObject = new ActiveXObject("Scripting.FileSystemObject");
     this.CreateTextFile = function (path) {
@@ -1371,7 +1318,221 @@ var SettingsPath = data_global_path+"\\"+theme_name+"-settings\\";
 if (!g_files.FolderExists(SettingsPath))
 g_files.CreateFolder(SettingsPath);
 
-// Foobar commands -------------------------------------------------------
+var EOLE_STATE_GROUPS = [
+	{ name: "shell", file: "shell.cfg", keys: ["MAINPANEL", "LAYOUT", "COMPACTTITLEBAR", "MINICONTROLBAR", "INTERFACESCALING"] },
+	{ name: "sidebar_library", file: "sidebar-library.cfg", keys: ["LIBRARYFILTER", "LIBRARYTREE", "FILTERSPANEL", "FILTER1", "FILTER2", "FILTER3", "SIDEBARCOLLAPSED", "SIDEBARWIDEBAR"] },
+	{ name: "nowplaying", file: "nowplaying.cfg", keys: ["NOWPLAYINGLIB", "NOWPLAYINGPLAYLIST", "NOWPLAYINGBIO", "NOWPLAYINGLXBOX", "NOWPLAYINGMDROP", "NOWPLAYINGMPV", "NOWPLAYINGTHEME"] },
+	{ name: "trackinfos", file: "trackinfos.cfg", keys: ["TRACKINFOSLIB", "TRACKINFOSPLAYLIST", "TRACKINFOSBIO", "TRACKINFOSLXBOX", "TRACKINFOSMDROP", "TRACKINFOSMPV", "TRACKINFOSTHEME", "TRACKINFOSTEXT", "SHOWTRACKINFOBIG", "SHOWTRACKINFOSMALL"] },
+	{ name: "darkmode", file: "darkmode.cfg", keys: ["DARKLIB", "DARKPLAYLIST", "DARKBIO", "DARKBIOSTICK", "DARKLXBOX", "DARKMINI"] },
+	{ name: "coverpanel", file: "coverpanel.cfg", keys: ["COVERPANELMINI", "COVERPANELBIG"] },
+	{ name: "visualization", file: "visualization.cfg", keys: ["MILKDROPVIS", "MILKDROPFPS"] },
+	{ name: "lyrics", file: "lyrics-mode.cfg", keys: ["LYRICS"] }
+];
+var EOLE_STATE_KEY_TO_GROUP = {};
+(function () {
+	for (var i = 0; i < EOLE_STATE_GROUPS.length; ++i) {
+		var keys = EOLE_STATE_GROUPS[i].keys;
+		for (var j = 0; j < keys.length; ++j) EOLE_STATE_KEY_TO_GROUP[keys[j]] = EOLE_STATE_GROUPS[i].name;
+	}
+})();
+var g_eoleStateCache = {};
+var g_eoleStateDirty = {};
+
+function eoleStateGroupDef(prefix) {
+	var name = EOLE_STATE_KEY_TO_GROUP[prefix];
+	if (!name) return null;
+	for (var i = 0; i < EOLE_STATE_GROUPS.length; ++i) {
+		if (EOLE_STATE_GROUPS[i].name === name) return EOLE_STATE_GROUPS[i];
+	}
+	return null;
+}
+
+function eoleStateGroupPath(def) {
+	return SettingsPath + def.file;
+}
+
+function eoleStateReadJsonFile(path) {
+	try {
+		if (!utils.FileTest(path, "e")) return {};
+		var text = String(utils.ReadTextFile(path) || "").replace(/^\uFEFF/, "");
+		if (!text.replace(/\s+/g, "")) return {};
+		var data = JSON.parse(text);
+		return (data && typeof data === "object") ? data : null;
+	} catch (e) { return null; }
+}
+
+function eoleStateLegacyFiles(prefix) {
+	try { return utils.Glob(SettingsPath + prefix + "_*") || []; }
+	catch (e) { return []; }
+}
+
+function eoleStateLegacyParse(files) {
+	var best;
+	for (var i = 0; i < files.length; ++i) {
+		var path = String(files[i]);
+		var base = path.substring(Math.max(path.lastIndexOf("\\"), path.lastIndexOf("/")) + 1);
+		var us = base.lastIndexOf("_");
+		if (us <= 0) continue;
+		var raw = base.substring(us + 1);
+		var num = Number(raw);
+		var value = isFinite(num) ? num : raw;
+		if (best === undefined || (typeof value === "number" && typeof best.value === "number" && value > best.value)) {
+			best = { value: value, path: path };
+		}
+	}
+	return best;
+}
+
+function eoleStateDeleteFiles(files) {
+	for (var i = 0; i < files.length; ++i) {
+		try { if (utils.FileTest(files[i], "e")) g_files.DeleteFile(files[i]); } catch (e) { }
+	}
+}
+
+function eoleStateLoadGroup(groupName, force) {
+	var def = null;
+	for (var i = 0; i < EOLE_STATE_GROUPS.length; ++i) {
+		if (EOLE_STATE_GROUPS[i].name === groupName) { def = EOLE_STATE_GROUPS[i]; break; }
+	}
+	if (!def) return null;
+	if (!force && g_eoleStateCache[groupName]) return g_eoleStateCache[groupName].data;
+
+	var path = eoleStateGroupPath(def);
+	var fileExisted = false;
+	try { fileExisted = !!utils.FileTest(path, "e"); } catch (eFE) { fileExisted = false; }
+	var data = fileExisted ? eoleStateReadJsonFile(path) : {};
+	if (!data || typeof data !== "object") {
+		if (force && g_eoleStateCache[groupName] && g_eoleStateCache[groupName].data) data = g_eoleStateCache[groupName].data;
+		else data = {};
+	}
+
+	var removable = [];
+	var migrated = false;
+	for (var k = 0; k < def.keys.length; ++k) {
+		var key = def.keys[k];
+		var files = eoleStateLegacyFiles(key);
+		if (data[key] !== undefined && data[key] !== null) {
+			if (files.length) removable = removable.concat(files);
+			continue;
+		}
+		var legacy = eoleStateLegacyParse(files);
+		if (legacy && legacy.value !== undefined) {
+			data[key] = legacy.value;
+			migrated = true;
+			removable = removable.concat(files);
+		}
+	}
+
+	g_eoleStateCache[groupName] = { data: data, path: path, fileExisted: fileExisted };
+	var saved = fileExisted;
+	if (migrated) {
+		try { saved = !!writeCfgAtomic(path, JSON.stringify(data)); } catch (eW) { saved = false; }
+		if (saved) g_eoleStateCache[groupName].fileExisted = true;
+	}
+	if (saved && removable.length) eoleStateDeleteFiles(removable);
+	return data;
+}
+
+function eoleStateEnsure(prefix, fallback) {
+	var def = eoleStateGroupDef(prefix);
+	if (!def) return { grouped: false, value: fallback, created: false };
+	var data = eoleStateLoadGroup(def.name);
+	if (!data || data[prefix] === undefined || data[prefix] === null) {
+		if (!data) data = {};
+		data[prefix] = fallback;
+		g_eoleStateDirty[def.name] = true;
+		if (g_eoleStateCache[def.name]) g_eoleStateCache[def.name].dirty = true;
+		return { grouped: true, value: fallback, created: true };
+	}
+	return { grouped: true, value: data[prefix], created: false };
+}
+
+function eoleStateFlushDirty() {
+	for (var groupName in g_eoleStateDirty) {
+		if (!Object.prototype.hasOwnProperty.call(g_eoleStateDirty, groupName) || !g_eoleStateDirty[groupName]) continue;
+		var cache = g_eoleStateCache[groupName];
+		if (!cache || !cache.data) continue;
+		try {
+			if (writeCfgAtomic(cache.path, JSON.stringify(cache.data))) {
+				g_eoleStateDirty[groupName] = false;
+				cache.dirty = false;
+				cache.fileExisted = true;
+			}
+		} catch (eFlush) {   }
+	}
+}
+
+function eoleStateGet(prefix, fallback) {
+	var def = eoleStateGroupDef(prefix);
+	if (def) {
+		var data = eoleStateLoadGroup(def.name, true);
+		if (data && data[prefix] !== undefined && data[prefix] !== null) return data[prefix];
+		return fallback;
+	}
+	var legacy = eoleStateLegacyParse(eoleStateLegacyFiles(prefix));
+	return legacy ? legacy.value : fallback;
+}
+
+function eoleStateSet(prefix, value) {
+	var def = eoleStateGroupDef(prefix);
+	if (!def) return false;
+	var path = eoleStateGroupPath(def);
+	var data = eoleStateReadJsonFile(path);
+	if (!data || typeof data !== "object") {
+		if (g_eoleStateCache[def.name] && g_eoleStateCache[def.name].data) data = g_eoleStateCache[def.name].data;
+		else data = {};
+	}
+	data[prefix] = value;
+	var ok = false;
+	try { ok = !!writeCfgAtomic(path, JSON.stringify(data)); } catch (eW) { ok = false; }
+	if (ok) {
+		g_eoleStateCache[def.name] = { data: data, path: path, fileExisted: true };
+		g_eoleStateDirty[def.name] = false;
+		try { g_settingIndex = null; } catch (eIdx) { }
+		eoleStateDeleteFiles(eoleStateLegacyFiles(prefix));
+	}
+	return ok;
+}
+
+function eoleStateAdopt(prefix, value) {
+	var def = eoleStateGroupDef(prefix);
+	if (!def) return;
+	var data = eoleStateLoadGroup(def.name);
+	if (data) data[prefix] = value;
+	try { g_settingIndex = null; } catch (eIdx) { }
+}
+
+var g_eoleFirstRun = null;
+function eoleInstallMarkerPath() {
+	return SettingsPath + "installed.cfg";
+}
+
+function eoleMarkInstalled() {
+	g_eoleFirstRun = false;
+	try { writeCfgAtomic(eoleInstallMarkerPath(), JSON.stringify({ installed: true })); }
+	catch (eMark) {
+		try { utils.WriteTextFile(eoleInstallMarkerPath(), JSON.stringify({ installed: true })); } catch (eMark2) { }
+	}
+}
+
+function eoleIsFirstRun() {
+	if (g_eoleFirstRun !== null) return g_eoleFirstRun;
+	try {
+		var markerPath = eoleInstallMarkerPath();
+		if (utils.FileTest(markerPath, "e")) {
+			var marker = eoleStateReadJsonFile(markerPath);
+			if (marker && marker.installed === true) {
+				g_eoleFirstRun = false;
+				return false;
+			}
+		}
+		g_eoleFirstRun = true;
+	} catch (eFirstRun) {
+		g_eoleFirstRun = false;
+	}
+	return g_eoleFirstRun;
+}
+
 let playing_item_location = false;
 function fb_play_from_playing(offset){
 	if(offset<0){
@@ -1382,7 +1543,6 @@ function fb_play_from_playing(offset){
 	}
 }
 
-// Tooltips ---------------------------------------------------------------
 oTooltip = function (varName) {
 	this.tooltip  = window.CreateTooltip();
 	this.tooltip.TrackActivate = true;
@@ -1483,13 +1643,13 @@ oUIHacks = function () {
 
     this.EnableSizing = function () {};
     this.DisableSizing = function () {};
-    
+
     this.SetPseudoCaption = function (x, y, w, h) {
         if (!this.useNative) return;
         try { fb.Window.SetPseudoCaption(x, y - 2, w, h, true); }
         catch (e) { eoleLog("Native PseudoCaption Err: " + e); }
     };
-    
+
     this.getFullscreenState = function () {
         if (this.useNative) { try { return !!fb.Window.Fullscreen; } catch (e) {   } }
         return false;
@@ -1505,9 +1665,9 @@ oUIHacks = function () {
 
     this.getMainWindowState = function () {
         if (!this.useNative) return 0;
-        if (fb.Window.IsMaximized) return 2; // Maximized
-        if (fb.Window.IsMinimized) return 1; // Minimized
-        return 0; // Normal
+        if (fb.Window.IsMaximized) return 2;
+        if (fb.Window.IsMinimized) return 1;
+        return 0;
     };
 
     this.setMainWindowState = function (v) {
@@ -1542,7 +1702,7 @@ oUIHacks = function () {
         try { if (fb.Window) { fb.Window.MaxHeight = Math.round(v); fb.Window.MaxSize = true; } } catch (e) {   }
     };
     this.setAero = function () {}; this.setAeroEffect = function () {};
-    
+
     this.setFrameStyle = function (v) { 
         if (!this.useNative) return;
         try {
@@ -1556,7 +1716,157 @@ oUIHacks = function () {
 
 var g_uihacks = new oUIHacks();
 
-function winCfgPath() {
+function eoleWinSizeProp(name) {
+	try { return Math.round(Number(window.GetProperty(name, 0)) || 0); } catch (eW0) { return 0; }
+}
+function eoleClientSizeApply(w, h) {
+	if (!isWindowOwner()) return;
+	if (!chromeAvailable()) return;
+	if (typeof w !== 'number') w = eoleWinSizeProp("窗口·宽");
+	if (typeof h !== 'number') h = eoleWinSizeProp("窗口·高");
+	w = Math.round(Number(w) || 0); h = Math.round(Number(h) || 0);
+	if (w <= 0 && h <= 0) return;
+	try {
+		if (fb.Window.IsMaximized || fb.Window.Fullscreen) return;
+	} catch (eW1) { return; }
+	try {
+		var bw = fb.Window.Width - window.Width;
+		var bh = fb.Window.Height - window.Height;
+		var nw = w > 0 ? w + bw : fb.Window.Width;
+		var nh = h > 0 ? h + bh : fb.Window.Height;
+		try {
+			if (fb.Window.MinSize) {
+				if (fb.Window.MinWidth > 0 && nw < fb.Window.MinWidth) nw = fb.Window.MinWidth;
+				if (fb.Window.MinHeight > 0 && nh < fb.Window.MinHeight) nh = fb.Window.MinHeight;
+			}
+		} catch (eW2) {   }
+		if (nw === fb.Window.Width && nh === fb.Window.Height) return;
+		fb.Window.Move(fb.Window.X, fb.Window.Y, Math.round(nw), Math.round(nh));
+		setTimeout(function () {
+			try {
+				var dw = Math.round(w) - window.Width, dh = Math.round(h) - window.Height;
+				if (dw === 0 && dh === 0) return;
+				if (Math.abs(dw) > 4 || Math.abs(dh) > 4) return;
+				fb.Window.Move(fb.Window.X, fb.Window.Y, fb.Window.Width + dw, fb.Window.Height + dh);
+			} catch (eW4) {   }
+		}, 90);
+	} catch (eW3) {   }
+}
+var EOL_PCT_PATH = fb.ProfilePath + 'Eole\\eole-settings\\panelsize.cfg';
+var g_eolePct = null;
+function eolePctRead() {
+	if (g_eolePct) return g_eolePct;
+	var d = { l: 20, r: 20, m: 20 };
+	try {
+		var t = utils.ReadTextFile(EOL_PCT_PATH);
+		if (t) {
+			var c = JSON.parse(String(t).replace(/^\uFEFF/, ''));
+			if (c && typeof c === 'object') {
+				if (c.l !== undefined && isFinite(Number(c.l))) d.l = Number(c.l);
+				if (c.r !== undefined && isFinite(Number(c.r))) d.r = Number(c.r);
+				if (c.m !== undefined && isFinite(Number(c.m))) d.m = Number(c.m);
+			}
+		}
+	} catch (eP0) {   }
+	g_eolePct = d;
+	return d;
+}
+function eolePctWrite(d) {
+	g_eolePct = d;
+	try { utils.WriteTextFile(EOL_PCT_PATH, JSON.stringify({ l: d.l, r: d.r, m: d.m })); } catch (eP1) {   }
+	try { window.NotifyOthers('eole_panel_pct', [d.l, d.r, d.m]); } catch (eP2) {   }
+	try { window.NotifyOthers('eole_layout', true); } catch (eP3) {   }
+}
+function eolePctClamp(v, maxV) {
+	var hi = (typeof maxV === 'number' && maxV > 0) ? maxV : 40;
+	return Math.max(10, Math.min(hi, Math.round(Number(v) * 10) / 10));
+}
+function eolePctSide(d, side) { return side === 'l' ? d.l : (side === 'm' ? d.m : d.r); }
+function eolePctSetSide(d, side, v) { if (side === 'l') d.l = v; else if (side === 'm') d.m = v; else d.r = v; }
+function eolePctMaxOf(side) { return 40; }
+function eolePanelPctStep(side, dPx) {
+	g_eolePct = null;
+	var d = eolePctRead();
+	var base = 0;
+	try { base = Number(window.Width) || 0; } catch (eS0) { base = 0; }
+	if (base <= 0) base = 1000;
+	var cur = eolePctSide(d, side);
+	if (!(cur > 0)) cur = 20;
+	var np = eolePctClamp(cur + dPx / base * 100, eolePctMaxOf(side));
+	if (np === cur) return;
+	eolePctSetSide(d, side, np);
+	eolePctWrite(d);
+}
+function eolePanelPctAsk(side, title) {
+	try {
+		g_eolePct = null;
+		var d = eolePctRead();
+		var cur = eolePctSide(d, side);
+		var mx = eolePctMaxOf(side);
+		var raw = utils.InputBox(window.ID, '请输入百分比（10 – ' + mx + '）', title || '', String(cur), false);
+		if (raw === '' || typeof raw === 'undefined') return;
+		var v = Number(String(raw).replace(/[^\d.]/g, ''));
+		if (!isFinite(v)) return;
+		eolePctSetSide(d, side, eolePctClamp(v, mx));
+		eolePctWrite(d);
+	} catch (eA0) {   }
+}
+function eolePanelPctReset(side) {
+	g_eolePct = null;
+	var d = eolePctRead();
+	eolePctSetSide(d, side, 20);
+	eolePctWrite(d);
+}
+function eolePanelWidthPx(side, base) {
+	var d = eolePctRead();
+	var pct = eolePctSide(d, side);
+	if (!(pct > 0)) pct = 20;
+	if (base > 0) return Math.max(1, Math.round(base * pct / 100));
+	var dflt = side === 'l' ? 180 : (side === 'm' ? 180 : 210);
+	try { return eolePx(dflt); } catch (eW0) { return dflt; }
+}
+var eoleFrameCompTimer = 0;
+function eoleFrameStyleWanted() {
+	try {
+		var st = winCfgRead();
+		if (st.frame) return 0;
+		return st.hideaccent ? 2 : 1;
+	} catch (eFW) { return 2; }
+}
+function eoleApplyFrameStyleCompensated(want) {
+	try {
+		if (typeof want !== 'number') want = eoleFrameStyleWanted();
+		if (!chromeAvailable()) return;
+		if (!isWindowOwner()) {
+			if (fb.Window.FrameStyle !== want) fb.Window.FrameStyle = want;
+			return;
+		}
+		if (fb.Window.FrameStyle === want) return;
+		var maxd = false, full = false;
+		try { maxd = !!fb.Window.IsMaximized; } catch (eM) {   }
+		try { full = !!fb.Window.Fullscreen; } catch (eF) {   }
+		if (maxd || full) { try { fb.Window.FrameStyle = want; } catch (eS) {   } return; }
+		var x1 = fb.Window.X, y1 = fb.Window.Y, w1 = fb.Window.Width, h1 = fb.Window.Height;
+		var cw1 = window.Width, ch1 = window.Height;
+		fb.Window.FrameStyle = want;
+		if (eoleFrameCompTimer) { clearTimeout(eoleFrameCompTimer); eoleFrameCompTimer = 0; }
+		var pass = 0;
+		var fix = function () {
+			eoleFrameCompTimer = 0;
+			try {
+				var w2 = fb.Window.Width, h2 = fb.Window.Height;
+				var cw2 = window.Width, ch2 = window.Height;
+				var bx1 = w1 - cw1, by1 = h1 - ch1, bx2 = w2 - cw2, by2 = h2 - ch2;
+				if (bx2 !== bx1 || by2 !== by1) {
+					fb.Window.Move(Math.round(x1 + (bx1 - bx2) / 2), Math.round(y1 + (by1 - by2) / 2),
+						Math.round(cw1 + bx2), Math.round(ch1 + by2));
+				}
+			} catch (eFix) {   }
+			if (++pass < 2) eoleFrameCompTimer = setTimeout(fix, 220);
+		};
+		eoleFrameCompTimer = setTimeout(fix, 90);
+	} catch (eAll) {   }
+}function winCfgPath() {
 	return fb.ProfilePath + 'Eole\\eole-settings\\WINDOWCHROME.cfg';
 }
 function writeCfgAtomic(path, text) {
@@ -1578,7 +1888,7 @@ function writeCfgAtomic(path, text) {
 }
 function winCfgDefaults() {
 	return {
-		frame: false, menu: false, status: false,
+		frame: false, menu: false, status: false, hideaccent: true,
 		minw: 650, minh: 300, mini_minw: 150, mini_minh: 150, mini: 0
 	};
 }
@@ -1592,6 +1902,7 @@ function winCfgRead() {
 				if (typeof c.frame === 'boolean') st.frame = c.frame;
 				if (typeof c.menu === 'boolean') st.menu = c.menu;
 				if (typeof c.status === 'boolean') st.status = c.status;
+				if (typeof c.hideaccent === 'boolean') st.hideaccent = c.hideaccent;
 				if (typeof c.minw === 'number' && c.minw > 0) st.minw = Math.round(c.minw);
 				if (typeof c.minh === 'number' && c.minh > 0) st.minh = Math.round(c.minh);
 				if (typeof c.mini_minw === 'number' && c.mini_minw > 0) st.mini_minw = Math.round(c.mini_minw);
@@ -1606,7 +1917,7 @@ function winCfgRead() {
 function winCfgWriteRaw(st) {
 	try {
 		writeCfgAtomic(winCfgPath(), JSON.stringify({
-			frame: !!st.frame, menu: !!st.menu, status: !!st.status,
+			frame: !!st.frame, menu: !!st.menu, status: !!st.status, hideaccent: !!st.hideaccent,
 			minw: st.minw, minh: st.minh,
 			mini_minw: st.mini_minw, mini_minh: st.mini_minh,
 			mini: st.mini ? 1 : 0
@@ -1628,7 +1939,7 @@ function winCfgNote(patch) {
 }
 var winCfgAppliedSig = "";
 var winCfgRecheck = 0;
-function winCfgApply(st) {
+function winCfgApply(st, fromRecheck) {
 	var s = st || winCfgRead();
 	var mini = !!s.mini;
 	var eff = {
@@ -1638,13 +1949,17 @@ function winCfgApply(st) {
 		minw: mini ? s.mini_minw : s.minw,
 		minh: mini ? s.mini_minh : s.minh
 	};
-	var sig = (eff.frame ? 1 : 0) + '|' + (eff.menu ? 1 : 0) + '|' + (eff.status ? 1 : 0) +
+	var hideAccent = !!s.hideaccent;
+	var sig = (eff.frame ? 1 : 0) + '|' + (eff.menu ? 1 : 0) + '|' + (eff.status ? 1 : 0) + '|' + (hideAccent ? 1 : 0) +
 		'|' + eff.minw + 'x' + eff.minh;
 	if (sig === winCfgAppliedSig) return eff;
 	winCfgAppliedSig = sig;
 	if (!chromeAvailable()) return eff;
-	var wantFrame = eff.frame ? 0 : 1;
-	try { if (fb.Window.FrameStyle !== wantFrame) fb.Window.FrameStyle = wantFrame; } catch (e1) {   }
+	var wantFrame = eff.frame ? 0 : (hideAccent ? 2 : 1);
+	try {
+		if (isWindowOwner()) eoleApplyFrameStyleCompensated(wantFrame);
+		else if (fb.Window.FrameStyle !== wantFrame) fb.Window.FrameStyle = wantFrame;
+	} catch (e1) {   }
 	try { if (fb.Window.MainMenuHidden !== !eff.menu) fb.Window.MainMenuHidden = !eff.menu; } catch (e2) {   }
 	try { if (fb.Window.StatusBarHidden !== !eff.status) fb.Window.StatusBarHidden = !eff.status; } catch (e3) {   }
 	try {
@@ -1652,13 +1967,13 @@ function winCfgApply(st) {
 		if (fb.Window.MinHeight !== eff.minh) fb.Window.MinHeight = eff.minh;
 		if (fb.Window.MinSize !== true) fb.Window.MinSize = true;
 	} catch (e4) {   }
-	if (!winCfgRecheck) {
+	if (!winCfgRecheck && !fromRecheck) {
 		winCfgRecheck = setTimeout(function () {
 			winCfgRecheck = 0;
-			winCfgAppliedSig = "";
-			winCfgApply(winCfgRead());
-			try { if (typeof g_snapAreaKey !== 'undefined') g_snapAreaKey = null; } catch (e5a) {   }
 			try { if (typeof SetPseudoCaption === 'function') SetPseudoCaption(); } catch (e5) {   }
+			winCfgAppliedSig = "";
+			winCfgApply(winCfgRead(), true);
+			try { if (typeof g_snapAreaKey !== 'undefined') g_snapAreaKey = null; } catch (e5a) {   }
 			try { window.Repaint(); } catch (e6) {   }
 		}, 120);
 	}
@@ -1689,7 +2004,7 @@ function winCfgEnsureSchema() {
 		var ok = false;
 		if (t) {
 			var c = JSON.parse(String(t).replace(/^\uFEFF/, ""));
-			ok = !!(c && typeof c.minw === 'number' && typeof c.mini === 'number');
+			ok = !!(c && typeof c.minw === 'number' && typeof c.mini === 'number' && typeof c.hideaccent === 'boolean');
 		}
 		if (!ok) winCfgWriteRaw(winCfgRead());
 	} catch (e) {   }
@@ -1701,7 +2016,7 @@ window.SetTimeout(hideDuiBars, 300);
 
 function chromeRead() {
 	var s = winCfgRead();
-	return { frame: !!s.frame, menu: !!s.menu, status: !!s.status };
+	return { frame: !!s.frame, menu: !!s.menu, status: !!s.status, hideaccent: !!s.hideaccent };
 }
 function chromeApply(st) {
 	return winCfgSync(function (s) {
@@ -1709,6 +2024,7 @@ function chromeApply(st) {
 		if (typeof st.frame === 'boolean') s.frame = st.frame;
 		if (typeof st.menu === 'boolean') s.menu = st.menu;
 		if (typeof st.status === 'boolean') s.status = st.status;
+		if (typeof st.hideaccent === 'boolean') s.hideaccent = st.hideaccent;
 	});
 }
 function chromeAvailable() {
@@ -1832,7 +2148,6 @@ function Resizing(panelName, resizing_left,resizing_right, y_min, y_max) {
 		}
 	}
 }
-// Playlists ----------------------------------------------------------------
 function ExcludePlaylist(name){
 	for (var i = 0; i < PlaylistExclude.length; i++) {
 		if(PlaylistExclude[i]==name) return true;
@@ -1994,8 +2309,8 @@ var DT_RIGHT = 0x00000002;
 var DT_VCENTER = 0x00000004;
 var DT_BOTTOM = 0x00000008;
 var DT_SINGLELINE = 0x00000020;
-var DT_CALCRECT = 0x00000400;  // [1.2.1] Handles well
-var DT_NOPREFIX = 0x00000800;  // NOTE: Please use this flag, or a '&' character will become an underline '_'
+var DT_CALCRECT = 0x00000400;
+var DT_NOPREFIX = 0x00000800;
 var DT_END_ELLIPSIS = 0x00008000;
 var VK_F2 = 0x71;
 var VK_F3 = 0x72;
@@ -2018,7 +2333,6 @@ var VK_RIGHT = 0x27;
 var VK_DOWN = 0x28;
 var VK_DELETE = 0x2E;
 
-// Used in window.SetCursor()
 var IDC_ARROW = 32512;
 var IDC_IBEAM = 32513;
 var IDC_SIZEWE = 32644;
@@ -2049,7 +2363,6 @@ var AlbumArtId = {
 	icon: 3,
 	artist: 4
 };
-// Used in window.GetColourCUI()
 ColorTypeCUI = {
     text: 0,
     selection_text: 1,
@@ -2059,12 +2372,10 @@ ColorTypeCUI = {
     inactive_selection_background: 5,
     active_item_frame: 6
 };
-// Used in window.GetFontCUI()
 FontTypeCUI = {
     items: 0,
     labels: 1
 };
-// Used in window.GetFontDUI()
 FontTypeDUI = {
     defaults: 0,
     tabs: 1,
@@ -2145,8 +2456,8 @@ function HSL2RGB(zH, zS, zL, result) {
     var S = zS / 100;
     var H = zH / 100;
     var R, G, B, var_1, var_2;
-    if (S==0) {             //HSL from 0 to 1
-       R = L * 255;         //RGB results from 0 to 255
+    if (S==0) {
+       R = L * 255;
        G = L * 255;
        B = L * 255;
     } else {
@@ -2187,17 +2498,17 @@ function RGB2HSL(RGB_colour) {
     var B = (getBlue(RGB_colour) / 255);
     var HSL_colour = {RGB:0, H:0, S:0, L:0};
 
-    var_Min = Math.min(R, G, B);    //Min. value of RGB
-    var_Max = Math.max(R, G, B);    //Max. value of RGB
-    del_Max = var_Max - var_Min;    //Delta RGB value
+    var_Min = Math.min(R, G, B);
+    var_Max = Math.max(R, G, B);
+    del_Max = var_Max - var_Min;
 
     L = ( var_Max + var_Min ) / 2;
 
-    if ( del_Max == 0 ) {           //This is a gray, no chroma...
-       H = 0;                       //HSL results from 0 to 1
+    if ( del_Max == 0 ) {
+       H = 0;
        S = 0;
     }
-    else {                          //Chromatic data...
+    else {
        if ( L < 0.5 ) S = del_Max / ( var_Max + var_Min );
        else           S = del_Max / ( 2 - var_Max - var_Min );
 
@@ -2233,7 +2544,6 @@ function setAlpha(color, alpha) {
 	return RGBA(d >> 16, (d >> 8) & 0xFF, d & 0xFF, alpha);
 };
 function blendColors(c1, c2, factor) {
-	// When factor is 0, result is 100% color1, when factor is 1, result is 100% color2.
 	var d1 = (c1 >>> 0) & 0xffffff;
 	var d2 = (c2 >>> 0) & 0xffffff;
 	var r1 = d1 >> 16, g1 = (d1 >> 8) & 0xFF, b1 = d1 & 0xFF;
@@ -2411,7 +2721,6 @@ function createGenrePopupMenu(firstFile, checked_item, genrePopupMenu){
 	if(checked_item >= 1000 && checked_item < 2001) var checked_name=g_genre_cache.genreList[checked_item-1000][0];
 	else checked_name="#";
 
-	//Append first song path
 	try {
 		if(!g_genre_cache.initialized) g_genre_cache.build_from_library();
 	} catch (e) {
@@ -2432,13 +2741,13 @@ function createGenrePopupMenu(firstFile, checked_item, genrePopupMenu){
 		}
     }
 
-    var genre1 = window.CreatePopupMenu(); //Main genre 1
-    var genre2 = window.CreatePopupMenu(); //Main genre 2
-    var genre3 = window.CreatePopupMenu(); //Main genre 3
-    var genre4 = window.CreatePopupMenu(); //Main genre 4
-    var genre5 = window.CreatePopupMenu(); //Main genre 5
-    var genre6 = window.CreatePopupMenu(); //Main genre 6
-    var genre7 = window.CreatePopupMenu(); //Main genre 6
+    var genre1 = window.CreatePopupMenu();
+    var genre2 = window.CreatePopupMenu();
+    var genre3 = window.CreatePopupMenu();
+    var genre4 = window.CreatePopupMenu();
+    var genre5 = window.CreatePopupMenu();
+    var genre6 = window.CreatePopupMenu();
+    var genre7 = window.CreatePopupMenu();
 
 	var currentLevel=0;var flags=MF_STRING;
 	if(g_genre_cache.genreList.length==0){
@@ -2575,7 +2884,6 @@ function rateSong(new_rating, old_rating, metadb){
 		return false;
 	}
 	if(!globalProperties.use_ratings_file_tags) {
-		// Rate to database statistics brought by foo_playcount.dll
 		if (new_rating != old_rating) {
 			if (metadb) {
 				ratingNotify(metadb);
@@ -2588,7 +2896,6 @@ function rateSong(new_rating, old_rating, metadb){
 			return false;
 		};
 	} else {
-		// Rate to file
 		if (new_rating != old_rating) {
 			if (metadb) {
 				ratingNotify(metadb);
@@ -2635,7 +2942,7 @@ function SetGenre(GenreNumber, plist_items, max_items, clean_file){
 				var arr = [];
 				for (var i = 0; i < plist_items.Count; i++) {
 					arr.push({
-						"GENRE" : [g_genre_cache.genreList[GenreNumber][0]] // we can use an array here for multiple value tags
+						"GENRE" : [g_genre_cache.genreList[GenreNumber][0]]
 					});
 				}
 				var str = JSON_stringify(arr);
@@ -2647,7 +2954,6 @@ function SetGenre(GenreNumber, plist_items, max_items, clean_file){
     }
 	return false;
 }
-// The items must be selected before calling this function
 function removeItems(plist_items, plist_Idx, ask_for_confirmation){
 	var ask_for_confirmation = typeof ask_for_confirmation !== 'undefined' ? ask_for_confirmation : true;
 	if(!plist_items) {
@@ -2803,14 +3109,11 @@ function quickSearch(start,search_function){
 function shuffleList(metadb_list) {
   var currentIndex = metadb_list.Count, temporaryValue, randomIndex;
 
-  // While there remain elements to shuffle...
   while (0 !== currentIndex) {
 
-    // Pick a remaining element...
     randomIndex = Math.floor(Math.random() * currentIndex);
     currentIndex -= 1;
 
-    // And swap it with the current element.
     temporaryValue = metadb_list[currentIndex];
     metadb_list[currentIndex] = metadb_list[randomIndex];
     metadb_list[randomIndex] = temporaryValue;
@@ -2870,10 +3173,10 @@ function play_random(random_function, addAtTheEnd, current_played_track){
 	}
     plman.PlayingPlaylist=playlist_index;
 	if(!g_genre_cache.initialized) g_genre_cache.build_from_library();
-	
+
 	var library_items = fb.GetLibraryItems();
 	var library_items_number=library_items.Count;
-	
+
 	if(library_items_number==0) return;
 	switch(random_function) {
 		case '20_albums_old':
@@ -2907,7 +3210,7 @@ function play_random(random_function, addAtTheEnd, current_played_track){
 				album_items = fb.GetQueryItems(library_items, "%album artist% IS "+arr[0]+" AND %album% IS "+arr[1]);
 				album_items.OrderByFormat(tfo, 1);
 			} catch (e) {   }
-			
+
 			plman.InsertPlaylistItems(playlist_index, start_index, album_items);
 			plman.ExecutePlaylistDefaultAction(playlist_index,start_index);
 			album_items = undefined;
@@ -2996,10 +3299,6 @@ function delete_tags_except(track_metadb,except_array){
 	}
 }
 
-// Common functions & flags by Br3tt aka Falstaff (c)2013-2015
-
-//=================================================// General declarations
-
 function GetKeyboardMask() {
     var c = utils.IsKeyPressed(VK_CONTROL) ? true : false;
     var a = utils.IsKeyPressed(VK_ALT) ? true : false;
@@ -3014,7 +3313,6 @@ function GetKeyboardMask() {
     return ret;
 };
 
-// Used everywhere!
 function TrackType(metadb) {
     var type;
 	var trackpath = metadb.RawPath.substring(0, 4);
@@ -3044,7 +3342,6 @@ function TrackType(metadb) {
     return type;
 };
 
-//=================================================// Buttons objects
 var g_btn_glyph_fonts = {};
 function buttonGlyphFont(size) {
     size = Math.max(10, Math.round(size));
@@ -3179,7 +3476,6 @@ function DrawPolyStar(gr, x, y, out_radius, in_radius, points, line_thickness, l
     if(!opacity && opacity != 0) opacity = 255;
     if(!angle && angle != 0) angle = 0;
 
-    //---> Create points
     var point_arr = [];
     for (var i = 0; i != points; i++) {
         i % 2 ? r = Math.round((out_radius-line_thickness*4)/2) / in_radius : r = Math.round((out_radius-line_thickness*4)/2);
@@ -3189,7 +3485,6 @@ function DrawPolyStar(gr, x, y, out_radius, in_radius, points, line_thickness, l
         point_arr.push(y_point + out_radius/2);
     };
 
-    //---> Crate poligon image
     var img = gdi.CreateImage(out_radius, out_radius);
     var _gr = img.GetGraphics();
     _gr.SetSmoothingMode(2);
@@ -3198,12 +3493,11 @@ function DrawPolyStar(gr, x, y, out_radius, in_radius, points, line_thickness, l
     _gr.DrawPolygon(line_color, line_thickness, point_arr);
     img.ReleaseGraphics(_gr);
 
-    //---> Draw image
     gr.DrawImage(img, x, y, out_radius, out_radius, 0, 0, out_radius, out_radius, angle, opacity);
 };
 
 Number.prototype.toHHMMSS = function () {
-    var sec_num = parseInt(this, 10); // don't forget the second param
+    var sec_num = parseInt(this, 10);
     var hours   = Math.floor(sec_num / 3600);
     var minutes = Math.floor((sec_num - (hours * 3600)) / 60);
     var seconds = sec_num - (hours * 3600) - (minutes * 60);
@@ -3215,8 +3509,8 @@ Number.prototype.toHHMMSS = function () {
     return hours+minutes+':'+seconds;
 }
 String.prototype.toHHMMSS = function () {
-	if(this=='ON AIR') return this;
-    var sec_num = parseInt(this, 10); // don't forget the second param
+	if(this==EOLE_LIVE_TEXT) return this;
+    var sec_num = parseInt(this, 10);
     var hours   = Math.floor(sec_num / 3600);
     var minutes = Math.floor((sec_num - (hours * 3600)) / 60);
     var seconds = sec_num - (hours * 3600) - (minutes * 60);
@@ -3342,16 +3636,11 @@ String.prototype.removeAccents = function() {
 
 var g_instancetype = window.InstanceType;
 
-
 var g_font = {};
 var g_font_cache = {};
 var g_fdsize = 12;
 var g_fontDpi = 1;
 
-/* Lazy font cache: previously get_font() created all 46 gdi.Font objects in
-   every panel at startup, although each panel only uses a handful of them.
-   Each slot is now a getter that builds the font on first access and caches
-   it until get_font() runs again (font size / zoom changed). */
 var g_font_specs = [];
 (function () {
     function add(name, family, offset, style) {
@@ -3480,7 +3769,6 @@ function get_font() {
 		default_font = window.GetFontDUI(FontTypeDUI.playlists);
 		g_font_headers = window.GetFontDUI(FontTypeDUI.tabs);
 	};
-    // tweaks to fix a problem with WSH Panel Mod on Font object Name property
     try {
 		g_fsize = default_font.Size;
 		g_fstyle = 0;
@@ -3507,7 +3795,6 @@ function get_font() {
         g_fstyle_light = 0;
         g_fstyle_bold = 0;
     };
-    // adjust font size if extra zoom activated
 	globalProperties.fontAdjustement = Math.min(globalProperties.fontAdjustement_max,Math.max(globalProperties.fontAdjustement_min,globalProperties.fontAdjustement));
     g_fsize += globalProperties.fontAdjustement+properties.panelFontAdjustement;
 	g_fontDpi = eoleFontDpiFactor(default_font);
@@ -3522,7 +3809,6 @@ function get_font() {
     }
 };
 
-// ========================================= IMAGES =========================================
 var g_theme_img_cache = {};
 var g_theme_img_scale = -1;
 function themeUiScale() {
@@ -3563,8 +3849,6 @@ function eoleFactor() {
 	try { return (typeof EoleScaling !== 'undefined') ? EoleScaling.getFactor() : 1; } catch (eF) {   }
 	return 1;
 }
-// 字符图标统一缩放基准：字体调节(glyphUiScale)与接口缩放带来的字体 DPI 补偿(g_fontDpi)取大者，
-// 避免两者叠加重复放大；100% 缩放下恒为 1，因此所有写死的字符图标尺寸在 100% 时数值不变。
 function eoleGlyphScale() {
 	var s = 1;
 	try { s = glyphUiScale(); } catch (eGS1) { s = 1; }
@@ -3752,7 +4036,6 @@ function get_albumArt(metadb,cachekey){
 	try{var artwork_img = g_image_cache.cachelist[cachekey];}catch (e) {   }
 	if ((typeof(artwork_img) == "undefined" || artwork_img == null) && globalProperties.enableDiskCache) {
 		var cache_filename = check_cache(metadb, 0, cachekey);
-		// load img from cache
 		if(cache_filename) {
 			artwork_img = load_image_from_cache_direct(cache_filename);
 		} else {
@@ -3977,12 +4260,10 @@ oImageCache = function () {
 		var cachekey = typeof cachekey !== 'undefined' ? cachekey : brw.groups[albumIndex].cachekey;
 		var artist_name = typeof artist_name !== 'undefined' ? artist_name : '';
 		var img = this.cachelist[cachekey];
-        if (typeof img == "undefined" || img==null) { // if image not in cache, we load it asynchronously
+        if (typeof img == "undefined" || img==null) {
 			if(globalProperties.enableDiskCache && albumIndex>-1) brw.groups[albumIndex].cover_filename = check_cache(metadb, albumIndex, cachekey);
 			if(brw.groups[albumIndex].cover_filename && brw.groups[albumIndex].load_requested == 0) {
-					//Dont save as its already in the cache
 					brw.groups[albumIndex].save_requested=true;
-					// load img from cache
 					if(!isScrolling && !async_ok){
 						img = load_image_from_cache_direct(brw.groups[albumIndex].cover_filename);
 						this.addToCache(img,cachekey);
@@ -4013,7 +4294,7 @@ oImageCache = function () {
 						if (g_files.FileExists(lx_file)) filepath = lx_file;
 					}
 					if (!filepath) {
-						var path = ProfilePath+"\yttm\\biography-cache\\art_img\\"+artist_name.toLowerCase().charAt(0)+"\\"+artist_name;
+						var path = ProfilePath+"\yttm\\art_img\\"+artist_name.toLowerCase().charAt(0)+"\\"+artist_name;
 						var all_files = utils.Glob(path + "\\*");
 						for (var j = 0; j < all_files.length; j++) {
 							if ((/(?:jpe?g|gif|png|bmp)$/i).test(g_files.GetExtensionName(all_files[j]))) {
@@ -4051,7 +4332,7 @@ oImageCache = function () {
 								timers.saveCover = false;
 							}, 100);
 						};
-					} else this.addToCache(globalProperties.nocover_img,cachekey); //this.cachelist[cachekey] = globalProperties.nocover_img
+					} else this.addToCache(globalProperties.nocover_img,cachekey);
 				}
 			}
         };
@@ -4093,7 +4374,6 @@ oImageCache = function () {
                 var pw = cw;
                 var ph = ch;
             };
-            // cover.type : 0 = nocover, 1 = external cover, 2 = embedded cover, 3 = stream
             if(brw.groups[albumId].tracktype != 3) {
                 if(metadb) {
                     img = FormatCover(image, pw, ph, false);
@@ -4115,7 +4395,6 @@ function openCoverFullscreen(metadb, displayedImage){
 	if(isValidHandle(metadb)) {
 		try { img = utils.GetAlbumArtV2(metadb, 0, false); } catch (e) {   }
 	}
-	// The panel may show cached/downloaded art that is absent from the track.
 	if(!isImage(img)) img = displayedImage;
 	if(!isImage(img) || typeof img.SaveAs !== 'function') return false;
 	try {
@@ -4131,7 +4410,6 @@ function openCoverFullscreen(metadb, displayedImage){
 	}
 }
 
-
 var FW_PROP_ENABLED = "显示·全屏壁纸";
 var FW_PROP_SOURCE  = "显示·全屏壁纸来源(0=封面 1=指定图片 2=优先图片)";
 var FW_PROP_IMAGE   = "显示·全屏壁纸图片路径";
@@ -4140,6 +4418,13 @@ var FW_PROP_BLUR_LT = "显示·全屏壁纸模糊强度·浅色(0-90)";
 var FW_PROP_MASK    = "显示·全屏壁纸蒙版浓度(0-255)";
 var FW_PROP_MASK_LT = "显示·全屏壁纸蒙版浓度·浅色(0-255)";
 var FW_PROP_QUALITY = "显示·全屏壁纸质量(1=已缩放 2=1.5x 3=2x)";
+var FW_PROP_STYLE     = "显示·全屏壁纸样式(0=蒙版 1=云母 2=亚克力 3=液态玻璃)";
+var FW_PROP_SAT_MICA  = "显示·全屏壁纸饱和度·云母(30-150)";
+var FW_PROP_SAT_ACR   = "显示·全屏壁纸饱和度·亚克力(30-150)";
+var FW_PROP_SAT_GLASS = "显示·全屏壁纸饱和度·液态玻璃(30-150)";
+var FW_PROP_GRAIN     = "显示·全屏壁纸颗粒强度(0-100)";
+var FW_PROP_GLOSS     = "显示·全屏壁纸高光强度(0-100)";
+var FW_PROP_REFRACT   = "显示·全屏壁纸边缘强度(0-100)";
 
 var FW_PROP_DARK     = "显示·全屏壁纸深色(-1=跟随 0=浅 1=深)";
 var FW_PROP_DARK_REF = "显示·全屏壁纸深色·fb2k基准";
@@ -4172,6 +4457,18 @@ var FW_ID_Q1          = 7130;
 var FW_ID_Q2          = 7131;
 var FW_ID_Q3          = 7132;
 var FW_ID_REFRESH     = 7133;
+var FW_ID_STYLE0      = 7140;
+var FW_ID_STYLE1      = 7141;
+var FW_ID_STYLE2      = 7142;
+var FW_ID_STYLE3      = 7143;
+var FW_ID_SAT_INC     = 7150;
+var FW_ID_SAT_DEC     = 7151;
+var FW_ID_GRAIN_INC   = 7160;
+var FW_ID_GRAIN_DEC   = 7161;
+var FW_ID_GLOSS_INC   = 7170;
+var FW_ID_GLOSS_DEC   = 7171;
+var FW_ID_REFR_INC    = 7180;
+var FW_ID_REFR_DEC    = 7181;
 
 var g_fwDarkV = null, g_fwDarkAt = 0;
 
@@ -4279,26 +4576,26 @@ function fw_enabled() {
 var FW_SHARED_KEY = 'FULLSCREENWALLPAPER';
 
 function fw_sharedRoot() {
-    return fb.ProfilePath + 'Eole\\eole-settings\\';
+    return SettingsPath;
+}
+
+function fw_themeCfgPath() {
+    return SettingsPath + 'THEME.cfg';
+}
+
+function fw_themeCfgRead() {
+    var data = eoleStateReadJsonFile(fw_themeCfgPath());
+    return (data && typeof data === 'object') ? data : {};
 }
 
 function fw_sharedSet(on) {
-    var root = fw_sharedRoot();
-    var target = root + FW_SHARED_KEY + '_' + (on ? '1' : '0');
     try {
-        var files = utils.Glob(root + FW_SHARED_KEY + '_*');
-        if (files) {
-            for (var i = 0; i < files.length; ++i) {
-                if (String(files[i]) === target) continue;
-                try { g_files.DeleteFile(files[i]); } catch (e1) {   }
-            }
-        }
-        if (utils.FileTest(target, 'e')) return true;
-        var ts = g_files.CreateTextFile(target);
-        if (ts) {
-            try { ts.Write('1'); } catch (e2) {   }
-            try { ts.Close(); } catch (e3) {   }
-        }
+        var data = fw_themeCfgRead();
+        data[FW_SHARED_KEY] = on ? 1 : 0;
+        if (!writeCfgAtomic(fw_themeCfgPath(), JSON.stringify(data))) return false;
+        g_fw_sharedRaw = !!on;
+        g_fw_sharedRawAt = (new Date()).getTime();
+        g_fw_live = !!on;
         return true;
     } catch (e) {
         try { eoleLog('[FW] 写共享开关失败: ' + e); } catch (x) {   }
@@ -4313,11 +4610,9 @@ function fw_sharedState(force) {
     if (!force && g_fw_sharedRaw !== null && (now - g_fw_sharedRawAt) < 500) return g_fw_sharedRaw;
     var v = null;
     try {
-        var files = utils.Glob(fw_sharedRoot() + FW_SHARED_KEY + '_*');
-        if (files && files.length) {
-            var name = String(files[0]);
-            v = (name.substring(name.lastIndexOf('_') + 1) === '1');
-        }
+        var raw = fw_themeCfgRead()[FW_SHARED_KEY];
+        if (raw === true || raw === 1) v = true;
+        else if (raw === false || raw === 0) v = false;
     } catch (e) { v = null; }
     g_fw_sharedRaw = v;
     g_fw_sharedRawAt = now;
@@ -4334,7 +4629,7 @@ function fw_solidBgColour() {
 }
 
 function fw_sharedOn(force) {
-    
+
     if (!force && typeof g_fw_live === 'boolean') return g_fw_live === true;
     var v = fw_sharedState(force);
     if (typeof v === 'boolean') return v === true;
@@ -4478,9 +4773,7 @@ function fw_setMask(v) {
 }
 
 function fw_quality() {
-    var v = 1;
-    try { v = Number(window.GetProperty(FW_PROP_QUALITY, 1)); } catch (e) { v = 1; }
-    return (v === 2 || v === 3) ? v : 1;
+    return 1;
 }
 
 function fw_pickSource() {
@@ -4646,6 +4939,10 @@ function fw_artSignature() {
 function fw_coverArt(metadb) {
     if (!metadb) return null;
     try {
+        var cached = get_albumArt(metadb);
+        if (isImage(cached) && cached.Width > 1 && cached.Height > 1) return cached;
+    } catch (e0) {   }
+    try {
         var im = utils.GetAlbumArtV2(metadb, 0, false);
         if (isImage(im) && im.Width > 1 && im.Height > 1) return im;
     } catch (e1) {   }
@@ -4653,17 +4950,13 @@ function fw_coverArt(metadb) {
         var im2 = utils.GetAlbumArtV2(metadb, AlbumArtId.front);
         if (isImage(im2) && im2.Width > 1 && im2.Height > 1) return im2;
     } catch (e2) {   }
-    try {
-        var im3 = get_albumArt(metadb);
-        if (isImage(im3) && im3.Width > 1 && im3.Height > 1) return im3;
-    } catch (e3) {   }
     return null;
 }
 
-// fw_buildWallpaper(w, h, metadb)
 function fw_buildWallpaper(w, h, metadb, qOverride) {
     if (!(w > 0 && h > 0)) return null;
     var q = (typeof qOverride === 'number' && qOverride > 0) ? qOverride : fw_quality();
+    if (fw_d2dOn()) q = 1;
     var bw = Math.round(w * q), bh = Math.round(h * q);
     if (bw < 8) bw = 8;
     if (bh < 8) bh = 8;
@@ -4711,7 +5004,7 @@ function fw_buildWallpaper(w, h, metadb, qOverride) {
     if (cw < 1) cw = iw;
     if (ch < 1) ch = ih;
 
-    var blur = fw_blurValue();
+    var blur = fw_d2dOn() ? 0 : fw_blurValue();
     var tmp = null;
     if (blur > 0) {
         try {
@@ -4757,6 +5050,7 @@ function fw_scaleClean(src, w, h, sx, sy, sw, sh) {
 
 function fw_drawWallpaper(gr, w, h, wallImg) {
     if (!gr) return false;
+    if (fw_d2dOn()) return fw_drawWallpaperD2D(gr, w, h, wallImg);
     if (isImage(wallImg) && wallImg.Width > 0) {
         if (wallImg.Width === w && wallImg.Height === h) {
             gr.DrawImage(wallImg, 0, 0, w, h, 0, 0, w, h, 0, 255);
@@ -4773,7 +5067,268 @@ function fw_drawWallpaper(gr, w, h, wallImg) {
     return true;
 }
 
-function fw_setOn(v) {
+var FW_CLS_BLUR  = '{1feb6d69-2fe6-4ac9-8c58-1d7f93e7a6a5}';
+var FW_CLS_CM    = '{921F03D6-641C-47DF-852D-B4BB6153AE11}';
+var FW_CLS_TURB  = '{CF2BB6AE-889A-4ad7-BA29-A2FD732C9FC9}';
+var FW_CLS_OPAC  = '{811d79a4-de28-4454-8094-c64685f8bd4c}';
+
+var g_fwFx = {};
+
+function fw_d2dOn() {
+    var m = 0;
+    try { m = window.DrawMode; } catch (eDM) { m = 0; }
+    return m === 1;
+}
+
+function fw_numProp(key, def, lo, hi) {
+    var v = def;
+    try { v = Number(window.GetProperty(key, def)); } catch (eNP) { v = def; }
+    if (!isFinite(v)) v = def;
+    v = Math.round(v);
+    if (typeof lo === 'number' && v < lo) v = lo;
+    if (typeof hi === 'number' && v > hi) v = hi;
+    return v;
+}
+
+function fw_styleRaw() {
+    var v = fw_numProp(FW_PROP_STYLE, 0, 0, 6);
+    if (v > 3) v = 0;
+    return v;
+}
+
+function fw_style() {
+    var v = fw_styleRaw();
+    if (v > 0 && !fw_d2dOn()) v = 0;
+    return v;
+}
+
+function fw_setStyle(v) {
+    v = Math.round(Number(v) || 0);
+    if (v < 0) v = 0;
+    if (v > 3) v = 3;
+    try { window.SetProperty(FW_PROP_STYLE, v); } catch (eSS) {   }
+    return v;
+}
+
+function fw_styleName(i) {
+    if (i === 1) return '云母';
+    if (i === 2) return '亚克力';
+    if (i === 3) return '液态玻璃';
+    return '纯色遮罩';
+}
+
+function fw_satKey(style) {
+    if (style === 2) return FW_PROP_SAT_ACR;
+    if (style === 3) return FW_PROP_SAT_GLASS;
+    return FW_PROP_SAT_MICA;
+}
+
+function fw_satDef(style) {
+    if (style === 2) return 125;
+    if (style === 3) return 105;
+    return 55;
+}
+
+function fw_sat(style) {
+    var st = (typeof style === 'number') ? style : fw_styleRaw();
+    if (st < 1) st = 1;
+    return fw_numProp(fw_satKey(st), fw_satDef(st), 30, 150);
+}
+
+function fw_setSat(v, style) {
+    var st = (typeof style === 'number') ? style : fw_styleRaw();
+    if (st < 1) st = 1;
+    v = Math.round(Number(v) || 0);
+    if (v < 30) v = 30;
+    if (v > 150) v = 150;
+    try { window.SetProperty(fw_satKey(st), v); } catch (eSS2) {   }
+}
+
+function fw_grain() {
+    return fw_numProp(FW_PROP_GRAIN, 35, 0, 100);
+}
+
+function fw_setGrain(v) {
+    v = Math.round(Number(v) || 0);
+    if (v < 0) v = 0;
+    if (v > 100) v = 100;
+    try { window.SetProperty(FW_PROP_GRAIN, v); } catch (eG1) {   }
+}
+
+function fw_gloss() {
+    return fw_numProp(FW_PROP_GLOSS, 60, 0, 100);
+}
+
+function fw_setGloss(v) {
+    v = Math.round(Number(v) || 0);
+    if (v < 0) v = 0;
+    if (v > 100) v = 100;
+    try { window.SetProperty(FW_PROP_GLOSS, v); } catch (eGl) {   }
+}
+
+function fw_refract() {
+    return fw_numProp(FW_PROP_REFRACT, 45, 0, 100);
+}
+
+function fw_setRefract(v) {
+    v = Math.round(Number(v) || 0);
+    if (v < 0) v = 0;
+    if (v > 100) v = 100;
+    try { window.SetProperty(FW_PROP_REFRACT, v); } catch (eRf) {   }
+}
+
+function fw_fx(key, cls) {
+    if (g_fwFx[key]) return g_fwFx[key];
+    var e = null;
+    try { e = d2d.Effect(cls); } catch (eFx) { e = null; }
+    if (e) g_fwFx[key] = e;
+    return e;
+}
+
+function fw_argb(a, rgb) {
+    a = Math.round(a);
+    if (a < 0) a = 0;
+    if (a > 255) a = 255;
+    return ((a << 24) | (rgb & 0xffffff)) >>> 0;
+}
+
+function fw_satMatrix(s) {
+    var lr = 0.2126, lg = 0.7152, lb = 0.0722;
+    var ir = lr * (1 - s), ig = lg * (1 - s), ib = lb * (1 - s);
+    return new Float32Array([
+        ir + s, ig, ib, 0,
+        ir, ig + s, ib, 0,
+        ir, ig, ib + s, 0,
+        0, 0, 0, 1,
+        0, 0, 0, 0
+    ]);
+}
+
+function fw_d2dBlurSigma(h) {
+    var b = 0;
+    try { b = fw_blurValue(); } catch (eBS) { b = 20; }
+    if (!(b > 0)) return 0;
+    var k = (h > 0) ? (h / 1080) : 1;
+    if (!(k > 0)) k = 1;
+    return b * 0.85 * k;
+}
+
+function fw_styleTintAlpha(style) {
+    var raw = 0;
+    try { raw = fw_maskRaw(); } catch (eTA) { raw = fw_isDark() ? 180 : 150; }
+    var a = Math.round(raw);
+    if (a > 255) a = 255;
+    if (a < 0) a = 0;
+    if (g_fw_lastHasRealImg === false) a = Math.round(a * 0.4);
+    return a;
+}
+
+function fw_d2dChain(src, w, h, style) {
+    var out = null;
+    var sig = fw_d2dBlurSigma(h);
+    if (style === 0) sig *= 2;
+    else if (style === 3) sig *= 0.9;
+    var bl = fw_fx('blur', FW_CLS_BLUR);
+    if (bl && sig > 0.35) {
+        try {
+            bl.SetValue(0, sig);
+            bl.SetInput(0, src);
+            out = bl;
+        } catch (eBl) { out = null; }
+    }
+    var satv = (style >= 1 ? fw_sat(style) : 100) / 100;
+    if (Math.abs(satv - 1) > 0.02) {
+        var cm = fw_fx('cm', FW_CLS_CM);
+        if (cm) {
+            try {
+                cm.SetValue(0, fw_satMatrix(satv));
+                if (out) cm.SetInputEffect(0, out);
+                else cm.SetInput(0, src);
+                out = cm;
+            } catch (eCm) {   }
+        }
+    }
+    return out;
+}
+function fw_drawGrainD2D(gr, w, h) {
+    var gv = fw_grain();
+    if (!(gv > 0)) return;
+    var tb = fw_fx('turb', FW_CLS_TURB);
+    var op = fw_fx('opac', FW_CLS_OPAC);
+    if (!tb || !op) return;
+    try {
+        tb.SetValue(1, new Float32Array([w, h]));
+        tb.SetValue(2, new Float32Array([0.45, 0.45]));
+        tb.SetValue(3, 2);
+        tb.SetValue(4, 7);
+        op.SetValue(0, Math.max(0.01, Math.min(0.5, gv / 100 * 0.14)));
+        op.SetInputEffect(0, tb);
+        gr.DrawEffect(op, 0, 0, 0, 0, w, h);
+    } catch (eGr) {   }
+}
+
+function fw_drawGlassD2D(gr, w, h) {
+    var gl = fw_gloss();
+    if (gl > 0) {
+        var a1 = Math.round(255 * 0.16 * (gl / 100));
+        var band = Math.max(8, Math.round(h * 0.30));
+        try { gr.FillGradRect(0, 0, w, band, 90, fw_argb(a1, 0xffffff), fw_argb(0, 0xffffff)); } catch (eGl1) {   }
+        try { gr.FillSolidRect(0, 0, w, Math.max(1, Math.round(h * 0.002)), fw_argb(Math.min(255, a1 + 24), 0xffffff)); } catch (eGl2) {   }
+        var sb = Math.max(8, Math.round(h * 0.22));
+        var a2 = Math.round(255 * 0.12 * (gl / 100));
+        try { gr.FillGradRect(0, h - sb, w, sb, 90, fw_argb(0, 0x000000), fw_argb(a2, 0x000000)); } catch (eGl3) {   }
+    }
+    var rf = fw_refract();
+    if (rf > 0) {
+        var a3 = Math.round(255 * 0.13 * (rf / 100));
+        var ew = Math.max(6, Math.round(w * 0.09));
+        try { gr.FillGradRect(0, 0, ew, h, 0, fw_argb(a3, 0x000000), fw_argb(0, 0x000000)); } catch (eRf1) {   }
+        try { gr.FillGradRect(w - ew, 0, ew, h, 180, fw_argb(a3, 0x000000), fw_argb(0, 0x000000)); } catch (eRf2) {   }
+    }
+}
+
+function fw_drawWallpaperD2D(gr, w, h, wallImg) {
+    var style = fw_style();
+    if (!isImage(wallImg)) {
+        try { gr.FillSolidRect(0, 0, w, h, fw_isDark() ? GetGrey(30) : GetGrey(255)); } catch (eNo) {   }
+        return false;
+    }
+    var base = wallImg;
+    try {
+        var bw0 = base.Width | 0, bh0 = base.Height | 0;
+        if (!(bw0 === w && bh0 === h)) {
+            var rs = base.Resize(w, h, 1);
+            if (isImage(rs) && (rs.Width | 0) === w && (rs.Height | 0) === h) base = rs;
+        }
+    } catch (eRs) { base = wallImg; }
+
+    var drew = false;
+    var out = null;
+    try { out = fw_d2dChain(base, w, h, style); } catch (eChain) { out = null; }
+    if (out) {
+        try { gr.DrawEffect(out, 0, 0, 0, 0, w, h); drew = true; } catch (eDE) { drew = false; }
+    }
+    if (!drew) {
+        try {
+            gr.DrawImage(base, 0, 0, w, h, 0, 0, base.Width, base.Height, 0, 255);
+            drew = true;
+        } catch (eDI) { drew = false; }
+    }
+    if (!drew) {
+        try { gr.FillSolidRect(0, 0, w, h, fw_isDark() ? GetGrey(30) : GetGrey(255)); } catch (eNo2) {   }
+        return false;
+    }
+    if (style === 0) {
+        var a0 = fw_maskAlpha();
+        if (a0 > 0) gr.FillSolidRect(0, 0, w, h, fw_isDark() ? GetGrey(25, a0) : GetGrey(255, a0));
+        return true;
+    }
+    var ta = fw_styleTintAlpha(style);
+    if (ta > 0) gr.FillSolidRect(0, 0, w, h, fw_isDark() ? GetGrey(20, ta) : GetGrey(255, ta));
+    if (style === 2) fw_drawGrainD2D(gr, w, h);
+    if (style === 3) fw_drawGlassD2D(gr, w, h);
+    return true;
+}function fw_setOn(v) {
     g_fw_live = !!v;
 }
 
@@ -4796,7 +5351,12 @@ function fw_cfgWrite() {
         bl:  fw_rawNum(FW_PROP_BLUR_LT, 30),
         md:  fw_rawNum(FW_PROP_MASK, 180),
         ml:  fw_rawNum(FW_PROP_MASK_LT, 150),
-        q:   fw_quality()
+        q:   fw_quality(),
+        st:  fw_styleRaw(),
+        sa:  fw_sat(fw_styleRaw() < 1 ? 1 : fw_styleRaw()),
+        gr:  fw_grain(),
+        gl:  fw_gloss(),
+        rf:  fw_refract()
     };
     try {
         writeCfgAtomic(fw_cfgPath(), JSON.stringify(c));
@@ -4839,6 +5399,11 @@ function fw_propsSnapshot() {
         md:  fw_rawNum(FW_PROP_MASK, 180),
         ml:  fw_rawNum(FW_PROP_MASK_LT, 150),
         q:   fw_quality(),
+        st:  fw_styleRaw(),
+        sa:  fw_sat(fw_styleRaw() < 1 ? 1 : fw_styleRaw()),
+        gr:  fw_grain(),
+        gl:  fw_gloss(),
+        rf:  fw_refract(),
         dk:  fw_rawNum(FW_PROP_DARK, -1),
         dr:  fw_rawNum(FW_PROP_DARK_REF, -1),
         at:  fw_rawNum(FW_PROP_DARK_AT, 0),
@@ -4865,6 +5430,11 @@ function fw_adopt(info) {
         if (o.md !== undefined)  window.SetProperty(FW_PROP_MASK, Number(o.md) || 0);
         if (o.ml !== undefined)  window.SetProperty(FW_PROP_MASK_LT, Number(o.ml) || 0);
         if (o.q !== undefined)   window.SetProperty(FW_PROP_QUALITY, Number(o.q) || 1);
+        if (o.st !== undefined)  window.SetProperty(FW_PROP_STYLE, Math.max(0, Math.min(3, Number(o.st) || 0)));
+        if (o.sa !== undefined)  { try { fw_setSat(Number(o.sa) || 100, fw_styleRaw() < 1 ? 1 : fw_styleRaw()); } catch (eSa2) {   } }
+        if (o.gr !== undefined)  { try { fw_setGrain(Number(o.gr) || 0); } catch (eGr2) {   } }
+        if (o.gl !== undefined)  { try { fw_setGloss(Number(o.gl) || 0); } catch (eGl2) {   } }
+        if (o.rf !== undefined)  { try { fw_setRefract(Number(o.rf) || 0); } catch (eRf2) {   } }
         if (o.dk !== undefined)  window.SetProperty(FW_PROP_DARK, Number(o.dk));
         if (o.dr !== undefined)  window.SetProperty(FW_PROP_DARK_REF, Number(o.dr));
         if (o.at !== undefined)  window.SetProperty(FW_PROP_DARK_AT, Number(o.at));
@@ -4881,7 +5451,6 @@ function fw_adopt(info) {
     } catch (eL) {   }
 }
 
-//JSON wrappers
 function JSON_parse(info) {
 	try {
 	   return JSON.parse(info);
@@ -5029,64 +5598,37 @@ var RAIL_BREAK_W = 800;
 var RAIL_TITLEBAR_H_SMALL = 36;  
 var RAIL_TITLEBAR_H_BIG = 50;    
 
-function railPrefPath() { return SettingsPath + 'SIDEBARCOLLAPSED_'; }
-
 function railCollapsePref() {
-	var files = null;
-	try { files = utils.Glob(railPrefPath() + '*'); } catch (e) { files = null; }
-	if (!files || !files.length) return -1;
-	var best = -1;
-	for (var i = 0; i < files.length; ++i) {
-		var p = String(files[i]);
-		var us = p.lastIndexOf('_');
-		if (us <= 0) continue;
-		var v = Number(p.substring(us + 1));
-		if (!isFinite(v)) continue;
-		if ((v === 0 || v === 1) && v > best) best = v;
-	}
-	return best >= 0 ? best : -1;
+	var v = eoleStateGet('SIDEBARCOLLAPSED', null);
+	if (v === null || v === undefined || v === '') return -1;
+	v = Number(v);
+	return (v === 0 || v === 1) ? v : -1;
 }
 
 function railCollapsePrefSet(v) {
 	v = (v === 1 || v === true) ? 1 : 0;
-	try {
-		var files = utils.Glob(railPrefPath() + '*');
-		if (files) {
-			for (var i = 0; i < files.length; ++i) {
-				try { g_files.DeleteFile(files[i]); } catch (eD) {   }
-			}
-		}
-	} catch (eG) {   }
-	try { g_files.CreateTextFile(railPrefPath() + v, true).Close(); } catch (eC) {   }
+	eoleStateSet('SIDEBARCOLLAPSED', v);
 }
 
-function railWidePath() { return SettingsPath + 'SIDEBARWIDEBAR_'; }
 function railWidePref() {
-	var files = null;
-	try { files = utils.Glob(railWidePath() + '*'); } catch (e) { files = null; }
-	if (!files || !files.length) return 0;
-	for (var i = 0; i < files.length; ++i) {
-		var p = String(files[i]);
-		var us = p.lastIndexOf('_');
-		if (us <= 0) continue;
-		if (Number(p.substring(us + 1)) === 1) return 1;
-	}
-	return 0;
+	var v = Number(eoleStateGet('SIDEBARWIDEBAR', 0));
+	return v === 1 ? 1 : 0;
 }
 function railTitlebarH() {
 	var hRaw = railWidePref() === 1 ? RAIL_TITLEBAR_H_BIG : RAIL_TITLEBAR_H_SMALL;
 	return (typeof eolePx === 'function') ? eolePx(hRaw) : hRaw;
 }
 
-
 function fwSeedShared() {
     var st = null;
     try { st = fw_sharedState(true); } catch (e) { st = null; }
-    if (st !== null) return;
+    if (st !== null) return null;
     var on = false;
     try { on = !!fw_enabled(); } catch (e2) { on = false; }
-    if (!on) return;
-    try { fw_sharedSet(true); } catch (e3) {   }
+    try { fw_sharedSet(on); } catch (e3) {   }
+    try { g_fw_sharedRaw = null; } catch (e4) {   }
+    try { g_fw_live = on; } catch (e5) {   }
+    return on;
 }
 
 function fwApplyCfg() {
@@ -5106,10 +5648,14 @@ function fwApplyCfg() {
         if (typeof c.md === 'number')   window.SetProperty(FW_PROP_MASK, c.md);
         if (typeof c.ml === 'number')   window.SetProperty(FW_PROP_MASK_LT, c.ml);
         if (typeof c.q === 'number')    window.SetProperty(FW_PROP_QUALITY, c.q);
+        if (typeof c.st === 'number')   window.SetProperty(FW_PROP_STYLE, Math.max(0, Math.min(3, c.st)));
+        if (typeof c.sa === 'number')   { try { fw_setSat(c.sa, fw_styleRaw() < 1 ? 1 : fw_styleRaw()); } catch (eSa3) {   } }
+        if (typeof c.gr === 'number')   window.SetProperty(FW_PROP_GRAIN, c.gr);
+        if (typeof c.gl === 'number')   window.SetProperty(FW_PROP_GLOSS, c.gl);
+        if (typeof c.rf === 'number')   window.SetProperty(FW_PROP_REFRACT, c.rf);
     } catch (e2) { return false; }
     return true;
 }
-
 
 var settingRoot = fb.ProfilePath + 'Eole\\eole-settings\\';
 
@@ -5118,7 +5664,7 @@ var g_settingIndex = null;
 function refreshSettingIndex() {
     var files = null;
     try { files = utils.Glob(settingRoot + "*"); } catch (e) { files = null; }
-    if (!files) { g_settingIndex = {}; return null; }
+    if (!files) files = [];
     var map = {};
     for (var i = 0; i < files.length; ++i) {
         var path = String(files[i]);
@@ -5129,6 +5675,17 @@ function refreshSettingIndex() {
         var old = map[key];
         if (old === undefined || Number(val) > Number(old)) map[key] = val;
     }
+    try {
+        for (var gi = 0; gi < EOLE_STATE_GROUPS.length; ++gi) {
+            var groupData = eoleStateLoadGroup(EOLE_STATE_GROUPS[gi].name, true);
+            if (!groupData) continue;
+            for (var gk in groupData) {
+                if (Object.prototype.hasOwnProperty.call(groupData, gk) && groupData[gk] !== undefined && groupData[gk] !== null) {
+                    map[gk] = groupData[gk];
+                }
+            }
+        }
+    } catch (eGroups) {   }
     g_settingIndex = map;
     return map;
 }
@@ -5163,9 +5720,7 @@ function readLyricsTitleH() {
     return 136;
 }
 
-
 var g_fwExtCover = "";
-
 
 function fw_onNotify(name, info) {
     if (name === 'fw_theme_request') {

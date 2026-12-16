@@ -140,7 +140,7 @@ oTagSwitcherBar = function() {
 	this.setItems_infos();
 	this.images = {};
 	this.hide_bt = false;
-	this.default_height = eoleGlyphPx(properties.TagSwitcherBarHeight); // 栏高跟随字符图标缩放基准（100% 缩放下仍为 33）
+	this.default_height = eoleGlyphPx(properties.TagSwitcherBarHeight);
 
     this.setHideButton = function(){
         this.hscr_btn_w = eoleGlyphPx(18);
@@ -170,7 +170,6 @@ oTagSwitcherBar = function() {
 		this.h = h;
 		this.font_size = font_size;
 		this.setHideButton();
-		// 缩放档位变化时刷新标签按钮的图标框：button 的 w/h 取自 spec，构造后不会自动跟着缩放
 		var ri_box = eoleGlyphPx(28);
 		for(var ri = 0; ri < this.item_bts.length; ri++){
 			var ri_spec = { glyph: this.items_glyph[ri], size: 16, Width: ri_box, Height: ri_box };
@@ -290,8 +289,7 @@ oPlaylist = function(idx, rowId) {
 oPlaylistManager = function(name) {
     this.name = name;
     this.playlists = [];
-    this.state = 0;  // 0 = hidden, 1 = visible
-    // metrics
+    this.state = 0;
     this.scroll = 0;
     this.offset = 0;
     this.w = 250;
@@ -304,7 +302,6 @@ oPlaylistManager = function(name) {
     this.tw = 0;
 	this.refresh_required = false;
     this.adjustPanelHeight = function() {
-        // adjust panel height to avoid blank area under last visible item in the displayed list
         var target_total_rows = Math.floor((this.default_h - cPlaylistManager.topbarHeight) / cPlaylistManager.rowHeight);
         if(this.rowTotal != -1 && this.rowTotal < target_total_rows) target_total_rows = this.rowTotal;
         this.h = cPlaylistManager.topbarHeight + (target_total_rows * cPlaylistManager.rowHeight);
@@ -325,7 +322,6 @@ oPlaylistManager = function(name) {
         this.h = h;
         this.totalRows = Math.floor((this.h - cPlaylistManager.topbarHeight) / cPlaylistManager.rowHeight);
 
-        // adjust panel height / rowHeight + rowTotal (! refresh must have been executed once to have a valide rowTotal)
         this.adjustPanelHeight();
     };
 
@@ -388,13 +384,11 @@ oPlaylistManager = function(name) {
         };
         this.rowTotal = rowId;
 
-        // adjust panel height / rowHeight + rowTotal
         this.adjustPanelHeight();
 
         if(reset_scroll || this.rowTotal <= this.totalRows) {
             this.scroll = 0;
         } else {
-            //check it total playlist is coherent with scroll value
             if(this.scroll > this.rowTotal - this.totalRows) {
                   this.scroll = this.rowTotal - this.totalRows;
             };
@@ -404,7 +398,6 @@ oPlaylistManager = function(name) {
     this.draw = function(gr) {
         if(this.offset > 0) {
 			if(this.refresh_required) this.populate(exclude_active = false, reset_scroll = false);
-            // metrics
             var cx = this.x - this.offset;
             var ch = cPlaylistManager.rowHeight;
             var cw = this.w;
@@ -414,7 +407,6 @@ oPlaylistManager = function(name) {
             var bg_color = colors.pm_bg;
             var txt_color = colors.pm_txt;
 			var gradient_size = 30;
-            // scrollbar metrics
             if(this.rowTotal > this.totalRows) {
                 this.scr_y = this.y + cPlaylistManager.topbarHeight;
                 this.scr_w = cPlaylistManager.scrollbarWidth;
@@ -425,17 +417,13 @@ oPlaylistManager = function(name) {
                 this.scr_h = 0;
             };
 
-			//Overlay
 			height_top_fix = 0;
             gr.FillSolidRect(0, height_top_fix+1, ui.w, ui.h-height_top_fix-1, colors.pm_overlay);
 
-			//Shadows
 			gr.FillGradRect(cx,this.y-gradient_size,ui.w-(draw_right_line?1:0),gradient_size,90,colors.pm_shadow_on,colors.pm_shadow_off,0)
 			gr.FillGradRect(cx,this.y + this.h + cPlaylistManager.botbarHeight,ui.w-(draw_right_line?1:0),gradient_size,90,colors.pm_shadow_on,colors.pm_shadow_off,1.0)
-			//Main BG
 			gr.FillSolidRect(cx, this.y, this.w, this.h + cPlaylistManager.botbarHeight + 1, colors.pm_bg);
 
-            // ** items **
             var rowIdx = 0;
             var totalp = this.playlists.length;
             var start_ = this.scroll;
@@ -445,11 +433,8 @@ oPlaylistManager = function(name) {
                 cy = this.y + cPlaylistManager.topbarHeight + rowIdx*ch;
                 this.playlists[i].y = cy;
 
-                // ** item bg **
                 gr.FillSolidRect(cx + bg_margin_left+5, cy + bg_margin_top-3, cw - bg_margin_left*2-10 - this.scr_w, 1, colors.pm_item_separator_line);
 
-                // ** item text **
-                // playlist total items
                 if(cPlaylistManager.showTotalItems) {
                     t = plman.PlaylistItemCount(this.playlists[i].idx);
                     this.tw = gr.CalcTextWidth(t+"  ", g_font.min1);
@@ -458,23 +443,20 @@ oPlaylistManager = function(name) {
                     this.tw = 0;
                 };
 
-				//draw playing playlist icon
 				if(fb.IsPlaying && this.playlists[i].idx == plman.PlayingPlaylist){
 					var pp = images.playing_playlist;
 					gr.GdiDrawText(pp.glyph, pp.font, txt_color,
-						cx + bg_margin_left + txt_margin - 9, cy + 6, pp.Width, pp.Height,
+						cx + bg_margin_left + txt_margin - eolePx(9), cy + eolePx(6), pp.Width, pp.Height,
 						DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 					playlistname_padding_left = pp.Width - 6;
 				} else playlistname_padding_left = 0;
 
-                // draw playlist name
                 if((this.activeIndex == i + 1 && cPlaylistManager.blink_counter < 0) || (cPlaylistManager.blink_id == i + 1 && cPlaylistManager.blink_row != 0)) {
                     gr.GdiDrawText("+ " + this.playlists[i].name , g_font.boldplus1, txt_color, cx + playlistname_padding_left + bg_margin_left + txt_margin, cy, cw - bg_margin_left*2 - txt_margin*2 - this.tw - this.scr_w, ch, DT_LEFT | DT_CALCRECT | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
                 } else {
                     gr.GdiDrawText(this.playlists[i].name , g_font.normal, blendColors(txt_color, bg_color, 0.2), cx + playlistname_padding_left + bg_margin_left + txt_margin, cy, cw - bg_margin_left*2 - txt_margin*2 - this.tw - this.scr_w, ch, DT_LEFT | DT_CALCRECT | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
                 };
 
-                // draw flashing item on lbtn_up after a drag'n drop
                 if(cPlaylistManager.blink_counter > -1) {
                     if(cPlaylistManager.blink_row != 0) {
                         if(i == cPlaylistManager.blink_id - 1) {
@@ -488,31 +470,28 @@ oPlaylistManager = function(name) {
                 rowIdx++;
             };
 
-            // top bar
-            // draw flashing top bar item on lbtn_up after a drag'n drop
             if(cPlaylistManager.blink_counter > -1) {
                 if(cPlaylistManager.blink_row == 0) {
-					gr.GdiDrawText("+ 已发送到新播放列表" , g_font.boldplus1, txt_color, cx + bg_margin_left + txt_margin, this.y + cPlaylistManager.topbarHeight - 30, cw - bg_margin_left*2 - txt_margin*2 - this.tw - this.scr_w, ch, DT_LEFT | DT_CALCRECT | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
+					gr.GdiDrawText("+ 已发送到新播放列表" , g_font.boldplus1, txt_color, cx + bg_margin_left + txt_margin, this.y + cPlaylistManager.topbarHeight - eolePx(30), cw - bg_margin_left*2 - txt_margin*2 - this.tw - this.scr_w, ch, DT_LEFT | DT_CALCRECT | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
                     if(cPlaylistManager.blink_counter <= 6 && Math.floor(cPlaylistManager.blink_counter / 2) == Math.ceil(cPlaylistManager.blink_counter / 2)) {
-						gr.FillSolidRect(cx + bg_margin_left, this.y +(cPlaylistManager.topbarHeight-31), cw - bg_margin_left*2 - this.scr_w, ch+1, colors.pm_blink);
-						gr.DrawRect(cx + bg_margin_left, this.y +(cPlaylistManager.topbarHeight-31), cw - bg_margin_left*2 - this.scr_w - 1, ch, 1.0, colors.pm_blink_rectline);
+						gr.FillSolidRect(cx + bg_margin_left, this.y +(cPlaylistManager.topbarHeight-eolePx(31)), cw - bg_margin_left*2 - this.scr_w, ch+1, colors.pm_blink);
+						gr.DrawRect(cx + bg_margin_left, this.y +(cPlaylistManager.topbarHeight-eolePx(31)), cw - bg_margin_left*2 - this.scr_w - 1, ch, 1.0, colors.pm_blink_rectline);
                     };
                 } else {
-                    gr.GdiDrawText("发送到..." , g_font.normal, txt_color, cx + bg_margin_left + txt_margin, this.y + cPlaylistManager.topbarHeight - 30, cw - bg_margin_left*2 - txt_margin*2 - this.tw - this.scr_w, ch, DT_LEFT | DT_CALCRECT | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
+                    gr.GdiDrawText("发送到..." , g_font.normal, txt_color, cx + bg_margin_left + txt_margin, this.y + cPlaylistManager.topbarHeight - eolePx(30), cw - bg_margin_left*2 - txt_margin*2 - this.tw - this.scr_w, ch, DT_LEFT | DT_CALCRECT | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
                 };
             } else {
                 if(this.activeRow == 0) {
-                    gr.GdiDrawText("+ 发送到新播放列表" , g_font.boldplus1, txt_color, cx + bg_margin_left + txt_margin, this.y + cPlaylistManager.topbarHeight - 30, cw - bg_margin_left*2 - txt_margin*2 - this.tw - this.scr_w, ch, DT_LEFT | DT_CALCRECT | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
+                    gr.GdiDrawText("+ 发送到新播放列表" , g_font.boldplus1, txt_color, cx + bg_margin_left + txt_margin, this.y + cPlaylistManager.topbarHeight - eolePx(30), cw - bg_margin_left*2 - txt_margin*2 - this.tw - this.scr_w, ch, DT_LEFT | DT_CALCRECT | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
 
-					gr.FillSolidRect(cx + bg_margin_left, this.y +(cPlaylistManager.topbarHeight-31), cw - bg_margin_left*2 - this.scr_w, ch+1, colors.pm_blink);
-					gr.DrawRect(cx + bg_margin_left, this.y +(cPlaylistManager.topbarHeight-31), cw - bg_margin_left*2 - this.scr_w - 1, ch, 1.0, colors.pm_blink_rectline);
+					gr.FillSolidRect(cx + bg_margin_left, this.y +(cPlaylistManager.topbarHeight-eolePx(31)), cw - bg_margin_left*2 - this.scr_w, ch+1, colors.pm_blink);
+					gr.DrawRect(cx + bg_margin_left, this.y +(cPlaylistManager.topbarHeight-eolePx(31)), cw - bg_margin_left*2 - this.scr_w - 1, ch, 1.0, colors.pm_blink_rectline);
 
                 } else {
-                    gr.GdiDrawText("发送到..." , g_font.normal, txt_color, cx + bg_margin_left + txt_margin, this.y + cPlaylistManager.topbarHeight - 30, cw - bg_margin_left*2 - txt_margin*2 - this.tw - this.scr_w, ch, DT_LEFT | DT_CALCRECT | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
+                    gr.GdiDrawText("发送到..." , g_font.normal, txt_color, cx + bg_margin_left + txt_margin, this.y + cPlaylistManager.topbarHeight - eolePx(30), cw - bg_margin_left*2 - txt_margin*2 - this.tw - this.scr_w, ch, DT_LEFT | DT_CALCRECT | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
                 };
             };
 
-            // draw activeIndex hover frame
             if(cPlaylistManager.blink_counter > -1 && cPlaylistManager.blink_row > 0) {
                 cy_ = this.y + cPlaylistManager.blink_row * ch;
                 gr.DrawRect(cx + bg_margin_left, cy_ + bg_margin_top +(cPlaylistManager.topbarHeight-33), cw - bg_margin_left*2 - this.scr_w - 1, ch, 1.0, colors.pm_blink_rectline);
@@ -526,11 +505,9 @@ oPlaylistManager = function(name) {
                 };
             };
 
-            // scrollbar
             if(this.scr_w > 0) {
                 this.scr_cursor_h = (this.scr_h / (ch * this.rowTotal)) * this.scr_h;
                 if(this.scr_cursor_h < 20) this.scr_cursor_h = 20;
-                // set cursor y pos
                 var ratio = (this.scroll * ch) / (this.rowTotal * ch - this.scr_h);
                 this.scr_cursor_y = this.scr_y + Math.round((this.scr_h - this.scr_cursor_h) * ratio);
 
@@ -549,11 +526,10 @@ oPlaylistManager = function(name) {
         switch(event) {
             case "move":
 
-                // get active item index at x,y coords...
                 this.activeIndex = -1;
                 if(this.ishover) {
-                    this.activeRow = Math.ceil((y-cPlaylistManager.topbarHeight - this.y +30) / cPlaylistManager.rowHeight) - 1;
-                    this.activeIndex = Math.ceil((y-cPlaylistManager.topbarHeight - this.y+30) / cPlaylistManager.rowHeight) + this.scroll - 1;
+                    this.activeRow = Math.ceil((y-cPlaylistManager.topbarHeight - this.y + cPlaylistManager.rowHeight) / cPlaylistManager.rowHeight) - 1;
+                    this.activeIndex = Math.ceil((y-cPlaylistManager.topbarHeight - this.y + cPlaylistManager.rowHeight) / cPlaylistManager.rowHeight) + this.scroll - 1;
 					if(this.activeIndex>this.playlists.length) this.activeIndex = -1
                 } else this.activeRow = -1
                 if(this.activeIndex != this.activeIndexSaved) {
@@ -606,19 +582,16 @@ oPlaylistManager = function(name) {
 						for (var i = 0; i < list.length; i++) items.Add(p.list[list[i]]);
                         this.metadblist_selection = items;
                         if(this.activeRow == 0) {
-                            // send to a new playlist
                             this.drop_done = true;
                             runMainMenuCommand("File/New playlist");
                             plman.InsertPlaylistItems(plman.PlaylistCount-1, 0, this.metadblist_selection, false);
                         } else {
-                            // send to selected (hover) playlist
                             this.drop_done = true;
                             var row_idx = this.activeIndex - 1;
                             var playlist_idx = this.playlists[row_idx].idx;
                             var insert_index = plman.PlaylistItemCount(playlist_idx);
                             plman.InsertPlaylistItems(playlist_idx, insert_index, this.metadblist_selection, false);
                         };
-                        // timer to blink the playlist item where tracks have been droped!
                         if(this.drop_done) {
                             if(!cPlaylistManager.blink_timer) {
                                 cPlaylistManager.blink_x = x;
@@ -635,7 +608,6 @@ oPlaylistManager = function(name) {
                                         cPlaylistManager.blink_counter = -1;
                                         cPlaylistManager.blink_id = null;
                                         this.drop_done = false;
-                                        // close pman
                                         if(!timers.hidePlaylistManager) {
                                             timers.hidePlaylistManager = setInterval(pman.hidePanel, 30);
                                         };
@@ -728,7 +700,7 @@ function userinterface() {
     this.linecol = "";
     this.pen_c = 0x55888888;
     this.row_h = 20;
-	this.row_p_min = 10;
+	this.row_p_min = eolePx(10);
     this.s_font;
     this.s_linecol = "";
     this.sel = 3;
@@ -798,11 +770,11 @@ function userinterface() {
 		if(typeof new_padding !== 'undefined'){
 			if(new_padding<ui.row_p_min) new_padding=ui.row_p_min;
 			this.row_p = new_padding;
-			window.SetProperty("行内垂直留白", this.row_p);
+			window.SetProperty("行内垂直留白", Math.round(this.row_p / ((typeof eoleFactor === 'function' && eoleFactor() > 0) ? eoleFactor() : 1)));
 			on_size(window.Width, window.Height);
 			window.Repaint();
 		} else {
-			this.row_p = window.GetProperty("行内垂直留白", 18) + g_fsize - 11;
+			this.row_p = eolePx(window.GetProperty("行内垂直留白", 18)) + g_fsize - eolePx(11);
 		}
 	}
 	this.setRowPadding();
@@ -849,12 +821,12 @@ function userinterface() {
         this.textsymbcol = colors.faded_txt;
         this.backcoltrans = set_custom_col(window.GetProperty("自定义颜色·透明填充", ""), 1);
 
-        if (this.dui) { // custom colour mapping: DUI colours can be remapped by changing the numbers (0-3)
+        if (this.dui) {
             if (this.textcol === "") this.textcol = window.GetColourDUI(0);
             if (this.backcol === "") this.backcol = window.GetColourDUI(1);
             if (this.textcol_h === "") this.textcol_h = window.GetColourDUI(2);
             if (this.backcolsel === "") this.backcolsel = window.GetColourDUI(3);
-        } else { // custom colour mapping: CUI colours can be remapped by changing the numbers (0-6)
+        } else {
             if (this.textcol === "") this.textcol = window.GetColourCUI(0);
             if (this.backcol === "") this.backcol = window.GetColourCUI(3);
             if (this.textcol_h === "") this.textcol_h = window.GetColourCUI(2);
@@ -887,6 +859,7 @@ function userinterface() {
 		this.font = g_font.normal;
 		this.s_font = g_font.normal;
 		this.font_small = g_font.min2;
+		this.setRowPadding();
         this.calc_text();
     }
 
@@ -946,13 +919,9 @@ function on_font_changed() {
 }
 
 function scrollbar() {
-    var smoothness = 1 - window.GetProperty("滚动·平滑滚动级别(0-1)", 0.6561);
-    smoothness = Math.max(Math.min(smoothness, 0.99), 0.01);
     this.count = -1;
     this.draw_timer = false;
     this.hover = false;
-    this.s1 = 0;
-    this.s2 = 0;
     this.scroll_step = window.GetProperty("滚动·滚轮翻页", false);
     this.smooth = window.GetProperty("滚动·平滑滚动", true);
     this.timer_but = false;
@@ -974,7 +943,7 @@ function scrollbar() {
     this.scrollbar_travel = 0;
     this.b_is_dragging = false;
     this.drag_distance_per_row;
-    this.initial_drag_y = 0; // dragging
+    this.initial_drag_y = 0;
     this.draw = function(gr) {
         if (this.scrollable_lines > 0) {
             try {
@@ -1008,7 +977,7 @@ function scrollbar() {
         return y;
     }
     this.reset = function() {
-        this.delta = this.scroll = this.s1 = this.s2 = 0;
+        this.delta = this.scroll = 0;
         this.metrics(this.x, this.y, this.w, this.h, this.rows_drawn, this.row_h);
     }
     this.scroll_timer = function() {
@@ -1037,11 +1006,9 @@ function scrollbar() {
         this.row_h = row_h;
         this.but_h = 0;
 		this.height_ratio = 1;
-        // draw info
         this.scrollbar_height = this.h*this.height_ratio - this.but_h * 2;
         this.bar_ht = Math.max(Math.round(this.scrollbar_height * this.rows_drawn / this.row_count), 40);
         this.scrollbar_travel = this.scrollbar_height/this.height_ratio - this.bar_ht;
-        // scrolling info
         this.scrollable_lines = this.row_count - this.rows_drawn;
         this.ratio = this.row_count / this.scrollable_lines;
         this.bar_y = this.but_h + this.scrollbar_travel * (this.delta * this.ratio) / (this.row_count * this.row_h);
@@ -1072,11 +1039,11 @@ function scrollbar() {
         var y = p_y - this.y;
         if (x < 0 || x > this.w || y < 0 || y > this.h || this.row_count <= this.rows_drawn) return;
         if (y < this.but_h || y > this.h - this.but_h) return;
-        if (y < this.bar_y) return; // above bar
-        else if (y > this.bar_y + this.bar_ht) return; // below bar
+        if (y < this.bar_y) return;
+        else if (y > this.bar_y + this.bar_ht) return;
         if (y < this.bar_y || y > this.bar_y + this.bar_ht)
             this.check_scroll(this.nearest(y));
-        else { // on bar
+        else {
             this.b_is_dragging = true;
             this.initial_drag_y = y - this.bar_y;
         }
@@ -1127,8 +1094,7 @@ function scrollbar() {
     this.smooth_scroll = function() {
         var tgt = snapScrollToRow(this.scroll, this.row_h);
         if (this.delta != tgt) {
-            this.delta = stepScrollToRow(this.delta, tgt, this.row_h, 2.2);
-            this.s1 = this.s2 = this.delta;
+            this.delta = stepScrollToRow(this.delta, tgt, this.row_h, 2.5);
             this.bar_y = this.but_h + this.scrollbar_travel * (this.delta * this.ratio) / (this.row_count * this.row_h);
             p.tree_paint();
         } else if (this.draw_timer) {
@@ -1155,14 +1121,14 @@ function panel_operations() {
 	if(!ViewIsInited)
 	{
 		window.SetProperty("按文件夹结构视图·名称 // 规则", "按文件夹结构查看 // 模式不可配置");
-		
+
 		window.SetProperty("视图01·名称 // 规则", "按艺术家查看 // %artist%|%album%|[[%discnumber%.]%tracknumber%. ][%track artist% - ]%title%");
 		window.SetProperty("视图02·名称 // 规则", "按专辑艺术家查看 // %album artist%|%album%|[[%discnumber%.]%tracknumber%. ][%track artist% - ]%title%");
 		window.SetProperty("视图03·名称 // 规则", "按专辑艺术家 - 专辑查看 // [%album artist% - ]['['%date%']' ]%album%|[[%discnumber%.]%tracknumber%. ][%track artist% - ]%title%");
 		window.SetProperty("视图04·名称 // 规则", "按专辑查看 // %album%[ '['%album artist%']']|[[%discnumber%.]%tracknumber%. ][%track artist% - ]%title%");
 		window.SetProperty("视图05·名称 // 规则", "按流派查看 // %genre%|[%album artist% - ][(%date%) ]%album%|[[%discnumber%.]%tracknumber%. ][%track artist% - ]%title%");
 		window.SetProperty("视图06·名称 // 规则", "按年份查看 // %date%|[%album artist% - ]%album%|[[%discnumber%.]%tracknumber%. ][%track artist% - ]%title%");
-		
+
 		window.SetProperty("视图筛选01·名称 // 查询", "无 // 查询不可配置");
 		window.SetProperty("视图筛选02·名称 // 查询", "无损 // \"$info(encoding)\" IS lossless");
 		window.SetProperty("视图筛选03·名称 // 查询", "有损 // \"$info(encoding)\" IS lossy");
@@ -1172,10 +1138,10 @@ function panel_operations() {
 		window.SetProperty("视图筛选07·名称 // 查询", "最近添加 // %added% DURING LAST 2 WEEKS");
 		window.SetProperty("视图筛选08·名称 // 查询", "最近播放 // %last_played% DURING LAST 2 WEEKS");
 		window.SetProperty("视图筛选09·名称 // 查询", "评级最高 // " + (globalProperties.use_ratings_file_tags ? "$meta(rating)" : "%rating%") + " GREATER 3");
-		
+
 		window.SetProperty("视图·已初始化", true);
 	}
-	
+
     var def_ppt = window.GetProperty("按文件夹结构视图·名称 // 规则", "按文件夹结构查看 // 模式不可配置");
     var DT_LEFT = 0x00000000,
         DT_CENTER = 0x00000001,
@@ -1558,7 +1524,7 @@ function library_manager() {
             pop.tree = [];
             pop.line_l = 0;
             sbar.set_rows(0);
-            this.none = ""; //"Nothing to show\n\nConfigure Media Library first\n\nFile>Preferences>Media library";
+            this.none = "";
             p.tree_paint();
             return;
         }
@@ -1723,7 +1689,7 @@ function library_manager() {
             for (l = 0; l < total; l++) this.root[0].item.push(l);
         }
         if (!lib_update) sbar.reset();
-        /* Draw tree -> */
+
         if (!p.base || p.s_txt) pop.buildTree(this.root, 0);
         if (p.base) pop.branch(this.root[0],p.base,true);
 
@@ -2054,7 +2020,7 @@ function populate() {
         if (g_tooltip.activeZone == ix) {
             return;
         }
-		new_tooltip_text = this.tree[ix].name //+ (((this.tree[ix].track && p.show_tracks) || !pop.show_counts) ? ("") : (" (" + this.tree[ix].item.length + ")"));
+		new_tooltip_text = this.tree[ix].name
 		g_tooltip.ActivateDelay(new_tooltip_text, x+10, y+20, globalProperties.tooltip_button_delay, 0, false, ix);
 		return;
     }
@@ -2310,7 +2276,7 @@ function populate() {
         } else var items = list.Clone();
         if (custom_sort.length) items.OrderByFormat(fb.TitleFormat(custom_sort), 1);
 
-		if(plman.PlayingPlaylist == this.pln) { // playing playlist is this.name_to_send
+		if(plman.PlayingPlaylist == this.pln) {
 			var new_playlist = renamePlaybackPlaylist();
 			if(new_playlist!==false) {
 				this.pln = new_playlist;
@@ -2335,7 +2301,7 @@ function populate() {
 
     this.draw = function(gr) {
 
-        if (!pop.tree.length) { // no track, tree is empty
+        if (!pop.tree.length) {
 			if(p.s_txt.length>0){
 				var px = 0;
 				var line_width = Math.min(130,Math.round(ui.w-40));
@@ -2369,8 +2335,8 @@ function populate() {
         for (var i = s; i < e; i++) {
             item_y = ui.row_h * i + p.s_h - sbar.delta;
             if (item_y < p.s_h) continue;
-            if (ui.alternate) {
-                if (i % 2 == 0) gr.FillSolidRect(0, item_y + 1, ui.w, ui.row_h - 2, colors.alternate_row);
+            if (ui.alternate && i % 2 == 0 && !((this.tree[i].sel && ui.backcolsel != 0) || g_rightClickedIndex == i)) {
+                gr.FillSolidRect(0, item_y, ui.w, ui.row_h, colors.alternate_row);
             }
             if (ui.node_style>=0) {
                 var end_br = [],
@@ -2633,8 +2599,7 @@ function populate() {
 					use_theming : false,
 					custom_image : createDragText(drag_text, items.Count+" 首曲目", 220),
 				}
-				var effect = fb.DoDragDrop(window.ID, items, g_drop_effect.copy | g_drop_effect.move | g_drop_effect.link, options); // effects can be combined
-				// nothing happens here until the mouse button is released
+				var effect = fb.DoDragDrop(window.ID, items, g_drop_effect.copy | g_drop_effect.move | g_drop_effect.link, options);
 				pman.on_mouse("leave", 0, 0);
 				items = undefined;
 				list = undefined;
@@ -2979,7 +2944,7 @@ function searchLibrary() {
     }
 
     this.lbtn_dn = function(x, y) {
-		
+
         p.search_paint();
         this.lbtn_down = (y < p.s_h && y > this.y && x > ui.margin + ui.row_h * 0.6 && x < p.s_x + p.s_w2);
         if (!this.lbtn_down) {
@@ -3627,6 +3592,8 @@ function menu_object() {
 			menuDisplay.CheckMenuItem(7008,pop.show_counts)
 			menuDisplay.AppendMenuItem(MF_STRING, 7016, "显示工具提示");
 			menuDisplay.CheckMenuItem(7016,p.tooltip)
+			menuDisplay.AppendMenuItem(MF_STRING, 7025, "交替行背景");
+			menuDisplay.CheckMenuItem(7025,ui.alternate)
 
 			menuDisplay.AppendTo(Menu,MF_STRING, "显示");
 
@@ -3928,6 +3895,8 @@ function showSettingsMenu(x,y){
 	menuDisplay.CheckMenuItem(7008,pop.show_counts)
 	menuDisplay.AppendMenuItem(MF_STRING, 7016, "显示工具提示");
 	menuDisplay.CheckMenuItem(7016,p.tooltip)
+			menuDisplay.AppendMenuItem(MF_STRING, 7025, "交替行背景");
+			menuDisplay.CheckMenuItem(7025,ui.alternate)
 
 	menuDisplay.AppendMenuItem(MF_SEPARATOR, 0, 0);
 
@@ -3976,6 +3945,10 @@ function showSettingsMenu(x,y){
 	} else if(idx==7008){
 		pop.show_counts = !pop.show_counts;
 		window.SetProperty("树节点·显示条目数量", pop.show_counts);
+		window.Repaint();
+	} else if(idx==7025){
+		ui.alternate = !ui.alternate;
+		window.SetProperty("行条纹", ui.alternate);
 		window.Repaint();
 	} else if(idx==7009){
 		pop.show_aggregate_item = !pop.show_aggregate_item;
@@ -4121,6 +4094,10 @@ function showOptionsMenu(x,y,reduced){
 	} else if(idx==7008){
 		pop.show_counts = !pop.show_counts;
 		window.SetProperty("树节点·显示条目数量", pop.show_counts);
+		window.Repaint();
+	} else if(idx==7025){
+		ui.alternate = !ui.alternate;
+		window.SetProperty("行条纹", ui.alternate);
 		window.Repaint();
 	} else if(idx==7009){
 		pop.show_aggregate_item = !pop.show_aggregate_item;
@@ -4295,7 +4272,6 @@ function on_playlist_switch() {
 	} else set_update_function('on_playlist_switch()');
 	ui.force_SelectedDraw = false;	
 };
-//=================================================// Playback Callbacks
 function on_playback_new_track(metadb){
 	try{
 		playing_track_playcount = TF.play_count.Eval();
@@ -4306,11 +4282,11 @@ function on_playback_new_track(metadb){
 }
 function on_playback_stop(reason) {
     switch(reason) {
-    case 0: // user stop
-    case 1: // eof (e.g. end of playlist)
+    case 0:
+    case 1:
         window.Repaint();
         break;
-    case 2: // starting_another (only called on user action, i.e. click on next button)
+    case 2:
         break;
     };
 };
@@ -4479,7 +4455,7 @@ function on_mouse_wheel(step, stepstrait, delta) {
 
 	if(utils.IsKeyPressed(VK_SHIFT)) {
 		ui.setRowPadding(ui.row_p+intern_step);
-	} else if(utils.IsKeyPressed(VK_CONTROL)) { // zoom all elements
+	} else if(utils.IsKeyPressed(VK_CONTROL)) {
 		var zoomStep = 1;
 		var previous = globalProperties.fontAdjustement;
 		if(!timers.mouseWheel) {
@@ -4756,7 +4732,6 @@ function on_notify_data(name, info) {
 		break;
     };
 };
-//=================================================// Cover Tools
 function on_init() {
 	get_font();
     get_colors();

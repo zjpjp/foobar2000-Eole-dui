@@ -9,8 +9,6 @@ class Timers {
 		this.times = [1000, 1000, 1000, 1000, 2000, 4000, 5000, 6000, 7000];
 	}
 
-	// Methods
-
 	clear(timer) {
 		if (timer) clearTimeout(timer.id);
 		timer.id = null;
@@ -30,7 +28,7 @@ class Timers {
 		}
 		timer_dl();
 	}
-	
+
 	image() {
 		if (!$.server) return;
 		this.clear(this.img);
@@ -45,7 +43,7 @@ class Timers {
 		window.NotifyOthers('bio_getImg', force);
 		if ($.server) img.grab(force);
 	}
-	
+
 	tooltip() {
 		this.clear(this.tt);
 		this.tt.id = setTimeout(() => {

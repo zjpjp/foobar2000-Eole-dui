@@ -97,7 +97,7 @@ class Panel {
 				break;
 			}
 		}
-	
+
 		for (let i = 0; i < 8; i++) {
 			if (ppt.txtReaderEnable && ppt[`useTxtReader${i}`] && /nowplaying/i.test(utils.SplitFilePath(ppt[`pthTxtReader${i}`])[1])) {
 				this.id.nowplayingSource = true;
@@ -238,8 +238,6 @@ class Panel {
 		this.getStyleNames();
 	}
 
-	// Methods
-
 	albumsSame() {
 		if (this.id.lookUp && this.alb.ix && this.alb.list.length && JSON.stringify(this.alb.init) === JSON.stringify(this.alb.list)) return true;
 		return false;
@@ -295,7 +293,7 @@ class Panel {
 		if (this.id.focus || !fb.IsPlaying) this.callServer(false, this.id.focus, 'bio_lookUpItem', 0);
 		else if ($.server) this.callServer(false, this.id.focus, '', 1);
 	}
-	
+
 	checkRefreshRates() {
 		[
 			{key: 'focusLoadRate', descr: 'Panel Focus Load Refresh Rate', min: 200, max: 3000, oldDef: 250, newDef: 250},
@@ -347,7 +345,7 @@ class Panel {
 	checkFilm() {
 		if (!ppt.showFilmStrip) return;
 		const item = this.getItem();
-		if (Date.now() - this.id.loadTimestamp > 1500) { // delay needed for correct sizing on init; ignored by click (sets loadTimestamp = 0); 
+		if (Date.now() - this.id.loadTimestamp > 1500) {
 			switch (item) {
 				case 'stndArtist':
 					!this.id.lookUp ? txt.getText(true) : txt.getItem(true, this.art.ix, this.alb.ix);
@@ -601,12 +599,12 @@ class Panel {
 		let font = ui.font.main;
 		let str = 'POWERED by allmusic, last.fm & Wikipedia.\r\n\r\nShift+middle click to activate / inactivate.';
 		let textHeight2;
-		
+
 		const textHeight1 = Math.round(gr.MeasureString(str, font, 10, 0, this.w - 20, 1000, StringFormat(1, 1)).Height);
 		const version = `  ${window.ScriptInfo.Name}: v${window.ScriptInfo.Version}`;
 		const versionHeight = gr.CalcTextHeight(version, ui.font.small);
 		const txtSp = this.h * 0.37;
-		
+
 		if (textHeight1 > txtSp) {
 			str = str.replace('\r\n\r\n', ' ');
 			textHeight2 = Math.round(gr.MeasureString(str, font, 10, 0, this.w - 20, 1000, StringFormat(1, 1)).Height);
@@ -931,7 +929,6 @@ class Panel {
 				};
 				const pe = [fo];
 				if (supCache) pe.push(this.cleanPth(cfg.sup.foImgRev, focus, 'remap', artist, album, 0));
-				// fn long file path done above
 				return {
 					pe: pe,
 					fe: fn
@@ -1319,7 +1316,7 @@ class Panel {
 		const sp2 = sp1 + (this.filmStripSize.r && !ppt.filmStripOverlay ? 9 * $.scale : 0);
 
 		switch (true) {
-			case ppt.img_only: { // img_only
+			case ppt.img_only: {
 				$.key.forEach(v => this.img[v] = this.bor[v]);
 				const autoFill = ppt.artistView && ppt.artStyleImgOnly == 1 || !ppt.artistView && ppt.covStyleImgOnly == 1;
 				if (!autoFill && !ppt.filmStripOverlay) {
@@ -1330,7 +1327,7 @@ class Panel {
 				break;
 			}
 
-			case ppt.text_only: // text_only
+			case ppt.text_only:
 				this.lines_drawn = Math.max(Math.floor((this.h - ppt.textT - ppt.textB - ui.heading.h - this.filmStripSize.t - this.filmStripSize.b) / ui.font.main_h), 0);
 				this.text.l = ppt.textL + this.filmStripSize.l;
 				this.text.r = (ppt.sbarShow ? Math.max(ppt.textR, ui.sbar.sp + sp2) : ppt.textR) + this.filmStripSize.r;
@@ -1350,7 +1347,7 @@ class Panel {
 				this.repaint.w = this.w - this.repaint.x - this.filmStripSize.r, this.repaint.h = this.h - this.filmStripSize.b;
 				break;
 
-			case ppt.style == 0: { // top
+			case ppt.style == 0: {
 				$.key.forEach(v => this.img[v] = this.bor[v] + (v != 'b' ? (!ppt.filmStripOverlay ? this.filmStripSize[v] : 0) : 0));
 				let txt_h = Math.round((this.h - this.img.t - ppt.textB - (!ppt.filmStripOverlay ? this.filmStripSize.b : 0)) * (1 - ppt.rel_imgs));
 				this.lines_drawn = Math.max(Math.floor((txt_h - ui.heading.h) / ui.font.main_h), 0);
@@ -1373,7 +1370,7 @@ class Panel {
 				this.repaint.h = this.h - this.repaint.y - (!ppt.filmStripOverlay ? this.filmStripSize.b : 0);
 				break;
 			}
-			case ppt.style == 1: { // right
+			case ppt.style == 1: {
 				$.key.forEach(v => this.img[v] = this.bor[v] + (v != 'l' ? (!ppt.filmStripOverlay ? this.filmStripSize[v] : 0) : 0));
 				let txt_sp = Math.round((this.w - ppt.textL - (!ppt.filmStripOverlay ? this.filmStripSize.l : 0) - this.img.r) * (1 - ppt.rel_imgs));
 				let txt_h = this.h - ppt.textT - ppt.textB - (!ppt.filmStripOverlay ? this.filmStripSize.t : 0) - (!ppt.filmStripOverlay ? this.filmStripSize.b : 0);
@@ -1399,7 +1396,7 @@ class Panel {
 				break;
 			}
 
-			case ppt.style == 2: { // bottom
+			case ppt.style == 2: {
 				$.key.forEach(v => this.img[v] = this.bor[v] + (v != 't' && v != 'b' ? (!ppt.filmStripOverlay ? this.filmStripSize[v] : 0) : 0));
 				let txt_h = Math.round((this.h - ppt.textT - this.img.b - (!ppt.filmStripOverlay ? this.filmStripSize.t : 0) - (!ppt.filmStripOverlay ? this.filmStripSize.b : 0)) * (1 - ppt.rel_imgs));
 				this.lines_drawn = Math.max(Math.floor((txt_h - ui.heading.h) / ui.font.main_h), 0);
@@ -1424,7 +1421,7 @@ class Panel {
 				break;
 			}
 
-			case ppt.style == 3: { // left
+			case ppt.style == 3: {
 				$.key.forEach(v => this.img[v] = this.bor[v] + (v != 'r' ? (!ppt.filmStripOverlay ? this.filmStripSize[v] : 0) : 0));
 				this.text.r = (ppt.sbarShow ? Math.max(ppt.textR, ui.sbar.sp + sp2) : ppt.textR) + (!ppt.filmStripOverlay ? this.filmStripSize.r : 0);
 				const txt_sp = Math.round((this.w - this.img.l - this.text.r) * (1 - ppt.rel_imgs));

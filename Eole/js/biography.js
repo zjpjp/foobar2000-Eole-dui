@@ -3,11 +3,11 @@
 if (typeof my_utils === 'undefined') include(fb.ProfilePath + 'Eole\\Biography\\scripts\\utils.js');
 
 let isRadioStreamParser = false;
-const loadAsync = false; // window.GetProperty('Load Biography Asynchronously', true);
+const loadAsync = false;
 
 async function readFiles(files) {
 		for (const file of files) {
-		if (window.ID) { // fix pss issue
+		if (window.ID) {
 			await include(my_utils.getScriptPath + file);
 		}
 	}
@@ -44,7 +44,7 @@ const files = [
 
 if (loadAsync) {
 	readFiles(files).then(() => {
-		if (!window.ID) return; // fix pss issue
+		if (!window.ID) return;
 		on_size();
 		window.Repaint();
 	});

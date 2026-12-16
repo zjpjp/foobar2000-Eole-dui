@@ -7,8 +7,6 @@ class PopUpBox {
 		this.soFeat = {clipboard: true, gecko: true}
 	}
 
-	// Methods
-
 	confirm(msg_title, msg_content, btn_yes_label, btn_no_label, height_adjust, h_center, confirm_callback) {
 		utils.ShowHtmlDialog(0, this.confirmHtmlCode, {
 			data: [msg_title, msg_content, btn_yes_label, btn_no_label, height_adjust, h_center, confirm_callback]
@@ -55,7 +53,7 @@ class PopUpBox {
 			data: [title, msg, 'Cancel', ok_callback, input, def]
 		});
 	}
-	
+
 	isHtmlDialogSupported() {
 		if (ppt.isHtmlDialogSupported != 2) return ppt.isHtmlDialogSupported;
 
@@ -74,7 +72,7 @@ class PopUpBox {
 			} catch (e) {
 				this.soFeat.clipboard = false;
 			}
-			if (cache) { // Just in case previous clipboard data is needed
+			if (cache) {
 				try {
 					doc.parentWindow.clipboardData.setData('Text', cache);
 				} catch (e) {}
@@ -119,7 +117,7 @@ Supported-1; unsupported-0`;
 		const diskLetters = Array.from(Array(26)).map((e, i) => i + 65).map((x) => `${String.fromCharCode(x)}:\\`);
 		const paths = ['Program Files\\Internet Explorer\\ieinstal.exe', 'Program Files (x86)\\Internet Explorer\\ieinstal.exe'];
 		return diskLetters.some(d => {
-			try { // Needed when permission error occurs and current SMP implementation is broken for some devices....
+			try {
 				return utils.IsDirectory(d) ? paths.some(p => utils.IsFile(d + p)) : false;
 			} catch (e) {return false;}
 		});

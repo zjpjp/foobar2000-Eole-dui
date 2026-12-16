@@ -3,7 +3,7 @@ var properties = {
 	panelName: 'coverpanel',
 	panelFontAdjustement: 0,
     enableDiskCache: window.GetProperty("封面·磁盘缓存", true),
-	showVisualization: window.GetProperty("显示可视化", 1), // 0: Never 1: Only when track info panel isn't showing it // 2: Always
+	showVisualization: window.GetProperty("显示可视化", 1),
 	showTrackInfo: window.GetProperty("显示曲目信息", false),
     random_function: window.GetProperty("随机函数", "default"),
 	maindarklayout: window.GetProperty("显示·主布局深色", true),
@@ -135,7 +135,6 @@ function startAnimation(){
 		animationTimer = setInterval(function() {
 			animationCounter++;
 			if(fb.IsPlaying && !fb.IsPaused && !Randomsetfocus && window.IsVisible) {
-				//Restart if the animation is desyncronised
 				try{
 					if(Math.abs(animationStartTime+animationCounter*properties.refreshRate-Date.now())>500){
 						resetAnimation();
@@ -173,7 +172,7 @@ function setTooltipDoubleClicText(){
 			tooltipDoubleClicText = "打开所在文件夹";
 		break;
 		case (properties.dble_click_action==4):
-			tooltipDoubleClicText = "激活/退出迷你播放器";
+			tooltipDoubleClicText = "激活/退出迷你模式";
 		break;
 	}
 }
@@ -184,7 +183,7 @@ function SimpleButton(x, y, w, h, text, fonClick, fonDbleClick, N_img, H_img, st
     this.w = w;
     this.h = h;
     this.text = text;
-    /* Stable identifier: the caption is localized and must not decide visibility */
+
     this.id = id || text;
     this.fonClick = fonClick;
     this.fonDbleClick = fonDbleClick;
@@ -203,11 +202,7 @@ function SimpleButton(x, y, w, h, text, fonClick, fonDbleClick, N_img, H_img, st
         var id = this.id || this.text || '';
         b_img = this.N_img;
         var opacity = 255;
-        /* Decide visibility by id, never by the translated caption. The labels are
-           the localized caption here, so the old text=='Pause' / text=='Random' tests never matched
-           and both overlay icons were painted on every repaint - each one adding a
-           full panel FillGradRect over the artwork, which blacked out the cover and
-           left a stuck ring + pause bars sitting on top of it. */
+
         if (id == 'random' || id == 'Random' || id == '随机') {
             if (!Randomsetfocus || !fb.IsPlaying) { this.state = ButtonStates.hide; return; }
             if (this.state != ButtonStates.hover && this.state != ButtonStates.down) this.state = ButtonStates.normal;
@@ -248,7 +243,7 @@ function SimpleButton(x, y, w, h, text, fonClick, fonDbleClick, N_img, H_img, st
                 0x00000001 | 0x00000004 | 0x00000020 | 0x00000800);
             return;
         }
-        /* centre the icon in the panel instead of relying on the button rect */
+
         gr.DrawImage(b_img, Math.round((ww-b_img.Width)/2), Math.round((wh-b_img.Height)/2),
             b_img.Width, b_img.Height, 0, 0, b_img.Width, b_img.Height, 0, opacity);
     }
@@ -305,7 +300,6 @@ function draw_unplayed_glyph(gr, ch){
 function on_paint(gr) {
 	dont_resize = false;
 
-	
 	var fwOnCP = false;
 	try {
 		fwOnCP = (typeof fw_sharedOn === 'function') ? !!fw_sharedOn(true) : false;
@@ -456,7 +450,6 @@ function on_playback_pause() {
 	window.Repaint();
 }
 
-//=================================================// Drag'n'Drop Callbacks
 function on_drag_enter() {
 };
 
@@ -504,7 +497,6 @@ function on_drag_drop(action, x, y, mask) {
 	}
 }
 
-//=================================================// Cover Tools
 oImageCache = function () {
     this.cachelist = Array();
     this.hit = function (metadb) {
@@ -792,7 +784,7 @@ function on_notify_data(name, info) {
 			window.Repaint();
 		break;
 		case "fullscreenWallpaper":
-			
+
 			try { fw_setOn(info); } catch (eFS1) {   }
 			try { window.SupportPseudoTransparency = !!info; } catch (eFS2) {   }
 			try { cover_dark_invalidate(); } catch (eFS3) {   }
@@ -1015,7 +1007,7 @@ function on_mouse_rbtn_up(x, y) {
 		createGenrePopupMenu(false, -1, genrePopupMenu);
 		genrePopupMenu.AppendTo(main_menu, MF_STRING, "指定流派");
 	}
-	
+
 	fb.IsPlaying && main_menu.AppendMenuItem(MF_STRING, 200, "属性");
 
 	if(utils.IsKeyPressed(VK_SHIFT)) {
@@ -1143,7 +1135,7 @@ function draw_settings_menu(x,y) {
   _dble_click_menu.AppendMenuItem(MF_STRING, 4, "在所有面板上显示当前播放");
   _dble_click_menu.AppendMenuItem(MF_STRING, 5, "以完整/原始尺寸打开封面");
   _dble_click_menu.AppendMenuItem(MF_STRING, 6, "打开所在文件夹");
-  _dble_click_menu.AppendMenuItem(MF_STRING, 7, "激活/退出迷你播放器");
+  _dble_click_menu.AppendMenuItem(MF_STRING, 7, "激活/退出迷你模式");
   _dble_click_menu.CheckMenuRadioItem(3, 7, 3+properties.dble_click_action);
   _dble_click_menu.AppendTo(_menu, MF_STRING, "双击动作");
 
@@ -1152,7 +1144,7 @@ function draw_settings_menu(x,y) {
   _visu_menu.CheckMenuItem(8,properties.showVisualization==2);
   _visu_menu.AppendMenuItem(MF_STRING, 10, "从不");
   _visu_menu.CheckMenuItem(10,properties.showVisualization==0);
-  
+
   _menu.AppendMenuItem(MF_STRING, 8, "播放时动画");
   _menu.CheckMenuItem(8,properties.showVisualization==2);
 
@@ -1205,7 +1197,7 @@ function draw_settings_menu(x,y) {
 function on_mouse_wheel(step, stepstrait, delta) {
 	if(typeof(stepstrait) == "undefined" || typeof(delta) == "undefined") intern_step = step;
 	else intern_step = stepstrait/delta;
-	if(utils.IsKeyPressed(VK_CONTROL)) { // zoom all elements
+	if(utils.IsKeyPressed(VK_CONTROL)) {
 		var zoomStep = 1;
 		var previous = globalProperties.fontAdjustement;
 		if(!timers.mouseWheel) {

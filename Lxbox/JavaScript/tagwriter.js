@@ -4,8 +4,6 @@
 
   var NM = global.NM = global.NM || {};
 
-
-
 function Bytes() { this.list = []; this.len = 0; }
 Bytes.prototype.push = function (b) {
   if (!b || !b.length) return;
@@ -35,7 +33,6 @@ function asciiBytes(s) {
   return o;
 }
 
-
 function utf16Bytes(s) {
   s = String(s == null ? '' : s);
   var o = new Uint8Array(2 + s.length * 2 + 2);
@@ -63,7 +60,6 @@ function setSyncSafe(o, i, v) {
   o[i + 2] = (v >> 7) & 0x7F;
   o[i + 3] = v & 0x7F;
 }
-
 
 function imageMeta(u8) {
   if (!u8 || u8.length < 16) return { mime: 'image/jpeg', w: 0, h: 0 };
@@ -93,7 +89,6 @@ function imageMeta(u8) {
   return { mime: 'image/jpeg', w: 0, h: 0 };
 }
 
-/* ---------------- MP3 / ID3v2 ---------------- */
 function id3Frame(id, payload, major) {
   var out = new Uint8Array(10 + payload.length);
   out.set(asciiBytes(id), 0);
@@ -125,7 +120,6 @@ function id3UsltFrame(text) {
   return b.done();
 }
 
-
 function utf16Raw(s) {
   s = String(s == null ? '' : s);
   var o = new Uint8Array(s.length * 2);
@@ -139,13 +133,12 @@ function utf16Raw(s) {
 
 function id3TxxxFrame(desc, val) {
   var b = new Bytes();
-  b.byte(1);                       /* encoding: UTF-16 */
+  b.byte(1);                       
   b.push(utf16Raw(desc));          
   b.byte(0); b.byte(0);            
   b.push(utf16Bytes(val));         
   return b.done();
 }
-
 
 function id3TxxxDesc(payload) {
   if (!payload || payload.length < 2) return '';
@@ -163,15 +156,14 @@ function id3TxxxDesc(payload) {
 
 function id3ApicFrame(img, meta) {
   var b = new Bytes();
-  b.byte(0);                       /* encoding: ISO-8859-1 */
+  b.byte(0);                       
   b.push(asciiBytes(meta.mime || 'image/jpeg'));
   b.byte(0);
-  b.byte(3);                       /* picture type: front cover */
+  b.byte(3);                       
   b.byte(0);                       
   b.push(img);
   return b.done();
 }
-
 
 function parseId3(u8) {
   if (u8.length < 10) return null;
@@ -193,7 +185,6 @@ function parseId3(u8) {
   if (start >= end) return { unsafe: true, why: 'ID3 没有帧' };
   return { major: major, flags: flags, bodyStart: start, bodyEnd: end };
 }
-
 
 var ID3V22 = {
   TT2: 'TIT2', TP1: 'TPE1', TAL: 'TALB', TYE: 'TYER', TCO: 'TCON',
@@ -262,7 +253,6 @@ function mp3WithCover(u8, img, fields) {
     }
   }
 
-  
   var map = {
     TITLE: 'TIT2', ARTIST: 'TPE1', ALBUM: 'TALB', DATE: 'TYER', GENRE: 'TCON',
     ALBUMARTIST: 'TPE2', COMPOSER: 'TCOM', TRACK: 'TRCK', DISCNUMBER: 'TPOS',
@@ -286,7 +276,6 @@ function mp3WithCover(u8, img, fields) {
     has.USLT = true;
   }
 
-  
   var txxxMap = ['WORK', 'MOVEMENTNAME', 'MOVEMENT', 'MOVEMENTTOTAL', 'SHOWMOVEMENT'];
   for (var q = 0; q < txxxMap.length; q++) {
     var tk = txxxMap[q];
@@ -316,11 +305,10 @@ function mp3WithCover(u8, img, fields) {
   return { ok: true, out: b.done(), how: 'ID3v2.' + major, kind: 'mp3', imgLen: img.length };
 }
 
-/* ---------------- FLAC ---------------- */
 function flacPictureBlock(img, meta) {
   var b = new Bytes();
   var mime = asciiBytes(meta.mime || 'image/jpeg');
-  b.u32(3);                       /* front cover */
+  b.u32(3);                       
   b.u32(mime.length); b.push(mime);
   b.u32(0);                       
   b.u32(meta.w || 0);
@@ -372,7 +360,6 @@ function flacWithCover(u8, img) {
   return { ok: true, out: b.done(), how: 'FLAC PICTURE', kind: 'flac', imgLen: img.length };
 }
 
-
 function checkMp3Cover(u8, imgLen) {
   var info = parseId3(u8);
   if (!info || info.unsafe) return false;
@@ -403,7 +390,6 @@ function tailEqual(a, b, n) {
   }
   return true;
 }
-
 
 function readBytes(path) {
   var raw = null;
@@ -442,14 +428,12 @@ function sizeOfFile(p) {
   return n || 0;
 }
 
-
 var COVER_EMBED_MAX = 40 * 1024 * 1024;
 
 function extOfPath(p) {
   var m = /\.([A-Za-z0-9]+)$/.exec(String(p || ''));
   return m ? '.' + m[1].toLowerCase() : '';
 }
-
 
 function embedCoverToFile(track, path, coverFile, fields) {
   var ext = extOfPath(path);
@@ -478,7 +462,6 @@ function embedCoverToFile(track, path, coverFile, fields) {
   }
   if (!r || !r.ok) return { ok: false, reason: (r && r.reason) || '解析失败' };
 
-  
   var okCover = (r.kind === 'mp3') ? checkMp3Cover(r.out, r.imgLen) : checkFlacCover(r.out, r.imgLen);
   if (!okCover) return { ok: false, reason: '生成的文件自检没通过' };
   if (!tailEqual(audio, r.out, 32)) return { ok: false, reason: '音频尾部校验没通过' };
@@ -496,7 +479,6 @@ function embedCoverToFile(track, path, coverFile, fields) {
   return { ok: true, how: r.how, coverBytes: img.length, bytes: r.out.length };
 }
 
-
 function hasEmbeddedCover(path) {
   var ext = extOfPath(path);
   if (ext !== '.mp3' && ext !== '.flac') return false;
@@ -505,8 +487,6 @@ function hasEmbeddedCover(path) {
   return ext === '.mp3' ? checkMp3Cover(u8, 100) : checkFlacCover(u8, 100);
 }
 
-
-  
   NM.tag = {
     embedCoverToFile: embedCoverToFile,
     hasEmbeddedCover: hasEmbeddedCover,

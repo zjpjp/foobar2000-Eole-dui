@@ -62,6 +62,16 @@ class Images {
 			selection: $.jsonParse(ppt.loadCovSelFb, [0, 1, 2, 3, 4])
 		}
 
+		this.lxCover = {
+			path: '',
+			stream: '',
+			mapFile: '',
+			mapSize: '',
+			map: null,
+			resolved: {},
+			failed: {}
+		}
+
 		this.filter = {
 			maxSz: 12582912,
 			minSz: 51200,
@@ -237,8 +247,6 @@ class Images {
 		this.cov.selFiltered = this.cov.selection.filter(v => v != -1);
 	}
 
-	// Methods
-
 	artImages(v) {
 		if (!$.file(v)) return false;
 		const fileSize = utils.GetFileSize(v);
@@ -347,7 +355,7 @@ class Images {
 			this.cov.newBlur = false;
 			if (this.cov.blur && !ppt.blurAutofill) this.cov.blur = this.cov.blur.Resize(panel.w, panel.h);
 		}
-		if (this.covBlur() && this.cov.blur) image = this.cov.blur.Clone(0, 0, this.cov.blur.Width, this.cov.blur.Height); // clone to stop blurring same img more than once
+		if (this.covBlur() && this.cov.blur) image = this.cov.blur.Clone(0, 0, this.cov.blur.Width, this.cov.blur.Height);
 		image = ppt.blurAutofill ? this.format(image, 1, 'crop', panel.w, panel.h, 'blurAutofill', o) : this.format(image, 1, 'stretch', panel.w, panel.h, 'blurStretch', o);
 		const i = $.gr(panel.w, panel.h, true, (g, gi) => {
 			g.SetInterpolationMode(0);
@@ -357,7 +365,7 @@ class Images {
 					const iFull = iSmall.Resize(panel.w, panel.h, 2);
 					const offset = 90 - ui.blur.level;
 					g.DrawImage(iFull, 0 - offset, 0 - offset, panel.w + offset * 2, panel.h + offset * 2, 0, 0, iFull.Width, iFull.Height, 0, ui.blur.blendAlpha);
-				} else g.DrawImage(image, 0, 0, panel.w, panel.h, 0, 0, image.Width, image.Height, 0, ui.blur.blendAlpha); // no blur
+				} else g.DrawImage(image, 0, 0, panel.w, panel.h, 0, 0, image.Width, image.Height, 0, ui.blur.blendAlpha);
 			} else {
 				if (ppt.theme == 1 || ppt.theme == 3) {
 					g.DrawImage(image, 0, 0, panel.w, panel.h, 0, 0, image.Width, image.Height);
@@ -723,10 +731,6 @@ class Images {
 		filmStrip.check(newArr);
 	}
 
-	// ===== 主题扩展：Lxbox 艺术家图缓存兜底 =====
-	// Biography 自身目录没有可用图像时，从 %profile%\Lxbox\cache\artist\ 取艺术家图。
-	// 该目录由 Lxbox 写入，文件名就是艺术家名（不含专辑），与 Biography 的「艺术家 - 专辑」不同，
-	// 故单独探测；两边非法字符清洗规则可能不同，直探失败时退化为目录扫描 + 归一化比较。
 	lxboxArtCacheDir() {
 		return fb.ProfilePath + 'Lxbox\\cache\\artist\\';
 	}
@@ -786,6 +790,204 @@ class Images {
 		return true;
 	}
 
+	lxCoverIsStream(handle) {
+		if (!handle) return false;
+		let p = '';
+		try { p = String(handle.Path || ''); } catch (eP) { p = ''; }
+		if (/^(?:https?|rtsp|mms):\/\//i.test(p)) return true;
+		try {
+			return String(fb.TitleFormat('%length%').EvalWithMetadb(handle) || '') === '';
+		} catch (eL) { return false; }
+	}
+
+	lxCoverStreamKey(p) {
+		return String(p || '').toLowerCase();
+	}
+
+	lxCoverPlayingStream(handle) {
+		if (!fb.IsPlaying) return null;
+		let cur = null;
+		try { cur = fb.GetNowPlaying(); } catch (eNp) { cur = null; }
+		if (!cur || !this.lxCoverIsStream(cur)) return null;
+		if (handle) {
+			let same = false;
+			try { same = !!handle.Compare && handle.Compare(cur); } catch (eCmp) { same = false; }
+			if (!same) return null;
+		}
+
+		let active = null;
+		try {
+			active = (typeof $ !== 'undefined' && $.handle) ? $.handle(panel.id.focus) : (panel.id.focus ? fb.GetFocusItem() : cur);
+		} catch (eActive) { active = null; }
+		if (active) {
+			let activeSame = false;
+			try { activeSame = !!active.Compare && active.Compare(cur); } catch (eSame) { activeSame = false; }
+			if (!activeSame) return null;
+		}
+		return cur;
+	}
+
+	lxCoverCanShow() {
+		if (ppt.artistView || panel.lock || panel.alb && panel.alb.ix) return false;
+		if (panel.block && panel.block()) return false;
+		if (ppt.text_only && !ui.style.isBlur && !ppt.showFilmStrip) return false;
+		return true;
+	}
+
+	lxCoverDefaultMapFile() {
+		const f = fb.ProfilePath + 'Lxbox\\cache\\covers\\map.json';
+		try { return $.file(f) ? f : ''; } catch (eF) { return ''; }
+	}
+
+	lxCoverSetMapFile(f) {
+		this.lxCover.mapFile = String(f || '');
+		this.lxCover.map = null;
+		this.lxCover.mapSize = '';
+	}
+
+	lxCoverMapData() {
+		const f = (this.lxCover.mapFile && $.file(this.lxCover.mapFile)) ? this.lxCover.mapFile : this.lxCoverDefaultMapFile();
+		if (!f) return null;
+		let size = '';
+		try { size = String(utils.GetFileSize(f)); } catch (eSz) { size = ''; }
+		if (this.lxCover.map && this.lxCover.map.file === f && this.lxCover.mapSize === size) return this.lxCover.map;
+		try {
+			const raw = String(utils.ReadTextFile(f, 65001) || '').replace(/^\uFEFF/, '');
+			const json = JSON.parse(raw);
+			const lower = {};
+			if (json && typeof json === 'object') {
+				Object.keys(json).forEach(k => { lower[String(k).toLowerCase()] = json[k]; });
+			}
+			this.lxCover.map = { file: f, lower: lower };
+			this.lxCover.mapFile = f;
+			this.lxCover.mapSize = size;
+		} catch (eJson) {
+			this.lxCover.map = null;
+		}
+		return this.lxCover.map;
+	}
+
+	lxCoverFromMap(handle) {
+		const map = this.lxCoverMapData();
+		if (!map || !handle) return '';
+		let p = '';
+		try { p = String(handle.Path || ''); } catch (eP) { p = ''; }
+		if (!p) return '';
+
+		const candidates = [p.toLowerCase()];
+		const hashPos = p.indexOf('#');
+		if (hashPos > 0) candidates.push(p.substring(0, hashPos).toLowerCase());
+
+		const playMatch = /\/lx\/play\/([^?/#]+)/i.exec(p);
+		if (playMatch) {
+			try { candidates.push(('@' + decodeURIComponent(playMatch[1])).toLowerCase()); } catch (eD1) {   }
+			try { candidates.push(('@' + playMatch[1]).toLowerCase()); } catch (eD2) {   }
+		}
+
+		for (let i = 0; i < candidates.length; i++) {
+			const file = map.lower[candidates[i]];
+			if (file) {
+				try { if ($.file(file)) return String(file); } catch (eFile) {   }
+			}
+		}
+		return '';
+	}
+
+	lxCoverResolve(handle) {
+		const h = this.lxCoverPlayingStream(handle);
+		if (!h) return { handle: null, path: '' };
+		const key = this.lxCoverStreamKey(h.Path);
+		let path = '';
+
+		if (this.lxCover.stream === key && this.lxCover.path) {
+			try { if ($.file(this.lxCover.path)) path = this.lxCover.path; } catch (eP) { path = ''; }
+		}
+		if (!path && this.lxCover.resolved[key]) {
+			try { if ($.file(this.lxCover.resolved[key])) path = this.lxCover.resolved[key]; } catch (eR) { path = ''; }
+		}
+		if (!path) path = this.lxCoverFromMap(h);
+		if (path) this.lxCover.resolved[key] = path;
+		return { handle: h, path: path };
+	}
+
+	lxCoverShow(path, handle) {
+		const file = String(path || '');
+		const h = this.lxCoverPlayingStream(handle);
+		if (!file || !h || !this.lxCoverCanShow()) return false;
+		try { if (!$.file(file)) return false; } catch (eF) { return false; }
+
+		const key = this.lxCoverStreamKey(h.Path);
+		const failKey = key + '|' + file.toLowerCase();
+		if (this.lxCover.failed[failKey]) return false;
+		if (this.cov.pth === file && this.cov.cache[file] && this.cov.cache[file].img) return true;
+
+		this.lxCover.path = file;
+		this.lxCover.stream = key;
+		this.lxCover.resolved[key] = file;
+
+		try {
+			this.clearCovCache();
+			this.cov.counter = 0;
+			this.cov.images = [file];
+			this.cov.list = [{ id: 0, pth: file }];
+			this.cov.ix = 0;
+			this.cov.cycle_ix = 0;
+			this.cov.done = 'lx:' + key;
+			this.timeStamp.cov = Date.now();
+			this.loadImg(cov, file, false, 0, false);
+			try { filmStrip.check('imgUpd'); } catch (eFilm) {   }
+		} catch (eShow) {
+			this.lxCover.failed[failKey] = 1;
+			return false;
+		}
+		return true;
+	}
+
+	lxCoverTry(handle) {
+		if (!this.lxCoverCanShow()) return false;
+		const result = this.lxCoverResolve(handle);
+		if (!result.handle || !result.path) return false;
+		return this.lxCoverShow(result.path, result.handle);
+	}
+
+	lxCoverNotify(name, info) {
+		try {
+			if (name === 'lx_cover_map_file') {
+				this.lxCoverSetMapFile(info);
+				this.lxCoverTry();
+				return;
+			}
+
+			let path = '';
+			if (typeof info === 'string') path = info;
+			else if (info && typeof info.path === 'string') path = info.path;
+			if (!path) return;
+
+			const h = this.lxCoverPlayingStream();
+			if (!h) return;
+			const key = this.lxCoverStreamKey(h.Path);
+			this.lxCover.path = path;
+			this.lxCover.stream = key;
+			this.lxCover.resolved[key] = path;
+			this.lxCoverTry();
+		} catch (eNotify) {   }
+	}
+
+	lxCoverTrackSync() {
+		let key = '';
+		try {
+			if (fb.IsPlaying) {
+				const h = fb.GetNowPlaying();
+				key = h ? this.lxCoverStreamKey(h.Path) : '';
+			}
+		} catch (eH) { key = ''; }
+		if (key === this.lxCover.stream) return;
+		this.lxCover.path = '';
+		this.lxCover.stream = key;
+		this.lxCover.resolved = {};
+		this.lxCover.failed = {};
+	}
+
 	getArtImg(update, bypass) {
 		if (!ppt.artistView || ppt.text_only && !ui.style.isBlur && !ppt.showFilmStrip) return;
 		if (!bypass && (panel.id.lyricsSource || panel.id.nowplayingSource || panel.id.propsSource)) {
@@ -795,7 +997,6 @@ class Images {
 		if (!this.art.done || update) {
 			this.art.done = true;
 			if (this.artist) this.getArtImages();
-			// Biography 自己没有艺术家图时，用 Lxbox 抓的艺术家图兜底
 			if (!this.art.images.length) this.lxboxArtFill();
 		}
 		this.setCheckArr(ppt.cycPhoto ? this.art.images[this.art.ix] : null);
@@ -883,15 +1084,16 @@ class Images {
 
 	getFbImg() {
 		if (ppt.artistView && this.art.images.length && ppt.cycPhoto) return;
+		if (!ppt.artistView && !panel.alb.ix && this.lxCoverTry()) return;
 		const forceStnd = this.forceStnd();
 		this.cov.ix = this.cov.cycle && !panel.alb.ix ? this.cov.cycle_ix : panel.alb.ix + 1000000;
 		this.blurCheck();
 		if (this.getCovImages()) return;
-		if (!forceStnd && (panel.alb.ix && panel.alb.ix < panel.alb.list.length && !ppt.artistView)) { // !stndAlb
+		if (!forceStnd && (panel.alb.ix && panel.alb.ix < panel.alb.list.length && !ppt.artistView)) {
 			const a = panel.alb.list[panel.alb.ix].artist;
 			const l = panel.alb.list[panel.alb.ix].album;
 			const l_handle = lib.inLibrary(2, a, l);
-			if (l_handle) { // check local
+			if (l_handle) {
 				this.getImg(l_handle, 0, false);
 				return;
 			}
@@ -912,7 +1114,7 @@ class Images {
 		if ((forceStnd || !panel.alb.ix) && cfg.cusCov && !ppt.artistView && !ppt.covType) {
 			if (this.chkPths(cfg.cusCovPaths, '', 0, true)) return;
 		}
-		if (!forceStnd && (panel.art.ix && panel.art.ix < panel.art.list.length && ppt.artistView)) { // !stndBio
+		if (!forceStnd && (panel.art.ix && panel.art.ix < panel.art.list.length && ppt.artistView)) {
 			const a_handle = lib.inLibrary(3, this.artist);
 			if (a_handle) {
 				this.getImg(a_handle, 4, false);
@@ -921,7 +1123,6 @@ class Images {
 			this.setStub(art, this.stub[4].path, false, 1, this.stub[4].user);
 			return;
 		}
-		// stndAlb
 		const handle = $.handle(panel.id.focus);
 		if (handle) {
 			let id = ppt.artistView ? 4 : ppt.covType;
@@ -1068,7 +1269,7 @@ class Images {
 		return brightness > 55;
 	}
 
-	isEmbedded(type, ix) { // also identifies yt etc
+	isEmbedded(type, ix) {
 		switch (type) {
 			case 'stnd':
 				if (ppt.artistView || !this.cov.list[ix]) return null;
@@ -1098,7 +1299,7 @@ class Images {
 	}
 
 	isType(n, image) {
-		switch (n) { // init before createImages & this.setCrop
+		switch (n) {
 			case 'AnyBorShadow':
 				return ['artBorderImgOnly', 'artShadowImgOnly', 'artBorderDual', 'artShadowDual', 'covBorderImgOnly', 'covShadowImgOnly', 'covBorderDual', 'covShadowDual'].some(v => ppt[v]);
 			case 'Blur':
@@ -1156,14 +1357,14 @@ class Images {
 	loadAltCov(handle, n) {
 		let a, l;
 		switch (n) {
-			case 0: // stndAlb !fbImg: chkCov save pths: if !found chk/save stubCovUser
+			case 0:
 				a = name.albumArtist(panel.id.focus);
 				l = name.album(panel.id.focus);
 				if (this.chkPths([panel.getPth('cov', panel.id.focus).pth, panel.getPth('img', panel.id.focus, a, l).pth], '', 0)) return true;
 				if (cov.cacheHit(this.stub.cov.path)) return true;
 				this.checkUserStub('cov', handle);
 				return false;
-			case 1: { // !stndAlb inLib !fbImg: chkCov save pths: if !found getRevImg else load stub || metadb
+			case 1: {
 				a = panel.alb.list[panel.alb.ix].artist;
 				l = panel.alb.list[panel.alb.ix].album;
 				const pth = panel.getPth('img', panel.id.focus, a, l, '', cfg.supCache);
@@ -1186,7 +1387,7 @@ class Images {
 		else if (!this.init) this.getFbImg();
 	}
 
-	loadCycCov(handle, art_id, image, image_path) { // stndAlb
+	loadCycCov(handle, art_id, image, image_path) {
 		if (!this.cov.cycle) return false;
 		if (this.blackListed(image_path)) image_path = '';
 		if ($.file(image_path)) {
@@ -1234,7 +1435,7 @@ class Images {
 			if (this.cov.counter > (ppt.loadCovAllFb ? img.cov.selFiltered.length : 0) - 1) {
 				if (key) this.loadImg(cov, key, false, this.cov.ix, this.isEmbedded('stnd', this.cov.ix));
 				seeker.metrics(this.style.circular, this.style.crop, this.style.horizontal, this.style.reflection, this.style.vertical);
-				if (!this.cov.list.length) return false; // load stub
+				if (!this.cov.list.length) return false;
 			}
 			return true;
 		}
@@ -1251,7 +1452,7 @@ class Images {
 
 	}
 
-	loadStndCov(handle, art_id, image, image_path, embedded) { // stndAlb load fbImg else stub
+	loadStndCov(handle, art_id, image, image_path, embedded) {
 		if (this.blackListed(image_path)) {
 			image = null;
 			image_path = '';
@@ -1317,6 +1518,7 @@ class Images {
 		const embedded = handle.Path == image_path;
 		const forceStnd = this.forceStnd();
 		if (!this.cur_handle || !this.cur_handle.Compare(handle) || image && this.cache().cacheHit(image_path + (!embedded ? '' : art_id))) return;
+		if (!image && (!art_id || art_id === 0) && !ppt.artistView && !panel.alb.ix && this.lxCoverTry(handle)) return;
 		if (!forceStnd && this.loadCycCov(handle, art_id, image, image_path)) return;
 		if (!forceStnd && panel.alb.ix && panel.alb.ix < panel.alb.list.length && !image && !ppt.artistView) return this.loadAltCov(handle, 1);
 		if (!image && !ppt.artistView && (!art_id || ppt.loadCovAllFb) && (!panel.alb.ix || forceStnd)) {
@@ -1335,11 +1537,11 @@ class Images {
 		if (caller.art_id === this.art.ix) {
 			if (!image) {
 				setTimeout(() => {
-					this.load_image_async(image_path); // try again in case dnlded fails to load: folder temp locked?
+					this.load_image_async(image_path);
 				}, 1000);
 				return;
 			}
-			
+
 			this.processArtImg(image, image_path);
 		}
 		if (caller.cov_id === this.cov.ix) {
@@ -1357,7 +1559,7 @@ class Images {
 			cov.cacheIt(image, image_path);
 		}
 	}
-	
+
 	processArtImg(image, image_path) {
 		const caller = this.getCallerId(image_path);
 		if (caller.art_id === this.art.ix) {
@@ -1374,6 +1576,7 @@ class Images {
 	}
 
 	on_playback_new_track(force) {
+		this.lxCoverTrackSync();
 		this.resetCounters();
 		if (!panel.updateNeeded() && !force) return;
 		if (panel.block()) {
@@ -1490,7 +1693,7 @@ class Images {
 			});
 		}
 		let r_mask, refl, reflImg, ref_sz, sw = 0;
-		if (!ppt.imgReflType) { // auto
+		if (!ppt.imgReflType) {
 			switch (ppt.style) {
 				case 0:
 				case 2:
@@ -1507,7 +1710,7 @@ class Images {
 		} else sw = [2, 3, 0, 1][ppt.imgReflType - 1];
 		this.refl.adjust = false;
 		switch (sw) {
-			case 0: // bottom
+			case 0:
 				ref_sz = Math.round(Math.min(panel.h - y - h, image.Height * this.refl.size));
 				if (ref_sz <= 0) return image;
 				refl = image.Clone(0, image.Height - ref_sz, image.Width, ref_sz);
@@ -1523,7 +1726,7 @@ class Images {
 				});
 				o.h = h + ref_sz;
 				break;
-			case 1: // left
+			case 1:
 				ref_sz = Math.round(Math.min(x, image.Width * this.refl.size));
 				if (ref_sz <= 0) return image;
 				refl = image.Clone(0, 0, ref_sz, image.Height);
@@ -1541,7 +1744,7 @@ class Images {
 				o.x = this.x = x - ref_sz;
 				o.w = w + ref_sz;
 				break;
-			case 2: // top
+			case 2:
 				ref_sz = Math.round(Math.min(y, image.Height * this.refl.size));
 				if (ref_sz <= 0) return image;
 				refl = image.Clone(0, 0, image.Width, ref_sz);
@@ -1559,7 +1762,7 @@ class Images {
 				o.y = this.y = y - ref_sz;
 				o.h = ref_sz + h;
 				break;
-			case 3: // right
+			case 3:
 				ref_sz = Math.round(Math.min(panel.w - x - w, image.Width * this.refl.size));
 				if (ref_sz <= 0) return image;
 				refl = image.Clone(image.Width - ref_sz, 0, ref_sz, image.Height);
@@ -1784,8 +1987,6 @@ class ImageCache {
 		this.type = type;
 	}
 
-	// Methods
-
 	checkCache() {
 		let keys = Object.keys(this.cache);
 		const cacheLength = keys.length;
@@ -1911,7 +2112,7 @@ class Seeker {
 			this.bar.y3 = this.bar.y2 + Math.ceil(ui.style.l_w / 2);
 			this.bar.y5 = (panel.h - panel.filmStripSize.b) * 0.97;
 		}
-		if (ppt.imgSeeker && ppt.imgSeekerDots == 1) { // dots
+		if (ppt.imgSeeker && ppt.imgSeekerDots == 1) {
 			gr.SetSmoothingMode(2);
 			prog = this.dn ? $.clamp(panel.m.x - this.bar.x2 - this.bar.grip_h / 2, this.prog.min, this.prog.max) : (ppt.artistView ? img.art.ix + 0.5 : img.cov.ix + 0.5) * this.bar.w1 / this.imgNo - (this.bar.grip_h - this.bar.dot_w) / 2;
 			for (let i = 0; i < this.imgNo; i++) {
@@ -1922,19 +2123,14 @@ class Seeker {
 			gr.DrawEllipse(this.bar.x2 + prog, this.bar.y3 - this.bar.gripOffset, this.bar.grip_h, this.bar.grip_h, ui.style.l_w, RGB(128, 128, 128));
 			gr.SetSmoothingMode(0);
 		}
-		
-		if (ppt.imgSeeker && ppt.imgSeekerDots == 0) { // bar
+
+		if (ppt.imgSeeker && ppt.imgSeekerDots == 0) {
 			prog = this.dn ? $.clamp(panel.m.x - this.bar.x1, 0, this.bar.w1) : (ppt.artistView ? img.art.ix + 0.5 : img.cov.ix + 0.5) * this.bar.w1 / this.imgNo;
-			//gr.DrawRect(this.bar.x1, this.bar.y2, this.bar.w1, this.bar.h, ui.style.l_w, RGB(128, 128, 128));
 			gr.FillSolidRect(this.bar.x2, this.bar.y3, this.bar.w1 - ui.style.l_w, this.bar.h - ui.style.l_w, RGBA(0, 0, 0, 75));
 			gr.FillSolidRect(this.bar.x2, this.bar.y3, prog - ui.style.l_w, this.bar.h - ui.style.l_w, RGB(245, 245, 245));
-			//gr.SetSmoothingMode(2);
-			//gr.FillEllipse(this.bar.x2 + prog - Math.round((this.bar.grip_h) / 2), this.bar.y3 - this.bar.gripOffset, this.bar.grip_h, this.bar.grip_h, RGB(245, 245, 245));
-			//gr.DrawEllipse(this.bar.x2 + prog - Math.round((this.bar.grip_h) / 2), this.bar.y3 - this.bar.gripOffset, this.bar.grip_h, this.bar.grip_h, ui.style.l_w, RGB(128, 128, 128));
-			//gr.SetSmoothingMode(0);
 		}
 
-		if (ppt.imgCounter) { // counter
+		if (ppt.imgCounter) {
 			if (ppt.imgSeekerDots == 1) prog += Math.round(this.bar.grip_h / 2 - this.bar.dot_w / 2);
 			const count = (ppt.artistView ? img.art.ix + 1 : img.cov.ix + 1) + (' / ' + this.imgNo);
 			const count_m = (this.imgNo + (' / ' + this.imgNo)) + ' ';

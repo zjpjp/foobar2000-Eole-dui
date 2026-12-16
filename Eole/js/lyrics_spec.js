@@ -1,9 +1,7 @@
-﻿//LyricsSpec
-
+﻿
 if (typeof get_colors_global !== 'function') {
 	try { include(fb.ProfilePath + 'Eole\\js\\theme_common.js'); } catch (eInc) {   }
 }
-
 
 if (typeof properties === 'undefined' || properties === null) {
 	var properties = { darklayout: false, stick2darklayout: false };
@@ -24,7 +22,6 @@ function lsRefreshColors() {
 		}
 	} catch (eC) {   }
 }
-
 
 var COLOR = {
 	background: 0xff101317,
@@ -289,7 +286,6 @@ var STYLES = [];
 	}
 })();
 
-
 var SPEC_H_PATH = fb.ProfilePath + 'Eole\\eole-settings\\lyrics_spec_h.cfg';
 var SPEC_H_DEFAULT = 76;
 var SPEC_H_MIN = 40;
@@ -317,7 +313,6 @@ function bumpSpecH(delta) {
 	try { window.Repaint(); } catch (eR) {   }
 	return h;
 }
-
 
 var g_vis = {source: -1, single: null, stereo: [null, null]};
 
@@ -364,7 +359,6 @@ function applyStyle(idx) {
 var g_styleIdx = 0;
 try { g_styleIdx = Number(window.GetProperty('可视化样式', 0)); } catch (eP) { g_styleIdx = 0; }
 if (!(g_styleIdx >= 0 && g_styleIdx < STYLES.length)) g_styleIdx = 0;
-
 
 var ENG_VALS = [8, 16, 32];
 var FPS_VALS = [30, 60, 120];
@@ -426,7 +420,6 @@ function applyDrawMode(mode) {
 	try { window.SetProperty('可视化·渲染后端', g_drawMode); } catch (eP) {   }
 	try { window.Repaint(); } catch (eR) {   }
 }
-
 
 function lsDrawBottomFade(gr, w, h) {
 	try {
@@ -524,7 +517,6 @@ function on_notify_data(name, info) {
 	} catch (eN) {   }
 }
 
-
 var MF_STRING_V = (typeof MF_STRING !== 'undefined') ? MF_STRING : 0x00000000;
 var MF_GRAYED_V = (typeof MF_GRAYED !== 'undefined') ? MF_GRAYED : 0x00000001;
 
@@ -616,7 +608,6 @@ function on_mouse_rbtn_up(x, y) {
 	}
 	return true;
 }
-
 
 var g_prevEngineInterval = 16;
 try { g_prevEngineInterval = vis.UpdateIntervalMs; } catch (eInt) {   }

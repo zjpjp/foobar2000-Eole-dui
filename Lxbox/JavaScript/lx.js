@@ -4,7 +4,6 @@
 
   var NM = global.NM = global.NM || {};
 
-  
   var HOST_FB = null;
   try { if (typeof fb !== 'undefined' && fb) HOST_FB = fb; } catch (e) {}
   if (!HOST_FB) { try { if (global.fb) HOST_FB = global.fb; } catch (e) {} }
@@ -13,9 +12,6 @@
   var UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
          + '(KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36';
 
-  /* ======================================================================
-     1. HTTP：utils.HTTPRequestAsync → Promise
-     ====================================================================== */
   var pending = Object.create(null);
 
   function headersJson(h) {
@@ -71,7 +67,6 @@
     });
   }
 
-  
   function publish(name, value) {
     try { global[name] = value; } catch (e) {}
     try {
@@ -89,7 +84,6 @@
     var text = response_text == null ? '' : String(response_text);
     var ok2xx = code >= 200 && code <= 299;
 
-    
     if (!success && !(ok2xx && (text.length > 0 || slot.range))) {
       var extra = slot.url ? '，URL：' + slot.url.slice(0, 160) : '';
       slot.reject(new Error('HTTP 请求失败（状态 ' + code + extra + '）'));
@@ -104,10 +98,8 @@
     });
   }
 
-  
   publish('on_http_request_done', onHttpRequestDone);
 
-  
   var downloads = Object.create(null);
 
   function onDownloadFileDone(file_path, success, error_text) {
@@ -156,7 +148,6 @@
     });
   }
 
-  
   var probeSeq = 0;
   var probeTasks = Object.create(null);
 
@@ -177,7 +168,6 @@
     return 'curl.exe';
   }
 
-  
   function parseCurlHeaders(text) {
     var out = { status: 0, headers: {} };
     if (!text) return out;
@@ -303,7 +293,6 @@
 
   publish('on_run_cmd_async_done', onRunCmdAsyncDone);
 
-  
   var cmdTasks = Object.create(null);
 
   function runCmd(exe, args, timeout) {
@@ -327,7 +316,6 @@
 
   NM.sys = { run: runCmd };
 
-  
   function singleToJson(src) {
     var out = '', i = 0, inStr = false, q = '';
     while (i < src.length) {
@@ -385,12 +373,10 @@
     });
   }
 
-  
   NM.http = { request: hostRequest, getJson: getJson,
     probe: function (url, ms) { return binaryProbe(url, null, ms); } };
   NM.text = { parseLoose: parseLoose, decodeEntities: decodeEntities };
 
-  
   var EVENT_NAMES = { request: 'request', inited: 'inited', updateAlert: 'updateAlert' };
   var RUNTIME_VERSION = '2.11.0';
 
@@ -412,7 +398,6 @@
     b64Decode: function (b64) { return NM.bytes.utf8Decode(NM.bytes.fromBase64(b64)); }
   };
 
-  
   var hasBuffer = false;
   try { hasBuffer = typeof Buffer !== 'undefined'; } catch (e) {}
   if (!hasBuffer) {
@@ -482,7 +467,6 @@
     }).join('&');
   }
 
-  
   function lxRequest(url, options, callback) {
     var cb = null;
     var opt = {};
@@ -652,8 +636,6 @@
     return runtime;
   }
 
-  
-  
   var MODULE_FILES = ['crypto.js', 'tagwriter.js', 'apple-tags.js', 'lx.js', 'providers.js', 'main.js'];
 
   function trimSlash(p) {
@@ -711,7 +693,6 @@
       push(p);
     }
 
-    
     var mod = trimSlash(NM.lxRoot || NM.moduleDir || getP('lx.moduleDir', ''));
     if (mod) {
       push(mod + '\\resources');
@@ -861,7 +842,6 @@
     return state.loading;
   }
 
-  
   var QUALITY_ORDER = ['128k', '192k', '320k', 'flac', 'flac24bit', 'hires', 'master', 'atmos', 'atmos_plus'];
   var QUALITY_RANK = {};
   QUALITY_ORDER.forEach(function (q, i) { QUALITY_RANK[q] = i; });
@@ -917,7 +897,6 @@
     });
   }
 
-  
   function scriptPrefFor(source) {
     var v = '';
     if (source) {
@@ -928,7 +907,6 @@
     return v;
   }
 
-  
   function orderedRuntimes(source) {
     var list = state.runtimes.filter(function (r) {
       return r.status === 'ok' || r.status === 'warn';
@@ -977,7 +955,6 @@
     };
   }
 
-  
   function buildQualityChain(runtime, source, wanted) {
     var list = qualitiesOf(runtime, source);
     var first = pickQuality(runtime, source, wanted);
@@ -1002,15 +979,12 @@
     lower.sort(function (a, b) { return QUALITY_RANK[b] - QUALITY_RANK[a]; });
     lower.forEach(push);
 
-    
     if (!chain.length) {
       push('flac'); push('320k'); push('128k');
     }
     return chain;
   }
 
-  
-  
   var encHits = [];
   function encNote(where, ext, info) {
     info = info || {};
@@ -1086,7 +1060,6 @@
         rejectOuter(aggregate());
       }
 
-      
       function attempt(rt, chain, idx) {
         if (settled) return;
         if (idx >= chain.length) {
@@ -1134,7 +1107,6 @@
     });
   }
 
-  
   function probeUrl(source, musicInfo, quality, opt) {
     opt = opt || {};
     var perTry = opt.timeout > 0 ? opt.timeout : 15000;
@@ -1230,12 +1202,10 @@
     return p;
   }
 
-  
   function clearResolveCache() {
     Object.keys(resolveCache).forEach(function (k) { delete resolveCache[k]; });
   }
 
-  
   function requestAction(source, action, musicInfo, opt) {
     var list = orderedRuntimes(source).filter(function (r) {
       return r.sources && r.sources[source] &&

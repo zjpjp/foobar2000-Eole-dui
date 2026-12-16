@@ -21,6 +21,29 @@ function log(level, msg) {
   if (level === 'err') console.error(line)
 }
 
+let activeSourceName = ''
+const realProcessExit = process.exit.bind(process)
+let bridgeExiting = false
+function bridgeExit(code) {
+  bridgeExiting = true
+  realProcessExit(code)
+}
+process.exit = function guardedExit(code) {
+  if (bridgeExiting) return realProcessExit(code)
+  const who = activeSourceName ? '音源 ' + activeSourceName : '外部脚本'
+  log('warn', '已拦截' + who + '调用 process.exit(' + code + ')，桥进程继续运行')
+  throw new Error('blocked process.exit from source script')
+}
+const realProcessKill = process.kill.bind(process)
+process.kill = function guardedKill(pid, signal) {
+  if (pid === process.pid) {
+    const who = activeSourceName ? '音源 ' + activeSourceName : '外部脚本'
+    log('warn', '已拦截' + who + '终止桥进程（process.kill self' + (signal ? ' ' + signal : '') + '）')
+    return true
+  }
+  return realProcessKill(pid, signal)
+}
+
 
 const HANDLERS = {}
 let INITED = false
@@ -120,6 +143,7 @@ function loadSources() {
     const file = path.join(SOURCES, f)
     if (/bridge|install/i.test(f)) return
     try {
+      activeSourceName = f
       const code = fs.readFileSync(file, 'utf8')
       const rt = { name: f.replace(/\.js$/i, ''), file, status: 'init', error: '', sources: {}, failCount: 0, coolUntil: 0 }
       LX.currentScriptInfo.name = rt.name
@@ -148,6 +172,8 @@ function loadSources() {
     } catch (e) {
       log('err', `音源 ${f} 加载失败：${e.message}`)
       runtimes.push({ name: f.replace(/\.js$/i, ''), file, status: 'error', error: e.message, sources: {}, failCount: 0, coolUntil: 0 })
+    } finally {
+      activeSourceName = ''
     }
   })
 }
@@ -532,7 +558,7 @@ const server = http.createServer(async (req, res) => {
     if (u.pathname === '/lx/shutdown') {
       res.writeHead(200); res.end('bye')
       log('info', '收到 shutdown，退出')
-      setTimeout(() => process.exit(0), 200)
+      setTimeout(() => bridgeExit(0), 200)
       return
     }
     res.writeHead(404); res.end('not found')
@@ -548,16 +574,16 @@ server.listen(PORT, '127.0.0.1', () => {
   console.log(`bridge on ${PORT}`)
 })
 server.on('error', e => {
-  if (e && e.code === 'EADDRINUSE') { log('info', '端口已被占用：已有实例在运行，本实例退出'); process.exit(0); return }
+  if (e && e.code === 'EADDRINUSE') { log('info', '端口已被占用：已有实例在运行，本实例退出'); bridgeExit(0); return }
   log('err', 'listen error: ' + ((e && e.message) || e))
-  process.exit(1)
+  bridgeExit(1)
 })
 
 // 父进程（启动桥的 foobar2000）退出后自行结束：不依赖面板脚本的退出回调
 {
   const bridgeParent = process.ppid
   const bridgeWatch = setInterval(() => {
-    try { process.kill(bridgeParent, 0) } catch (e) { process.exit(0) }
+    try { realProcessKill(bridgeParent, 0) } catch (e) { bridgeExit(0) }
   }, 1000)
   if (bridgeWatch && bridgeWatch.unref) bridgeWatch.unref()
 }

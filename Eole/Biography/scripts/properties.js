@@ -7,8 +7,6 @@ class PanelProperty {
 		this.value = ppt.get(this.name, default_value);
 	}
 
-	// Methods
-
 	get() {
 		return this.value;
 	}
@@ -21,15 +19,13 @@ class PanelProperty {
 }
 
 class PanelProperties {
-	constructor() { // this.name_list = {}; debug
+	constructor() {
 	}
-
-	// Methods
 
 	init(type, properties, thisArg) {
 		switch (type) {
 			case 'auto':
-				properties.forEach(v => { // this.validate(v); debug
+				properties.forEach(v => {
 					this.add(v);
 				});
 				break;
@@ -59,7 +55,6 @@ class PanelProperties {
 	}
 
 	add(item) {
-		// this.name_list[item[0]] = 1; debug
 		this[item[2] + '_internal'] = new PanelProperty(item[0], item[1]);
 
 		Object.defineProperty(this, item[2], {
@@ -74,7 +69,7 @@ class PanelProperties {
 
 	get(name, default_value) {
 		return window.GetProperty(name, default_value);
-	} // initialisation
+	}
 
 	set(name, new_value) {
 		return window.SetProperty(name, new_value);
@@ -423,7 +418,7 @@ let properties = [
 	['Theme Background Image', false, 'themeBgImage'],
 	['Theme Colour', 3, 'themeColour'],
 	['Theme Light', false, 'themeLight'],
-	['Themed', false, 'themed'], // reserved: don't enable
+	['Themed', false, 'themed'],
 	['Touch Control', false, 'touchControl'],
 	['Track Review', 0, 'inclTrackRev'],
 	['Track Review Show Options', false, 'showTrackRevOptions'],
@@ -440,7 +435,7 @@ const ppt = new PanelProperties;
 ppt.init('auto', properties);
 properties = undefined;
 
-if (ppt.get('Update Properties', true)) { // ~22.7.22
+if (ppt.get('Update Properties', true)) {
 	ppt.nmTxtReader7 = 'item properties';
 	ppt.pthTxtReader7 = '%storage_folder%\\item_properties.json';
 	ppt.lyricsTxtReader7 = false;

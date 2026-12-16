@@ -12,8 +12,6 @@ class MenuManager {
 		this.name = name;
 	}
 
-	// Methods
-
 	addItem(v) {
 		if (v.separator && !v.str) {
 			const separator = this.get(v.separator);
@@ -22,7 +20,7 @@ class MenuManager {
 			const hide = this.get(v.hide);
 			if (hide || !v.str) return;
 			this.idx++;
-			if (!this.clearArr) this.executeFunctions(v, ['checkItem', 'checkRadio', 'flags', 'menuName', 'separator', 'str']); // if clearArr, functions redundant & not supported
+			if (!this.clearArr) this.executeFunctions(v, ['checkItem', 'checkRadio', 'flags', 'menuName', 'separator', 'str']);
 			const a = this.clearArr ? v : this;
 			const menu = this.menu[a.menuName];
 			menu.AppendMenuItem(a.flags, this.idx, a.str);
@@ -167,8 +165,6 @@ class MenuItems {
 
 		this.playlists_changed();
 	}
-
-	// Methods
 
 	buttonMenu() {
 		bMenu.newMenu({});
@@ -639,7 +635,7 @@ class MenuItems {
 		this.img.artist = imgInfo.artist;
 		this.path.img = imgInfo.imgPth;
 		this.img.isLfm = imgInfo.blk && this.path.img;
-		this.img.name = this.img.isLfm ? this.path.img.slice(this.path.img.lastIndexOf('_') + 1) : this.path.img.slice(this.path.img.lastIndexOf('\\') + 1); // needed for init
+		this.img.name = this.img.isLfm ? this.path.img.slice(this.path.img.lastIndexOf('_') + 1) : this.path.img.slice(this.path.img.lastIndexOf('\\') + 1);
 		this.img.blacklist = [];
 		this.path.blackList = `${cfg.storageFolder}blacklist_image.json`;
 
@@ -652,7 +648,7 @@ class MenuItems {
 			this.img.list = $.jsonParse(this.path.blackList, false, 'file');
 			this.img.blacklist = this.img.list.blacklist[this.img.artistClean] || [];
 		}
-	
+
 		this.img.blacklistStr = [this.img.isLfm ? lg['+ Add'] + (!panel.style.showFilmStrip ? '' : lg[' main image']) + lg[' to black list: '] + this.img.artist + '_' + this.img.name : lg['+ Add to black list: '] + (this.img.name ? lg['N/A - requires last.fm photo. Selected image: '] + this.img.name : lg['N/A - no'] + (!panel.style.showFilmStrip ? '' : '') + lg[' image file']), this.img.blacklist.length ? lg[' - Remove from black list (click name): '] : lg['No black listed images for current artist'], lg['Undo']];
 	}
 
@@ -671,7 +667,7 @@ class MenuItems {
 			[lg['Show top albums'], lg['Show album history'], lg['Auto lock'], lg['Reset album history...'], lg['Last.fm: '] + artist + lg['...'], lg['Last.fm: '] + artist + lg[': similar artists...'], lg['Last.fm: '] + artist + lg[': top albums...'], lg['Allmusic: '] + artist + lg['...']][i]
 		][j];
 	}
-	
+
 	getOpenFlag() {
 		return this.path.img || this.path.am[3] || this.path.lfm[3] || this.path.wiki[3] || this.path.txt[3] || this.path.tracksAm[3] || this.path.tracksLfm[3] || this.path.tracksWiki[3] ? MF_STRING : MF_GRAYED;
 	}

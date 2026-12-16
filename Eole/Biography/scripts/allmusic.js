@@ -1,23 +1,20 @@
 ﻿'use strict';
 
 function onStateChange(resolve, reject, func = null) { // credit regorxxx
-	if (this !== null) { // this is xmlhttp bound
+	if (this !== null) {
 		if (this.Status === 200) {
 			if (func) {return func(this.ResponseText, this);}
 			else {return resolve(this.ResponseText);}
 		} else {
 			if (!func) {return reject(this.ResponseText);}
 		}
-	} else if (!func) {return reject({status: 408, responseText: this.ResponseText})}; // 408 Request Timeout
+	} else if (!func) {return reject({status: 408, responseText: this.ResponseText})};
 	return null;
 }
 
-// May be used to async run a func for the response or as promise
-function send({method = 'GET', URL, body = void(0), func = null, requestHeader = [/*[header, type]*/], bypassCache = false, timeout = 5000}) { // credit regorxxx
+function send({method = 'GET', URL, body = void(0), func = null, requestHeader = [], bypassCache = false, timeout = 5000}) { // credit regorxxx
 	return new Promise(async (resolve, reject) => {
 		const xmlhttp = new ActiveXObject('WinHttp.WinHttpRequest.5.1');
-		// https://developer.mozilla.org/en-US/docs/Web/API/XMLHttpRequest/Using_XMLHttpRequest#bypassing_the_cache
-		// Add ('&' + new Date().getTime()) to URLS to avoid caching
 		xmlhttp.Open(
 			method,
 			URL + (bypassCache
@@ -37,20 +34,18 @@ function send({method = 'GET', URL, body = void(0), func = null, requestHeader =
 		}
 		xmlhttp.SetTimeouts(timeout, timeout, timeout, timeout);
 		xmlhttp.Send(method === 'POST' ? body : void(0));
-		// Add a timer for timeout
 		const timer = setTimeout(() => {
 			try {
 				xmlhttp.WaitForResponse(-1);
 				onStateChange.call(xmlhttp, resolve, reject, func);
 			} catch (e) {
 				let status =	 400;
-				if (e.message.indexOf('0x80072ee7') !== -1) {status = 400;} // No network
-				else if (e.message.indexOf('0x80072ee2') !== -1) {status = 408;} // No response
-				else if (e.message.indexOf('0x8000000a') !== -1) {status = 408;} // Not finished response
+				if (e.message.indexOf('0x80072ee7') !== -1) {status = 400;}
+				else if (e.message.indexOf('0x80072ee2') !== -1) {status = 408;}
+				else if (e.message.indexOf('0x8000000a') !== -1) {status = 408;}
 				xmlhttp.Abort(); return reject({status, responseText: e.message});
 			}
 		}, timeout);
-		// Check for response periodically to not block the UI
 		const checkResponse = setInterval(() => {
 			try {xmlhttp.Status && xmlhttp.ResponseText} catch(e) {return;}
 			clearTimeout(timer);
@@ -79,7 +74,7 @@ class DldAllmusicBio {
 
 		this.search(!this.title ? 'artist' : 'id', URL, referer);
 	}
-	
+
 	search(item, URL, referer) {
 		let i = 0;
 		let list = [];
@@ -118,7 +113,7 @@ class DldAllmusicBio {
 					if (!$.file(this.pth_bio)) $.trace('allmusic biography: ' + this.artist + ': not found', true);
 				});
 				break;
-					
+
 			case 'artist':
 				send({
 					method: 'GET', 
@@ -163,7 +158,7 @@ class DldAllmusicBio {
 					if (!$.file(this.pth_bio)) $.trace('allmusic biography: ' + this.artist + ': not found', true);
 				});
 				break;
-	
+
 			case 'biography':
 				send({
 					method: 'GET', 
@@ -264,7 +259,7 @@ class DldAllmusicRev {
 						const div = doc.createElement('div');
 						div.innerHTML = response;
 						const item = {};
-						if (this.dn_type.startsWith('review') || this.dn_type == 'biography') {item.art = 'artist'; item.type = 'album';} // this.dn_type choices: 'review+biography'* || 'composition+biography' || 'review' || 'composition' || 'track' || 'biography' // *falls back to trying track / artist based biography if art_upd needed
+						if (this.dn_type.startsWith('review') || this.dn_type == 'biography') {item.art = 'artist'; item.type = 'album';}
 						else if (this.dn_type == 'track') {item.art = 'performers'; item.type = 'song';}
 						else {item.art = 'composer'; item.type = 'composition';}
 						list = parse.amSearch(div, item.art, item.type);
@@ -300,7 +295,7 @@ class DldAllmusicRev {
 					$.trace('allmusic review: ' + this.album + ' / ' + this.albumArtist + ': not found', true);
 				});
 				break;
-			
+
 			case 'review':
 				send({
 					method: 'GET', 
@@ -431,7 +426,7 @@ class DldAllmusicRev {
 							this.saveTrackReview();
 						}
 						doc.close();
-			
+
 						if (this.dn_type.includes('+biography')) {
 							if (this.artistLink) {
 								return this.search('biography', this.artistLink + '/biographyAjax', this.artistLink);
@@ -541,7 +536,6 @@ class DldAllmusicRev {
 	}
 }
 
-
 class Parse {
 	amArtist(that, responseText, artist, album, title, fo_bio, pth_bio, pth_rev) {
 		doc.open();
@@ -569,11 +563,11 @@ class Parse {
 
 		that.biographyGenre = that.biographyGenre.length ?  'Genre: ' + that.biographyGenre.join('\u200b, ') : '';
 		that.groupMembers = that.groupMembers.length ? 'Group Members: ' + that.groupMembers.join('\u200b, ') : '';
-		
+
 		this.saveBiography(that, artist, album, title, fo_bio, pth_bio, pth_rev);
 		doc.close();
 	}
-	
+
 	amBio(that, responseText) {
 		doc.open();
 		const div = doc.createElement('div');

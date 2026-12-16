@@ -9,7 +9,7 @@ class Tagger {
 		this.simList = [];
 		this.setGenres();
 
-		this.score = { // version 30 May 2023; excel generated values for full precision
+		this.score = {
 			artist: {
 				pc: {
 					baseLog: 1 / Math.log(2.1197528928493),
@@ -36,8 +36,6 @@ class Tagger {
 			}
 		}
 	}
-
-	// Methods
 
 	check(handles) {
 		if (!handles) return;
@@ -149,7 +147,7 @@ class Tagger {
 				if (!w.includes('\\b')) {
 					if ($.strip(v) == w) n[i] = this.arr2[j];
 				} else if (RegExp(w, 'i').test(v)) {
-					n[i] = this.arr2[j]; // translate: includes is supported by regex test (regex should be 1st item of pair & must contain a word boundary marker [\b] for recognition); if test is true, 2nd item of pair is returned
+					n[i] = this.arr2[j];
 				}
 			});
 		});

@@ -1,6 +1,19 @@
 ﻿var spNowPlayingGlyph0 = "\uE992";
 var spNowPlayingGlyph1 = "\uE993";
 var spNowPlayingFont = null;
+function spNpNumDigits(gr, ax, numText, fieldX, extra) {
+	try {
+		var f = g_font_light;
+		var s = (numText == null) ? "" : String(numText);
+		var digits = s.replace(/\s+$/, "");
+		var fieldW = gr.CalcTextWidth("000", f) + (extra || 14);
+		var spaceW = gr.CalcTextWidth(s.substring(digits.length) || "    ", f);
+		var digitsW = gr.CalcTextWidth(digits || "0", f);
+		return ax + (fieldX || 8) + fieldW - spaceW - digitsW / 2;
+	} catch (eNP) { return ax + 20; }
+}
+function spNpIconW() { try { return eoleFontPx(24); } catch (eNPW) { return 24; } }
+function spNpIconH() { try { return eoleFontPx(16); } catch (eNPH) { return 16; } }
 function spNowPlayingRefresh() {
 	try { spNowPlayingFont = (typeof eoleGlyphFont === 'function') ? eoleGlyphFont(15) : gdi.Font("Segoe Fluent Icons", 15, 0); } catch (eSPR) {   }
 	if(!spNowPlayingFont) { try { spNowPlayingFont = gdi.Font("Segoe Fluent Icons", 15, 0); } catch (eSPR2) {   } }
@@ -29,7 +42,7 @@ var properties_big = {
     bio_dark_theme: window.GetProperty("大面板·艺术家简介深色主题", false),
 	bio_stick2darklayout: window.GetProperty("大面板·艺术家简介跟随深色布局",true),
     visualization_dark_theme: window.GetProperty("大面板·可视化深色主题", false),
-    defaultPlaylistItemAction: window.GetProperty("大面板·播放列表默认点击动作", "Play"), //"Add to playback queue"
+    defaultPlaylistItemAction: window.GetProperty("大面板·播放列表默认点击动作", "Play"),
     showFilterBox: window.GetProperty("大面板·显示搜索框", true),
     doubleRowText: window.GetProperty("大面板·双行文本", true),
     doubleRowShowCover: window.GetProperty("大面板·双行显示封面", true),
@@ -81,7 +94,7 @@ var properties_mini = {
     bio_dark_theme: window.GetProperty("迷你·艺术家简介深色主题", false),
 	bio_stick2darklayout: window.GetProperty("迷你·艺术家简介跟随深色布局",false),
     visualization_dark_theme: window.GetProperty("迷你·可视化深色主题", false),
-    defaultPlaylistItemAction: window.GetProperty("迷你·播放列表默认点击动作", "Play"), //"Add to playback queue"
+    defaultPlaylistItemAction: window.GetProperty("迷你·播放列表默认点击动作", "Play"),
     showFilterBox: window.GetProperty("迷你·显示搜索框", true),
     doubleRowText: window.GetProperty("迷你·双行文本", true),
     doubleRowShowCover: window.GetProperty("迷你·双行显示封面", true),
@@ -114,11 +127,11 @@ var properties_common = {
     tf_artist: fb.TitleFormat("%artist%"),
     tf_albumartist: fb.TitleFormat("%album artist%"),
     tf_groupkey: fb.TitleFormat("$if2(%album%$ifgreater(%totaldiscs%,1,[' - Disc '%discnumber%],),$if(%length%,'?',%path%)) ^^ $if2(%album artist%,$if(%length%,'Unknown artist(s)',%title%)) ^^ %discnumber% ## $if2(%artist%,$if(%length%,'Unknown artist',%path%)) ^^ %title% ^^ [%genre%] ^^ [%date%]"),
-    tf_track: fb.TitleFormat("%tracknumber% ^^ $if(%length%,%length%,ON AIR) ^^ $if2(" + (globalProperties.use_ratings_file_tags ? "$meta(rating)" : "%rating%") + ",0) ^^ %mood% ^^ %play_count% ^^ %bitrate% ^^ %codec%"),
+    tf_track: fb.TitleFormat("%tracknumber% ^^ $if(%length%,%length%," + EOLE_LIVE_TEXT + ") ^^ $if2(" + (globalProperties.use_ratings_file_tags ? "$meta(rating)" : "%rating%") + ",0) ^^ %mood% ^^ %play_count% ^^ %bitrate% ^^ %codec%"),
     tf_path: fb.TitleFormat("$directory_path(%path%)\\"),
-    tf_time_remaining: fb.TitleFormat("$if(%length%,-%playback_time_remaining%,'ON AIR')"),
-    tf_elapsed_seconds: fb.TitleFormat("$if(%length%,%playback_time_seconds%,'ON AIR')"),
-    tf_total_seconds: fb.TitleFormat("$if2(%length_seconds%,'ON AIR')"),
+    tf_time_remaining: fb.TitleFormat("$if(%length%,-%playback_time_remaining%,'" + EOLE_LIVE_TEXT + "')"),
+    tf_elapsed_seconds: fb.TitleFormat("$if(%length%,%playback_time_seconds%,'" + EOLE_LIVE_TEXT + "')"),
+    tf_total_seconds: fb.TitleFormat("$if2(%length_seconds%,'" + EOLE_LIVE_TEXT + "')"),
     doubleRowPixelAdds: 13,
     rowScrollStep: 3,
     scrollSmoothness: 2.5,
@@ -693,11 +706,6 @@ dragndrop = {
     moved: false
 };
 
-/*
-===================================================================================================
-    Images cache
-===================================================================================================
-*/
 function reset_cover_timers() {
     if(timers.coverDone) {
         timers.coverDone && clearTimeout(timers.coverDone);
@@ -779,11 +787,6 @@ function on_get_album_art_done(metadb, art_id, image, image_path) {
     };
 };
 
-/*
-===================================================================================================
-    Objects
-===================================================================================================
-*/
 oPlaylist = function(idx, rowId) {
     this.idx = idx;
     this.rowId = rowId;
@@ -794,8 +797,7 @@ oPlaylist = function(idx, rowId) {
 oPlaylistManager = function(name) {
     this.name = name;
     this.playlists = [];
-    this.state = 0;  // 0 = hidden, 1 = visible
-    // metrics
+    this.state = 0;
     this.scroll = 0;
     this.offset = 0;
     this.w = 250;
@@ -808,7 +810,6 @@ oPlaylistManager = function(name) {
     this.firstPopulateDone = false;
 	this.refresh_required = false;
     this.adjustPanelHeight = function() {
-        // adjust panel height to avoid blank area under last visible item in the displayed list
         var target_total_rows = Math.floor((this.default_h - cPlaylistManager.topbarHeight) / cPlaylistManager.rowHeight);
         if(this.rowTotal != -1 && this.rowTotal < target_total_rows) target_total_rows = this.rowTotal;
         this.h = cPlaylistManager.topbarHeight + (target_total_rows * cPlaylistManager.rowHeight);
@@ -829,7 +830,6 @@ oPlaylistManager = function(name) {
         this.h = h;
         this.totalRows = Math.floor((this.h - cPlaylistManager.topbarHeight) / cPlaylistManager.rowHeight);
 
-        // adjust panel height / rowHeight + rowTotal (! refresh must have been executed once to have a valide rowTotal)
         this.adjustPanelHeight();
     };
 
@@ -892,13 +892,11 @@ oPlaylistManager = function(name) {
         };
         this.rowTotal = rowId;
 
-        // adjust panel height / rowHeight + rowTotal
         this.adjustPanelHeight();
 
         if(reset_scroll || this.rowTotal <= this.totalRows) {
             this.scroll = 0;
         } else {
-            //check it total playlist is coherent with scroll value
             if(this.scroll > this.rowTotal - this.totalRows) {
                   this.scroll = this.rowTotal - this.totalRows;
             };
@@ -911,7 +909,6 @@ oPlaylistManager = function(name) {
 		}
         if(this.offset > 0) {
 			if(this.refresh_required) this.populate(exclude_active = false, reset_scroll = false);
-            // metrics
             var cx = this.x - this.offset;
             var ch = cPlaylistManager.rowHeight;
             var cw = this.w;
@@ -921,7 +918,6 @@ oPlaylistManager = function(name) {
             var bg_color = colors.pm_bg;
             var txt_color = colors.pm_txt;
 			var gradient_size = 30;
-            // scrollbar metrics
             if(this.rowTotal > this.totalRows) {
                 this.scr_y = this.y + cPlaylistManager.topbarHeight;
                 this.scr_w = cPlaylistManager.scrollbarWidth;
@@ -932,17 +928,13 @@ oPlaylistManager = function(name) {
                 this.scr_h = 0;
             };
 
-			//Overlay
 			height_top_fix = (properties.showHeaderBar ? properties.headerBarHeight : 0)
             gr.FillSolidRect(0, height_top_fix+1, ww, wh-height_top_fix-1, colors.pm_overlay);
 
-			//Shadows
 			gr.FillGradRect(cx,this.y-gradient_size,ww-(draw_right_line?1:0),gradient_size,90,colors.pm_shadow_on,colors.pm_shadow_off,0)
 			gr.FillGradRect(cx,this.y + this.h + cPlaylistManager.botbarHeight,ww-(draw_right_line?1:0),gradient_size,90,colors.pm_shadow_on,colors.pm_shadow_off,1.0)
-			//Main BG
 			gr.FillSolidRect(cx, this.y, this.w, this.h + cPlaylistManager.botbarHeight + 1, colors.pm_bg);
 
-            // ** items **
             var rowIdx = 0;
             var totalp = this.playlists.length;
             var start_ = this.scroll;
@@ -953,11 +945,8 @@ oPlaylistManager = function(name) {
                 cy = this.y + cPlaylistManager.topbarHeight + rowIdx*ch;
                 this.playlists[i].y = cy;
 
-                // ** item bg **
                 gr.FillSolidRect(cx + bg_margin_left+5, cy + bg_margin_top-3, cw - bg_margin_left*2-10 - this.scr_w, 1, colors.pm_item_separator_line);
 
-                // ** item text **
-                // playlist total items
                 if(cPlaylistManager.showTotalItems) {
                     t = plman.PlaylistItemCount(this.playlists[i].idx);
                     tw = gr.CalcTextWidth(t+"  ", g_font.min1);
@@ -966,7 +955,6 @@ oPlaylistManager = function(name) {
                     tw = 0;
                 };
 
-				//draw playing playlist icon
 				if(fb.IsPlaying && this.playlists[i].idx == plman.PlayingPlaylist){
 					var pp = images.playing_playlist;
 					gr.GdiDrawText(pp.glyph, pp.font, txt_color,
@@ -975,14 +963,12 @@ oPlaylistManager = function(name) {
 					playlistname_padding_left = pp.Width - 6;
 				} else playlistname_padding_left = 0;
 
-                // draw playlist name
                 if((this.activeIndex == i + 1 && cPlaylistManager.blink_counter < 0) || (cPlaylistManager.blink_id == i + 1 && cPlaylistManager.blink_row != 0)) {
                     gr.GdiDrawText("+ " + this.playlists[i].name , g_font.boldplus1, txt_color, cx + playlistname_padding_left + bg_margin_left + txt_margin, cy-1, cw - bg_margin_left*2 - txt_margin*2 - tw - this.scr_w, ch, DT_LEFT | DT_CALCRECT | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
                 } else {
                     gr.GdiDrawText(this.playlists[i].name , g_font.normal, blendColors(txt_color, bg_color, 0.2), cx + playlistname_padding_left + bg_margin_left + txt_margin, cy-1, cw - bg_margin_left*2 - txt_margin*2 - tw - this.scr_w, ch, DT_LEFT | DT_CALCRECT | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
                 };
 
-                // draw flashing item on lbtn_up after a drag'n drop
                 if(cPlaylistManager.blink_counter > -1) {
                     if(cPlaylistManager.blink_row != 0) {
                         if(i == cPlaylistManager.blink_id - 1) {
@@ -996,8 +982,6 @@ oPlaylistManager = function(name) {
                 rowIdx++;
             };
 
-            // top bar
-            // draw flashing top bar item on lbtn_up after a drag'n drop
             if(cPlaylistManager.blink_counter > -1) {
                 if(cPlaylistManager.blink_row == 0) {
 					gr.GdiDrawText("+ 已发送到新播放列表" , g_font.boldplus1, txt_color, cx + bg_margin_left + txt_margin, this.y + cPlaylistManager.topbarHeight - 34, cw - bg_margin_left*2 - txt_margin*2 - tw - this.scr_w, ch, DT_LEFT | DT_CALCRECT | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
@@ -1022,7 +1006,6 @@ oPlaylistManager = function(name) {
                 };
             };
 
-            // draw activeIndex hover frame
             if(cPlaylistManager.blink_counter > -1 && cPlaylistManager.blink_row > 0) {
                 cy_ = this.y + cPlaylistManager.blink_row * ch;
                 gr.DrawRect(cx + bg_margin_left, cy_ + bg_margin_top +(cPlaylistManager.topbarHeight-36), cw - bg_margin_left*2 - this.scr_w - 1, ch, 1.0, colors.pm_blink_rectline);
@@ -1036,11 +1019,9 @@ oPlaylistManager = function(name) {
                 };
             };
 
-            // scrollbar
             if(this.scr_w > 0) {
                 this.scr_cursor_h = (this.scr_h / (ch * this.rowTotal)) * this.scr_h;
                 if(this.scr_cursor_h < 20) this.scr_cursor_h = 20;
-                // set cursor y pos
                 var ratio = (this.scroll * ch) / (this.rowTotal * ch - this.scr_h);
                 this.scr_cursor_y = this.scr_y + Math.round((this.scr_h - this.scr_cursor_h) * ratio);
 
@@ -1058,7 +1039,6 @@ oPlaylistManager = function(name) {
 
         switch(event) {
             case "move":
-                // get active item index at x,y coords...
                 this.activeIndex = -1;
                 if(this.ishover) {
                     this.activeRow = Math.ceil((y - this.y - 10) / cPlaylistManager.rowHeight) - 1;
@@ -1114,20 +1094,17 @@ oPlaylistManager = function(name) {
                     if(this.activeIndex > -1) {
                         brw.metadblist_selection = plman.GetPlaylistSelectedItems(g_active_playlist);
                         if(this.activeRow == 0) {
-                            // send to a new playlist
                             this.drop_done = true;
                             window.NotifyOthers("JSSmoothPlaylist->JSSmoothBrowser:avoid_on_playlist_switch_callbacks_on_sendItemToPlaylist", true);
                             runMainMenuCommand("File/New playlist");
                             plman.InsertPlaylistItems(plman.PlaylistCount-1, 0, brw.metadblist_selection, false);
                         } else {
-                            // send to selected (hover) playlist
                             this.drop_done = true;
                             var row_idx = this.activeIndex - 1;
                             var playlist_idx = this.playlists[row_idx].idx;
                             var insert_index = plman.PlaylistItemCount(playlist_idx);
                             plman.InsertPlaylistItems(playlist_idx, insert_index, brw.metadblist_selection, false);
                         };
-                        // timer to blink the playlist item where tracks have been droped!
                         if(this.drop_done) {
                             if(!cPlaylistManager.blink_timer) {
                                 cPlaylistManager.blink_x = x;
@@ -1144,7 +1121,6 @@ oPlaylistManager = function(name) {
                                         cPlaylistManager.blink_counter = -1;
                                         cPlaylistManager.blink_id = null;
                                         pman.drop_done = false;
-                                        // close pman
                                         if(!timers.hidePlaylistManager) {
                                             timers.hidePlaylistManager = setInterval(pman.hidePanel, 25);
                                         };
@@ -1368,8 +1344,6 @@ oScrollbar = function(themed) {
     };
 
     this.setButtons = function() {
-        // normal scroll_up Image
-        // Draw Themed Scrollbar (lg/col)
         if(this.themed) {
             this.upImage_normal = gdi.CreateImage(this.w, this.w);
             var gb = this.upImage_normal.GetGraphics();
@@ -1386,8 +1360,6 @@ oScrollbar = function(themed) {
         };
         this.upImage_normal.ReleaseGraphics(gb);
 
-        // hover scroll_up Image
-        // Draw Themed Scrollbar (lg/col)
         if(this.themed) {
             this.upImage_hover = gdi.CreateImage(this.w, this.w);
             gb = this.upImage_hover.GetGraphics();
@@ -1404,8 +1376,6 @@ oScrollbar = function(themed) {
         };
         this.upImage_hover.ReleaseGraphics(gb);
 
-        // down scroll_up Image
-        // Draw Themed Scrollbar (lg/col)
         if(this.themed) {
             this.upImage_down = gdi.CreateImage(this.w, this.w);
             gb = this.upImage_down.GetGraphics();
@@ -1422,8 +1392,6 @@ oScrollbar = function(themed) {
         };
         this.upImage_down.ReleaseGraphics(gb);
 
-        // normal scroll_down Image
-        // Draw Themed Scrollbar (lg/col)
         if(this.themed) {
             this.downImage_normal = gdi.CreateImage(this.w, this.w);
             gb = this.downImage_normal.GetGraphics();
@@ -1440,8 +1408,6 @@ oScrollbar = function(themed) {
         };
         this.downImage_normal.ReleaseGraphics(gb);
 
-        // hover scroll_down Image
-        // Draw Themed Scrollbar (lg/col)
         if(this.themed) {
             this.downImage_hover = gdi.CreateImage(this.w, this.w);
             gb = this.downImage_hover.GetGraphics();
@@ -1458,8 +1424,6 @@ oScrollbar = function(themed) {
         };
         this.downImage_hover.ReleaseGraphics(gb);
 
-        // down scroll_down Image
-        // Draw Themed Scrollbar (lg/col)
         if(this.themed) {
             this.downImage_down = gdi.CreateImage(this.w, this.w);
             gb = this.downImage_down.GetGraphics();
@@ -1492,16 +1456,13 @@ oScrollbar = function(themed) {
     };
 
     this.setCursorButton = function() {
-        // normal cursor Image
         this.cursorImage_normal = gdi.CreateImage(this.cursorw, this.cursorh);
         var gb = this.cursorImage_normal.GetGraphics();
 		gb.FillSolidRect(this.cursorw-cScrollBar.normalWidth, cScrollBar.marginTop, cScrollBar.normalWidth-2, this.cursorh-cScrollBar.marginTop-cScrollBar.marginBottom, colors.scrollbar_normal_cursor);
         this.cursorImage_normal.ReleaseGraphics(gb);
 
-        // hover cursor Image
         this.cursorImage_hover = gdi.CreateImage(this.cursorw, this.cursorh);
         gb = this.cursorImage_hover.GetGraphics();
-        // Draw Themed Scrollbar (lg/col)
         if(this.themed) {
             try {
                 this.theme.SetPartAndStateId(3, 2);
@@ -1518,10 +1479,8 @@ oScrollbar = function(themed) {
         };
         this.cursorImage_hover.ReleaseGraphics(gb);
 
-        // down cursor Image
         this.cursorImage_down = gdi.CreateImage(this.cursorw, this.cursorh);
         gb = this.cursorImage_down.GetGraphics();
-        // Draw Themed Scrollbar (lg/col)
         if(this.themed) {
             try {
                 this.theme.SetPartAndStateId(3, 3);
@@ -1538,14 +1497,12 @@ oScrollbar = function(themed) {
         };
         this.cursorImage_down.ReleaseGraphics(gb);
 
-        // create/refresh cursor Button in buttons array
         this.buttons[this.buttonType.cursor] = new button(this.cursorImage_normal, this.cursorImage_hover, this.cursorImage_down,"scrollbarcursor");
         this.buttons[this.buttonType.cursor].x = this.x;
         this.buttons[this.buttonType.cursor].y = this.cursory;
     };
 
     this.draw = function(gr) {
-        // scrollbar buttons
         if(cScrollBar.visible) this.buttons[this.buttonType.cursor].draw(gr, this.x, this.cursory, 255);
         if(this.showButtons && properties.drawUpAndDownScrollbar) {
             this.buttons[this.buttonType.up].draw(gr, this.x, this.y, 255);
@@ -1561,10 +1518,8 @@ oScrollbar = function(themed) {
         var sg_ch = (typeof brw.contentH == 'number' && brw.contentH > 0) ? brw.contentH : (brw.rowsCount * this.rowh);
         this.totalh = sg_ch + properties.addedRows_end * this.rowh + brw.PaddingTop*2 + properties.margin_bottom;
 
-        // set scrollbar visibility
         cScrollBar.visible = (this.totalh > brw.h +5 );
 
-        // set cursor width/height
         this.cursorw = cScrollBar.activeWidth;
 
         if(this.total > 0) {
@@ -1573,13 +1528,11 @@ oScrollbar = function(themed) {
         } else {
             this.cursorh = cScrollBar.minCursorHeight;
         };
-        // set cursor y pos
         this.setCursorY();
         if(this.cursorh != prev_cursorh) this.setCursorButton();
     };
 
     this.setCursorY = function() {
-        // set cursor y pos
         var ratio = scroll / (this.totalh - brw.h);
         this.cursory = this.areay + Math.round((this.areah - this.cursorh) * ratio);
     };
@@ -1602,9 +1555,7 @@ oScrollbar = function(themed) {
     };
 
     this.setScrollFromCursorPos = function() {
-        // calc ratio of the scroll cursor to calc the equivalent item for the full list (with gh)
         var ratio = (this.cursory - this.areay) / (this.areah - this.cursorh);
-        // calc idx of the item (of the full list with gh) to display at top of the panel list (visible)
         scroll = Math.round((this.totalh - brw.h) * ratio);
     };
 
@@ -1685,11 +1636,10 @@ oScrollbar = function(themed) {
                 if((this.isHoverCursor || this.cursorDrag) && !this.buttonClick && !this.isHoverEmptyArea) {
                     this.cursorCheck(event, x, y);
                 } else {
-                    // buttons events
                     var bt_state = ButtonStates.normal;
                     for(var i = 1; i < 3; i++) {
                         switch(i) {
-                            case 1: // up button
+                            case 1:
                                 bt_state = this.buttons[i].checkstate(event, x, y);
                                 if((event == "down" && bt_state == ButtonStates.down) || (event == "dblclk" && bt_state == ButtonStates.hover)) {
                                     this.buttonClick = true;
@@ -1707,7 +1657,7 @@ oScrollbar = function(themed) {
                                     };
                                 };
                                 break;
-                            case 2: // down button
+                            case 2:
                                 bt_state = this.buttons[i].checkstate(event, x, y);
                                 if((event == "down" && bt_state == ButtonStates.down) || (event == "dblclk" && bt_state == ButtonStates.hover)) {
                                     this.buttonClick = true;
@@ -1728,9 +1678,7 @@ oScrollbar = function(themed) {
                         };
                     };
                     if(!this.buttonClick && this.isHoverEmptyArea) {
-                        // check click on empty area scrollbar
                         if(y < this.cursory) {
-                            // up
                             this.buttonClick = true;
                             scroll = scroll - scroll_step_page;
                             scroll = check_scroll(scroll);
@@ -1745,7 +1693,6 @@ oScrollbar = function(themed) {
                                 }, 80);
                             };
                         } else {
-                            // down
                             this.buttonClick = true;
                             scroll = scroll + scroll_step_page;
                             scroll = check_scroll(scroll);
@@ -1807,6 +1754,10 @@ function sgHeaderRowsOf(groupId) {
 function sgHdrPx() {
     var h = Math.round((properties.defaultRowHeight || 30) * (g_zoom_percent || 100) / 100);
     return h > 0 ? h : 30;
+}
+function sgListVisibleScroll() {
+    if (!isFinite(scroll_)) return 0;
+    return sgSnapScrollBoundary(scroll_);
 }
 function sgSnapScrollBoundary(pixel) {
     if (!(pixel > 0)) return 0;
@@ -1914,7 +1865,7 @@ oGroup = function(index, start, handle, groupkey) {
         if(this.isSub) this.rowsToAdd = 0;
 		this.TimeString = this.FormatTime(this.TotalTime);
         if(this.collapsed) {
-            if(brw.expanded_group<0 && brw.focusedTrackId >= this.start && brw.focusedTrackId < this.start + count) { // focused track is in this group!
+            if(brw.expanded_group<0 && brw.focusedTrackId >= this.start && brw.focusedTrackId < this.start + count) {
 				brw.expand_group(index);
             }
         };
@@ -1950,11 +1901,8 @@ oBrowser = function(name) {
 	this.playlistId2row = Array();
     this.launch_populate = function() {
         var launch_timer = setTimeout(function(){
-            // populate browser with items
             brw.populate(is_first_populate = true,0);
-            // populate playlist popup panel list
             if(properties.DropInplaylist) pman.populate(exclude_active = false, reset_scroll = true);
-            // kill Timeout
             launch_timer && clearTimeout(launch_timer);
             launch_timer = false;
         }, 5);
@@ -2027,7 +1975,6 @@ oBrowser = function(name) {
         scroll = check_scroll(scroll);
         scroll_ = scroll;
 
-        // scrollbar update
         this.scrollbar.updateScrollbar();
 
         g_first_populate_done && this.gettags();
@@ -2035,7 +1982,7 @@ oBrowser = function(name) {
         properties.DropInplaylist && pman.setSize(ww, y + 45, ww, h - 90);
     };
 
-    this.collapseAll = function(bool) { // bool = true to collapse all groups otherwise expand them all
+    this.collapseAll = function(bool) {
         var end = this.groups.length;
         for(i = 0; i < end; i++) {
 			if(this.groups[i].isPlaying) {
@@ -2045,7 +1992,6 @@ oBrowser = function(name) {
         };
         this.setList();
         g_focus_row = this.getOffsetFocusItem(g_focus_id);
-        // if focused track not totally visible, we scroll to show it centered in the panel
         if(brw.rowTop(g_focus_row) < scroll || brw.rowTop(g_focus_row) + brw.rowHeightAt(g_focus_row) > scroll + brw.h) {
             scroll = brw.rowTop(g_focus_row) - Math.floor(brw.totalRowsVis / 2) * properties.rowHeight;
             scroll = check_scroll(scroll);
@@ -2092,7 +2038,6 @@ oBrowser = function(name) {
 						this.showNowPlaying_trigger = true;
 						this.populate(is_first_populate = true,21);
                     } else {
-						// set focus on the now playing item
 						g_focus_id_prev = g_focus_id;
 						g_focus_id = this.nowplaying.PlaylistItemIndex;
 						g_focus_row = this.getOffsetFocusItem(g_focus_id);
@@ -2174,7 +2119,7 @@ oBrowser = function(name) {
         };
     };
 
-    this.getAlbumIdfromTrackId = function(valeur) { // fixed!
+    this.getAlbumIdfromTrackId = function(valeur) {
         if(valeur < 0) {
             return -1;
         } else {
@@ -2192,7 +2137,7 @@ oBrowser = function(name) {
             return -1;
         };
     };
-    this.getRowIdfromPlaylistTrackId = function(valeur) { // fixed!
+    this.getRowIdfromPlaylistTrackId = function(valeur) {
         if(valeur < 0) {
             return -1;
         } else {
@@ -2211,17 +2156,14 @@ oBrowser = function(name) {
             return -1;
         };
     };
-    this.getOffsetFocusItem = function(fid) { // fixed!
+    this.getOffsetFocusItem = function(fid) {
         var row_idx = 0;
 
         if(fid > -1) {
 			if(!(properties.autocollapse && properties.showGroupHeaders)) return this.playlistId2row[fid];
-			
+
             if(properties.showGroupHeaders) {
-                // this.rows[] => albumId
-                // 1 . rech album id contenant le focus_id
                 g_focus_album_id = this.getAlbumIdfromTrackId(fid);
-                // 2. rech row id
 				var tot = this.rows.length;
                 for(i = 0; i < tot; i++) {
                     if(this.rows[i].type != 0 && this.rows[i].type != 99 && this.rows[i].albumId == g_focus_album_id) {
@@ -2235,9 +2177,7 @@ oBrowser = function(name) {
                     };
                 };
             } else {
-                // 1 . rech album id contenant le focus_id
                 g_focus_album_id = this.getAlbumIdfromTrackId(fid);
-                // 2. rech row id
 				var tot = this.rows.length;
                 for(i = 0; i < tot; i++) {
                     if(this.rows[i].type == 0 && this.rows[i].albumId == g_focus_album_id) {
@@ -2319,7 +2259,7 @@ oBrowser = function(name) {
         var g = 0, t = 0, r = 0, j = 0;
         var arr = [];
         var tr = [];
-		
+
         var total = this.list.Count;
         this.totaltracks = 0;
 		if(plman.PlaylistItemCount(g_active_playlist) > 0) {
@@ -2389,7 +2329,6 @@ oBrowser = function(name) {
                 var isFirstOfAlbum = (current != prevAlbumKey);
                 if(curBoundary != prevBoundary) {
                     if(g > 0) {
-                        // finalize current group
                         this.groups[g-1].finalize(t, tr);
                         if (properties.isClassicalTemplate && this.groups[g-1].groupkey == arr[0]) this.groups[g-1].rowsToAdd = 0;
                         p = this.groups[g-1].rowsToAdd;
@@ -2398,7 +2337,7 @@ oBrowser = function(name) {
 							for(n = 0; n < p; n++) {
 								this.rows[r] = new Object();
 								this.rows[r].selected = false;
-								this.rows[r].type = 99; // extra row at bottom of the album/group
+								this.rows[r].type = 99;
 								this.rows[r].albumId = g;
 								r++;
 							};
@@ -2407,7 +2346,6 @@ oBrowser = function(name) {
                         t = 0;
                     };
                     if(i < total) {
-                        // add new group
                         tr.push(arr[1].split(" ^^ "));
                         t++;
                         this.groups.push(new oGroup(g, i, handle, arr[0]));
@@ -2435,7 +2373,7 @@ oBrowser = function(name) {
 						if(properties.showGroupHeaders && !properties.autocollapse) {
 							for(k=0; k < hRows; k++) {
 								this.rows[r] = new Object();
-								this.rows[r].type = k + 1; // 1st line of group header
+								this.rows[r].type = k + 1;
 								this.rows[r].metadb = this.groups[g].metadb;
 								this.rows[r].albumId = g;
 								this.rows[r].albumTrackId = 0;
@@ -2450,7 +2388,7 @@ oBrowser = function(name) {
 						} else this.groups[g].headerTotalRows = hRows;
 						if(!(properties.autocollapse && properties.showGroupHeaders)) {
 							this.rows[r] = new Object();
-							this.rows[r].type = 0; // track
+							this.rows[r].type = 0;
 							this.rows[r].metadb = this.list[this.groups[g].start];
 							this.playlistId2row[i] = r;
 							this.rows[r].albumId = g;
@@ -2475,13 +2413,11 @@ oBrowser = function(name) {
                         }
                     };
                 } else {
-                    // add track to current group
                     tr.push(arr[1].split(" ^^ "));
 					this.groups[g-1].TotalTime+=handle.Length;
-					// add track to rows list
 					if(!(properties.autocollapse && properties.showGroupHeaders)) {
 						this.rows[r] = new Object();
-						this.rows[r].type = 0; // track
+						this.rows[r].type = 0;
 						this.rows[r].metadb = this.list[i];
 						this.playlistId2row[i] = r;
 						this.rows[r].albumId = g-1;
@@ -2503,10 +2439,8 @@ oBrowser = function(name) {
 
         this.rowsCount = r;
 
-        // update last group properties
         if(g > 0) this.groups[g-1].finalize(t, tr);
 
-		//Open group if there is only one group
 		if(brw.groups.length==1) {
 			this.expand_group(0);
 		}
@@ -2526,7 +2460,7 @@ oBrowser = function(name) {
 			if(properties.showGroupHeaders) {
 				for(k=0; k < headerTotalRows; k++) {
 					this.rows[r] = new Object();
-					this.rows[r].type = k + 1; // 1st line of group header
+					this.rows[r].type = k + 1;
 					this.rows[r].metadb = this.groups[i].metadb;
 					this.rows[r].albumId = i;
 					this.rows[r].albumTrackId = 0;
@@ -2540,11 +2474,10 @@ oBrowser = function(name) {
 			};
 
             if(!(this.groups[i].collapsed && properties.showGroupHeaders)) {
-                // tracks
                 m = this.groups[i].count;
                 for(j = 0; j < m; j++) {
                     this.rows[r] = new Object();
-                    this.rows[r].type = 0; // track
+                    this.rows[r].type = 0;
                     this.rows[r].metadb = this.list[this.groups[i].start + j];
 					this.playlistId2row[this.groups[i].start + j] = r;
                     this.rows[r].albumId = i;
@@ -2566,7 +2499,7 @@ oBrowser = function(name) {
 			for(n = 0; n < p; n++) {
 				this.rows[r] = new Object();
 				this.rows[r].selected = false;
-				this.rows[r].type = 99; // extra row at bottom of the album/group
+				this.rows[r].type = 99;
 				this.rows[r].albumId = i;
 				r++;
 			};
@@ -2610,13 +2543,12 @@ oBrowser = function(name) {
 			g_focus_row = 0;
 			this.dont_scroll_to_focus = false;
 		}
-        if(g_focus_id < 0) { // focused item not set
+        if(g_focus_id < 0) {
             if(is_first_populate) {
                 scroll = scroll_ = 0;
             };
         } else {
             if(is_first_populate) {
-                // if focused track not totally visible, we scroll to show it centered in the panel
                 if(brw.rowTop(g_focus_row) < scroll || brw.rowTop(g_focus_row) + brw.rowHeightAt(g_focus_row) > scroll + brw.h) {
                     scroll = brw.rowTop(g_focus_row) - Math.floor(brw.totalRowsVis / 2) * properties.rowHeight;
                     scroll = check_scroll(scroll);
@@ -2716,7 +2648,6 @@ oBrowser = function(name) {
 
         this.getlimits();
 
-        // force full list refresh especially when library is populating (call from 'on_item_focus_change')
         if( Math.abs(g_start_ - start_prev) > 1 || Math.abs(g_end_ - end_prev) > 1) all = true;
 
         var tf_grp = properties.tf_groupkey;
@@ -2726,17 +2657,15 @@ oBrowser = function(name) {
             for(var i = g_start_;i <= g_end_;i++){
 				if(!this.rows[i].infosraw){
 					switch(this.rows[i].type) {
-					case this.groupHeaderRowHeight: // last group header row
+					case this.groupHeaderRowHeight:
 						this.rows[i].groupkey = tf_grp.EvalWithMetadb(this.rows[i].metadb).replace(/\r?\n/mg, ' ').split(/\s*##\s*/)[0];
 						this.rows[i].groupkeysplit = this.rows[i].groupkey.split(" ^^ ");
-						// track tags
 						this.rows[i].infosraw = tf_trk.EvalWithMetadb(this.rows[i].metadb).replace(/\r?\n/mg, ' ');
 						this.rows[i].infos = this.rows[i].infosraw.split(" ^^ ");
 						break;
-					case 0: // track row
+					case 0:
 						this.rows[i].groupkey = tf_grp.EvalWithMetadb(this.rows[i].metadb).replace(/\r?\n/mg, ' ').split(/\s*##\s*/)[0];
 						this.rows[i].groupkeysplit = this.rows[i].groupkey.split(" ^^ ");
-						// track tags
 						this.rows[i].infosraw = tf_trk.EvalWithMetadb(this.rows[i].metadb).replace(/\r?\n/mg, ' ');
 						this.rows[i].infos = this.rows[i].infosraw.split(" ^^ ");
 						break;
@@ -2747,13 +2676,11 @@ oBrowser = function(name) {
             if(g_start_ < start_prev) {
 				if(!this.rows[g_start_].infosraw){
 					switch(this.rows[g_start_].type) {
-					case this.groupHeaderRowHeight: // last group header row
-						// track tags
+					case this.groupHeaderRowHeight:
 						this.rows[g_start_].infosraw = tf_trk.EvalWithMetadb(this.rows[g_start_].metadb).replace(/\r?\n/mg, ' ');
 						this.rows[g_start_].infos = this.rows[g_start_].infosraw.split(" ^^ ");
 						break;
-					case 0: // track row
-						// track tags
+					case 0:
 						this.rows[g_start_].infosraw = tf_trk.EvalWithMetadb(this.rows[g_start_].metadb).replace(/\r?\n/mg, ' ');
 						this.rows[g_start_].infos = this.rows[g_start_].infosraw.split(" ^^ ");
 						break;
@@ -2762,13 +2689,11 @@ oBrowser = function(name) {
             } else if(g_start_ > start_prev || g_end_ > end_prev) {
 				if(!this.rows[g_end_].infosraw){
                 switch(this.rows[g_end_].type) {
-					case this.groupHeaderRowHeight: // last group header row
-						// track tags
+					case this.groupHeaderRowHeight:
 						this.rows[g_end_].infosraw = tf_trk.EvalWithMetadb(this.rows[g_end_].metadb).replace(/\r?\n/mg, ' ');
 						this.rows[g_end_].infos = this.rows[g_end_].infosraw.split(" ^^ ");
 						break;
-					case 0: // track row
-						// track tags
+					case 0:
 						this.rows[g_end_].infosraw = tf_trk.EvalWithMetadb(this.rows[g_end_].metadb).replace(/\r?\n/mg, ' ');
 						this.rows[g_end_].infos = this.rows[g_end_].infosraw.split(" ^^ ");
 						break;
@@ -2777,7 +2702,6 @@ oBrowser = function(name) {
             };
         };
     };
-
 
     this.DefineCircleMask = (size) => {
 		var Mimg = gdi.CreateImage(size, size);
@@ -2870,19 +2794,17 @@ oBrowser = function(name) {
 
                 gr.SetTextRenderingHint(globalProperties.TextRendering);
 
-                // get Now Playing track
                 if(fb.IsPlaying && plman.PlayingPlaylist == g_active_playlist) {
                     this.nowplaying = plman.GetPlayingItemLocation();
                 } else {
                     this.nowplaying = null;
                 };
 
-
                 pbApplyScheme();
 
                 if(!isFinite(scroll_)) scroll_ = 0;
                 this.buildRowTops();
-                var sg_draw_scroll = sgSnapScrollBoundary(scroll_);
+                var sg_draw_scroll = sgListVisibleScroll();
                 this._sg_draw_scroll = sg_draw_scroll;
                 clipListArea(gr, this.y);
                 for(var i = g_start_;i <= g_end_;i++){
@@ -2918,9 +2840,8 @@ oBrowser = function(name) {
                     }
 
                     switch(this.rows[i].type) {
-                    case ghrh: // group header row
+                    case ghrh:
                         if(ay > 0 - (ghrh * sg_hdr_px) && ay < this.h + (ghrh * sg_hdr_px)) {
-                            // group id
                             g = this.rows[i].albumId;
 
 							var t_selected = false;
@@ -2946,7 +2867,6 @@ oBrowser = function(name) {
 							this.groups[g].group_header_row_4 = (arr_groupinfo && arr_groupinfo[3]) ? String(arr_groupinfo[3]) : "";
 							this.groups[g].date = arr_e[3];
 							this.groups[g].genre = arr_e[2];
-                            // group header bg
 							this.groups[g].group_height_fix = -2;
 
 							if(properties.doubleRowText) {
@@ -2993,7 +2913,6 @@ oBrowser = function(name) {
 								else if(!g_dragndrop_bottom) gr.FillSolidRect(ax, sg_gh_line_y, aw+this.paddingRight, 2, colors.dragdrop_marker_line);
 								else gr.FillSolidRect(ax, sg_gh_line_y, aw+this.paddingRight, 2, colors.dragdrop_marker_line);
 							}
-                            // cover art
                             if(ghrh > 1 || properties.doubleRowText) {
 								cover.padding = 10;
                                 if(this.groups[g].cover_type == null) {
@@ -3062,8 +2981,7 @@ oBrowser = function(name) {
                             } else {
                                 var text_left_margin = 0;
                             };
-                            // text
-                            
+
                             arr_e[2]=arr_e[2].replace(/\s+/g, " ");
 							var g_row2_txt = this.groups[g].group_header_row_2;
 							if (properties.groupTemplateIndex > 0) {
@@ -3075,7 +2993,6 @@ oBrowser = function(name) {
 							if(!isDefined(this.groups[g].dateWidth)) this.groups[g].dateWidth = gr.CalcTextWidth(this.groups[g].date, g_font.min1);
 							header_text_x = ax;
 							header_text_w = aw;
-                            // right area
                             var sg_text_h = Math.round(sg_hdr_px*2/3);
                             var sg_one_row = (sg_gh_rows == 1);
                             var sg_title_y, sg_sub_y, sg_sub_h;
@@ -3094,7 +3011,6 @@ oBrowser = function(name) {
                             var sg_sub_font = sg_one_row ? g_font.min1 : g_font.normal;
                             gr.GdiDrawText(this.groups[g].TimeString, ((properties.doubleRowText)?g_font.normal:g_font.min1),  colors.faded_txt, header_text_x + header_text_w - this.groups[g].timeWidth - 5, sg_title_y, this.groups[g].timeWidth, sg_text_h, DT_RIGHT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
                             gr.GdiDrawText(this.groups[g].date, g_font.min1,  colors.faded_txt, header_text_x, sg_sub_y, header_text_x + header_text_w -6-this.paddingLeft, sg_sub_h, DT_RIGHT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
-                            // left area
                             gr.GdiDrawText(this.groups[g].group_header_row_1, sg_title_font, colors.normal_txt, header_text_x + text_left_margin, sg_title_y, header_text_w - text_left_margin - this.groups[g].timeWidth - 10, sg_text_h, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
                             gr.GdiDrawText(g_row2_txt, sg_sub_font, colors.faded_txt, header_text_x + text_left_margin, sg_sub_y, header_text_w - text_left_margin - this.groups[g].dateWidth-10, sg_sub_h, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 
@@ -3108,7 +3024,7 @@ oBrowser = function(name) {
 
                         };
                         break;
-                    case 0: // track row
+                    case 0:
 							if(ay > this.y - properties.headerBarHeight - ah && ay < this.y + this.h) {
                             try {
                                 arr_t = this.rows[i].infos;
@@ -3116,21 +3032,19 @@ oBrowser = function(name) {
                                 arr_e = this.groups[this.rows[i].albumId].tracks[this.rows[i].albumTrackId];
                             } catch (e) {   };
 
-                            // track bg
-
-                            // selected track bg
 							var t_selected_old = t_selected;
 							var t_selected = this.rows[i].selected;
+							if(properties.drawAlternateBG && i % 2 == 0 && !t_selected){
+								gr.FillSolidRect(ax, ay, aw + this.paddingRight, ah, colors.alternate_row);
+							}
 							var color_selected = colors.grad_line;
 							var color_selected_off = colors.grad_line_bg;
                             if(t_selected) {
-								//top
 								if(!t_selected_old){
 									gr.FillGradRect(ax+properties.track_gradient_margin, ay, properties.track_gradient_size, 1, 0, color_selected_off,  color_selected, 1.0);
 									gr.FillGradRect(ax+aw-properties.track_gradient_size, ay, properties.track_gradient_size, 1, 0, color_selected, color_selected_off, 1.0);
 									gr.FillSolidRect(ax+properties.track_gradient_margin+properties.track_gradient_size, ay, aw-(properties.track_gradient_size*2)-properties.track_gradient_margin, 1, color_selected);
 								}
-								//bottom
 								if(!(this.rows[i+1] && this.rows[i+1].selected)){
 									gr.FillGradRect(ax+properties.track_gradient_margin, ay+ah-1, properties.track_gradient_size, 1, 0, color_selected_off,  color_selected, 1.0);
 									gr.FillGradRect(ax+aw-properties.track_gradient_size, ay+ah-1, properties.track_gradient_size, 1, 0, color_selected, color_selected_off, 1.0);
@@ -3139,19 +3053,16 @@ oBrowser = function(name) {
 
                             }
 
-							//Drag_marker
 							if(g_dragndrop_rowId==i){
 								if(!g_dragndrop_bottom) gr.FillSolidRect(ax, ay-1, aw+this.paddingRight, 2, colors.dragdrop_marker_line);
 								else gr.FillSolidRect(ax, ay+ah-1, aw+this.paddingRight, 2, colors.dragdrop_marker_line);
 							}
 
-                            // text
                             if(ay >= (0 - ah) && ay < this.y + this.h) {
                                 var track_type = this.groups[this.rows[i].albumId].tracktype;
                                 var nbc = this.groups[this.rows[i].albumId].count.toString().length;
                                 if(nbc == 1) nbc++;
 
-                                // fields
 								var track_num = arr_t[0] == "?" ? "" : arr_t[0];
                                 var track_num_part = arr_t[0] == "?" ? "-    " : parseInt(track_num,10)+"    ";
 								var add_infos = this.getAdditionalFields(arr_t);
@@ -3167,7 +3078,7 @@ oBrowser = function(name) {
                                 }
                                 var track_time_part = arr_t[1];
                                 if(properties.showArtistAlways || !properties.showGroupHeaders || arr_e[0].toLowerCase() != arr_groupinfo[1].toLowerCase() || properties.doubleRowText) {
-                                    var track_artist_part = ((properties.doubleRowText || track_time_part == "ON AIR")?"":" - ")+arr_e[0]+add_infos;
+                                    var track_artist_part = ((properties.doubleRowText || track_time_part == EOLE_LIVE_TEXT)?"":" - ")+arr_e[0]+add_infos;
                                 } else {
                                     var track_artist_part = " "+add_infos;
                                 };
@@ -3201,7 +3112,7 @@ oBrowser = function(name) {
                                     var ay_2 = ay + ah_1 - 2;
                                     var ah_2 = ah - Math.floor(ah /2);
 
-                                    if(this.nowplaying && this.rows[i].playlistTrackId_original == this.nowplaying.PlaylistItemIndex){ // now playing track
+                                    if(this.nowplaying && this.rows[i].playlistTrackId_original == this.nowplaying.PlaylistItemIndex){
 
 										this.groups[this.rows[i].albumId].isPlaying = true;
 										this.isPlayingIdx = this.rows[i].albumId;
@@ -3210,7 +3121,7 @@ oBrowser = function(name) {
 										}
 										if(cNowPlaying.flashEnable && !properties.darklayout && properties.drawProgressBar && properties.AlbumArtProgressbar && !properties.doubleRowShowCover){
 											image_to_draw = images.now_playing_black;
-											gr.GdiDrawText(image_to_draw.glyph, image_to_draw.font, colors.normal_txt, ax+11,  ay+Math.round(ah/2-image_to_draw.Height/2)-1, image_to_draw.Width, image_to_draw.Height, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+											gr.GdiDrawText(image_to_draw.glyph, image_to_draw.font, colors.normal_txt, ax+11, ay+Math.round(ah/2-spNpIconH()/2)-1, spNpIconW(), spNpIconH(), DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 										}
                                         this.nowplaying_y = ay;
                                         if(!g_time_remaining) {
@@ -3247,7 +3158,7 @@ oBrowser = function(name) {
                                         if(!isDefined(this.rows[i].title_part_w)) this.rows[i].title_part_w = gr.CalcTextWidth(track_title_part, g_font.normal) + 10;
 										if(!g_var_cache.isdefined("track_time_part")) g_var_cache.set("track_time_part",gr.CalcTextWidth("00:00:00", g_font.normal));
                                         cColumns.track_time_part = track_time_part.length*g_var_cache.get("track_time_part")/8+20;
-										
+
 										if(properties.doubleRowShowCover)
 											var left_margin = TrackText_x;
 										else
@@ -3262,7 +3173,7 @@ oBrowser = function(name) {
 											} else this.rows[i].tooltip = false;
 										}
 
-                                        if(track_time_part == "ON AIR") {
+                                        if(track_time_part == EOLE_LIVE_TEXT) {
                                             gr.GdiDrawText(g_radio_title, g_font.normal, colors.normal_txt, tx+10, ay_1, tw-cColumns.track_time_part-15-(this.rows[i].rating_length+10), ah_1, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
                                             gr.GdiDrawText(g_radio_artist,g_font.min1, colors.fadedsmall_txt, tx+10, ay_2, tw-cColumns.track_time_part-15, ah_2, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
                                         } else {
@@ -3279,7 +3190,7 @@ oBrowser = function(name) {
 											var total_seconds =  g_total_seconds;
 											if(total_seconds==0) total_seconds = 2
 											var ratio = elapsed_seconds/total_seconds;
-											if(track_time_part == "ON AIR" || elapsed_seconds == "ON AIR") var current_size = properties.track_gradient_size+total_size-1;
+											if(track_time_part == EOLE_LIVE_TEXT || elapsed_seconds == EOLE_LIVE_TEXT) var current_size = properties.track_gradient_size+total_size-1;
 											else var current_size =  properties.track_gradient_size+Math.round(total_size*ratio);
 											if(properties.doubleRowShowCover) var text_limit = current_size-34;
 											else var text_limit = current_size-23;
@@ -3302,7 +3213,7 @@ oBrowser = function(name) {
 
 												gr.DrawImage(playingText, progress_x, ay, progress_w, ah, 0, 0, current_size+3, ah, 0, 255);
 												gr.DrawRect(ax+22-properties.track_gradient_size, ay, current_size+6, ah-1,1,colors.albumartprogressbar_rectline)
-												if(track_time_part == "ON AIR") {
+												if(track_time_part == EOLE_LIVE_TEXT) {
 													gr.GdiDrawText(g_radio_title, g_font.normal, colors.albumartprogressbar_txt, tx+11, ay_1, Math.min(text_limit,tw-cColumns.track_time_part-15-this.rows[i].rating_length), ah_1, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX);
 													gr.GdiDrawText((g_radio_artist!=""?g_radio_artist:track_artist_part), g_font.min1, colors.albumartprogressbar_txt, tx+11, ay_2, Math.min(text_limit,tw-cColumns.track_time_part-15), ah_2, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX);
 												} else {
@@ -3314,23 +3225,22 @@ oBrowser = function(name) {
 												gr.GdiDrawText(track_time_part, g_font.normal, colors.albumartprogressbar_txt, time_x, ay_1, Math.max((progress_x+progress_w)-time_x, 0), ah_1, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX);
 
 											} else {
-												gr.FillGradRect(ax+25-properties.track_gradient_size, ay, (properties.track_gradient_size>current_size+6)?current_size+6:properties.track_gradient_size, 1, 0, colors.progressbar_bg_off, colors.progressbar, 1.0); //grad top
-												gr.FillSolidRect(ax+25-properties.track_gradient_size, ay,1,1,colors.progressbar_bg_off)  // 1px bug fix
-												gr.FillSolidRect(ax+25, ay, current_size+12-19, 1, colors.progressbar); //line top
+												gr.FillGradRect(ax+25-properties.track_gradient_size, ay, (properties.track_gradient_size>current_size+6)?current_size+6:properties.track_gradient_size, 1, 0, colors.progressbar_bg_off, colors.progressbar, 1.0);
+												gr.FillSolidRect(ax+25-properties.track_gradient_size, ay,1,1,colors.progressbar_bg_off)
+												gr.FillSolidRect(ax+25, ay, current_size+12-19, 1, colors.progressbar);
 
-												gr.FillGradRect(ax+25-properties.track_gradient_size, ay+1, (properties.track_gradient_size>current_size+6)?current_size+6:properties.track_gradient_size, ah-2, 0, colors.progressbar_bg_off, colors.progressbar_bg_on, 1.0); //grad main bg
-												gr.FillSolidRect(ax+25, ay+1, current_size+11-19, ah-2, colors.progressbar_bg_on); //main bg
+												gr.FillGradRect(ax+25-properties.track_gradient_size, ay+1, (properties.track_gradient_size>current_size+6)?current_size+6:properties.track_gradient_size, ah-2, 0, colors.progressbar_bg_off, colors.progressbar_bg_on, 1.0);
+												gr.FillSolidRect(ax+25, ay+1, current_size+11-19, ah-2, colors.progressbar_bg_on);
 
-												gr.FillGradRect(ax+25-properties.track_gradient_size, ay-1+ah, (properties.track_gradient_size>current_size+6)?current_size+6:properties.track_gradient_size, 1, 0, colors.progressbar_bg_off, colors.progressbar, 1.0); //grad bottom
-												gr.FillSolidRect(ax+25-properties.track_gradient_size, ay-1+ah,1,1,colors.progressbar_bg_off)  // 1px bug fix
-												gr.FillSolidRect(ax+25, ay-1+ah, current_size+12-19, 1, colors.progressbar); //line bottom
-												if(t_selected) gr.FillSolidRect(ax+current_size+17, ay+1, 1, ah-2, colors.grad_line); //vertical line when selected
-												gr.FillSolidRect(ax+current_size+17, ay+1, 1, ah-2, colors.progressbar);	//vertical line
-												gr.FillSolidRect(ax+current_size+18, ay+1, 2, ah+1, colors.progressbar_shadow);	//vertical shadow
-												gr.FillSolidRect(ax+25-properties.track_gradient_size, ay+ah, current_size-5+properties.track_gradient_size, 2, colors.progressbar_shadow);	//horizontal shadow
+												gr.FillGradRect(ax+25-properties.track_gradient_size, ay-1+ah, (properties.track_gradient_size>current_size+6)?current_size+6:properties.track_gradient_size, 1, 0, colors.progressbar_bg_off, colors.progressbar, 1.0);
+												gr.FillSolidRect(ax+25-properties.track_gradient_size, ay-1+ah,1,1,colors.progressbar_bg_off)
+												gr.FillSolidRect(ax+25, ay-1+ah, current_size+12-19, 1, colors.progressbar);
+												if(t_selected) gr.FillSolidRect(ax+current_size+17, ay+1, 1, ah-2, colors.grad_line);
+												gr.FillSolidRect(ax+current_size+17, ay+1, 1, ah-2, colors.progressbar);
+												gr.FillSolidRect(ax+current_size+18, ay+1, 2, ah+1, colors.progressbar_shadow);
+												gr.FillSolidRect(ax+25-properties.track_gradient_size, ay+ah, current_size-5+properties.track_gradient_size, 2, colors.progressbar_shadow);
 											}
 										}
-                                        // rating Stars
 										try {
 											if(!this.drag_tracks && properties.showRating && track_type != 3 && ((properties.showRatingSelected && t_selected) || (properties.showRatingRated && track_rating_part>0) || (!properties.showRatingRated && !properties.showRatingSelected))) {
 												if(this.hoverRatingRow!=i) var rating = track_rating_part;
@@ -3396,22 +3306,22 @@ oBrowser = function(name) {
 											if(properties.circleMode) var y_adjust = 1;
 											else var y_adjust = 0;
 											if(g_elapsed_seconds == 0 || g_elapsed_seconds / 2 == Math.floor(g_elapsed_seconds / 2)) {
-												gr.GdiDrawText(images.now_playing_0.glyph, images.now_playing_0.font, colors.normal_txt, TrackCover_x+8+Math.round(TrackCover_w/2-12), ay+cover.trackMargin+TrackCover_y+Math.round(TrackCover_h/2-8)-1, 24, 16, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+												gr.GdiDrawText(images.now_playing_0.glyph, images.now_playing_0.font, colors.normal_txt, TrackCover_x+8+Math.round(TrackCover_w/2-spNpIconW()/2), ay+cover.trackMargin+TrackCover_y+Math.round(TrackCover_h/2-spNpIconH()/2)-1, spNpIconW(), spNpIconH(), DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 											} else {
-												gr.GdiDrawText(images.now_playing_1.glyph, images.now_playing_1.font, colors.normal_txt, TrackCover_x+8+Math.round(TrackCover_w/2-12),  ay+cover.trackMargin+TrackCover_y+Math.round(TrackCover_h/2-8)-1, 24, 16, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+												gr.GdiDrawText(images.now_playing_1.glyph, images.now_playing_1.font, colors.normal_txt, TrackCover_x+8+Math.round(TrackCover_w/2-spNpIconW()/2), ay+cover.trackMargin+TrackCover_y+Math.round(TrackCover_h/2-spNpIconH()/2)-1, spNpIconW(), spNpIconH(), DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 											};
 										} else {
 											if(properties.circleMode) var y_adjust = 1;
 											else var y_adjust = 0;
 											if (cNowPlaying.flashescounter<5 || !(cNowPlaying.flashEnable && !properties.darklayout && properties.drawProgressBar && properties.AlbumArtProgressbar)){
 												if(g_elapsed_seconds == 0 || g_elapsed_seconds / 2 == Math.floor(g_elapsed_seconds / 2)) {
-													gr.GdiDrawText(images.now_playing_0.glyph, images.now_playing_0.font, colors.normal_txt, ax+13+((properties.doubleRowShowCover)?3:0), ay+y_adjust+Math.round(ah/2-8)-1, 24, 16, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+													gr.GdiDrawText(images.now_playing_0.glyph, images.now_playing_0.font, colors.normal_txt, Math.round(spNpNumDigits(gr, ax, track_num_part)-spNpIconW()/2), ay+y_adjust+Math.round(ah/2-spNpIconH()/2)-eoleFontPx(1), spNpIconW(), spNpIconH(), DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 												} else {
-													gr.GdiDrawText(images.now_playing_1.glyph, images.now_playing_1.font, colors.normal_txt, ax+13+((properties.doubleRowShowCover)?3:0),  ay+y_adjust+Math.round(ah/2-8)-1, 24, 16, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+													gr.GdiDrawText(images.now_playing_1.glyph, images.now_playing_1.font, colors.normal_txt, Math.round(spNpNumDigits(gr, ax, track_num_part)-spNpIconW()/2), ay+y_adjust+Math.round(ah/2-spNpIconH()/2)-eoleFontPx(1), spNpIconW(), spNpIconH(), DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 												};
 											}
 										}
-                                    } else { //default track
+                                    } else {
 										if(properties.doubleRowShowCover && this.rows[i].albumId != null && this.rows[i].albumId >= 0 && this.rows[i].albumId < this.groups.length){
 											g = this.rows[i].albumId;
 											if(this.groups[g].cover_type == null) {
@@ -3496,7 +3406,6 @@ oBrowser = function(name) {
                                         gr.GdiDrawText(track_artist_part, g_font.min1, colors.fadedsmall_txt, tx+10, ay_2, tw-cColumns.track_time_part-15, ah_2, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
                                         gr.GdiDrawText(track_title_part, g_font.normal, colors.normal_txt, tx+10, ay_1, tw-cColumns.track_time_part-15-(this.rows[i].rating_length+5), ah_1, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
                                         gr.GdiDrawText(track_time_part, g_font.normal, colors.normal_txt, (tx+tw-8)-gr.CalcTextWidth(track_time_part, g_font.normal, true), ay_1, cColumns.track_time_part, ah_1, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
-                                        // rating Stars
 										try {
 											if(!this.drag_tracks && properties.showRating && track_type != 3 && ((properties.showRatingSelected && t_selected) || (properties.showRatingRated && track_rating_part>0) || (!properties.showRatingRated && !properties.showRatingSelected))) {
 												if(this.hoverRatingRow!=i) var rating = track_rating_part;
@@ -3510,8 +3419,7 @@ oBrowser = function(name) {
                                     };
                                 } else {
 
-                                    // calc text part width + dtaw text
-                                    if(this.nowplaying && this.rows[i].playlistTrackId_original == this.nowplaying.PlaylistItemIndex) { // now playing track
+                                    if(this.nowplaying && this.rows[i].playlistTrackId_original == this.nowplaying.PlaylistItemIndex) {
 										this.groups[this.rows[i].albumId].isPlaying = true;
 										this.isPlayingIdx = this.rows[i].albumId;
 										if(cNowPlaying.flashEnable && cNowPlaying.flash){
@@ -3519,7 +3427,7 @@ oBrowser = function(name) {
 										}
 										if(cNowPlaying.flashEnable && !properties.darklayout && properties.drawProgressBar && properties.AlbumArtProgressbar){
 											image_to_draw = images.now_playing_black;
-											gr.GdiDrawText(image_to_draw.glyph, image_to_draw.font, colors.normal_txt, ax+11, ay+Math.round(ah/2-image_to_draw.Height/2)-1, image_to_draw.Width, image_to_draw.Height, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+											gr.GdiDrawText(image_to_draw.glyph, image_to_draw.font, colors.normal_txt, ax+11, ay+Math.round(ah/2-spNpIconH()/2)-1, spNpIconW(), spNpIconH(), DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 										}
                                         this.nowplaying_y = ay;
                                         if(!g_time_remaining) {
@@ -3545,7 +3453,7 @@ oBrowser = function(name) {
 										if(cNowPlaying.flashEnable && cNowPlaying.flash){
 											gr.DrawRect(-1, ay, ww+2, ah-1, 1.0, colors.flash_rectline);
 										}
-                                        if(track_time_part == "ON AIR") {
+                                        if(track_time_part == EOLE_LIVE_TEXT) {
                                             if(g_radio_artist.length > 0) {
                                                 g_radio_artist_final = " - " + g_radio_artist;
                                             } else g_radio_artist_final = ""
@@ -3559,7 +3467,7 @@ oBrowser = function(name) {
                                         var tx = ax + cColumns.track_num_part;
                                         var tw = aw - cColumns.track_num_part;
 
-                                        if(track_time_part == "ON AIR") {
+                                        if(track_time_part == EOLE_LIVE_TEXT) {
 											if(g_radio_title==""){
 												track_part1 = track_artist_part;
 											} else {
@@ -3597,14 +3505,14 @@ oBrowser = function(name) {
 
 										show_track_part2 = (tw-this.rows[i].track_part1-cColumns.track_time_part-5-(this.rows[i].rating_length+5)>13);
                                         if(this.rows[i].track_part1 > 0) {
-                                            if(track_time_part == "ON AIR") {
+                                            if(track_time_part == EOLE_LIVE_TEXT) {
                                                 gr.GdiDrawText(track_part1, g_font.normal, colors.normal_txt, tx+10, ay, tw-cColumns.track_time_part-15-(this.rows[i].rating_length+5), ah, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
                                             } else {
                                                 gr.GdiDrawText(track_part1, g_font.normal, track_part1_color, tx+13, ay, tw-cColumns.track_time_part-15-(this.rows[i].rating_length+5), ah, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
                                             };
                                         };
 
-                                        if(track_time_part == "ON AIR") {
+                                        if(track_time_part == EOLE_LIVE_TEXT) {
                                             gr.GdiDrawText(g_radio_artist_final, g_font.normal, colors.fadedsmall_txt, tx+this.rows[i].artist_part_w+10, ay, tw-this.rows[i].artist_part_w-cColumns.track_time_part-5-(this.rows[i].rating_length+5), ah, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
                                         } else if(show_track_part2) {
                                             gr.GdiDrawText(track_part2, g_font_lightmin1, colors.fadedsmall_txt, tx+this.rows[i].track_part1+8, ay, tw-this.rows[i].track_part1-cColumns.track_time_part-5-(this.rows[i].rating_length+5), ah, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
@@ -3619,7 +3527,7 @@ oBrowser = function(name) {
 											var elapsed_seconds = g_elapsed_seconds;
 											var total_seconds =  g_total_seconds;
 											var ratio = elapsed_seconds/total_seconds;
-											if(track_time_part == "ON AIR" || elapsed_seconds == "ON AIR") var current_size =  progress_start + total_size;
+											if(track_time_part == EOLE_LIVE_TEXT || elapsed_seconds == EOLE_LIVE_TEXT) var current_size =  progress_start + total_size;
 											else var current_size =  progress_start + Math.round(total_size*ratio);
 											if(isNaN(current_size) || current_size<0) current_size = progress_start + total_size;
 
@@ -3640,7 +3548,7 @@ oBrowser = function(name) {
 												gr.DrawImage(playingText, progress_x, ay, progress_w, ah, 0, 0, current_size+3, ah, 0, 255);
 												gr.DrawRect(ax+22-properties.track_gradient_size, ay, current_size+4, ah-1,1,colors.albumartprogressbar_rectline)
 
-												if(track_time_part == "ON AIR") {
+												if(track_time_part == EOLE_LIVE_TEXT) {
 														gr.GdiDrawText(g_radio_title, g_font.normal, colors.albumartprogressbar_txt, tx+13, ay, Math.min(current_size-35,tw-cColumns.track_time_part-15-this.rows[i].rating_length), ah, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX);
 												} else {
 														var margin_left = tx+13 - progress_x;
@@ -3652,23 +3560,22 @@ oBrowser = function(name) {
 												var time_x = (tx+tw-8)-gr.CalcTextWidth(track_time_part, g_font.normal, true);
 												gr.GdiDrawText(track_time_part, g_font.normal, colors.albumartprogressbar_txt, time_x, ay, Math.max((progress_x+progress_w)-time_x, 0), ah, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX);
 											} else {
-												gr.FillGradRect(ax+25-properties.track_gradient_size, ay, (properties.track_gradient_size>current_size+6)?current_size+6:properties.track_gradient_size, 1, 0, colors.progressbar_bg_off, colors.progressbar, 1.0); //grad top
-												gr.FillSolidRect(ax+25-properties.track_gradient_size, ay,1,1,colors.progressbar_bg_off)  // 1px bug fix
-												gr.FillSolidRect(ax+25, ay, current_size+12-19, 1, colors.progressbar); //line top
+												gr.FillGradRect(ax+25-properties.track_gradient_size, ay, (properties.track_gradient_size>current_size+6)?current_size+6:properties.track_gradient_size, 1, 0, colors.progressbar_bg_off, colors.progressbar, 1.0);
+												gr.FillSolidRect(ax+25-properties.track_gradient_size, ay,1,1,colors.progressbar_bg_off)
+												gr.FillSolidRect(ax+25, ay, current_size+12-19, 1, colors.progressbar);
 
-												gr.FillGradRect(ax+25-properties.track_gradient_size, ay+1, (properties.track_gradient_size>current_size+6)?current_size+6:properties.track_gradient_size, ah-2, 0, colors.progressbar_bg_off, colors.progressbar_bg_on, 1.0); //grad main bg
-												gr.FillSolidRect(ax+25, ay+1, current_size+11-19, ah-2, colors.progressbar_bg_on); //main bg
+												gr.FillGradRect(ax+25-properties.track_gradient_size, ay+1, (properties.track_gradient_size>current_size+6)?current_size+6:properties.track_gradient_size, ah-2, 0, colors.progressbar_bg_off, colors.progressbar_bg_on, 1.0);
+												gr.FillSolidRect(ax+25, ay+1, current_size+11-19, ah-2, colors.progressbar_bg_on);
 
-												gr.FillGradRect(ax+25-properties.track_gradient_size, ay-1+ah, (properties.track_gradient_size>current_size+6)?current_size+6:properties.track_gradient_size, 1, 0, colors.progressbar_bg_off, colors.progressbar, 1.0); //grad bottom
-												gr.FillSolidRect(ax+25-properties.track_gradient_size, ay-1+ah,1,1,colors.progressbar_bg_off) // 1px bug fix
-												gr.FillSolidRect(ax+25, ay-1+ah, current_size+12-19, 1, colors.progressbar); //line bottom
-												gr.FillSolidRect(ax+current_size+17, ay+1, 1, ah-2, colors.progressbar);	//vertical line
-												if(t_selected) gr.FillSolidRect(ax+current_size+17, ay+1, 1, ah-2, colors.grad_line); //vertical line when selected
-												gr.FillSolidRect(ax+current_size+18, ay+1, 2, ah+1, colors.progressbar_shadow);	//vertical shadow
-												gr.FillSolidRect(ax+25-properties.track_gradient_size, ay+ah, current_size-5+properties.track_gradient_size, 2, colors.progressbar_shadow);	//horizontal shadow
+												gr.FillGradRect(ax+25-properties.track_gradient_size, ay-1+ah, (properties.track_gradient_size>current_size+6)?current_size+6:properties.track_gradient_size, 1, 0, colors.progressbar_bg_off, colors.progressbar, 1.0);
+												gr.FillSolidRect(ax+25-properties.track_gradient_size, ay-1+ah,1,1,colors.progressbar_bg_off)
+												gr.FillSolidRect(ax+25, ay-1+ah, current_size+12-19, 1, colors.progressbar);
+												gr.FillSolidRect(ax+current_size+17, ay+1, 1, ah-2, colors.progressbar);
+												if(t_selected) gr.FillSolidRect(ax+current_size+17, ay+1, 1, ah-2, colors.grad_line);
+												gr.FillSolidRect(ax+current_size+18, ay+1, 2, ah+1, colors.progressbar_shadow);
+												gr.FillSolidRect(ax+25-properties.track_gradient_size, ay+ah, current_size-5+properties.track_gradient_size, 2, colors.progressbar_shadow);
 											}
 										}
-                                        // rating Stars
 										try {
 											if(!this.drag_tracks && properties.showRating && track_type != 3 && ((properties.showRatingSelected && t_selected) || (properties.showRatingRated && track_rating_part>0) || (!properties.showRatingRated && !properties.showRatingSelected))) {
 												if(this.hoverRatingRow!=i) var rating = track_rating_part;
@@ -3684,11 +3591,11 @@ oBrowser = function(name) {
 												var __npImg = (g_elapsed_seconds == 0 || g_elapsed_seconds / 2 == Math.floor(g_elapsed_seconds / 2)) ? images.now_playing_0 : images.now_playing_1;
 												var __npFont = (__npImg && __npImg.font) ? __npImg.font : ((g_font && g_font.normal) ? g_font.normal : null);
 												if(__npImg && __npFont) {
-													gr.GdiDrawText(__npImg.glyph, __npFont, colors.normal_txt, ax+11, ay+Math.round(ah/2-8)-1, 24, 16, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+													gr.GdiDrawText(__npImg.glyph, __npFont, colors.normal_txt, Math.round(spNpNumDigits(gr, ax, track_num_part, 10, 11)-spNpIconW()/2), ay+Math.round(ah/2-spNpIconH()/2)-eoleFontPx(1), spNpIconW(), spNpIconH(), DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 												}
 											} catch(eNPIcon) {   }
 										}
-                                    } else { // default track
+                                    } else {
 
 										if(!g_var_cache.isdefined("track_num_part")) g_var_cache.set("track_num_part",gr.CalcTextWidth("000", g_font.normal));
                                         cColumns.track_num_part = g_var_cache.get("track_num_part") + 11;
@@ -3700,7 +3607,7 @@ oBrowser = function(name) {
                                         var tx = ax + cColumns.track_num_part;
                                         var tw = aw - cColumns.track_num_part;
                                         gr.GdiDrawText(track_num_part, g_font_light, colors.tracknumber_txt, ax+10, ay, cColumns.track_num_part, ah, DT_RIGHT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
-										if(track_time_part == "ON AIR"){
+										if(track_time_part == EOLE_LIVE_TEXT){
 											 track_part1 = track_artist_part;
 											 if(!isDefined(this.rows[i].track_part1)) this.rows[i].track_part1 = track_part1.length > 0 ? gr.CalcTextWidth(track_part1 + " - ", g_font.normal) + 5 : 5;
 											 track_part2 = "";
@@ -3737,7 +3644,6 @@ oBrowser = function(name) {
                                         if(show_track_part2)
 										gr.GdiDrawText(track_part2, g_font_lightmin1, track_part2_color, tx+this.rows[i].track_part1+8, ay, tw-this.rows[i].track_part1-cColumns.track_time_part-10-this.rows[i].rating_length, ah, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
                                         gr.GdiDrawText(track_time_part, g_font.normal, colors.normal_txt, (tx+tw-8)-gr.CalcTextWidth(track_time_part, g_font.normal, true), ay, cColumns.track_time_part, ah, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
-                                        // rating Stars
 										try {
 											if(!this.drag_tracks && properties.showRating && track_type != 3 && ((properties.showRatingSelected && t_selected) || (properties.showRatingRated && track_rating_part>0) || (!properties.showRatingRated && !properties.showRatingSelected))) {
 												if(this.hoverRatingRow!=i) var rating = track_rating_part;
@@ -3753,7 +3659,7 @@ oBrowser = function(name) {
                             };
                         };
                         break;
-                    case 99: // extra bottom row
+                    case 99:
 						var t_selected = false;
                         break;
                     };
@@ -3762,7 +3668,6 @@ oBrowser = function(name) {
 				if(!(getTrackInfosState()==2 && window.Name!='BottomPlaylist'))
 					gr.FillGradRect(0, wh-colors.fading_bottom_height, ww, colors.fading_bottom_height, 90, colors.grad_bottom_2,  colors.grad_bottom_1,1);
 
-                // Incremental Search Display
                 if(cList.search_string.length > 0) {
                     brw.tt_x = Math.floor(((brw.w) / 2) - (((cList.search_string.length*13)+(10*2)) / 2));
                     brw.tt_y = brw.y + Math.floor((brw.h / 2) - 30);
@@ -3774,7 +3679,7 @@ oBrowser = function(name) {
                     } catch (e) {   };
                 };
 
-            } else if(g_first_populate_done){ // no track, playlist is empty
+            } else if(g_first_populate_done){
 					var px = 0;
 					var py = this.y + Math.round(this.h  / 2)-1 - wh * 0.05;
 					if(g_filterbox.inputbox.text!='') {
@@ -3797,7 +3702,7 @@ oBrowser = function(name) {
 					gr.GdiDrawText(text1, g_font.plus5, colors.normal_txt, this.x, py - 40, this.w, 36, DT_CENTER | DT_BOTTOM | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 					gr.FillSolidRect(this.x+this.w/2-75,py, 150, 1, colors.border);
 					gr.GdiDrawText(text2, g_font.plus1, colors.faded_txt, this.x, py + 6, this.w, 20, DT_CENTER | DT_TOP | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
-            } else { // no track, playlist is empty
+            } else {
 					var px = 0;
 					var py = this.y + Math.round(this.h  / 2)-1;
 					gr.GdiDrawText("加载中...", g_font.plus5, colors.normal_txt, this.x, py - 40, this.w, 35, DT_CENTER | DT_BOTTOM | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
@@ -3807,12 +3712,9 @@ oBrowser = function(name) {
 
 			this.drawLeftLine = layout_state.isEqual(0) && !(main_panel_state.isEqual(1) && window.Name=='BottomPlaylist');
 
-            // draw header
             unclipListArea(gr);
             if(properties.showHeaderBar) {
                 var boxText = (this.totaltracks > 1 ? this.totaltracks+"张专辑" : this.totaltracks+"张专辑");
-                // draw background part above playlist (headerbar)
-
 
 				if(g_filterbox.inputbox.text.length>0) {
 					var text_width = gr.CalcTextWidth(boxText,g_font.min1)
@@ -3903,9 +3805,9 @@ oBrowser = function(name) {
             return;
         }
         this.ishover = (x >= this.x && x <= this.x + this.w && y >= this.y && y <= this.y + this.h);
-        // get hover row index (mouse cursor hover)
+        var sg_hit_scroll = sgListVisibleScroll();
         if(y > this.y && y < this.y + this.h) {
-            this.activeRow = this.rowAtY(y + scroll_ - this.y);
+            this.activeRow = this.rowAtY(y + sg_hit_scroll - this.y);
 			this.activeRowTooltip = this.activeRow;
             if(this.activeRow >= this.rows.length) {
 				this.activeRow = this.rows.length-1;
@@ -3928,7 +3830,6 @@ oBrowser = function(name) {
 			this.activeRowTooltip = -1;
         };
 
-        // rating check
         if(this.activeRow > -1) {
             this.nowplaying = plman.GetPlayingItemLocation();
             var rating_x = this.rows[this.activeRow].rating_strip_x;
@@ -3937,7 +3838,7 @@ oBrowser = function(name) {
                     ? this.x + this.w - cColumns.track_time_part - this.rows[this.activeRow].rating_length -15
                     : this.x + this.w - cColumns.track_time_part - this.rows[this.activeRow].rating_length -5;
             }
-            var rating_y = Math.floor(this.y + this.rowTop(this.activeRow) - scroll_);
+            var rating_y = Math.floor(this.y + this.rowTop(this.activeRow) - sg_hit_scroll);
             if(properties.showRating && (!properties.showRatingSelected || this.rows[this.activeRow].selected || (properties.showRatingRated && this.rows[this.activeRow].rating>0))) {
                 this.ishover_rating = (this.rows[this.activeRow].type == 0 && x >= rating_x && x < rating_x + this.rows[this.activeRow].rating_length && y >= rating_y && y <= rating_y + this.rowHeightAt(this.activeRow));
             } else {
@@ -3962,7 +3863,7 @@ oBrowser = function(name) {
 					this.dragSource_track = this.rows[this.activeRow];
 
                     switch(true) {
-                        case (rowType > 0 && rowType < 99):     // ----------------> group header row
+                        case (rowType > 0 && rowType < 99):
                             var playlistTrackId = this.rows[this.activeRow].playlistTrackId;
 							var groupId = this.rows[this.activeRow].albumId;
                             if(utils.IsKeyPressed(VK_SHIFT)) {
@@ -3998,7 +3899,7 @@ oBrowser = function(name) {
 								if(this.rowsCount > 0) this.gettags(true);
 							}
                             break;
-                        case (rowType == 0):                    // ----------------> track row
+                        case (rowType == 0):
                             var playlistTrackId = this.rows[this.activeRow].playlistTrackId_original;
                             var live_count = -1;
                             try { live_count = plman.PlaylistItemCount(g_active_playlist); } catch (eLC) { live_count = -1; }
@@ -4025,14 +3926,12 @@ oBrowser = function(name) {
                                 };
                                 this.SHIFT_start_id = null;
                             } else {
-                                // check if rating to update ?
                                 if(this.ishover_rating) {
 									this.track_rating = true;
                                 } else {
                                     if(plman.IsPlaylistItemSelected(g_active_playlist, playlistTrackId)) {
                                         if(this.metadblist_selection.Count > 1) {
                                         } else {
-                                            // nothing, single track already selected
                                         };
 										if(g_focus_id!=playlistTrackId || this.sentTrackId != playlistTrackId) {
 											this.sentTrackId = playlistTrackId;
@@ -4054,13 +3953,12 @@ oBrowser = function(name) {
                                 };
                             };
                             break;
-                        case (rowType == 99):                   // ----------------> extra empty row
+                        case (rowType == 99):
 							plman.ClearPlaylistSelection(g_active_playlist);
                             break;
                     };
                     this.repaint();
                 } else {
-                    // scrollbar
                     if(cScrollBar.enabled && cScrollBar.visible) {
                         brw.scrollbar && brw.scrollbar.on_mouse(event, x, y);
                     };
@@ -4100,7 +3998,6 @@ oBrowser = function(name) {
 				this.drag_tracks = false;
                 this.drag_clicked = false;
 				this.track_rating = false;
-                // scrollbar
                 if(cScrollBar.enabled && cScrollBar.visible) {
                     brw.scrollbar && brw.scrollbar.on_mouse(event, x, y);
                 };
@@ -4109,13 +4006,11 @@ oBrowser = function(name) {
                 if(this.ishover && this.activeRow > -1 && !cTouch.timer) {
                     var rowType = this.rows[this.activeRow].type;
                     if (rowType > 0 && rowType < 99) {
-                        // group header
                         if(!properties.expandBySingleClick || !this.groups[this.rows[this.activeRow].albumId].collapsed) {
                             this.groups[this.rows[this.activeRow].albumId].collapsed = !this.groups[this.rows[this.activeRow].albumId].collapsed;
                             this.setList();
 
                             g_focus_row = this.getOffsetFocusItem(g_focus_id);
-                            // if focused track not totally visible, we scroll to show it centered in the panel
                             if(brw.rowTop(g_focus_row) < scroll || brw.rowTop(g_focus_row) + brw.rowHeightAt(g_focus_row) > scroll + brw.h) {
                                 scroll = brw.rowTop(g_focus_row) - Math.floor(brw.totalRowsVis / 2) * properties.rowHeight;
                                 scroll = check_scroll(scroll);
@@ -4129,7 +4024,6 @@ oBrowser = function(name) {
                             brw.repaint();
                         }
                     } else if (rowType === 0) {
-                        // track
                         plman.FlushPlaybackQueue();
                         plman.PlayingPlaylist = g_active_playlist;
                         plman.SetPlaylistFocusItem(g_active_playlist,this.rows[this.activeRow].playlistTrackId_original);
@@ -4141,7 +4035,6 @@ oBrowser = function(name) {
                     }
                     this.repaint();
                 } else {
-                    // scrollbar
                     (cScrollBar.enabled && cScrollBar.visible) && brw.scrollbar && brw.scrollbar.on_mouse(event, x, y);
                 }
                 break;
@@ -4188,7 +4081,6 @@ oBrowser = function(name) {
 								custom_image : createDragText(line1, line2, 220),
 							}
 							var effect = fb.DoDragDrop(window.ID, items, g_drop_effect.copy | g_drop_effect.move | g_drop_effect.link, options);
-							// nothing happens here until the mouse button is released
 							items = undefined;
 							pman.on_mouse("leave", 0, 0);
 						} else if((!properties.DropInplaylist && (Math.abs(x - this.drag_clicked_x) > 5 || Math.abs(y - this.drag_clicked_y) > 5)) || (Math.abs(y - this.drag_clicked_y) > 15 && !this.drag_moving)){
@@ -4224,7 +4116,6 @@ oBrowser = function(name) {
 									custom_image : createDragText(line1, line2, 220),
 								}
 								var effect = fb.DoDragDrop(window.ID, items, g_drop_effect.copy | g_drop_effect.move | g_drop_effect.link, options);
-								// nothing happens here until the mouse button is released
 								on_mouse_lbtn_up(x, y);
 								items = undefined;
 								this.drag_tracks = false;
@@ -4240,7 +4131,6 @@ oBrowser = function(name) {
                 if(this.drag_moving && !timers.hidePlaylistManager && !timers.showPlaylistManager && properties.DropInplaylist) {
                     pman.on_mouse("move", x, y);
                 };
-                // scrollbar
                 if(this.ishover_rating && !this.drag_tracks) {
                     if(!this.cursorHand) {
 						g_cursor.setCursor(IDC_HAND,'rating');
@@ -4298,7 +4188,7 @@ oBrowser = function(name) {
                 if(this.ishover && this.activeRow > -1 && !cTouch.timer) {
                     var rowType = this.rows[this.activeRow].type;
                     switch(true) {
-                        case (rowType > 0 && rowType < 99):     // ----------------> group header row
+                        case (rowType > 0 && rowType < 99):
                             var playlistTrackId = this.rows[this.activeRow].playlistTrackId;
                                 plman.ClearPlaylistSelection(g_active_playlist);
                                 this.selectAlbumTracks(this.rows[this.activeRow].albumId, this.rows[this.activeRow].type);
@@ -4309,7 +4199,7 @@ oBrowser = function(name) {
                                 this.context_menu(x, y, this.track_index, this.row_index);
                             };
                             break;
-                        case (rowType == 0):                    // ----------------> track row
+                        case (rowType == 0):
                             var playlistTrackId = this.rows[this.activeRow].playlistTrackId;
                             if(!plman.IsPlaylistItemSelected(g_active_playlist, playlistTrackId)) {
                                 plman.ClearPlaylistSelection(g_active_playlist);
@@ -4321,15 +4211,13 @@ oBrowser = function(name) {
                                 this.context_menu(x, y, playlistTrackId, this.activeRow);
                             };
                             break;
-                        case (rowType == 99):                   // ----------------> extra empty row
+                        case (rowType == 99):
 							this.context_menu(x, y,false,false);
                             break;
                     };
                     this.repaint();
                 } else {
-                    // scrollbar
                     (cScrollBar.enabled && cScrollBar.visible) && brw.scrollbar && brw.scrollbar.on_mouse(event, x, y);
-                    // settings menu
                     !g_filterbox.inputbox.hover && this.context_menu(x, y,false,false);
                 }
                 break;
@@ -4337,7 +4225,6 @@ oBrowser = function(name) {
 				g_tooltip.Deactivate();
                 break;
             case "leave":
-                // scrollbar
                 (cScrollBar.enabled && cScrollBar.visible) && this.scrollbar && this.scrollbar.on_mouse(event, 0, 0);
 				properties.showToolTip && g_tooltip.Deactivate();
 				this.on_mouse("move", -1, -1);
@@ -4386,7 +4273,6 @@ oBrowser = function(name) {
 		brw.timerCounter = 0;
 		this.g_time = setInterval(function() {
 			brw.timerCounter++;
-			//Restart if the animation is desyncronised
 			try{
 				if(Math.abs(brw.timerStartTime+brw.timerCounter*globalProperties.refreshRate-Date.now())>500){
 					brw.startTimer();
@@ -4432,9 +4318,8 @@ oBrowser = function(name) {
 			brw.showNowPlaying();
 			brw.showNowPlaying_trigger = false;
 		}
-        // get hover row index (mouse cursor hover)
         if(g_cursor.y > brw.y && g_cursor.y < brw.y + brw.h) {
-            brw.activeRow = brw.rowAtY(g_cursor.y + scroll_ - brw.y);
+            brw.activeRow = brw.rowAtY(g_cursor.y + sgListVisibleScroll() - brw.y);
             if(brw.activeRow >= brw.rows.length) brw.activeRow = -1;
         } else {
             brw.activeRow = -1;
@@ -4448,7 +4333,7 @@ oBrowser = function(name) {
 		if(cScrollBar.visible) {
 			scroll = check_scroll(scroll);
 			var rh_snap = rowHeightForSnap();
-			var scroll_tgt = scroll;
+			var scroll_tgt = snapScrollToRow(scroll, rh_snap);
 			if(scroll_ != scroll_tgt){
 				scroll_ = stepScrollToRow(scroll_, scroll_tgt, rh_snap, properties.scrollSmoothness);
 				repaint_1 = true;
@@ -4505,7 +4390,6 @@ oBrowser = function(name) {
                     get_metrics();
                     get_images();
 
-                    // refresh covers
                     brw.refreshThumbnails();
 
                     brw.repaint();
@@ -4536,7 +4420,6 @@ oBrowser = function(name) {
                     get_metrics();
                     get_images();
 
-                    // refresh covers
                     brw.refreshThumbnails();
                     brw.repaint();
                     timers.mouseWheel && clearTimeout(timers.mouseWheel);
@@ -4561,7 +4444,7 @@ oBrowser = function(name) {
 	this.freeMemory = () => {
 		this.refreshThumbnails();
 	}	
-	
+
 	this.convertTagsToSimplified = function() {
 		var items = this.metadblist_selection;
 		if (!items || items.Count < 1) return;
@@ -4623,7 +4506,7 @@ oBrowser = function(name) {
 		}
 
 		if(!plman.IsAutoPlaylist(plman.ActivePlaylist)){
-			var SortMenu = window.CreatePopupMenu(); //Custom Entries
+			var SortMenu = window.CreatePopupMenu();
 			SortMenu.AppendTo(_menu, MF_STRING, "排序方式");
 
 			SortMenu.AppendMenuItem(MF_STRING, 1036, "艺术家 / 专辑 / 音轨号");
@@ -4914,6 +4797,9 @@ oBrowser = function(name) {
             _menu_title.CheckMenuItem(111, properties.showArtistAlways);
 			_menu_title.AppendTo(_menu,MF_STRING, "曲目信息");
 
+			_menu.AppendMenuItem(MF_STRING, 919, "交替行背景");
+			_menu.CheckMenuItem(919, properties.drawAlternateBG);
+
 			_menu1.AppendMenuItem(MF_STRING, 914, "没有进度条");
 			_menu1.AppendMenuItem(MF_STRING, 916, "白色进度条");
 			_menu1.AppendMenuItem(MF_STRING, 915, "封面进度条");
@@ -4936,7 +4822,6 @@ oBrowser = function(name) {
 				_panelWidth.AppendMenuItem(MF_STRING, 2032, "重置");
 				_panelWidth.AppendTo(_menu,MF_STRING, "面板宽度");
 			}
-
 
 			if (layout_state === 0 && main_panel_state === 1) {
 				_menu.AppendMenuItem(MF_STRING, 993, "隐藏此播放列表");
@@ -5068,6 +4953,10 @@ oBrowser = function(name) {
                         break;
                     case 903:
                         enableCoversAtStartupGlobally()
+                        break;
+                    case 919:
+                        setOneProperty("drawAlternateBG", !properties.drawAlternateBG);
+                        brw.repaint();
                         break;
                     case 905:
                         setOneProperty("showToolTip",!properties.showToolTip);
@@ -5211,14 +5100,11 @@ oBrowser = function(name) {
         var gstart;
         var pid = -1;
 
-        // exit if no search string in cache
         if(cList.search_string.length <= 0) return true;
 
-        // 1st char of the search string
         var first_chr = cList.search_string.substring(0,1);
         var len = cList.search_string.length;
 
-        // which start point for the search
         if(this.list.count > 1000) {
             albumartist = properties.tf_albumartist.EvalWithMetadb(this.list.Item(Math.floor(this.list.Count / 2)));
             chr = albumartist.substring(0,1);
@@ -5233,7 +5119,6 @@ oBrowser = function(name) {
 
         if(!properties.showGroupHeaders) {
 
-            // 1st search on "album artist" TAG
             var format_str = "";
 			var tot = this.list.Count;
             for(var i = gstart; i < tot; i++) {
@@ -5245,7 +5130,6 @@ oBrowser = function(name) {
                 };
             };
 
-            // if not found, search in the first part (from 0 to gstart)
             if(pid < 0) {
                 var format_str = "";
                 for(var i = 0; i < gstart; i++) {
@@ -5259,7 +5143,6 @@ oBrowser = function(name) {
             };
 
             if(pid < 0) {
-                // 2nd search on "artist" TAG
                 var format_str = "";
 				var tot = this.list.Count;
                 for(var i = 0; i < tot; i++) {
@@ -5274,7 +5157,6 @@ oBrowser = function(name) {
 
         } else {
 
-            // 1st search on tf_group_key of current group by pattern
             var format_str = "";
 			var tot = this.list.Count;
             for(var i = gstart; i < tot; i++) {
@@ -5286,7 +5168,6 @@ oBrowser = function(name) {
                 };
             };
 
-            // if not found, search in the first part (from 0 to gstart)
             if(pid < 0) {
                 var format_str = "";
                 for(var i = 0; i < gstart; i++) {
@@ -5301,20 +5182,19 @@ oBrowser = function(name) {
 
         };
 
-        if(pid >= 0) { // found
+        if(pid >= 0) {
             g_focus_id = pid;
             plman.ClearPlaylistSelection(g_active_playlist);
             plman.SetPlaylistSelectionSingle(g_active_playlist, g_focus_id, true);
             plman.SetPlaylistFocusItem(g_active_playlist, g_focus_id);
             this.showFocusedItem();
-        } else { // not found on "album artist" TAG, new search on "artist" TAG
+        } else {
             cList.inc_search_noresult = true;
             brw.repaint();
         };
 
         cList.clear_incsearch_timer && clearTimeout(cList.clear_incsearch_timer);
         cList.clear_incsearch_timer = setTimeout(function () {
-            // reset incremental search string after 1 seconds without any key pressed
             cList.search_string = "";
             cList.inc_search_noresult = false;
             brw.repaint();
@@ -5324,18 +5204,11 @@ oBrowser = function(name) {
     }
 };
 
-/*
-===================================================================================================
-    Main
-===================================================================================================
-*/
 var g_elapsed_seconds = null;
 var g_time_remaining = null;
 var g_total_seconds = null;
 var g_radio_title = "正在加载实时标签...";
 var g_radio_artist = "";
-
-
 
 var brw = null;
 var g_1x1 = false;
@@ -5348,7 +5221,6 @@ var filter_text = "";
 
 var g_instancetype = window.InstanceType;
 
-// drag'n drop from windows system
 var g_dragndrop_status = false;
 var g_dragndrop_x = -1;
 var g_dragndrop_y = -1;
@@ -5372,14 +5244,12 @@ var g_focus_id = -1;
 var g_focus_id_prev = -1;
 var g_focus_row = 0;
 var g_focus_album_id = -1;
-// boolean to avoid callbacks
 var g_avoid_on_playlists_changed = false;
 var g_avoid_on_playlist_switch = false;
 var g_avoid_on_item_focus_change = false;
 var g_avoid_on_playlist_items_added = false;
 var g_avoid_on_playlist_items_removed = false;
 var g_avoid_on_playlist_items_reordered = false;
-// mouse actions
 var g_lbtn_click = false;
 var g_rbtn_click = false;
 var g_first_populate_done = false;
@@ -5394,7 +5264,6 @@ var g_start_ = 0, g_end_ = 0;
 var g_rating_updated = false;
 var g_image_cache = false;
 
-// START
 function on_size() {
     spNowPlayingRefresh();
     window.DlgCode = 0x0004;
@@ -5436,7 +5305,6 @@ function set_update_function(string){
 	Update_Required_function = string;
 }
 
-
 function on_paint(gr) {
 	try {
 		var fwOnNow = true;
@@ -5468,7 +5336,6 @@ function on_paint(gr) {
     } catch (ePlBg) {   }
 
     if(!g_1x1) {
-        // draw background under playlist
         if (brw) {
             try { brw.draw(gr); }
             catch (eDraw) {
@@ -5488,7 +5355,6 @@ function on_paint(gr) {
 		}
 
         if(properties.showHeaderBar) {
-            // inputBox
             if(properties.showFilterBox && g_filterbox) {
                 if(g_filterbox.inputbox.visible) {
                     g_filterbox.draw(gr, 12, Math.round(properties.headerBarHeight/2-cFilterBox.h/2)-2);
@@ -5503,11 +5369,9 @@ function on_mouse_lbtn_down(x, y, m) {
     g_lbtn_click = true;
     g_rbtn_click = false;
 	focus_changes.collapse = true;
-    // stop inertia
     if(cTouch.timer) {
         window.ClearInterval(cTouch.timer);
         cTouch.timer = false;
-        // stop scrolling but not abrupt, add a little offset for the stop
         if(Math.abs(scroll - scroll_) > properties.rowHeight) {
             scroll = (scroll > scroll_ ? scroll_ + properties.rowHeight : scroll_ - properties.rowHeight);
             scroll = check_scroll(scroll);
@@ -5539,7 +5403,6 @@ function on_mouse_lbtn_down(x, y, m) {
 					},50);
 				};
 			} else {
-				// scrollbar
 				if(cScrollBar.enabled && cScrollBar.visible) {
 					brw.scrollbar && brw.scrollbar.on_mouse("down", x, y);
 				} else {
@@ -5547,7 +5410,6 @@ function on_mouse_lbtn_down(x, y, m) {
                 }
 			}
 		} else {
-			// scrollbar
 			if(brw.scrollbar && brw.scrollbar._isHover(x, y) && cScrollBar.enabled && cScrollBar.visible) {
 				brw.scrollbar && brw.scrollbar.on_mouse("down", x, y);
 			} else {
@@ -5555,7 +5417,6 @@ function on_mouse_lbtn_down(x, y, m) {
             }
 		}
 
-		// inputBox
 		properties.showHeaderBar && properties.showFilterBox && g_filterbox.inputbox.visible && g_filterbox.on_mouse("lbtn_down", x, y);
 	}
   } catch (eDown) {
@@ -5566,7 +5427,6 @@ function on_mouse_lbtn_down(x, y, m) {
 
 function on_mouse_lbtn_up(x, y, m) {
   try {    
-    // inputBox
     properties.showHeaderBar && properties.showFilterBox && g_filterbox.inputbox.visible && g_filterbox.on_mouse("lbtn_up", x, y);
 
 	g_resizing.on_mouse("lbtn_up", x, y, m);
@@ -5585,10 +5445,8 @@ function on_mouse_lbtn_up(x, y, m) {
 				g_avoid_on_playlist_items_reordered = true;
 				drop_on_selected_row = (plman.IsPlaylistItemSelected(g_active_playlist, brw.rows[g_dragndrop_rowId].playlistTrackId));
 				if(nb_selected_items > 1 && !drop_on_selected_row)	{
-					// 1st: move selected item at the full end of the playlist to make then contigus
 
 					plman.MovePlaylistSelection(g_active_playlist, plman.PlaylistItemCount(g_active_playlist));
-					// 2nd: move bottom selection to new drop_id place (to redefine first...)
 					plman.SetPlaylistFocusItemByHandle(g_active_playlist, drop_handle);
 					var drop_id_new = plman.GetPlaylistFocusItemIndex(g_active_playlist);
 
@@ -5630,7 +5488,6 @@ function on_mouse_lbtn_up(x, y, m) {
         };
     };
 
-    // create scroll inertia on mouse lbtn up
     if(cTouch.down) {
         cTouch.down = false;
         cTouch.y_end = y;
@@ -5684,7 +5541,6 @@ function on_mouse_rbtn_down(x, y, mask) {
 		brw.repaint();
 	}
     if(!utils.IsKeyPressed(VK_SHIFT)) {
-        // inputBox
         if(properties.showHeaderBar && properties.showFilterBox && g_filterbox.inputbox.visible) {
             g_filterbox.on_mouse("rbtn_down", x, y);
         };
@@ -5708,11 +5564,9 @@ function on_mouse_mbtn_down(x, y, mask) {
 }
 
 function on_mouse_mbtn_up(x, y, mask) {
-    // emulate a selection click
 	brw.on_mouse("down", x, y);
     brw.on_mouse("up", x, y);
 
-    // add playlist selection to queue
     let selection = plman.GetPlaylistSelectedItems(g_active_playlist);
     for (let i = 0; i < selection.Count; ++i) {
         let item = selection[i];
@@ -5732,7 +5586,6 @@ function on_mouse_move(x, y, m) {
 	if(g_cursor.x==x && g_cursor.y==y) return;
 	g_cursor.onMouse("move", x, y, m);
 
-    // inputBox
     if(properties.showHeaderBar && properties.showFilterBox && g_filterbox.inputbox.visible && !brw.drag_tracks) {
         g_filterbox.on_mouse("move", x, y);
     };
@@ -5815,19 +5668,15 @@ function on_mouse_wheel(step, stepstrait, delta){
 
 function on_mouse_leave() {
 	g_resizing.on_mouse("leave", -1, -1);
-    // inputBox
     if(properties.showHeaderBar && properties.showFilterBox && g_filterbox.inputbox.visible) {
         g_filterbox.on_mouse("leave", 0, 0);
     };
     brw.on_mouse("leave", 0, 0);
 };
 
-//=================================================// Metrics & Fonts & Colors & Images
 function get_metrics(finalize_groups) {
 	var finalize_groups = typeof finalize_groups !== 'undefined' ? finalize_groups : false;
 
-	// 行高/栏高/滚动条/滤镜框/封面块全由这个百分比换算；接口缩放（DPI 归一化）必须并入，
-	// 否则 200% 下文字翻倍而行高、栏高原地不动。
 	var _spDpi = 1;
 	try { _spDpi = (typeof eoleFactor === 'function') ? eoleFactor() : 1; } catch (eSPD) { _spDpi = 1; }
 	if (!(_spDpi > 1)) _spDpi = 1;
@@ -5880,7 +5729,6 @@ function get_metrics(finalize_groups) {
         };
         brw.setList(finalize_groups);
         g_focus_row = brw.getOffsetFocusItem(g_focus_id);
-        // if focused track not totally visible, we scroll to show it centered in the panel
         if(brw.rowTop(g_focus_row) < scroll || brw.rowTop(g_focus_row) + brw.rowHeightAt(g_focus_row) > scroll + brw.h) {
             scroll = brw.rowTop(g_focus_row) - Math.floor(brw.totalRowsVis / 2) * properties.rowHeight;
             scroll = check_scroll(scroll);
@@ -5901,7 +5749,6 @@ function get_images() {
 	images.playing_playlist = images.now_playing_1;
 
 	g_filterbox.getImages();
-    // PLAY icon
     images.play_on = gdi.CreateImage(70, 70);
     gb = images.play_on.GetGraphics();
     DrawPolyStar(gb, 12-2, 12, 46, 1, 3, 2, colors.normal_bg, colors.normal_txt, 90, 255);
@@ -6056,17 +5903,14 @@ function on_colours_changed(force) {
 function on_script_unload() {
 };
 
-//=================================================// Keyboard Callbacks
 function on_key_up(vkey) {
     if(cSettings.visible) {
 
     } else {
-        // inputBox
         if(properties.showHeaderBar && properties.showFilterBox && g_filterbox.inputbox.visible) {
             g_filterbox.on_key("up", vkey);
         };
 
-        // scroll keys up and down RESET (step and timers)
         brw.keypressed = false;
         cScrollBar.timerCounter = -1;
         cScrollBar.timerID && clearTimeout(cScrollBar.timerID);
@@ -6083,7 +5927,7 @@ function vk_up() {
     var scrollstep = 1;
     var new_focus_id = 0, new_row = 0;
 
-	new_row = brw.getOffsetFocusItem(g_focus_id) - scrollstep; //brw.getRowIdfromPlaylistTrackId(g_focus_id) - scrollstep;
+	new_row = brw.getOffsetFocusItem(g_focus_id) - scrollstep;
     if(new_row < 0) {
         if(brw.groups[0].collapsed) {
             new_row = 0;
@@ -6094,22 +5938,20 @@ function vk_up() {
                 new_row = 0;
             };
         };
-        // kill timer
         cScrollBar.timerCounter = -1;
         cScrollBar.timerID && clearTimeout(cScrollBar.timerID);
         cScrollBar.timerID = false;
     } else {
-		
+
         switch(brw.rows[new_row].type) {
-            case 0: // track row
-                // RAS
+            case 0:
                 break;
-            case 99: // blank line (extra line)
+            case 99:
                 while(brw.rows[new_row].type == 99) {
                     if(new_row > 0) new_row -= 1;
                 };
                 break;
-            default: // group row
+            default:
                 if(brw.groups[brw.rows[new_row].albumId].collapsed) {
                     new_row -= (sgHeaderRowsOf(brw.rows[new_row].albumId) - 1);
                 } else {
@@ -6118,7 +5960,7 @@ function vk_up() {
         };
     };
     if(new_row >= 0) {
-			
+
         while(brw.rows[new_row].type == 99) {
             if(new_row > 0) new_row -= 1;
         };
@@ -6128,7 +5970,6 @@ function vk_up() {
         plman.SetPlaylistFocusItem(g_active_playlist, new_focus_id);
 		focus_changes.collapse = true;
     } else {
-        // kill timer
         cScrollBar.timerCounter = -1;
         cScrollBar.timerID && clearTimeout(cScrollBar.timerID);
         cScrollBar.timerID = false;
@@ -6137,30 +5978,28 @@ function vk_up() {
 
 function vk_down() {
     var new_focus_id = 0, new_row = 0;	
-	new_row = brw.getOffsetFocusItem(g_focus_id) + 1; //new_row = brw.getRowIdfromPlaylistTrackId(g_focus_id) + 1;
+	new_row = brw.getOffsetFocusItem(g_focus_id) + 1;
     if(new_row > brw.rowsCount - 1) {
         new_row = brw.rowsCount - 1;
         if(brw.groups[brw.rows[new_row].albumId].collapsed) {
             new_row -= (sgHeaderRowsOf(brw.rows[new_row].albumId) - 1);
         };
-        // kill timer
         cScrollBar.timerCounter = -1;
         cScrollBar.timerID && clearTimeout(cScrollBar.timerID);
         cScrollBar.timerID = false;
     } else {
 		if(typeof brw.rows[new_row] == 'undefined') return;
         switch(brw.rows[new_row].type) {
-            case 0: // track row
-                // RAS
+            case 0:
                 break;
-            case 99: // blank line (extra line)
+            case 99:
                 while(brw.rows[new_row].type == 99) {
                     if(new_row < brw.rowsCount - 1) new_row += 1;
                 };
                 break;
-            default: // group row
+            default:
                 if(brw.groups[brw.rows[new_row].albumId].collapsed) {
-                    if(brw.rows[new_row].type > 1) { // if not 1st row of the group header
+                    if(brw.rows[new_row].type > 1) {
                         new_row += (sgHeaderRowsOf(brw.rows[new_row].albumId) - brw.rows[new_row].type + 1);
                         if(new_row > brw.rowsCount - 1) {
                             new_row = brw.rowsCount - 1;
@@ -6173,11 +6012,9 @@ function vk_down() {
                             };
                         };
                     } else {
-                        // RAS
                     };
                 } else {
-                    if(brw.rows[new_row].type > 1) { // if not 1st row of the group header
-                        // RAS, can't happend
+                    if(brw.rows[new_row].type > 1) {
                     } else {
                         new_row += sgHeaderRowsOf(brw.rows[new_row].albumId);
                     };
@@ -6185,7 +6022,7 @@ function vk_down() {
         };
     };
     if(new_row < brw.rowsCount) {
-		
+
         while(brw.rows[new_row].type == 99) {
             if(new_row < brw.rowsCount - 1) new_row += 1;
         };
@@ -6195,7 +6032,6 @@ function vk_down() {
         plman.SetPlaylistFocusItem(g_active_playlist, new_focus_id);
 		focus_changes.collapse = true;
     } else {
-        // kill timer
         cScrollBar.timerCounter = -1;
         cScrollBar.timerID && clearTimeout(cScrollBar.timerID);
         cScrollBar.timerID = false;
@@ -6213,26 +6049,23 @@ function vk_pgup() {
         } else {
             new_row = 0 + sgHeaderRowsOf(0);
         };
-        // kill timer
         cScrollBar.timerCounter = -1;
         cScrollBar.timerID && clearTimeout(cScrollBar.timerID);
         cScrollBar.timerID = false;
     } else {
         switch(brw.rows[new_row].type) {
-            case 0: // track row
-                // RAS
+            case 0:
                 break;
-            case 99: // blank line (extra line)
+            case 99:
                 while(brw.rows[new_row].type == 99) {
                     if(new_row > 0) new_row -= 1;
                 };
                 break;
-            default: // group row
+            default:
                 if(brw.groups[brw.rows[new_row].albumId].collapsed) {
-                    if(brw.rows[new_row].type > 1) { // if not 1st row of the group header
+                    if(brw.rows[new_row].type > 1) {
                         new_row -= (brw.rows[new_row].type - 1);
                     } else {
-                        // RAS
                     };
                 } else {
                     new_row += (sgHeaderRowsOf(brw.rows[new_row].albumId) - brw.rows[new_row].type + 1);
@@ -6249,7 +6082,6 @@ function vk_pgup() {
         plman.SetPlaylistFocusItem(g_active_playlist, new_focus_id);
 		focus_changes.collapse = true;
     } else {
-        // kill timer
         cScrollBar.timerCounter = -1;
         cScrollBar.timerID && clearTimeout(cScrollBar.timerID);
         cScrollBar.timerID = false;
@@ -6268,20 +6100,18 @@ function vk_pgdn() {
 		};
     } else {
         switch(brw.rows[new_row].type) {
-            case 0: // track row
-                // RAS
+            case 0:
                 break;
-            case 99: // blank line (extra line)
+            case 99:
                 while(brw.rows[new_row].type == 99) {
                     if(new_row < brw.rowsCount - 1) new_row += 1;
                 };
                 break;
-            default: // group row
+            default:
                 if(brw.groups[brw.rows[new_row].albumId].collapsed) {
-                    if(brw.rows[new_row].type > 1) { // if not 1st row of the group header
+                    if(brw.rows[new_row].type > 1) {
                         new_row -= (brw.rows[new_row].type - 1);
                     } else {
-                        // RAS
                     };
                 } else {
                     new_row += (sgHeaderRowsOf(brw.rows[new_row].albumId) - brw.rows[new_row].type + 1);
@@ -6298,7 +6128,6 @@ function vk_pgdn() {
         plman.SetPlaylistFocusItem(g_active_playlist, new_focus_id);
 		focus_changes.collapse = true;
     } else {
-        // kill timer
         cScrollBar.timerCounter = -1;
         cScrollBar.timerID && clearTimeout(cScrollBar.timerID);
         cScrollBar.timerID = false;
@@ -6313,7 +6142,6 @@ function on_key_down(vkey) {
 
     } else {
 
-        // inputBox
         if(properties.showHeaderBar && properties.showFilterBox && g_filterbox.inputbox.visible) {
 			active_filterbox = g_filterbox.inputbox.isActive();
             g_filterbox.on_key("down", vkey);
@@ -6425,7 +6253,6 @@ function on_key_down(vkey) {
                 };
                 break;
             case VK_RETURN:
-                // play/enqueue focused item
                     var cmd = properties.defaultPlaylistItemAction;
                     if(cmd == "Play") {
                         plman.ExecutePlaylistDefaultAction(act_pls, g_focus_id);
@@ -6464,10 +6291,10 @@ function on_key_down(vkey) {
             switch(mask) {
                 case KMask.shift:
                     switch(vkey) {
-                        case VK_SHIFT: // SHIFT key alone
+                        case VK_SHIFT:
                             brw.SHIFT_count = 0;
                             break;
-                        case VK_UP: // SHIFT + KEY UP
+                        case VK_UP:
                             if(brw.SHIFT_count==0) {
                                 if(brw.SHIFT_start_id==null) {
                                     brw.SHIFT_start_id = g_focus_id;
@@ -6497,7 +6324,7 @@ function on_key_down(vkey) {
 								focus_changes.collapse = true;
                             };
                             break;
-                        case VK_DOWN: // SHIFT + KEY DOWN
+                        case VK_DOWN:
                             if(brw.SHIFT_count==0) {
                                 if(brw.SHIFT_start_id == null) {
                                     brw.SHIFT_start_id = g_focus_id;
@@ -6530,7 +6357,7 @@ function on_key_down(vkey) {
                     };
                     break;
                 case KMask.ctrl:
-                    if(vkey==65) { // CTRL+A
+                    if(vkey==65) {
 						selected_array=Array();
 						for(var i = 0; i <= plman.PlaylistItemCount(g_active_playlist);i++) {
 							selected_array.push(i);
@@ -6539,12 +6366,12 @@ function on_key_down(vkey) {
                         brw.metadblist_selection = plman.GetPlaylistSelectedItems(g_active_playlist);
                         brw.repaint();
                     };
-                    if(vkey==66) { // CTRL+B
+                    if(vkey==66) {
                         cScrollBar.enabled = !cScrollBar.enabled;
                         get_metrics();
                         brw.repaint();
                     };
-                    if(vkey==88) { // CTRL+X
+                    if(vkey==88) {
                         if(!plman.IsAutoPlaylist(act_pls)) {
                             clipboard.selection = plman.GetPlaylistSelectedItems(plman.ActivePlaylist);
                             plman.RemovePlaylistSelection(act_pls, false);
@@ -6552,11 +6379,10 @@ function on_key_down(vkey) {
                             plman.SetPlaylistSelectionSingle(act_pls, plman.GetPlaylistFocusItemIndex(act_pls), true);
                         };
                     };
-                    if(vkey==67) { // CTRL+C
+                    if(vkey==67) {
                         clipboard.selection = plman.GetPlaylistSelectedItems(g_active_playlist);
                     };
-                    if(vkey==86) { // CTRL+V
-                        // insert the clipboard selection (handles) after the current position in the active playlist
+                    if(vkey==86) {
                         if(clipboard.selection) {
                             if(clipboard.selection.Count > 0) {
                                 try {
@@ -6571,31 +6397,31 @@ function on_key_down(vkey) {
                             };
                         };
                     };
-                    if(vkey==70) { // CTRL+F
+                    if(vkey==70) {
                         runMainMenuCommand("Edit/Search");
                     };
-                    if(vkey==73) { // CTRL+I
+                    if(vkey==73) {
 
                     };
-                    if(vkey==78) { // CTRL+N
+                    if(vkey==78) {
                         runMainMenuCommand("File/New playlist");
                     };
-                    if(vkey==79) { // CTRL+O
+                    if(vkey==79) {
                         runMainMenuCommand("File/Open...");
                     };
-                    if(vkey==80) { // CTRL+P
+                    if(vkey==80) {
                         runMainMenuCommand("File/Preferences");
                     };
-                    if(vkey==83) { // CTRL+S
+                    if(vkey==83) {
                         runMainMenuCommand("File/Save playlist...");
                     };
-                    if(vkey==84) { // CTRL+T
+                    if(vkey==84) {
 						setOneProperty("showHeaderBar",!properties.showHeaderBar);
                         get_metrics();
                         brw.scrollbar.updateScrollbar();
                         brw.repaint();
                     };
-                    if(vkey == 48 || vkey == 96) { // CTRL+0
+                    if(vkey == 48 || vkey == 96) {
                         var previous = globalProperties.fontAdjustement;
                         if(!timers.mouseWheel) {
                             globalProperties.fontAdjustement = 0;
@@ -6612,10 +6438,10 @@ function on_key_down(vkey) {
                     break;
                 case KMask.alt:
                     switch(vkey) {
-                    case 65: // ALT+A
+                    case 65:
                         runMainMenuCommand("View/Always on Top");
                         break;
-                    case VK_ALT: // ALT key alone
+                    case VK_ALT:
                         break;
                     };
                     break;
@@ -6626,7 +6452,6 @@ function on_key_down(vkey) {
 };
 
 function on_char(code) {
-    // inputBox
     if(properties.showHeaderBar && properties.showFilterBox && g_filterbox.inputbox.visible) {
         g_filterbox.on_char(code);
     };
@@ -6641,7 +6466,7 @@ function on_char(code) {
                 brw.tt_y = brw.y + Math.floor((brw.h / 2) - 30);
                 brw.tt_w = ((cList.search_string.length*13)+(10*2));
                 brw.tt_h = 60;
-                if(code==32 && cList.search_string.length==0) return true; // SPACE Char not allowed on 1st char
+                if(code==32 && cList.search_string.length==0) return true;
                 if(cList.search_string.length <= 20 && brw.tt_w <= brw.w - 20) {
                     if (code > 31) {
                         cList.search_string = cList.search_string + String.fromCharCode(code).toUpperCase();
@@ -6661,7 +6486,6 @@ function on_char(code) {
     };
 };
 
-//=================================================// Playback Callbacks
 function lxRefresh() {
 	try {
 		lxLoadItems(true);
@@ -6679,11 +6503,11 @@ function on_playback_stop(reason) {
 	g_metadb = null;
 
 	switch(reason) {
-	case 0: // user stop
-	case 1: // eof (e.g. end of playlist)
+	case 0:
+	case 1:
 		brw.repaint();
 		break;
-	case 2: // starting_another (only called on user action, i.e. click on next button)
+	case 2:
 		break;
 	};
 
@@ -6693,7 +6517,7 @@ function on_playback_stop(reason) {
 function on_playback_dynamic_info_track() {
 	g_radio_title = (g_lx_now && g_lx_now.title) ? g_lx_now.title : TF.title.Eval(true);
 	g_radio_artist = (g_lx_now) ? (g_lx_now.artist || '') : TF.artist.Eval(true);
-	if(g_time_remaining=="ON AIR" || g_total_seconds=="ON AIR") {
+	if(g_time_remaining==EOLE_LIVE_TEXT || g_total_seconds==EOLE_LIVE_TEXT) {
 		g_radio_title = g_radio_title + ((g_radio_artist.length>0)?' - '+g_radio_artist:'');
 		g_radio_artist = "";
 	}
@@ -6707,26 +6531,24 @@ function on_playback_new_track(metadb) {
 		g_metadb = metadb;
 		g_radio_title = "正在加载实时标签...";
 		g_radio_artist = "";
-		
-		//Move expanded group
-			
+
 		if((properties.lockOnNowPlaying && plman.PlayingPlaylist!=g_active_playlist) || repopulate) {
 			brw.populate(is_first_populate = true,6);
 			repopulate = false;
 		}
-		
+
 		if((((fb.CursorFollowPlayback || properties.FollowNowPlaying) && (!(window.Name=="BottomPlaylist" && g_active_playlist!=plman.PlayingPlaylist) || properties.lockOnNowPlaying)) && !(g_filterbox.inputbox.edit || g_filterbox.inputbox.length > 0)) || (brw.expanded_group<0 && properties.autocollapse && plman.PlayingPlaylist == g_active_playlist)) {		
 			brw.dontFlashNowPlaying=true;
 			brw.showNowPlaying();
 		}
 		g_total_seconds =  properties.tf_total_seconds.Eval(true);
-		if(g_total_seconds!="ON AIR") g_time_remaining = "-"+g_total_seconds.toHHMMSS();
+		if(g_total_seconds!=EOLE_LIVE_TEXT) g_time_remaining = "-"+g_total_seconds.toHHMMSS();
 		else {
-			g_time_remaining = "ON AIR";
+			g_time_remaining = EOLE_LIVE_TEXT;
 			on_playback_dynamic_info_track();
 		}
 		g_elapsed_seconds = 0;
-		
+
 		brw.repaint();
 	} else {
 		set_update_function("on_playback_new_track(fb.GetNowPlaying())");
@@ -6739,13 +6561,12 @@ function on_playback_new_track(metadb) {
 function on_playback_time(time) {
 	g_elapsed_seconds = time;
 	if(window.IsVisible && plman.PlayingPlaylist==g_active_playlist){
-		if(g_total_seconds>0 && g_total_seconds!="ON AIR"){
+		if(g_total_seconds>0 && g_total_seconds!=EOLE_LIVE_TEXT){
 			g_time_remaining = g_total_seconds - time;
 			g_time_remaining = "-"+g_time_remaining.toHHMMSS();
 		} else {
 			g_time_remaining = properties.tf_time_remaining.Eval(true);
 		}
-		// radio Tags (live)
 		if(g_metadb && g_metadb.Length < 0) {
 			g_radio_title = (g_lx_now && g_lx_now.title) ? g_lx_now.title : TF.title.Eval(true);
 			g_radio_artist = (g_lx_now) ? (g_lx_now.artist || '') : TF.radio_artist.Eval(true);
@@ -6769,7 +6590,6 @@ function on_playback_seek(time) {
 		if(plman.PlayingPlaylist==g_active_playlist) brw.repaintNowPlayingRow();
 	} else recalculate_time = true;
 };
-//=================================================// Playlist Callbacks
 
 function playlist_display_resync(call_id) {
 	if(typeof window === "undefined" || !window.IsVisible) return false;
@@ -6849,7 +6669,6 @@ function on_playlist_switch() {
 		}
 		brw.metadblist_selection = plman.GetPlaylistSelectedItems(g_active_playlist);
 
-		// refresh playlists list
 		if(properties.DropInplaylist) pman.populate(exclude_active = false, reset_scroll = false);
 		if(properties.DropInplaylist) pman.populate(exclude_active = false);
 		timers.callback_avoid_populate = setTimeout(function() {
@@ -6928,7 +6747,6 @@ function on_item_focus_change(playlist, from, to) {
 
 				plman.SetActivePlaylistContext();
 
-				// Autocollapse handle
 				if(properties.autocollapse && focus_changes.collapse) {
 					if(from > -1 && from < brw.list.Count) {
 						var old_focused_group_id = brw.getAlbumIdfromTrackId(from);
@@ -6952,8 +6770,8 @@ function on_item_focus_change(playlist, from, to) {
 						if(brw.rowsCount > 0) brw.gettags(true);
 					};				
 				};
-				
-				if(focus_changes.collapse || focus_changes.scroll) { // if new focused track not totally visible, we scroll to show it centered in the panel
+
+				if(focus_changes.collapse || focus_changes.scroll) {
 					g_focus_row = brw.getOffsetFocusItem(g_focus_id);
 					if(brw.rowTop(g_focus_row) < scroll || brw.rowTop(g_focus_row) + brw.rowHeightAt(g_focus_row) > scroll + brw.h) {
 						brw.showFocusedItem(g_focus_row);
@@ -7011,10 +6829,8 @@ function on_metadb_changed(metadbs, fromhook) {
 	}
 
     if(window.IsVisible){
-		// rebuild list
-		if(g_rating_updated) { // no repopulate if tag update is from rating click action in playlist
+		if(g_rating_updated) {
 			g_rating_updated = false;
-			// update track tags info to avoid a full populate
 			if(brw.rating_rowId > -1) {
 				try{
 					brw.rows[brw.rating_rowId].infosraw = properties.tf_track.EvalWithMetadb(brw.rows[brw.rating_rowId].metadb);
@@ -7041,9 +6857,8 @@ function on_metadb_changed(metadbs, fromhook) {
 			};
 		};
 	} else {
-		if(g_rating_updated) { // no repopulate if tag update is from rating click action in playlist
+		if(g_rating_updated) {
 			g_rating_updated = false;
-			// update track tags info to avoid a full populate
 			if(brw.rating_rowId > -1) {
 				brw.rows[brw.rating_rowId].infosraw = properties.tf_track.EvalWithMetadb(brw.rows[brw.rating_rowId].metadb);
 				brw.rows[brw.rating_rowId].infos = brw.rows[brw.rating_rowId].infosraw.split(" ^^ ");
@@ -7092,7 +6907,6 @@ function g_sendResponse() {
         ? ''
         : g_filterbox.inputbox.text;
 
-    // filter in current panel
     g_focus_id = 0;
     brw.populate(true,15, false);
     if(brw.rowsCount > 0) {
@@ -7464,7 +7278,6 @@ function on_notify_data(name, info) {
     };
 };
 
-//=================================================// Drag'n'Drop Callbacks
 function on_drag_enter() {
     g_dragndrop_status = true;
     g_dragndrop_drop_forbidden = false;
@@ -7618,10 +7431,8 @@ function on_drag_drop(action, x, y, mask) {
     cScrollBar.timerID = false;
     g_dragndrop_status = false;
 
-    // We are going to process the dropped items to a playlist
     var total_pl = plman.PlaylistCount;
 
-	//Si on est en mode focus now playing
 	if(g_active_playlist<0) {
 		if(properties.lockOnNowPlaying){
 			toPlaylistIdx = getPlaybackPlaylist();

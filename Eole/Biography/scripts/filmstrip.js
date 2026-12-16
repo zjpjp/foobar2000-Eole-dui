@@ -33,7 +33,7 @@ class FilmStrip {
 			max: 200,
 			min: 20
 		}
-		
+
 		this.cur = {
 			id: false,
 			borId: 0
@@ -82,8 +82,6 @@ class FilmStrip {
 			txt.refresh(0);
 		}, 100);
 	}
-
-	// Methods
 
 	async load_image_async(image_path) {
 		const image = await gdi.LoadImageAsyncV2(0, image_path);
@@ -201,14 +199,14 @@ class FilmStrip {
 			this.cur.id = id.id;
 			if (n != 'clear') {
 				txt.logScrollPos();
-				this.setSize(); // check required for initially hidden panels
-				txt.albumFlush(); // handle track change no filmStrip to needed
+				this.setSize();
+				txt.albumFlush();
 				txt.artistFlush();
 				txt.rev.cur = '';
 				txt.bio.cur = '';
-				this.setFilmStripSize(); // check required for initially hidden panels
-				panel.setStyle(resize.down); // if clear: called by refresh(0)
-				panel.checkFilm(); // if clear: refresh(0) does text
+				this.setFilmStripSize();
+				panel.setStyle(resize.down);
+				panel.checkFilm();
 			}
 		} else if (id.borId != this.cur.borId) {
 			this.cur.borId = id.borId;
@@ -246,7 +244,7 @@ class FilmStrip {
 				const floor = Math.floor(w / 2);
 				const w1 = !this.style.horizontal || i == 2 ? w : i == 1 ? -100 : w;
 				const w2 = this.style.horizontal || i == 2 ? w : i == 1 ? -100 : w;
-				this.blocks.style[j].bor[i] = $.gr(this.blockSize, this.blockSize, true, g => { // 0 circ|rect; 1 circ|rect_no_trailing; 2 sel circ|rect
+				this.blocks.style[j].bor[i] = $.gr(this.blockSize, this.blockSize, true, g => {
 						if (j == 2) {
 							g.SetSmoothingMode(2);
 							g.DrawEllipse(sp + floor, sp + floor, this.im_w - w, this.im_w - w, w, col);
@@ -284,17 +282,17 @@ class FilmStrip {
 	drawhorizontalStrip(gr, im, bor, box_x, box_y, x, y, ih, iw, imgStyle) {
 		const c = imgStyle == 2 ? 1 : 0;
 		let x_offset = 0;
-		if (x - this.x < 0) { // first
+		if (x - this.x < 0) {
 			x_offset = Math.abs(x - this.x);
 			if (im) gr.DrawImage(im, this.x, y, iw - x_offset, ih, x_offset, 0, iw - x_offset, ih);
 			x_offset = Math.abs(box_x - this.x);
 			if (bor) gr.DrawImage(bor, this.x, box_y, this.blockSize - x_offset, this.blockSize + c, x_offset, 0, this.blockSize - x_offset, this.blockSize);
-		} else if (x + this.blockSize > this.x + this.w) { // last
+		} else if (x + this.blockSize > this.x + this.w) {
 			x_offset = this.x + this.w - x;
 			if (im) gr.DrawImage(im, x, y, x_offset, ih, 0, 0, x_offset, ih);
 			x_offset = this.x + this.w - box_x;
 			if (bor) gr.DrawImage(bor, box_x, box_y, x_offset, this.blockSize + c, 0, 0, x_offset, this.blockSize);
-		} else { // others
+		} else {
 			if (im) gr.DrawImage(im, x, y, iw, ih, 0, 0, iw, ih);
 			if (bor) gr.DrawImage(bor, box_x, box_y, this.blockSize, this.blockSize + c, 0, 0, this.blockSize, this.blockSize);
 		}
@@ -303,17 +301,17 @@ class FilmStrip {
 	drawVerticalStrip(gr, im, bor, box_x, box_y, x, y, ih, iw, imgStyle) {
 		const c = imgStyle == 2 ? 1 : 0;
 		let y_offset = 0;
-		if (y - this.y < 0) { // first
+		if (y - this.y < 0) {
 			y_offset = Math.abs(y - this.y);
 			if (im) gr.DrawImage(im, x, this.y, iw, ih - y_offset, 0, y_offset, iw, ih - y_offset);
 			y_offset = Math.abs(box_y - this.y);
 			if (bor) gr.DrawImage(bor, box_x, this.y, this.blockSize, this.blockSize - y_offset + c, 0, y_offset, this.blockSize, this.blockSize - y_offset);
-		} else if (y + this.blockSize > this.y + this.h) { // last
+		} else if (y + this.blockSize > this.y + this.h) {
 			y_offset = this.y + this.h - y;
 			if (im) gr.DrawImage(im, x, y, iw, y_offset, 0, 0, iw, y_offset);
 			y_offset = this.y + this.h - box_y;
 			if (bor) gr.DrawImage(bor, box_x, box_y, this.blockSize, y_offset + c, 0, 0, this.blockSize, y_offset);
-		} else { // others
+		} else {
 			if (im) gr.DrawImage(im, x, y, iw, ih, 0, 0, iw, ih);
 			if (bor) gr.DrawImage(bor, box_x, box_y, this.blockSize, this.blockSize + c, 0, 0, this.blockSize, this.blockSize);
 		}
@@ -386,7 +384,7 @@ class FilmStrip {
 		}
 		this.imageDebounce();
 	}
-	
+
 	getKey(pth) {
 		return (this.im_w * 100 + this.style.image[Number(ppt.artistView)] + pth);
 	}
@@ -394,7 +392,7 @@ class FilmStrip {
 	getLoadKey(pth) {
 		let key = '';
 		this.style.image.some(v => {
-			key = this.im_w * 100 + v + pth; // * 100 to fix occasional auto-fit clashes
+			key = this.im_w * 100 + v + pth;
 			const o = this.cache[key];
 			return o && o.img == 'called';
 		});
@@ -431,7 +429,7 @@ class FilmStrip {
 		const needExtraId = ppt.showFilmStrip && ppt.filmStripOverlay && img.isType('AnyBor');
 		const id = panel.style.showFilmStrip + panel.filmStripSize.t + panel.filmStripSize.r + panel.filmStripSize.b + panel.filmStripSize.l + ppt.filmStripPos;
 		return {
-			id: isNaN(id) ? Infinity : id, // stop NaN != NaN = true & too much recursion
+			id: isNaN(id) ? Infinity : id,
 			borId: needExtraId ? img.style.crop + img.isType('Border') : 0
 		}
 	}
@@ -543,7 +541,7 @@ class FilmStrip {
 			if (image) this.cacheIt(image, key, o.style);
 			else {
 				setTimeout(() => {
-					this.load_image_async(image_path); // try again some dnlded can fail to load: folder temp locked?
+					this.load_image_async(image_path);
 				}, 1500);
 			}
 		}
@@ -563,7 +561,7 @@ class FilmStrip {
 	scrollerType() {
 		return ppt.artistView ? art_scroller : cov_scroller;
 	}
-	
+
 	setFilmStripSize() {
 		panel.filmStripSize = !panel.style.showFilmStrip ? {
 			t: 0,
@@ -626,7 +624,7 @@ class FilmStrip {
 		this.max_sz = panel.w;
 		this.text_y = !panel.style.fullWidthHeading || ppt.img_only ? 0 : panel.text.t;
 		switch (ppt.filmStripPos) {
-			case 0: // top
+			case 0:
 				this.y = !filmStripOverlay ? (ppt.filmStripMargin == 2 ? ppt.borT : ppt.filmStripMargin == 4 ? ppt.textT : spacer) : panel.img.t + bor;
 				max_h = !filmStripOverlay ? panel.h - this.y : ppt.style == 0 || ppt.style == 2 ? panel.style.imgSize : panel.h - panel.img.t - panel.img.b - bor * 2;
 				this.x = !filmStripOverlay ? (ppt.filmStripMargin == 1 || ppt.filmStripMargin == 2 ? ppt.borL : ppt.filmStripMargin == 3 || ppt.filmStripMargin == 4 ? ppt.textL : spacer) : panel.img.l + bor;
@@ -650,7 +648,7 @@ class FilmStrip {
 				}
 				break;
 
-			case 1: { // right
+			case 1: {
 				const pad_r = ppt.filmStripMargin == 2 ? ppt.borR : ppt.filmStripMargin == 4 ? ppt.textR : spacer;
 				max_w = !filmStripOverlay ? panel.w - pad_r : ppt.style == 0 || ppt.style == 2 || ppt.style > 3 ? panel.w - panel.img.l - panel.img.r - bor * 2 : panel.style.imgSize - bor * 2;
 				this.y = !filmStripOverlay ? (this.text_y || (ppt.filmStripMargin == 1 || ppt.filmStripMargin == 2 ? ppt.borT : ppt.filmStripMargin == 3 || ppt.filmStripMargin == 4 ? ppt.textT : spacer)) : panel.img.t + bor;
@@ -676,7 +674,7 @@ class FilmStrip {
 				break;
 			}
 
-			case 2: { // bottom
+			case 2: {
 				const pad_b = ppt.filmStripMargin == 2 ? ppt.borB : ppt.filmStripMargin == 4 ? ppt.textB : spacer
 				max_h = !filmStripOverlay ? panel.h - pad_b : ppt.style == 0 || ppt.style == 2 || ppt.style > 3 ? panel.style.imgSize - bor * 2 : panel.h - panel.img.t - panel.img.b - bor * 2;
 				this.x = !filmStripOverlay ? (ppt.filmStripMargin == 1 || ppt.filmStripMargin == 2 ? ppt.borL : ppt.filmStripMargin == 3 || ppt.filmStripMargin == 4 ? ppt.textL : spacer) : panel.img.l + bor;
@@ -702,7 +700,7 @@ class FilmStrip {
 				break;
 			}
 
-			case 3: // left
+			case 3:
 				this.x = !filmStripOverlay ? (ppt.filmStripMargin == 2 ? ppt.borL : ppt.filmStripMargin == 4 ? ppt.textL : spacer) : panel.img.l + bor;
 				max_w = !filmStripOverlay ? panel.w - this.x : ppt.style == 0 || ppt.style == 2 || ppt.style > 3 ? panel.w - panel.img.l - panel.img.r - bor * 2 : panel.style.imgSize - bor * 2;
 				this.y = !filmStripOverlay ? (this.text_y || (ppt.filmStripMargin == 1 || ppt.filmStripMargin == 2 ? ppt.borT : ppt.filmStripMargin == 3 || ppt.filmStripMargin == 4 ? ppt.textT : spacer)) : panel.img.t + bor;

@@ -1,5 +1,4 @@
-﻿// INPUT BOX by Br3tt aka Falstaff (c)2013-2015
-
+﻿
 cInputbox = {
 	temp_gr: gdi.CreateImage(1, 1).GetGraphics(),
 	timer_cursor: false,
@@ -67,12 +66,10 @@ oInputbox = function (w, h, default_text, empty_text, textcolor, backcolor, bord
         } else {
             var DT = DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_CALCRECT | DT_END_ELLIPSIS;
         }
-        // draw bg
 		gr.SetSmoothingMode(0);
         if(this.bordercolor) gr.FillSolidRect(x-2,y+0,(this.w+4),this.h-0,this.bordercolor);
         if(this.backcolor) gr.FillSolidRect(x-1,y+1,(this.w+2),this.h-2,this.backcolor);
-		
-        // adjust offset to always see the cursor
+
         if(!this.drag && !this.select) {
             this.Cx = cInputbox.temp_gr.CalcTextWidth(this.text.substr(this.offset, this.Cpos - this.offset), this.font_search);
 			var text_length = this.text.length;
@@ -81,7 +78,6 @@ oInputbox = function (w, h, default_text, empty_text, textcolor, backcolor, bord
                 this.Cx = cInputbox.temp_gr.CalcTextWidth(this.text.substr(this.offset, this.Cpos - this.offset), this.font_search);
             }
         }
-        // draw selection
         if(this.SelBegin!=this.SelEnd) {
             this.select = true;
             this.CalcText();
@@ -104,19 +100,17 @@ oInputbox = function (w, h, default_text, empty_text, textcolor, backcolor, bord
             this.text_selected = "";
         }
 
-        // draw text
         if(this.text.length>0) {
             gr.GdiDrawText(this.text.substr(this.offset), this.font_search, this.textcolor, this.x, this.y, this.w, this.h, DT);
         } else if(!this.edit) {
             gr.GdiDrawText(this.empty_text, this.font_empty, this.textcolor, this.x, this.y, this.w, this.h, DT);
         }
-        // draw cursor
         if(this.edit && !this.select) this.drawcursor(gr);
     };
-    
+
     this.drawcursor = function (gr) {
         if(cInputbox.cursor_state) {
-			
+
             if(this.Cpos >= this.offset) {
                 this.Cx = this.GetCx(this.Cpos);
                 var x1 = this.x + this.Cx;
@@ -128,15 +122,15 @@ oInputbox = function (w, h, default_text, empty_text, textcolor, backcolor, bord
             }
         }
     }
-    
+
     this.repaint = function () {
 		eval(g_parentObjectName+".repaint()");
     }
-    
+
     this.CalcText = function () {
     	this.TWidth = cInputbox.temp_gr.CalcTextWidth(this.text.substr(this.offset), this.font_search);
     }
-    
+
     this.GetCx = function (pos) {
         if(pos >= this.offset) {
             var x = cInputbox.temp_gr.CalcTextWidth(this.text.substr(this.offset, pos - this.offset), this.font_search);
@@ -145,7 +139,7 @@ oInputbox = function (w, h, default_text, empty_text, textcolor, backcolor, bord
         }
         return x;
     }
-    
+
     this.GetCPos = function (x) {
         var tx = x - this.x;
         var pos = 0;
@@ -164,7 +158,6 @@ oInputbox = function (w, h, default_text, empty_text, textcolor, backcolor, bord
                 this.text = this.default_text;
             };
             this.edit = false;
-            // clear timer
             if(cInputbox.timer_cursor) {
                 window.ClearInterval(cInputbox.timer_cursor);
                 cInputbox.timer_cursor = false;
@@ -175,7 +168,7 @@ oInputbox = function (w, h, default_text, empty_text, textcolor, backcolor, bord
             this.resetCursorTimer();
         }
     }
-    
+
     this.resetCursorTimer = function() {
         if(cInputbox.timer_cursor) {
             window.ClearInterval(cInputbox.timer_cursor);
@@ -283,7 +276,6 @@ oInputbox = function (w, h, default_text, empty_text, textcolor, backcolor, bord
                     this.Cpos = tmp;
                     this.repaint();
                 }
-                // Set Mouse Cursor Style
 				if(this.hover || this.drag) {
 					g_cursor.setCursor(IDC_IBEAM,'inputbox');		
 				} else if(this.ibeam_set) {
@@ -313,7 +305,7 @@ oInputbox = function (w, h, default_text, empty_text, textcolor, backcolor, bord
                 break;
         };
     };
-    
+
     this.show_context_menu = function(x, y) {
         var idx;
         var _menu = window.CreatePopupMenu();
@@ -344,7 +336,7 @@ oInputbox = function (w, h, default_text, empty_text, textcolor, backcolor, bord
                     this.SelEnd = this.SelBegin;
                     this.text = this.text.slice(0, p1) + this.text.slice(p2);
                     this.CalcText();
-					
+
                     this.repaint();
 					gfunc();
                 }
@@ -358,7 +350,7 @@ oInputbox = function (w, h, default_text, empty_text, textcolor, backcolor, bord
                         this.text_selected = "";
                         this.Cpos = this.SelBegin;
                         this.SelEnd = this.SelBegin;
-                        
+
                         if(this.Cpos < this.text.length) {
                             this.text = this.text.slice(0, p1) + cInputbox.clipboard + this.text.slice(p2);
                         } else {
@@ -368,7 +360,7 @@ oInputbox = function (w, h, default_text, empty_text, textcolor, backcolor, bord
                         this.CalcText();
                         this.repaint();
                     } else {
-                        if(this.Cpos>0) { // cursor pos > 0
+                        if(this.Cpos>0) {
                             this.text = this.text.substring(0, this.Cpos) + cInputbox.clipboard + this.text.substring(this.Cpos, this.text.length);
                         } else {
                             this.text = cInputbox.clipboard + this.text.substring(this.Cpos, this.text.length);
@@ -389,7 +381,7 @@ oInputbox = function (w, h, default_text, empty_text, textcolor, backcolor, bord
         }
         _menu = undefined;
     }
-    
+
     this.on_key_down = function (vkey) {
         this.resetCursorTimer();
         var kmask = GetKeyboardMask();
@@ -403,7 +395,6 @@ oInputbox = function (w, h, default_text, empty_text, textcolor, backcolor, bord
             case VK_SHIFT:
                 break;
     		case VK_BACK:
-                //save text before update
                 this.stext = this.text;
     			if (this.edit) {
                     if(this.select) {
@@ -439,7 +430,6 @@ oInputbox = function (w, h, default_text, empty_text, textcolor, backcolor, bord
                 this.repaint();
     			break;
             case VK_DELETE:
-                //save text before update
                 this.stext = this.text;
     			if (this.edit) {
                     if(this.select) {
@@ -539,7 +529,7 @@ oInputbox = function (w, h, default_text, empty_text, textcolor, backcolor, bord
     	} else {
             switch(mask) {
                 case KMask.shift:
-                    if(vkey==VK_HOME) { // SHIFT + HOME
+                    if(vkey==VK_HOME) {
                         if (this.edit) {
                             if(!this.select) {
                                 this.anchor = this.Cpos;
@@ -567,7 +557,7 @@ oInputbox = function (w, h, default_text, empty_text, textcolor, backcolor, bord
                             this.repaint();
                         }
                     };
-                    if(vkey==VK_END) { // SHIFT + END
+                    if(vkey==VK_END) {
                         if (this.edit) {
                             if(!this.select) {
                                 this.anchor = this.Cpos;
@@ -594,11 +584,11 @@ oInputbox = function (w, h, default_text, empty_text, textcolor, backcolor, bord
                                 this.offset++;
                                 this.Cx = cInputbox.temp_gr.CalcTextWidth(this.text.substr(this.offset, this.Cpos - this.offset), this.font_search);
                             }
-              
+
                             this.repaint();
                         }
                     };
-                    if(vkey==VK_LEFT) { // SHIFT + KEY LEFT
+                    if(vkey==VK_LEFT) {
                         if (this.edit) {
                             if(!this.select) {
                                 this.anchor = this.Cpos;
@@ -629,7 +619,7 @@ oInputbox = function (w, h, default_text, empty_text, textcolor, backcolor, bord
                             this.repaint();
                         }
                     };
-                    if(vkey==VK_RIGHT) { // SHIFT + KEY RIGHT
+                    if(vkey==VK_RIGHT) {
                         if (this.edit) {
                             if(!this.select) {
                                 this.anchor = this.Cpos;
@@ -649,8 +639,7 @@ oInputbox = function (w, h, default_text, empty_text, textcolor, backcolor, bord
                                     this.Cpos++;
                                 }
                             }
-                            
-                            // handle scroll text on cursor selection
+
                             var tmp_x = this.GetCx(this.Cpos);
                             if(tmp_x > (this.w - this.right_margin)) {
                                 this.offset++;
@@ -660,7 +649,7 @@ oInputbox = function (w, h, default_text, empty_text, textcolor, backcolor, bord
                     };
                     break;
                 case KMask.ctrl:
-                    if(vkey==65) { // CTRL+A
+                    if(vkey==65) {
                         if(this.edit && this.text.length>0) {
                             this.SelBegin = 0;
                             this.SelEnd = this.text.length;
@@ -669,14 +658,13 @@ oInputbox = function (w, h, default_text, empty_text, textcolor, backcolor, bord
 							this.repaint();
                         }
                     };
-                    if(vkey==67) { // CTRL+C
+                    if(vkey==67) {
                         if(this.edit && this.select) {
                             cInputbox.doc.parentWindow.clipboardData.setData("Text", this.text_selected);
                         }
                     };
-                    if(vkey==88) { // CTRL+X
+                    if(vkey==88) {
                         if(this.edit && this.select) {
-                            //save text avant MAJ
                             this.stext = this.text;
                             cInputbox.doc.parentWindow.clipboardData.setData("Text", this.text_selected);
                             var p1 = this.SelBegin;
@@ -690,16 +678,15 @@ oInputbox = function (w, h, default_text, empty_text, textcolor, backcolor, bord
                             this.repaint();
                         }
                     };
-                    if(vkey==90) { // CTRL+Z (annulation saisie)
+                    if(vkey==90) {
                         if(this.edit) {
                             this.text = this.stext;
                             this.repaint();
                         }
                     };
-                    if(vkey==86) { // CTRL+V
+                    if(vkey==86) {
                         cInputbox.clipboard = cInputbox.doc.parentWindow.clipboardData.getData("Text");
                         if(this.edit && cInputbox.clipboard) {
-                            //save text avant MAJ
                             this.stext = this.text;
                             if(this.select) {
                                 var p1 = this.SelBegin;
@@ -717,7 +704,7 @@ oInputbox = function (w, h, default_text, empty_text, textcolor, backcolor, bord
                                 this.CalcText();
                                 this.repaint();
                             } else {
-                                if(this.Cpos>0) { // cursor pos > 0
+                                if(this.Cpos>0) {
                                     this.text = this.text.substring(0, this.Cpos) + cInputbox.clipboard + this.text.substring(this.Cpos, this.text.length);
                                 } else {
                                     this.text = cInputbox.clipboard + this.text.substring(this.Cpos, this.text.length);
@@ -731,11 +718,9 @@ oInputbox = function (w, h, default_text, empty_text, textcolor, backcolor, bord
                     break;
             }
         }
-        
-        // autosearch: has text changed after on_key or on_char ?
+
 		if(autovalidate) {
 			if(this.text != this.prev_text) {           
-				// launch timer to process the search
 				gfunc_launch_timer && clearTimeout(gfunc_launch_timer);
 				gfunc_launch_timer = setTimeout(function() {
 					gfunc();
@@ -756,7 +741,6 @@ oInputbox = function (w, h, default_text, empty_text, textcolor, backcolor, bord
     		this.repaint();
     	}
     	if (code > 31 && this.edit) {
-            //save text before update
             this.stext = this.text; 
     		if (this.select) {
     			var p1 = this.SelBegin;
@@ -788,10 +772,8 @@ oInputbox = function (w, h, default_text, empty_text, textcolor, backcolor, bord
             this.repaint();
     	}
 
-        // autosearch: has text changed after on_key or on_char ?
 		if(autovalidate) {
 			if(this.text != this.prev_text) {                      
-				// launch timer to process the search
 				gfunc_launch_timer && clearTimeout(gfunc_launch_timer);
 				gfunc_launch_timer = setTimeout(function() {
 					gfunc();
@@ -802,5 +784,5 @@ oInputbox = function (w, h, default_text, empty_text, textcolor, backcolor, bord
 			}
         }
     };
-    
+
 };

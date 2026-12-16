@@ -31,9 +31,9 @@ var properties = {
 }
 if(properties.single_click_action>1) properties.single_click_action=1;
 
-var track_infos_height = 88;
-var rating_height = 12;
-var TI_SPEC_GAP = 5;
+var track_infos_height = eolePx(88);
+var rating_height = eolePx(12);
+var TI_SPEC_GAP = eolePx(5);
 var track_infos_margin_top = 0;
 var visu_margin_left = 0;
 var g_genre_cache = null;
@@ -174,7 +174,7 @@ function SimpleButton(x, y, w, h, text, tooltip_text, fonClick, fonDbleClick, N_
     this.H_img = H_img;
 	this.tooltip_activated = false;
     this.tooltip_text = tooltip_text;
-	
+
     this.containXY = function (x, y) {
         return (this.x <= x) && (x <= this.x + this.w) && (this.y <= y) && (y <= this.y + this.h);
     }
@@ -305,7 +305,6 @@ function calculate_visu_margin_left(){
 		visu_margin_left = ww/2 - 2 - bar_margin;
 }
 
-
 function on_paint(gr) {
 	try {
 		if (typeof fw_sharedOn === 'function' && fw_sharedOn() &&
@@ -324,8 +323,6 @@ function on_paint(gr) {
 		eval(Update_Required_function);
 		Update_Required_function = "";
 	}
-	// draw background under playlist
-
 
 	if(!g_cover.isSetArtwork()) {
 		try{
@@ -338,7 +335,7 @@ function on_paint(gr) {
 	}
 	setButtonStates();
 	g_cover.draw(gr,0,0);
-	
+
 	drawAllButtons(gr);
 
 	var tiSpecH = tiSpecAreaHeight();
@@ -490,12 +487,12 @@ function lxRefresh() {
 function on_playback_stop(reason) {
 	tiSpecStop();
 	switch(reason) {
-	case 0: // user stop
-	case 1: // eof (e.g. end of playlist)
+	case 0:
+	case 1:
 		g_cover.refreshCurrent(false);
 		window.Repaint();
 		break;
-	case 2: // starting_another (only called on user action, i.e. click on next button)
+	case 2:
 		break;
 	};
 }
@@ -510,7 +507,6 @@ function on_visibility_changed(is_visible){
 	if(vis && fb.IsPlaying && !fb.IsPaused && properties.showSpectrum) tiSpecStart();
 	else tiSpecStop();
 }
-//=================================================// Drag'n'Drop Callbacks
 function on_drag_enter() {
 };
 
@@ -558,7 +554,6 @@ function on_drag_drop(action, x, y, mask) {
         },50);
 	}
 };
-//=================================================// Cover Tools
 oImageCache = function () {
     this.cachelist = Array();
     this.hit = function (metadb, is_playing) {
@@ -568,7 +563,6 @@ oImageCache = function () {
 		try{img = this.cachelist[g_cover.cachekey];}catch (e) {   }
 		if (typeof(img) == "undefined" || img == null && globalProperties.enableDiskCache ) {
 			cache_filename = check_cache(metadb, 0, g_cover.cachekey);
-			// load img from cache
 			if(cache_filename && !properties.disableCoverCache) {
 				img = load_image_from_cache_direct(cache_filename);
 				cover_path = cache_filename;
@@ -716,7 +710,7 @@ oCover = function() {
 			if(this.is_playing && properties.showVisualization) this.setVisualisationY();
 			return;
 		}
-		
+
 		if(isImage(img) && !globalProperties.loaded_covers2memory) g_image_cache.resetAll();
 		this.setArtwork(img,true,false,this.is_playing, metadb);
 	}
@@ -754,7 +748,7 @@ oCover = function() {
 
 		if(globalProperties.keepProportion) {
 			if(this.artwork.Height>=this.artwork.Width) {
-				
+
 				this.resize_ratio = this.artwork.Width / this.artwork.Height;
 				this.w_resized = this.h * this.resize_ratio;
 				this.h_resized = this.h;
@@ -813,7 +807,7 @@ oCover = function() {
 			var tiSpecReserve = (typeof tiSpecReserveHeight === 'function') ? tiSpecReserveHeight() : 0;
 			this.y = Math.round((wh-tiSpecReserve)/2-this.h_resized/2);
 		}
-		
+
 		if(!this.buttons_positioned){
 			positionButtons();
 			this.buttons_positioned = true;
@@ -1136,7 +1130,7 @@ function on_notify_data(name, info) {
 			var cachekey = process_cachekey(metadb);
 			g_image_cache.reset(cachekey);
 			if(cachekey==g_cover.cachekey)
-				g_cover.refresh(metadb[0], true); //g_cover.refresh, false, undefined, true, g_cover.isPlaying());
+				g_cover.refresh(metadb[0], true);
 		break;
 		case "cover_cache_finalized":
 			window.Repaint();
@@ -1234,7 +1228,6 @@ function on_notify_data(name, info) {
 	}
 }
 
-/* ======================= RATING AND TRACK INFO ========================== */
 TextBtn = function() {
 	this.setSize = function (x, y , w, h){
 		this.x = x;
@@ -1247,10 +1240,7 @@ TextBtn = function() {
 	}
 }
 var TextBtn_info = new TextBtn();
-/* ======================= RATING AND TRACK INFO END ========================== */
-/****************************************
- * DEFINE CLASS ButtonUI  for RATING
- *****************************************/
+
 function tiRatingResult(ret){
 	if(ret === false || ret === null || typeof ret === 'undefined' || ret === '') return false;
 	var n = Number(ret);
@@ -1479,13 +1469,14 @@ function oInfos() {
 	this.draw = function(gr, x, y) {
 		if(!this.metadb) return
 		this.y = y+track_infos_margin_top;
+    var tiPx = function (v) { var f = 1; try { f = eoleFactor(); } catch (eTiF) { f = 1; } return Math.round(v * f); };
 
 		if (properties.showRating) {
 			for (var i = 1; i < rbutton.length + 1; i++) {
-				rbutton[i - 1].Paint(gr, i, y+9);
+				rbutton[i - 1].Paint(gr, i, y+tiPx(9));
 			}
-			var text_y_adj = 18;
-		} else var text_y_adj = 2;
+			var text_y_adj = tiPx(18);
+		} else var text_y_adj = tiPx(2);
 
 		var double_row = (properties.doubleRowText && this.txt_line3 !="" && this.txt_line2 !="");
 
@@ -1493,21 +1484,21 @@ function oInfos() {
 			this.line1_width = gr.CalcTextWidth(this.txt_line1, g_font.plus5);
 			this.tooltip_line1 = (this.line1_width>this.txt_width);
 		}
-		gr.GdiDrawText(this.txt_line1, g_font.plus5, colors.normal_txt, this.x, this.y + (properties.showRating ? rbutton[0].height-10 : 5) + text_y_adj + (double_row?0:2), this.txt_width, 34, DT_CENTER | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX | DT_END_ELLIPSIS);
+		gr.GdiDrawText(this.txt_line1, g_font.plus5, colors.normal_txt, this.x, this.y + (properties.showRating ? rbutton[0].height-tiPx(10) : tiPx(5)) + text_y_adj + (double_row?0:tiPx(2)), this.txt_width, tiPx(34), DT_CENTER | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX | DT_END_ELLIPSIS);
 
 		var line2 = ((this.txt_line2 !="" && this.show_info) || double_row) ? this.txt_line2 : this.txt_line3;
 		if(this.line2_width<0) {
 			this.line2_width = gr.CalcTextWidth(line2, g_font.plus1);
 			this.tooltip_line2 = (this.line2_width>this.txt_width);
 		}
-		gr.GdiDrawText(line2, g_font.plus1, colors.faded_txt, this.x, this.y+(double_row?29:37)+text_y_adj, this.txt_width, 30, DT_CENTER | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX | DT_END_ELLIPSIS);
+		gr.GdiDrawText(line2, g_font.plus1, colors.faded_txt, this.x, this.y+(double_row?tiPx(29):tiPx(37))+text_y_adj, this.txt_width, tiPx(30), DT_CENTER | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX | DT_END_ELLIPSIS);
 
 		if(double_row) {
 			if(this.line3_width<0) {
 				this.line3_width = gr.CalcTextWidth(this.txt_line3, g_font.normal);
 				this.tooltip_line3 = (this.line3_width>this.txt_width);
 			}
-			gr.GdiDrawText(this.txt_line3, g_font.normal, colors.faded_txt, this.x, this.y+46+text_y_adj, this.txt_width, 30, DT_CENTER | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX | DT_END_ELLIPSIS);
+			gr.GdiDrawText(this.txt_line3, g_font.normal, colors.faded_txt, this.x, this.y+tiPx(46)+text_y_adj, this.txt_width, tiPx(30), DT_CENTER | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX | DT_END_ELLIPSIS);
 		}
     };
     this.onMouse = function (state, x, y, m) {
@@ -1698,7 +1689,7 @@ function draw_settings_menu(x,y){
 		_dble_click_menu.AppendMenuItem(MF_STRING, 4, "在所有面板显示正在播放");
 		_dble_click_menu.AppendMenuItem(MF_STRING, 5, "以完整/原始尺寸打开封面");
 		_dble_click_menu.AppendMenuItem(MF_STRING, 6, "打开所在文件夹");
-		_dble_click_menu.AppendMenuItem(MF_STRING, 7, "激活/退出迷你播放器");
+		_dble_click_menu.AppendMenuItem(MF_STRING, 7, "激活/退出迷你模式");
 		_dble_click_menu.AppendMenuItem(MF_STRING, 8, "编辑曲目属性");		
 		_dble_click_menu.CheckMenuRadioItem(3, 8, 3+properties.dble_click_action);
 		_dble_click_menu.AppendTo(_menu, MF_STRING, "双击操作");
@@ -1813,7 +1804,7 @@ function draw_settings_menu(x,y){
 										,''
 										,'第一行:##第二行:'
 										,customInfos_splitted[0]+'##'+customInfos_splitted[1]);
-		
+
 				window.Repaint();
 				break;				
 			case (idx == 20): 
@@ -1834,7 +1825,7 @@ function draw_settings_menu(x,y){
 function on_mouse_wheel(step, stepstrait, delta){
 	if(typeof(stepstrait) == "undefined" || typeof(delta) == "undefined") intern_step = step;
 	else intern_step = stepstrait/delta;
-	if(utils.IsKeyPressed(VK_CONTROL)) { // zoom all elements
+	if(utils.IsKeyPressed(VK_CONTROL)) {
 		var zoomStep = 1;
 		var previous = globalProperties.fontAdjustement;
 		if(!timers.mouseWheel) {
@@ -1902,9 +1893,7 @@ function get_images(){
 	images.pause_img = { glyph: 0xE769, size: 30, Width: 70, Height: 70, color: 'btns' };
 	images.random_img = { glyph: 0xE7AD, size: 30, Width: 68, Height: 68, color: 'btns' };
 	images.random_img_mini = { glyph: 0xE7AD, size: 23, Width: 68, Height: 68, color: 'btns' };
-	
 
-	
 	images.play_img = { glyph: 0xE768, size: 26, Width: 70, Height: 70, color: 'btns' };
 
 	var gb;
@@ -1950,7 +1939,7 @@ function on_init(){
 	on_layout_change();
 	initbutton();
 	if(fb.IsPlaying) on_playback_new_track(fb.GetNowPlaying());
-	else g_infos.on_item_focus_change(-1,-1,-1,fb.GetFocusItem()); //g_cover.getArtwork(fb.GetFocusItem(), false);
+	else g_infos.on_item_focus_change(-1,-1,-1,fb.GetFocusItem());
 	if(fb.IsPlaying) g_cover.getArtwork(fb.GetNowPlaying(), true, plman.PlayingPlaylist);
 	else g_cover.getArtwork(fb.GetFocusItem(), false, plman.ActivePlaylist);
 	if(fb.IsPlaying && !fb.IsPaused && properties.showSpectrum) tiSpecStart();
@@ -2255,14 +2244,14 @@ function tiSpecBarCount() {
 	return c;
 }
 function tiSpecAreaHeight() {
-	if (!properties.showSpectrum || !wh || wh < 120) return 0;
+	if (!properties.showSpectrum || !wh || wh < eolePx(120)) return 0;
 	var infoH = trackinfostext_state.isActive() ? track_infos_height + (properties.showRating ? rating_height : 0) : 0;
 	var room = wh - infoH - TI_SPEC_GAP;
-	if (room < 90) return 0;
-	var h = tiSpecHeightProp > 0 ? tiSpecHeightProp : Math.round(wh * 0.18);
-	h = Math.max(28, Math.min(56, h));
-	if (h > room - 60) h = room - 60;
-	if (h < 24) return 0;
+	if (room < eolePx(90)) return 0;
+	var h = tiSpecHeightProp > 0 ? eolePx(tiSpecHeightProp) : Math.round(wh * 0.18);
+	h = Math.max(eolePx(28), Math.min(eolePx(56), h));
+	if (h > room - eolePx(60)) h = room - eolePx(60);
+	if (h < eolePx(24)) return 0;
 	return h;
 }
 function tiSpecReserveHeight() {

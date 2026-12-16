@@ -16,12 +16,10 @@
   var TIMEOUT = 14000;
   var TTL = 7 * 24 * 3600 * 1000;
 
-  
   var FIELDS = ['title', 'artist', 'album', 'date', 'genre',
                 'track', 'disc', 'albumartist', 'composer', 'copyright',
                 'classical', 'cover'];
 
-  
   function txt(s) {
     return String(s == null ? '' : s).trim();
   }
@@ -30,7 +28,6 @@
     return String(s == null ? '' : s).replace(/<[^>]+>/g, '').trim();
   }
 
-  
   function normKey(s) {
     s = String(s == null ? '' : s);
     s = s.replace(/[\uFF01-\uFF5E]/g, function (c) {
@@ -43,7 +40,6 @@
     return s;
   }
 
-  
   function versionTag(s) {
     var m = String(s == null ? '' : s).match(/[\(\（\[\【]([^\)\）\]\】]{1,24})[\)\）\]\】]/g);
     return m ? m.join(' ').toLowerCase() : '';
@@ -59,7 +55,6 @@
     return false;
   }
 
-  
   function sim(a, b) {
     var x = normKey(a), y = normKey(b);
     if (!x || !y) return 0;
@@ -83,7 +78,6 @@
       .filter(Boolean);
   }
 
-  
   function artistSim(a, b) {
     var A = artistListOf(a), B = artistListOf(b), best = 0;
     if (!A.length || !B.length) return 0;
@@ -96,10 +90,6 @@
     return best;
   }
 
-  /* ======================================================================
-     1. HTML → JSON
-     ====================================================================== */
-  
   function scriptJson(html, id) {
     var want = id.replace(/[:.]/g, '\\$&');
     var re = new RegExp('<script[^>]*\\bid\\s*=\\s*["\']?' + want + '["\']?[^>]*>([\\s\\S]*?)<\\/script>', 'i');
@@ -116,7 +106,6 @@
     return scriptJson(html, 'schema:music-album');
   }
 
-  
   function collectArrays(root, pred) {
     var out = [];
     (function walk(o) {
@@ -142,7 +131,6 @@
     return isFinite(n) && n > 0 ? n : 0;
   }
 
-  
   function isoSeconds(s) {
     var m = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(String(s || '').trim());
     if (!m) return 0;
@@ -171,7 +159,6 @@
     return String(t);
   }
 
-  
   function parseSearch(html) {
     var d = serialized(html);
     var songs = [], albums = [];
@@ -211,7 +198,6 @@
     return { songs: songs, albums: albums };
   }
 
-  
   function parseAlbum(html) {
     var d = serialized(html);
     var ld = ldAlbum(html) || {};
@@ -243,7 +229,6 @@
     }
     tracks.sort(function (a, b) { return (a.disc - b.disc) || (a.track - b.track); });
 
-    
     if (!tracks.length) {
       var lt = Array.isArray(ld.tracks) ? ld.tracks : [];
       for (var j = 0; j < lt.length; j++) {
@@ -302,7 +287,6 @@
     };
   }
 
-  
   function clsArt(it) {
     var t = '';
     try { t = (it && it.artwork && it.artwork.template) || ''; } catch (e) { t = ''; }
@@ -349,7 +333,6 @@
       });
     }
 
-    
     var totals = Object.create(null), seen = Object.create(null);
     for (var j = 0; j < tracks.length; j++) {
       var w = tracks[j].work;
@@ -387,7 +370,6 @@
                    '交响', '奏鸣', '协奏', '四重奏', '五重奏', '安魂', '歌剧', '序曲',
                    '前奏', '赋格', '康塔塔', '弥撒', '清唱剧', '夜曲', '练习曲', '组曲', '变奏'];
 
-  
   function looksClassical(album) {
     if (!album) return false;
     var g = txt(album.genre).toLowerCase();
@@ -404,7 +386,6 @@
     return false;
   }
 
-  
   function pickClassicalTrack(cls, t, album) {
     var list = (cls && cls.tracks) || [];
     if (!list.length) return null;
@@ -435,7 +416,6 @@
     return u;
   }
 
-  
   var mem = Object.create(null);
   var inflight = Object.create(null);
   var chain = Promise.resolve();
@@ -526,7 +506,6 @@
     return m ? m[1] : '';
   }
 
-  
   function absoluteUrl(base, loc) {
     var l = txt(loc);
     if (!l) return '';
@@ -572,7 +551,6 @@
     });
   }
 
-  
   function queue(task) {
     var p = chain.then(function () {
       var wait = Math.max(0, GAP - (Date.now() - lastAt));
@@ -601,7 +579,6 @@
     return p;
   }
 
-  
   function search(term) {
     var q = txt(term);
     if (!q) return Promise.resolve({ songs: [], albums: [] });
@@ -632,7 +609,6 @@
     });
   }
 
-  
   var clsMiss = Object.create(null);
   var CLS_MISS_TTL = 30 * 60 * 1000;
 
@@ -662,7 +638,6 @@
     });
   }
 
-  
   function pickSong(cands, track) {
     var tTitle = txt(track && track.title);
     var tArtist = txt(track && track.artist);
@@ -685,7 +660,6 @@
     return best;
   }
 
-  
   function pickTrack(album, cand, track) {
     var list = (album && album.tracks) || [];
     if (!list.length) return null;
@@ -708,7 +682,6 @@
     return bestScore >= 0.8 ? best : null;
   }
 
-  
   function lookup(track, opt) {
     opt = opt || {};
     var want = opt.fields && opt.fields.length ? opt.fields : [];
@@ -753,7 +726,6 @@
           if (on('composer') && t.composer) fields.COMPOSER = t.composer;
           if (on('copyright') && album.copyright) fields.COPYRIGHT = album.copyright;
 
-          
           if (ct && ct.work) {
             fields.WORK = ct.work;
             fields.SHOWMOVEMENT = '1';
@@ -784,7 +756,6 @@
           };
         }
 
-        
         if (!on('classical') || !looksClassical(album)) return finish(null, null);
         return classicalAlbum(cand.albumId).then(function (cls) {
           return finish(cls, pickClassicalTrack(cls, t, album));

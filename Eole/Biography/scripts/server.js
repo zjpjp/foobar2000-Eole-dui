@@ -72,8 +72,6 @@ class Server {
 		this.setLanguage();
 	}
 
-	// Methods
-
 	checkNotFound() {
 		if (!$.file(this.notFound)) $.save(this.notFound, JSON.stringify([{
 			'name': 'update',
@@ -109,7 +107,7 @@ class Server {
 
 	createImgDlFile() {
 		const n = `${cfg.storageFolder}foo_lastfm_img.vbs`
-		
+
 		if (!$.file(n)) {
 			const dl_im = 'If (WScript.Arguments.Count <> 2) Then\r\nWScript.Quit\r\nEnd If\r\n\r\nurl = WScript.Arguments(0)\r\nfile = WScript.Arguments(1)\r\n\r\nSet objFSO = Createobject("Scripting.FileSystemObject")\r\nIf objFSO.Fileexists(file) Then\r\nSet objFSO = Nothing\r\nWScript.Quit\r\nEnd If\r\n\r\nSet objXMLHTTP = CreateObject("MSXML2.XMLHTTP")\r\nobjXMLHTTP.open "GET", url, false\r\nobjXMLHTTP.send()\r\n\r\nIf objXMLHTTP.Status = 200 Then\r\nSet objADOStream = CreateObject("ADODB.Stream")\r\nobjADOStream.Open\r\nobjADOStream.Type = 1\r\nobjADOStream.Write objXMLHTTP.ResponseBody\r\nobjADOStream.Position = 0\r\nobjADOStream.SaveToFile file\r\nobjADOStream.Close\r\nSet objADOStream = Nothing\r\nEnd If\r\n\r\nSet objFSO = Nothing\r\nSet objXMLHTTP = Nothing';
 			$.save(n, dl_im, false);
@@ -196,7 +194,7 @@ class Server {
 
 	download(force, art, alb, name) {
 		this.getBio(force, art, 0);
-		if (name == 'bio_lookUpItem') this.getBio(force, art, 1); // am bio direct
+		if (name == 'bio_lookUpItem') this.getBio(force, art, 1);
 		this.getRev(force, art, alb, force == 2 ? true : false);
 	}
 
@@ -215,7 +213,7 @@ class Server {
 
 	format(n) {
 		n = n.replace(/<P><\/P>/gi, '').replace(/<p[^>]*>/gi, '').replace(/\r/g, '').replace(/\n/g, '').replace(/<\/p>/gi, '\r\n\r\n').replace(/<br>/gi, '\r\n');
-		while (n != (n = n.replace(/<[^<>]*>/g, ''))); // handle nested tags: https://blog.stevenlevithan.com/archives/reverse-recursive-pattern (works with abc test in post)
+		while (n != (n = n.replace(/<[^<>]*>/g, '')));
 		return n.replace(/&amp(;|)/g, '&').replace(/&quot(;|)/g, '"').replace(/&#39(;|)/g, "'").replace(/&gt(;|)/g, '>').replace(/&nbsp(;|)/g, '').replace(/^ +/gm, '').replace(/^\s+|\s+$/g, '');
 	}
 
@@ -224,10 +222,10 @@ class Server {
 		let artist_done = false;
 		let new_artist = stndBio ? name.artist(art.focus, true) : art.arr[art.ix].name;
 		if (new_artist == this.artist && !force || new_artist == '') artist_done = true; else this.artist = new_artist;
-		
+
 		const album = name.album(art.focus, true);
 		let title = name.title(art.focus, true);
-		
+
 		let supCache = false;
 		if (!stndBio) supCache = cfg.supCache && !lib.inLibrary(0, this.artist);
 
@@ -300,7 +298,7 @@ class Server {
 						}
 					}
 
-					if (stndBio && cfg.photoLimit && !panel.lock) { // purge imgToRecycle
+					if (stndBio && cfg.photoLimit && !panel.lock) {
 						let j = this.imgToRecycle.length;
 						while (j--) {
 							if (this.imgToRecycle[j].a != name.artist(true) && this.imgToRecycle[j].a != name.artist(false)) {
@@ -342,7 +340,7 @@ class Server {
 		}
 	}
 
-	getCover(force, alb) { // stndAlb
+	getCover(force, alb) {
 		const handle = $.handle(alb.focus, true);
 		if (!handle) return;
 		const g_img = utils.GetAlbumArtV2(handle, 0, false);
@@ -352,7 +350,7 @@ class Server {
 		let lfm_cov;
 
 		switch (sw) {
-			case 1: { // cover
+			case 1: {
 				const cov = panel.getPth('cov', alb.focus, 'server');
 				if (this.done(this.albumArtist + ' - ' + this.album + ' ' + this.auto_corr + ' ' + cov.pth, this.exp) && !force) return;
 				if (img.chkPths([cov.pth], '', 2)) return;
@@ -361,7 +359,7 @@ class Server {
 				lfm_cov.search(this.albumArtist, this.album, false, cov.fo, cov.pth, this.albm, force, false);
 				break;
 			}
-			case 0: { // rev_img
+			case 0: {
 				const rev_img = panel.getPth('img', alb.focus, this.albumArtist, this.album);
 				if (this.done(this.albumArtist + ' - ' + this.album + ' ' + this.auto_corr + ' ' + rev_img.pth, this.exp) && !force) return;
 				if (img.chkPths([rev_img.pth, panel.getPth('cov', alb.focus).pth], '', 2)) return;
@@ -386,7 +384,7 @@ class Server {
 		return r;
 	}
 
-	getRev(force, art, alb, onlyForceLfm) { // also gets bios that depend on rev
+	getRev(force, art, alb, onlyForceLfm) {
 		const stndAlb = !alb.ix || alb.ix + 1 > alb.arr.length;
 		const new_album_id = stndAlb ? $.eval(cfg.tf.albumArtist + cfg.tf.album, alb.focus, true) : alb.arr[alb.ix].artist + alb.arr[alb.ix].album;
 		const new_composition_id = stndAlb ? $.eval(cfg.tf.albumArtist + cfg.tf.composition, alb.focus, true) : '';
@@ -460,7 +458,7 @@ class Server {
 				setTimeout(() => {
 				const dl_am_comp = new DldAllmusicRev;
 					dl_am_comp.init(server.url.am + 'compositions/' + encodeURIComponent(amWork + (!va ? ' ' + amAlbumArtist : '')), 'https://allmusic.com', amWork, amAlbumArtist, artiste, va, dn_type, am_rev.fo, am_comp.pth, am_bio.fo, am_bio.pth, art, force);
-				}, 3200); // throttle
+				}, 3200);
 			}
 		}
 
@@ -469,7 +467,7 @@ class Server {
 			const lfmRev = $.open(lfm_rev.pth);
 			const custRev = lfmRev.includes('Custom Review');
 
-			if (this.expired(lfm_rev.pth, this.exp, '', lfmRev, 1) && !custRev || force == 2 && !custRev || force == 1) { // force == 2: identifies newlang: upd if !custRev; force == 1: user force from menu
+			if (this.expired(lfm_rev.pth, this.exp, '', lfmRev, 1) && !custRev || force == 2 && !custRev || force == 1) {
 				const lfm_alb = new LfmAlbum(() => lfm_alb.onStateChange());
 				lfm_alb.search(this.albumArtist, this.album, true, lfm_rev.fo, lfm_rev.pth, '', force, false);
 			}
@@ -489,7 +487,7 @@ class Server {
 					setTimeout(() => {
 						const wiki_alb = new DldWikipedia(() => wiki_alb.onStateChange());
 						wiki_alb.search(0, wikiAlbumArtist.toLowerCase() != cfg.va.toLowerCase() ? wikiAlbumArtist : 'Various Artists', wikiAlbum, wikiAlbum, wikiTitle, wikiStnd ? 1 : '!stndAlb', wiki_rev.fo, wiki_rev.pth, alb.focus, force);
-					}, 1200); // wait for mbid & Qid
+					}, 1200);
 				}
 			}
 
@@ -507,12 +505,12 @@ class Server {
 				setTimeout(() => {
 					const wk_comp = new DldWikipedia(() => wk_comp.onStateChange());
 					wk_comp.search(0, wikiAlbumArtist.toLowerCase() != cfg.va.toLowerCase() ? wikiAlbumArtist : 'Various Artists', wikiWork, wikiAlbum, wikiTitle, wikiStnd ? 2 : '!stndComp', wiki_comp.fo, wiki_comp.pth, alb.focus, force);
-				}, 3600); // wait for mbid & Qid & limit call frequency
+				}, 3600);
 			}
 		}
 	}
 
-	getRevImg(a, l, pe, fe, force) { // !stndAlb
+	getRevImg(a, l, pe, fe, force) {
 		if (!force) {
 			if (this.done(a + ' - ' + l + ' ' + this.auto_corr + ' ' + fe, this.exp)) return;
 			const lfm_cov = new LfmAlbum(() => lfm_cov.onStateChange());
@@ -540,8 +538,8 @@ class Server {
 				break;
 			case 'fuzzyset':
 				li.forEach(v => {
-					const fuzzySet = FuzzySet([v[prop]], false); // (arr, [useLevenshtein])
-					v.score = fuzzySet.get(item, 0, 0) ? fuzzySet.get(item, 0, 0)[0][0] : 0;  // (value, [default], [minScore]) [0][0]: [0] arr of results for 1st item -> [0] index of score in arr
+					const fuzzySet = FuzzySet([v[prop]], false);
+					v.score = fuzzySet.get(item, 0, 0) ? fuzzySet.get(item, 0, 0)[0][0] : 0;
 				});
 				break;
 			case 'levenshtein':
@@ -576,7 +574,7 @@ class Server {
 				setTimeout(() => {
 					const dl_am_trk = new DldAllmusicRev;
 					dl_am_trk.init(server.url.am + 'songs/' + encodeURIComponent(amTrk + ' ' + amArtist), 'https://allmusic.com', amTrk, amArtist, amArtist, false, 'track', amTracks.fo, amTracks.pth, am_bio.fo, am_bio.pth, [], tr.force);
-				}, 1600); // throttle
+				}, 1600);
 			}
 		}
 
@@ -601,22 +599,22 @@ class Server {
 				setTimeout(() => {
 					const dl_wiki_track = new DldWikipedia(() => dl_wiki_track.onStateChange());
 					dl_wiki_track.search(0, wikiArtist, wikiTrk, wikiAlbum, wikiTrk, 3, wikiTracks.fo, wikiTracks.pth, tr.focus, tr.force);
-				}, 2400); // wait for mbid & Qid & limit call frequency
+				}, 2400);
 			}
 		}
 	}
-	
+
 	match(p_a, p_release, list, type, wikipedia, force) {
 		let a = p_a.toLowerCase();
 		let i = 0;
 		let rel = p_release.toLowerCase();
-		for (i = 0; i < list.length; i++) { // simple match
+		for (i = 0; i < list.length; i++) {
 			if (rel == (list[i].title || 'N/A').toLowerCase() && a == (list[i].artist || 'N/A').toLowerCase()) return i;
 		}
 
 		a = $.removeDiacritics(this.tidy(p_a, true));
 		rel = $.removeDiacritics(this.tidy(p_release, true));
-		for (i = 0; i < list.length; i++) { // strip match
+		for (i = 0; i < list.length; i++) {
 			list[i].rel = $.removeDiacritics(this.tidy(list[i].title || 'N/A', true));
 			list[i].art = $.removeDiacritics(this.tidy(list[i].artist || 'N/A', true));
 			if (rel == list[i].rel && a == list[i].art) return i;
@@ -698,7 +696,7 @@ class Server {
 		const keys = Object.keys(this.urlRequested);
 		const now = Date.now();
 		keys.forEach(v => {
-			if (now - this.urlRequested[v] > 300000) { // keep for 5 min
+			if (now - this.urlRequested[v] > 300000) {
 				delete this.urlRequested[v];
 			}
 		});
@@ -711,9 +709,9 @@ class Server {
 	}
 }
 
-const damerauLevenshtein=(t,e,n={})=>{const h='insWeight'in n?n.insWeight:1,l='delWeight'in n?n.delWeight:1,g='subWeight'in n?n.subWeight:1,r=!('useDamerau'in n)||n.useDamerau;let i=[];if(0===t.length)return e.length*h;if(0===e.length)return t.length*l;for(let e=0;e<=t.length;e+=1)i[e]=[],i[e][0]=e*l;for(let t=0;t<=e.length;t+=1)i[0][t]=t*h;for(let n=1;n<=t.length;n+=1)for(let s=1;s<=e.length;s+=1){let a=g;t.charAt(n-1)===e.charAt(s-1)&&(a=0);const c=i[n-1][s]+l,u=i[n][s-1]+h,o=i[n-1][s-1]+a;let f=c;if(u<f&&(f=u),o<f&&(f=o),r&&n>1&&s>1&&t.charAt(n-1)===e.charAt(s-2)&&t.charAt(n-2)===e.charAt(s-1)){const t=i[n-2][s-2]+a;t<f&&(f=t)}i[n][s]=f}return 1-i[t.length][e.length]/(t.length>e.length?t.length:e.length)} // handles tranpositions (most noticeable on short items) else same as levenshtein (5 * faster than FuzzySet ~0.005ms/run) https://github.com/mrshu/node-weighted-damerau-levenshtein
+const damerauLevenshtein=(t,e,n={})=>{const h='insWeight'in n?n.insWeight:1,l='delWeight'in n?n.delWeight:1,g='subWeight'in n?n.subWeight:1,r=!('useDamerau'in n)||n.useDamerau;let i=[];if(0===t.length)return e.length*h;if(0===e.length)return t.length*l;for(let e=0;e<=t.length;e+=1)i[e]=[],i[e][0]=e*l;for(let t=0;t<=e.length;t+=1)i[0][t]=t*h;for(let n=1;n<=t.length;n+=1)for(let s=1;s<=e.length;s+=1){let a=g;t.charAt(n-1)===e.charAt(s-1)&&(a=0);const c=i[n-1][s]+l,u=i[n][s-1]+h,o=i[n-1][s-1]+a;let f=c;if(u<f&&(f=u),o<f&&(f=o),r&&n>1&&s>1&&t.charAt(n-1)===e.charAt(s-2)&&t.charAt(n-2)===e.charAt(s-1)){const t=i[n-2][s-2]+a;t<f&&(f=t)}i[n][s]=f}return 1-i[t.length][e.length]/(t.length>e.length?t.length:e.length)}
 
-const FuzzySet=(t,e,r,n)=>{const i={};t=t||[],i.gramSizeLower=r||2,i.gramSizeUpper=n||3,i.useLevenshtein='boolean'!=typeof e||e,i.exactSet={},i.matchDict={},i.items={};const h=(t,e)=>{if(null===t&&null===e)throw'Trying to compare two null values';if(null===t||null===e)return 0;const r=((t,e)=>{const r=[];let n,i;for(let h=0;h<=e.length;h++)for(let o=0;o<=t.length;o++)i=h&&o?t.charAt(o-1)===e.charAt(h-1)?n:Math.min(r[o],r[o-1],n)+1:h+o,n=r[o],r[o]=i;return r.pop()})(t=String(t),e=String(e));return t.length>e.length?1-r/t.length:1-r/e.length},o=/[^a-zA-Z0-9\u00C0-\u00FF, ]+/g,s=(t,e)=>{const r={},n=function(t,e){e=e||2;let r='-'+t.toLowerCase().replace(o,'')+'-',n=e-r.length,i=[];if(n>0)for(let t=0;t<n;++t)r+='-';for(let t=0;t<r.length-e+1;++t)i.push(r.slice(t,t+e));return i}(t,e=e||2);let i=0;for(;i<n.length;++i)n[i]in r?r[n[i]]+=1:r[n[i]]=1;return r};i.get=function(t,e,r){void 0===r&&(r=.33);const n=this._get(t,r);return n||void 0===e?n:e},i._get=function(t,e){for(let r=this.gramSizeUpper;r>=this.gramSizeLower;--r){const n=this.__get(t,r,e);if(n&&n.length>0)return n}return null},i.__get=function(t,e,r){let n,i,o,a,c,l=this._normalizeStr(t),u={},f=s(l,e),g=this.items[e],m=0;for(n in f)if(i=f[n],m+=Math.pow(i,2),n in this.matchDict)for(o=0;o<this.matchDict[n].length;++o)a=this.matchDict[n][o][0],c=this.matchDict[n][o][1],a in u?u[a]+=i*c:u[a]=i*c;if((t=>{for(let e in t)if(t.hasOwnProperty(e))return!1;return!0})(u))return null;let p,S=Math.sqrt(m),z=[];for(let t in u)p=u[t],z.push([p/(S*g[t][0]),g[t][1]]);const w=function(t,e){return t[0]<e[0]?1:t[0]>e[0]?-1:0};if(z.sort(w),this.useLevenshtein){var _=[],x=Math.min(50,z.length);for(o=0;o<x;++o)_.push([h(z[o][1],l),z[o][1]]);(z=_).sort(w)}return _=[],z.forEach(t=>{t[0]>=r&&_.push([t[0],this.exactSet[t[1]]])}),_},i.add=function(t){if(this._normalizeStr(t)in this.exactSet)return!1;let e=this.gramSizeLower;for(;e<this.gramSizeUpper+1;++e)this._add(t,e)},i._add=function(t,e){const r=this._normalizeStr(t),n=this.items[e]||[],i=n.length;n.push(0);let h,o,a=s(r,e),c=0;for(h in a)o=a[h],c+=Math.pow(o,2),h in this.matchDict?this.matchDict[h].push([i,o]):this.matchDict[h]=[[i,o]];const l=Math.sqrt(c);n[i]=[l,r],this.items[e]=n,this.exactSet[r]=t},i._normalizeStr=function(t){if('[object String]'!==Object.prototype.toString.call(t))throw'Must use a string as argument to FuzzySet functions';return t.toLowerCase()},i.length=function(){let t,e=0;for(t in this.exactSet)this.exactSet.hasOwnProperty(t)&&(e+=1);return e},i.isEmpty=function(){for(let t in this.exactSet)if(this.exactSet.hasOwnProperty(t))return!1;return!0},i.values=function(){let t,e=[];for(t in this.exactSet)this.exactSet.hasOwnProperty(t)&&e.push(this.exactSet[t]);return e};let a=i.gramSizeLower;for(;a<i.gramSizeUpper+1;++a)i.items[a]=[];for(a=0;a<t.length;++a)i.add(t[a]);return i} // best for items longer than a few words: used w/o levenshtein to help identify similar words and handle variously named compositions: may perform less well than other methods if few words (0.025ms/run) https://github.com/Glench/fuzzyset.js
+const FuzzySet=(t,e,r,n)=>{const i={};t=t||[],i.gramSizeLower=r||2,i.gramSizeUpper=n||3,i.useLevenshtein='boolean'!=typeof e||e,i.exactSet={},i.matchDict={},i.items={};const h=(t,e)=>{if(null===t&&null===e)throw'Trying to compare two null values';if(null===t||null===e)return 0;const r=((t,e)=>{const r=[];let n,i;for(let h=0;h<=e.length;h++)for(let o=0;o<=t.length;o++)i=h&&o?t.charAt(o-1)===e.charAt(h-1)?n:Math.min(r[o],r[o-1],n)+1:h+o,n=r[o],r[o]=i;return r.pop()})(t=String(t),e=String(e));return t.length>e.length?1-r/t.length:1-r/e.length},o=/[^a-zA-Z0-9\u00C0-\u00FF, ]+/g,s=(t,e)=>{const r={},n=function(t,e){e=e||2;let r='-'+t.toLowerCase().replace(o,'')+'-',n=e-r.length,i=[];if(n>0)for(let t=0;t<n;++t)r+='-';for(let t=0;t<r.length-e+1;++t)i.push(r.slice(t,t+e));return i}(t,e=e||2);let i=0;for(;i<n.length;++i)n[i]in r?r[n[i]]+=1:r[n[i]]=1;return r};i.get=function(t,e,r){void 0===r&&(r=.33);const n=this._get(t,r);return n||void 0===e?n:e},i._get=function(t,e){for(let r=this.gramSizeUpper;r>=this.gramSizeLower;--r){const n=this.__get(t,r,e);if(n&&n.length>0)return n}return null},i.__get=function(t,e,r){let n,i,o,a,c,l=this._normalizeStr(t),u={},f=s(l,e),g=this.items[e],m=0;for(n in f)if(i=f[n],m+=Math.pow(i,2),n in this.matchDict)for(o=0;o<this.matchDict[n].length;++o)a=this.matchDict[n][o][0],c=this.matchDict[n][o][1],a in u?u[a]+=i*c:u[a]=i*c;if((t=>{for(let e in t)if(t.hasOwnProperty(e))return!1;return!0})(u))return null;let p,S=Math.sqrt(m),z=[];for(let t in u)p=u[t],z.push([p/(S*g[t][0]),g[t][1]]);const w=function(t,e){return t[0]<e[0]?1:t[0]>e[0]?-1:0};if(z.sort(w),this.useLevenshtein){var _=[],x=Math.min(50,z.length);for(o=0;o<x;++o)_.push([h(z[o][1],l),z[o][1]]);(z=_).sort(w)}return _=[],z.forEach(t=>{t[0]>=r&&_.push([t[0],this.exactSet[t[1]]])}),_},i.add=function(t){if(this._normalizeStr(t)in this.exactSet)return!1;let e=this.gramSizeLower;for(;e<this.gramSizeUpper+1;++e)this._add(t,e)},i._add=function(t,e){const r=this._normalizeStr(t),n=this.items[e]||[],i=n.length;n.push(0);let h,o,a=s(r,e),c=0;for(h in a)o=a[h],c+=Math.pow(o,2),h in this.matchDict?this.matchDict[h].push([i,o]):this.matchDict[h]=[[i,o]];const l=Math.sqrt(c);n[i]=[l,r],this.items[e]=n,this.exactSet[r]=t},i._normalizeStr=function(t){if('[object String]'!==Object.prototype.toString.call(t))throw'Must use a string as argument to FuzzySet functions';return t.toLowerCase()},i.length=function(){let t,e=0;for(t in this.exactSet)this.exactSet.hasOwnProperty(t)&&(e+=1);return e},i.isEmpty=function(){for(let t in this.exactSet)if(this.exactSet.hasOwnProperty(t))return!1;return!0},i.values=function(){let t,e=[];for(t in this.exactSet)this.exactSet.hasOwnProperty(t)&&e.push(this.exactSet[t]);return e};let a=i.gramSizeLower;for(;a<i.gramSizeUpper+1;++a)i.items[a]=[];for(a=0;a<t.length;++a)i.add(t[a]);return i}
 
-class Levenshtein{constructor(){this.peq=new Uint32Array(65536)}myers_32(t,e){const h=t.length,r=e.length,n=1<<h-1;let o=-1,l=0,s=h,c=r;for(;c--;)this.peq[e.charCodeAt(c)]=0;for(c=h;c--;)this.peq[t.charCodeAt(c)]|=1<<c;for(c=0;c<r;c++){let t=this.peq[e.charCodeAt(c)];const h=t|l;(l|=~((t|=(t&o)+o^o)|o))&n&&s++,(o&=t)&n&&s--,o=o<<1|~(h|(l=l<<1|1)),l&=h}return s}myers_x(t,e){const h=e.length,r=t.length,n=[],o=[],l=Math.ceil(h/32),s=Math.ceil(r/32);let c=r;for(let t=0;t<l;t++)o[t]=-1,n[t]=0;let i=0;for(;i<s-1;i++){let l=0,s=-1;const a=32*i,g=Math.min(32,r-a);let f=h;for(;f--;)this.peq[e.charCodeAt(f)]=0;for(f=a;f<a+g;f++)this.peq[t.charCodeAt(f)]|=1<<f;c=r;for(let t=0;t<h;t++){const h=this.peq[e.charCodeAt(t)],r=o[t/32|0]>>>t%32&1,c=n[t/32|0]>>>t%32&1,i=h|l,a=((h|c)&s)+s^s|h|c;let g=l|~(a|s),f=s&a;g>>>31^r&&(o[t/32|0]^=1<<t%32),f>>>31^c&&(n[t/32|0]^=1<<t%32),s=(f=f<<1|c)|~(i|(g=g<<1|r)),l=g&i}}let a=0,g=-1;const f=32*i,p=Math.min(32,r-f);let q=h;for(;q--;)this.peq[e.charCodeAt(q)]=0;for(q=f;q<f+p;q++)this.peq[t.charCodeAt(q)]|=1<<q;c=r;for(let t=0;t<h;t++){const h=this.peq[e.charCodeAt(t)],l=o[t/32|0]>>>t%32&1,s=n[t/32|0]>>>t%32&1,i=h|a,f=((h|s)&g)+g^g|h|s;let p=a|~(f|g),q=g&f;c+=p>>>r%32-1&1,c-=q>>>r%32-1&1,p>>>31^l&&(o[t/32|0]^=1<<t%32),q>>>31^s&&(n[t/32|0]^=1<<t%32),g=(q=q<<1|s)|~(i|(p=p<<1|l)),a=p&i}return c}get(t,e){if(t.length<e.length){const h=e;e=t,t=h}return 1-(0===e.length?t.length:t.length<=32?this.myers_32(t,e):this.myers_x(t,e))/(t.length>e.length?t.length:e.length)}} // fastest (12 * faster than FuzzySet ~0.002ms/run) https://github.com/ka-weihe/fastest-levenshtein
+class Levenshtein{constructor(){this.peq=new Uint32Array(65536)}myers_32(t,e){const h=t.length,r=e.length,n=1<<h-1;let o=-1,l=0,s=h,c=r;for(;c--;)this.peq[e.charCodeAt(c)]=0;for(c=h;c--;)this.peq[t.charCodeAt(c)]|=1<<c;for(c=0;c<r;c++){let t=this.peq[e.charCodeAt(c)];const h=t|l;(l|=~((t|=(t&o)+o^o)|o))&n&&s++,(o&=t)&n&&s--,o=o<<1|~(h|(l=l<<1|1)),l&=h}return s}myers_x(t,e){const h=e.length,r=t.length,n=[],o=[],l=Math.ceil(h/32),s=Math.ceil(r/32);let c=r;for(let t=0;t<l;t++)o[t]=-1,n[t]=0;let i=0;for(;i<s-1;i++){let l=0,s=-1;const a=32*i,g=Math.min(32,r-a);let f=h;for(;f--;)this.peq[e.charCodeAt(f)]=0;for(f=a;f<a+g;f++)this.peq[t.charCodeAt(f)]|=1<<f;c=r;for(let t=0;t<h;t++){const h=this.peq[e.charCodeAt(t)],r=o[t/32|0]>>>t%32&1,c=n[t/32|0]>>>t%32&1,i=h|l,a=((h|c)&s)+s^s|h|c;let g=l|~(a|s),f=s&a;g>>>31^r&&(o[t/32|0]^=1<<t%32),f>>>31^c&&(n[t/32|0]^=1<<t%32),s=(f=f<<1|c)|~(i|(g=g<<1|r)),l=g&i}}let a=0,g=-1;const f=32*i,p=Math.min(32,r-f);let q=h;for(;q--;)this.peq[e.charCodeAt(q)]=0;for(q=f;q<f+p;q++)this.peq[t.charCodeAt(q)]|=1<<q;c=r;for(let t=0;t<h;t++){const h=this.peq[e.charCodeAt(t)],l=o[t/32|0]>>>t%32&1,s=n[t/32|0]>>>t%32&1,i=h|a,f=((h|s)&g)+g^g|h|s;let p=a|~(f|g),q=g&f;c+=p>>>r%32-1&1,c-=q>>>r%32-1&1,p>>>31^l&&(o[t/32|0]^=1<<t%32),q>>>31^s&&(n[t/32|0]^=1<<t%32),g=(q=q<<1|s)|~(i|(p=p<<1|l)),a=p&i}return c}get(t,e){if(t.length<e.length){const h=e;e=t,t=h}return 1-(0===e.length?t.length:t.length<=32?this.myers_32(t,e):this.myers_x(t,e))/(t.length>e.length?t.length:e.length)}}
 const levenshtein = new Levenshtein;

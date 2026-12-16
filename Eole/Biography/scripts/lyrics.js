@@ -12,8 +12,6 @@ class Lyrics {
 		this.timestamps = /(\s*)\[(\d{1,2}:|)\d{1,2}:\d{2}(]|\.\d{1,3}])(\s*)/g;
 	}
 
-	// Methods
-
 	advanceHighLighted() {
 		this.newHighlighted = true;
 		this.scroll = 0;
@@ -85,7 +83,7 @@ class Lyrics {
 						gr.DrawString(lyric.content, font, ui.col.dropShadow, this.x - this.dropNegativeShadowLevel, line_y, this.w + 1, this.lineHeight + 1, this.alignCenter);
 						gr.DrawString(lyric.content, font, ui.col.dropShadow, this.x, line_y - this.dropNegativeShadowLevel, this.w + 1, this.lineHeight + 1, this.alignCenter);
 					}
-					
+
 					gr.DrawString(lyric.content, font, ui.col.dropShadow, this.x + this.dropShadowLevel, line_y + this.dropShadowLevel, this.w + 1, this.lineHeight + 1, this.alignCenter);
 				}
 				col = line_y >= this.top ? lyric.highlight ? blendIn : i == this.locus - 1 ? blendOut : bottomLine ? fadeBot : ui.col.text : fadeTop;
@@ -185,7 +183,7 @@ class Lyrics {
 		}
 		this.alignCenter = StringFormat(1, 1);
 		this.alignRight = StringFormat(2, 1);
-		
+
 		this.init = true;
 		this.lineHeight = !ppt.largerSyncLyricLine ? ui.font.lyrics_h + 4 * $.scale : ui.font.lyrics_h * 1.33;
 		this.arc1 = Math.max(1, Math.floor((this.lineHeight + 1) / 2));
@@ -219,7 +217,7 @@ class Lyrics {
 		this.h = panel.lines_drawn * ui.font.main_h + this.lineHeight * 2 - fadeHeight * 2;
 		const linesDrawn = Math.floor(this.h / this.lineHeight);
 		const oddNumLines = linesDrawn % 2;
-		
+
 		this.locusOffset = this.h / 2 - (oddNumLines ? this.lineHeight / 2 : this.lineHeight);
 		this.top = this.locusOffset - this.lineHeight * (Math.floor(linesDrawn / 2) - (oddNumLines ? 1 : 2)) + this.y;
 		this.bot = Math.round(this.top + this.lineHeight * (linesDrawn - 3));
@@ -336,7 +334,7 @@ class Lyrics {
 		const id = this.lyrics[this.locus].id;
 		if (this.type.synced) this.lyrics.forEach(v => {if (v.id == id) v.highlight = true});
 	}
-	
+
 	showlyric(y, top) {
 		return y >= top && y + this.lineHeight * 2 <= this.h + top;
 	}

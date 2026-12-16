@@ -9,7 +9,7 @@ class Buttons {
 		this.fbv1 = fb.Version.startsWith('1');
 		this.traceBtn = false;
 		this.transition;
-		
+
 		this.flag = {
 			x: panel.heading.x,
 			h: Math.round(ui.font.heading_h * 0.56)
@@ -113,8 +113,6 @@ class Buttons {
 		this.setSbarIcon();
 		this.createImages('all');
 	}
-
-	// Methods
 
 	check(refresh) {
 		if (!refresh) {
@@ -227,7 +225,6 @@ class Buttons {
 		}
 		if (n == 'all' || n == 'lookUp') {
 			this.lookUp.col = $.toRGB(ui.col.text);
-			// Vector lookup icons have stable dimensions without FontAwesome installed.
 			this.lookUp.sz = Math.max(12, Math.round(18 * this.lookUp.scale / 100));
 		}
 	}
@@ -395,7 +392,7 @@ class Buttons {
 			}
 			this.cur = null;
 			return null;
-		} // btn hidden, ignore
+		}
 		if (this.cur === hover_btn) {
 			if (this.cur && this.cur.name == 'heading') {
 				const new_tt = hover_btn.tiptext();
@@ -409,7 +406,7 @@ class Buttons {
 		if (this.cur) {
 			this.cur.cs('normal');
 			this.transition.start();
-		} // return prev btn to normal state
+		}
 		if (hover_btn && !(hover_btn.down && hover_btn.type < 6)) {
 			hover_btn.cs('hover');
 			if (this.tooltip.show && hover_btn.tiptext && !lDn) hover_btn.tt.show(hover_btn.tiptext());
@@ -428,7 +425,7 @@ class Buttons {
 			this.scr.x1 = panel.sbar.x;
 			this.scr.yUp1 = Math.round(panel.sbar.y);
 			this.scr.yDn1 = Math.round(panel.sbar.y + panel.sbar.h - ui.sbar.but_h);
-				
+
 			if (ppt.sbarType != 2) {
 				this.scr.x1 -= 1;
 				this.scr.x2 = (ui.sbar.but_h - ui.sbar.but_w) / 2;
@@ -741,8 +738,6 @@ class Btn {
 		this.state = 'normal';
 	}
 
-	// Methods
-
 	cs(state) {
 		this.state = state;
 		if (state === 'down' || state === 'normal') this.tt.clear();
@@ -761,7 +756,7 @@ class Btn {
 			case 7:
 				this.drawLookUp(gr);
 				break;
-			case 8: // summary doesn't draw
+			case 8:
 				break;
 			default:
 				this.drawScrollBtn(gr);
@@ -933,8 +928,6 @@ class Tooltip {
 		this.tt_timer = new TooltipTimer();
 	}
 
-	// Methods
-
 	clear() {
 		this.tt_timer.stop(this.id);
 	}
@@ -965,8 +958,6 @@ class TooltipTimer {
 		this.delay_timer;
 		this.tt_caller = undefined;
 	}
-
-	// Methods
 
 	forceStop() {
 		but.tt('');
@@ -1006,8 +997,6 @@ class Transition {
 		this.items = items;
 		this.transition_timer = null;
 	}
-
-	// Methods
 
 	start() {
 		const hover_in_step = 0.2;

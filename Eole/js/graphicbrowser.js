@@ -41,7 +41,13 @@ var brw = null;
 var g_scrollbar = null;
 var repaint_main = true,repaint_main1 = true,repaint_main2 = true;
 var scroll_ = 0, scroll = 0;
-var scroll_tick_last = 0;    
+var scroll_anim_from = 0;
+var scroll_anim_to = 0;
+var scroll_anim_clock = 0;
+var scroll_anim_dur = 333;
+var GB_SCROLL_STEP_ROWS = 1;
+var GB_SCROLL_DURATION = 500;
+var GB_SCROLL_STEP_DURATION = Math.round(GB_SCROLL_DURATION * 2 / 3);    
 var g_end = 0;
 var g_thumb_order = [];
 var THUMB_CACHE_MAX = 120;
@@ -52,7 +58,6 @@ var g_last = 0;
 var rowSelection = null;
 var g_dragA = false, g_dragR = false, g_dragC = false;
 var g_dragA_idx = -1;
-// playlist panel variables
 var g_drag_timer = false;
 var g_dragup_timer = false;
 var g_dragup_flash = false;
@@ -81,7 +86,6 @@ var x_previous_lbtn_up=0;
 var y_previous_lbtn_up=0;
 var already_saved=false;
 
-//=================================================// Properties
 var properties = {
 	panelName: 'graphicbrowser',
 	tf_crc_artist: null,
@@ -139,7 +143,7 @@ var properties = {
     TFgrouping_populate: "%album artist% ^^ %album%",
     TFsorting: window.GetProperty("主面板·媒体库排序格式", ""),
     TFsorting_default: window.GetProperty("主面板·媒体库默认排序格式(备用)", ""),
-    TFtitle: "%artist% ^^ [%discnumber%.] ^^ %tracknumber% ^^ %title% ^^ $if2(" + (globalProperties.use_ratings_file_tags ? "$meta(rating)" : "%rating%") + ",0) ^^ $if(%length%,%length_seconds%,'ON AIR')",
+    TFtitle: "%artist% ^^ [%discnumber%.] ^^ %tracknumber% ^^ %title% ^^ $if2(" + (globalProperties.use_ratings_file_tags ? "$meta(rating)" : "%rating%") + ",0) ^^ $if(%length%,%length_seconds%,'" + EOLE_LIVE_TEXT + "')",
     TFbitrate: "$if2(%bitrate% kbit,'')",
     TFcodec: "$if2(%codec%,'')",
     TFplaycount: "$if2(%play_counter%,$if2(%play_count%,0)) plays",
@@ -147,7 +151,6 @@ var properties = {
 	TFshowlistReduced: "[%discnumber%]",
     TFgroupinfos: "%genre% ^^ %date% ^^ %discnumber%",
     TFgroupinfoscustom: "%album artist% ^^ %album% ^^ %genre% ^^ %date% ^^ %discnumber%",
-    smooth_scroll_value: window.GetProperty("主面板·平滑滚动强度(0=关闭)", 0.5),
     smooth_expand_value: window.GetProperty("曲目列表·平滑展开强度(0=关闭)", 0.3),
 	smooth_expand_default_value:0.3,
     globalFontAdjustement: window.GetProperty("全局·字体调整", 0),
@@ -187,7 +190,6 @@ var properties = {
 	groupCustomSecondRowTF: window.GetProperty("主面板·媒体库自定义分组第二行格式", ""),
 }
 properties.show2linesCustomTag_tf = fb.TitleFormat(properties.show2linesCustomTag);
-properties.smooth_scroll_value = properties.smooth_scroll_value < 0 ? 0 : properties.smooth_scroll_value > 0.9 ? 0.9 : properties.smooth_scroll_value;
 properties.smooth_expand_value = properties.smooth_expand_value < 0 ? 0 : properties.smooth_expand_value > 0.9 ? 0.9 : properties.smooth_expand_value;
 
 function setShowInLibrary(){
@@ -299,7 +301,6 @@ var cover = {
 };
 var cover_path = new RegExp("(artwork)|(cover)|(scan)|(image)");
 var avoidShowNowPlaying = false;
-// ---------------------------------------------------------------------- // Objects
 var g_filterbox = null;
 
 oPlaylistHistory = function() {
@@ -367,7 +368,6 @@ oPlaylistHistory = function() {
 }
 
 oFilterBox = function() {
-	// inputbox variables
 	this.w = 0;
 	this.h = 0;
 	this.paddingLeft = eolePx(30);
@@ -376,7 +376,7 @@ oFilterBox = function() {
 	this.isActive = false;
 	this.filtered_tracks_count = 0;
 	this.filtered_tracks_time = 0;
-	
+
 	this.images = {
 		search_icon: null,
         resetIcon_off: null,
@@ -455,7 +455,7 @@ oFilterBox = function() {
 
 		this.inputbox.text.length > 0
 			? this.reset_bt.draw(gr, this.x+2+this.btn_left_margin, this.y+10, 255)
-			: this.search_bt.draw(gr, this.x+this.btn_left_margin, this.y+Math.round(this.h/2-this.images.search_icon.Height/2)+1, 255); // 放大镜字形墨迹重心高于中文，由 -1 改 +1（净下移2px）与输入框文字对齐
+			: this.search_bt.draw(gr, this.x+this.btn_left_margin, this.y+Math.round(this.h/2-this.images.search_icon.Height/2)+1, 255);
 
 		this.inputbox.draw(gr, this.x+this.paddingLeft+this.btn_left_margin, this.y+this.paddingTop, 0, 0);
 	};
@@ -549,6 +549,7 @@ oFilterBox = function() {
 		}
 		scroll && (scroll_ = brw.rowHeight*2);
 		scroll = 0;
+		gbScrollStop();
 		g_headerbar.setDisplayedInfo();
 		brw.rowsCount = Math.ceil(brw.groups_draw.length / brw.totalColumns);
 		g_scrollbar.setCursor(brw.totalRowsVis*brw.rowHeight, brw.rowHeight*brw.rowsCount + g_showlist.h, scroll_);
@@ -639,13 +640,11 @@ oPlaylistManager = function (parentObjName) {
 		else
 			gr.GdiDrawText("发送到...", g_font.plus1, colors.normal_txt, this.x+20, this.y+17, this.w-20, this.headerHeight, DT_VCENTER | DT_NOPREFIX);
 
-        // if drag over playlist header => add items to a new playlist
          if((g_dragA || g_dragR) && this.ishoverHeader) {
 			gr.FillSolidRect(this.x+1, this.y+6, this.w-2, eoleFontPx(g_fsize)*3, colors.pm_hover_row_bg);
         } else if(g_dragup_flash && g_flash_idx == -99) {
            gr.FillSolidRect(this.x+1, this.y, this.w-2, eoleFontPx(g_fsize)*3, colors.pm_hover_row_bg);
         }
-        // draw playlists items (rows)
         var count = 0;
         for(var i = 0; i < this.totalPlaylists; i++) {
             if(this.playlists[i].type==2) {
@@ -668,7 +667,6 @@ oPlaylistManager = function (parentObjName) {
                     g_dragup_flashescounter = 0;
                     g_dragup_timer = true;
                     g_flash_idx = -99;
-                    // add dragged tracks to the target playlist
                     var new_pl_idx = plman.PlaylistCount;
                     plman.CreatePlaylist(new_pl_idx, "");
                     plman.InsertPlaylistItems(new_pl_idx, 0, brw.groups[g_dragA_idx].pl, false);
@@ -681,7 +679,6 @@ oPlaylistManager = function (parentObjName) {
                     g_dragup_flashescounter = 0;
                     g_dragup_timer = true;
                     g_flash_idx = -99;
-                    // add dragged tracks to the target playlist
                     var new_pl_idx = plman.PlaylistCount;
                     plman.CreatePlaylist(new_pl_idx, "");
                     plman.InsertPlaylistItems(new_pl_idx, 0, plman.GetPlaylistSelectedItems(brw.getSourcePlaylist()), false);
@@ -808,13 +805,12 @@ oPlaylistItem = function (id, name, parentObjName) {
 
         case "up":
             if(this.ishover) {
-				
+
                 if(g_dragA) {
                     g_drag_timer = false;
                     g_flash_idx = this.id;
                     g_dragup_flashescounter = 0;
                     g_dragup_timer = true;
-                    // add dragged tracks to the target playlist
                     plman.InsertPlaylistItems(this.id, plman.PlaylistItemCount(this.id),brw.groups[g_dragA_idx].pl, false);
                     g_dragA = false;
                     g_dragA_idx = -1;
@@ -824,7 +820,6 @@ oPlaylistItem = function (id, name, parentObjName) {
                     g_flash_idx = this.id;
                     g_dragup_flashescounter = 0;
                     g_dragup_timer = true;
-                    // add dragged tracks to the target playlist
                     plman.InsertPlaylistItems(this.id, plman.PlaylistItemCount(this.id),plman.GetPlaylistSelectedItems(brw.getSourcePlaylist()), false);
                     g_dragR = false;
                     g_dragR_metadb = null;
@@ -883,7 +878,7 @@ oRow = function(metadb,itemIndex) {
 			if (_lxi.artist) Tags[0] = _lxi.artist;
 			if (_lxi.title) Tags[3] = _lxi.title;
 		}
-		
+
 		this.artist = Tags[0];
 		if(this.artist=="?") this.artist="未知艺术家";
 		this.discnumber = Tags[1];
@@ -917,7 +912,7 @@ oRow = function(metadb,itemIndex) {
 		var select_start = this.tracknumber > 9 ? 4: 0;
 		var text_height = properties.show2lines ? Math.ceil(this.h/2) : this.h;
 		var text_y = properties.show2lines ? this.y+3 : this.y;
-			
+
 		if((properties.showArtistName || (properties.TFgrouping!="" && properties.TFgrouping.indexOf("artist%")==-1) || (this.artist!=brw.groups[g_showlist.idx].artist && this.artist!="未知艺术家"))) this.artist_text = this.artist;
 		else this.artist_text = "";
 
@@ -940,16 +935,16 @@ oRow = function(metadb,itemIndex) {
 			var total_size=this.w-3+select_start-track_gradient_size;
 			var elapsed_seconds = g_seconds;
 			var ratio = elapsed_seconds/this.length_seconds;
-			if(this.length=="ON AIR") {
+			if(this.length==EOLE_LIVE_TEXT) {
 				var current_size = track_gradient_size+total_size;
-				duration = 'ON AIR';
+				duration = EOLE_LIVE_TEXT;
 			} else var current_size = track_gradient_size+Math.round(total_size*ratio);
 			if(isNaN(current_size) || current_size<0) current_size = track_gradient_size+total_size;
 		}
 		if(typeof brw.max_duration_length == 'undefined' || brw.max_duration_length==0) brw.max_duration_length = gr.CalcTextWidth("00:00:00", g_font.normal);
-		
+
 		var length_w = duration.length*brw.max_duration_length/8+30;
-		
+
 		image0 = gb_playing_glyph0;
 		image1 = gb_playing_glyph1;
 
@@ -957,12 +952,10 @@ oRow = function(metadb,itemIndex) {
 		else var color_selected = g_showlist.showlist_selected_grad2;
 			if(this.isSelected) {
 			if(!(g_showlist.rows_[this.itemIndex-1] && g_showlist.rows_[this.itemIndex-1].isSelected) || this.isFirstRow) {
-				//top
 				gr.FillGradRect(this.x+20-track_gradient_size, this.y, track_gradient_size, 1, 0, g_showlist.showlist_selected_grad1,  color_selected, 1.0);
 				gr.FillGradRect(this.x+20+this.w+5-(track_gradient_size*2), this.y, track_gradient_size, 1, 0, color_selected, g_showlist.showlist_selected_grad1, 1.0);
 				gr.FillSolidRect(this.x+20, this.y, this.w+5-(track_gradient_size*2), 1, color_selected);
 			}
-			//bottom
 			gr.FillGradRect(this.x+20-track_gradient_size, this.y+this.h-1, track_gradient_size, 1, 0, g_showlist.showlist_selected_grad1, color_selected, 1.0);
 			gr.FillGradRect(this.x+20+this.w+5-(track_gradient_size*2), this.y+this.h-1, track_gradient_size, 1, 0, color_selected, g_showlist.showlist_selected_grad1, 1.0);
 			gr.FillSolidRect(this.x+20, this.y+this.h-1, this.w+5-(track_gradient_size*2), 1, color_selected);
@@ -973,18 +966,18 @@ oRow = function(metadb,itemIndex) {
 			gr.DrawRect(this.x+9, y-3, this.w+1, this.h-1, 1.0, g_showlist.g_color_flash_rectline);
 		}
 		if (isPlaying && properties.drawProgressBar && !(properties.AlbumArtProgressbar) && (cNowPlaying.flashescounter<5 || !cNowPlaying.flashEnable)) {
-			gr.FillGradRect(this.x+20-track_gradient_size, y-3, (track_gradient_size>current_size+6)?current_size+6:track_gradient_size, this.h, 0, g_showlist.progressbar_color_bg_off, g_showlist.progressbar_color_bg_on, 1.0); //grad bg
-			gr.FillSolidRect(this.x+20, y-3, current_size-7, this.h, g_showlist.progressbar_color_bg_on); //solid bg
+			gr.FillGradRect(this.x+20-track_gradient_size, y-3, (track_gradient_size>current_size+6)?current_size+6:track_gradient_size, this.h, 0, g_showlist.progressbar_color_bg_off, g_showlist.progressbar_color_bg_on, 1.0);
+			gr.FillSolidRect(this.x+20, y-3, current_size-7, this.h, g_showlist.progressbar_color_bg_on);
 
-			gr.FillGradRect(this.x+20-track_gradient_size, y-3, (track_gradient_size>current_size+6)?current_size+6:track_gradient_size, 1, 0, g_showlist.progressbar_linecolor2, g_showlist.progressbar_linecolor1, 1.0); //grad top
-			gr.FillSolidRect(this.x+20, y-3, current_size-7, 1, g_showlist.progressbar_linecolor1); //line top
-			if(!g_showlist.light_bg) gr.FillSolidRect(this.x+20-track_gradient_size, y-4, current_size-5+track_gradient_size, 1, g_showlist.progressbar_color_shadow); //horizontal top shadow
+			gr.FillGradRect(this.x+20-track_gradient_size, y-3, (track_gradient_size>current_size+6)?current_size+6:track_gradient_size, 1, 0, g_showlist.progressbar_linecolor2, g_showlist.progressbar_linecolor1, 1.0);
+			gr.FillSolidRect(this.x+20, y-3, current_size-7, 1, g_showlist.progressbar_linecolor1);
+			if(!g_showlist.light_bg) gr.FillSolidRect(this.x+20-track_gradient_size, y-4, current_size-5+track_gradient_size, 1, g_showlist.progressbar_color_shadow);
 
-			gr.FillGradRect(this.x+20-track_gradient_size, y-4+this.h, (track_gradient_size>current_size+6)?current_size+6:track_gradient_size, 1, 0, g_showlist.progressbar_linecolor2, g_showlist.progressbar_linecolor1, 1.0); //grad bottom
-			gr.FillSolidRect(this.x+20, y-4+this.h, current_size-7, 1, g_showlist.progressbar_linecolor1); //line bottom
-			gr.FillSolidRect(this.x+current_size+12, y-2, 1, this.h-2, g_showlist.progressbar_linecolor1);	//vertical line
-			gr.FillSolidRect(this.x+current_size+13, y-4, 2, this.h+1, g_showlist.progressbar_color_shadow);	//vertical shadow
-			gr.FillSolidRect(this.x+20-track_gradient_size, y-3+this.h, current_size-5+track_gradient_size, 2, g_showlist.progressbar_color_shadow);	//horizontal bottom shadow
+			gr.FillGradRect(this.x+20-track_gradient_size, y-4+this.h, (track_gradient_size>current_size+6)?current_size+6:track_gradient_size, 1, 0, g_showlist.progressbar_linecolor2, g_showlist.progressbar_linecolor1, 1.0);
+			gr.FillSolidRect(this.x+20, y-4+this.h, current_size-7, 1, g_showlist.progressbar_linecolor1);
+			gr.FillSolidRect(this.x+current_size+12, y-2, 1, this.h-2, g_showlist.progressbar_linecolor1);
+			gr.FillSolidRect(this.x+current_size+13, y-4, 2, this.h+1, g_showlist.progressbar_color_shadow);
+			gr.FillSolidRect(this.x+20-track_gradient_size, y-3+this.h, current_size-5+track_gradient_size, 2, g_showlist.progressbar_color_shadow);
 		}
 
 		if (properties.showRating && ((properties.showRatingSelected && this.isSelected) || (properties.showRatingRated && this.rating>0) || (!properties.showRatingSelected && !properties.showRatingRated))) {
@@ -1041,7 +1034,7 @@ oRow = function(metadb,itemIndex) {
 			} else {
 				this.ToolTipText += "\n"+this.secondLine;
 			}
-			
+
 		} else this.showToolTip = false;
 
         gr.GdiDrawText(duration, g_font.plus1, g_showlist.colorSchemeText, this.x + this.w - length_w, text_y, length_w, text_height, DT_RIGHT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
@@ -1065,7 +1058,7 @@ oRow = function(metadb,itemIndex) {
 					if(isImage(_pbWall3) && _pbWall3.Width > 0) {
 						pt.DrawImage(_pbWall3, 10, 0, this.w, this.h, 0, 0, _pbWall3.Width, this.h);
 					}
-					pt.FillSolidRect (10, 0, this.w, this.h, pbOverlayCol);  //solid bg
+					pt.FillSolidRect (10, 0, this.w, this.h, pbOverlayCol);
 					pt.GdiDrawText(elapsed_seconds%2==0 ? gb_playing_glyph0 : gb_playing_glyph1,
 						gb_playing_glyph_font, colors.albumartprogressbar_txt,
 						12, text_y-this.y+Math.round((text_height-16)/2), 24, 16,
@@ -1088,7 +1081,6 @@ oRow = function(metadb,itemIndex) {
 					gr.GdiDrawText(this.playcount_text, g_font.min1, colors.albumartprogressbar_txt, tx + this.title_length + this.artist_length, text_y, current_size-this.tracknumber_w+2 - this.title_length- this.artist_length, text_height, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX);
 				}
         }
-		// rating Stars
 		if(properties.showRating && this.rating_length>0 && ((properties.showRatingSelected && this.isSelected) || (properties.showRatingRated && this.rating>0) || (!properties.showRatingSelected && !properties.showRatingRated))) {
 			var rating = (this.ishover_rating && this.hover_rating>-1) ? this.hover_rating : this.rating;
 			ratingDrawGlyphs(gr, this.rating_x, this.y+rating_vpadding, this.rating_length, text_height-rating_vpadding*(properties.show2lines?1:2), rating, g_showlist.rating_icon_on, g_showlist.rating_icon_off);
@@ -1142,7 +1134,6 @@ oRow = function(metadb,itemIndex) {
 							plman.SetPlaylistFocusItem(brw.getSourcePlaylist(), playlistTrackId);
 							this.isSelected = true;
 						};
-						// check if rating to update ?
 						if(!g_dragR && this.ishover_rating) {
 							var l_rating = ratingStarFromX(x, this.rating_x, this.rating_length);
 							if(l_rating > 0) {
@@ -1266,7 +1257,6 @@ oRow = function(metadb,itemIndex) {
 						g_tooltip.Deactivate();
 						g_dragR_metadb = g_showlist.selected_row;
 						g_plmanager.isOpened = true;
-						// rebuild playlists list
 						g_plmanager.setPlaylistList();
 						if(this.sourceX > this.x + Math.round(this.w/2)) {
 							g_plmanager.side = "right";
@@ -1326,7 +1316,7 @@ oShowList = function(parentPanelName) {
     this.playing_row_y = 0;
     this.playing_row_w = 0;
     this.playing_row_h = 0;
-	
+
     this.playing_row_x = 0;
     this.playing_row_y = 0;
     this.playing_row_w = 0;
@@ -1355,15 +1345,15 @@ oShowList = function(parentPanelName) {
 	this.cover_y = -1;
 	this.links = {
 		album : new SimpleButton(0, 0, 0, 0, "albumLink", "显示此专辑", function () {
-			scroll = scroll_ = 0;
+			scroll = scroll_ = 0; gbScrollStop();
 			quickSearch(g_showlist.pl[0],"album");
 		},false,false,false,ButtonStates.normal,255),
 		artist : new SimpleButton(0, 0, 0, 0, "artistLink", "显示此艺术家的全部", function () {
-			scroll = scroll_ = 0;
+			scroll = scroll_ = 0; gbScrollStop();
 			quickSearch(g_showlist.pl[0],"artist");
 		},false,false,false,ButtonStates.normal,255),
 		genre : new SimpleButton(0, 0, 0, 0, "genreLink", "显示此流派的全部", function () {
-			scroll = scroll_ = 0;
+			scroll = scroll_ = 0; gbScrollStop();
 			quickSearch(g_showlist.pl[0],"genre");
 		},false,false,false,ButtonStates.normal,255),
 	}
@@ -1556,7 +1546,6 @@ oShowList = function(parentPanelName) {
 
 		if(!this.close_bt) {
 			var gb;
-			// *** Close button ***
 			this.big_CloseButton = false;
 			this.closeTracklist_off = gdi.CreateImage(18, 18);
 			gb = this.closeTracklist_off.GetGraphics();
@@ -1716,12 +1705,12 @@ oShowList = function(parentPanelName) {
 				var hoverLink_save = this.isHoverLink;
 				var hoverCover_save = this.isHoverCover;
 				this.close_bt.checkstate("move", x, y);
-			
+
 				this.isHoverLink = -1;
 				this.isHoverCover = (this.cover_x>=0 && x>this.cover_x && x<this.cover_x+this.coverRealSize && y>this.cover_y && y<this.cover_y+this.coverRealSize);
 				if(this.isHoverCover) this.play_bt.changeState(ButtonStates.hover);
 				else if(this.play_bt.state == ButtonStates.hover) this.play_bt.changeState(ButtonStates.normal);
-				
+
 				for (var i in this.links) {
 					if (this.links[i].containXY(x, y) && this.links[i].state != ButtonStates.hide && !this.links[i].hide) {
 						this.links[i].changeState(ButtonStates.hover);
@@ -1755,7 +1744,6 @@ oShowList = function(parentPanelName) {
 						}
 					}
 				}
-				// Enable showlist drag scrollbar
 				if(this.hscr_visible){
 					var scrollbar_cursor_hover_old = this.scrollbar_cursor_hover;
 					this.isHover_hscrollbar(x , y);
@@ -1785,7 +1773,6 @@ oShowList = function(parentPanelName) {
     }
     this.getHeaderInfos = function(EvalWithMetadb) {
 		EvalWithMetadb = typeof EvalWithMetadb !== 'undefined' ? EvalWithMetadb : false;
-        // TF
 		var pl_count = this.pl.Count;
 		if(EvalWithMetadb){
 			TagsString = TF.showlist.EvalWithMetadb(this.pl[0]);
@@ -1832,7 +1819,7 @@ oShowList = function(parentPanelName) {
 				this.border_color = colors.showlist_border_color;
 
 			this.scrollbar_cursor_color = this.colorSchemeText;
-			this.showlist_scroll_btns_bg = GetGrey(0,30); //this.colorSchemeText;
+			this.showlist_scroll_btns_bg = GetGrey(0,30);
 			this.showlist_scroll_btns_line = GetGrey(0,20);
 			this.showlist_scroll_btns_icon = GetGrey(255);
 			this.scrollbar_border_color = colors.border_dark;
@@ -1862,7 +1849,7 @@ oShowList = function(parentPanelName) {
 			this.border_color = dark.border_color;
 
 			this.scrollbar_cursor_color = this.colorSchemeText;
-			this.showlist_scroll_btns_bg = GetGrey(255,80); //this.colorSchemeText;
+			this.showlist_scroll_btns_bg = GetGrey(255,80);
 			this.showlist_scroll_btns_line = GetGrey(255,50);
 			this.showlist_scroll_btns_icon = GetGrey(0);
 			this.scrollbar_border_color = colors.border_light;
@@ -1904,7 +1891,6 @@ oShowList = function(parentPanelName) {
 	this.setSize = function(){
 		if(this.idx > -1) {
 				this.rowIdx = Math.floor(this.idx / brw.totalColumns);
-				// set size of new showList of the selected album
 				var playlist = brw.groups[this.idx].pl;
 				this.calcHeight(playlist, this.idx, 0, false);
 				this.reset(this.idx, this.rowIdx, false);
@@ -1977,7 +1963,7 @@ oShowList = function(parentPanelName) {
 			time = brw.groups[this.idx].length;
 
 			if(time>0) this.length = brw.FormatTime(time);
-			else this.length = 'ON AIR';
+			else this.length = EOLE_LIVE_TEXT;
 
 			this.getHeaderInfos(false);
 		}
@@ -2119,7 +2105,6 @@ oShowList = function(parentPanelName) {
 		var decrement_count = 1;
 		while(this.CoverSize > properties.showlistCoverMinSize && this.totalColsVisMax==1){
 			this.setMarginRight();
-			// how many columns visibles?
 			this.totalColsVisMax = Math.floor((brw.w - this.MarginLeft - this.MarginRight) / this.columnWidthMin);
 			if(this.totalColsVisMax > 2) this.totalColsVisMax = 2;
 			else if(this.totalColsVisMax < 1) this.totalColsVisMax = 1;
@@ -2133,10 +2118,10 @@ oShowList = function(parentPanelName) {
 
 		if(this.heightMin>this.heightMax) this.heightMax=this.heightMin;
 		if(this.totalColsVisMax > properties.showlistMaxColumns && properties.showlistMaxColumns>0) this.totalColsVisMax = properties.showlistMaxColumns;
-		
+
 		if(properties.showlistOneColumn)	
 			this.totalColsVisMax = 1;
-		
+
 		if(update_tracks){
 			this.isPlaying = false;
 			this.totaltracks = this.pl.Count;
@@ -2188,7 +2173,6 @@ oShowList = function(parentPanelName) {
 		this.coverRealSize = this.CoverSize-2*this.marginCover;
 		this.setMarginRight();
 
-        // calc columnWidth to use for drawing
 		if(this.totalColsVis==0) this.totalColsVis=1;
 		if(properties.showlistMaxColumns<this.totalColsVis && properties.showlistMaxColumns>0) this.totalColsVis=properties.showlistMaxColumns;
         this.columnWidth = Math.floor(brw.w - this.MarginLeft - this.MarginRight) / this.totalColsVis;
@@ -2212,7 +2196,6 @@ oShowList = function(parentPanelName) {
         var colHeight = 0;
         var k = 0;
 
-        // check rows height to get # of colums
         for(var i = 0; i < this.totaltracks; i++) {
             if(i == 0) this.columns.push(new oColumn());
             colHeight += this.textHeight;
@@ -2257,9 +2240,9 @@ oShowList = function(parentPanelName) {
         if(this.delta > 0) {
             this.y = Math.round(eval(this.parentPanelName+".y") + ((this.rowIdx + 1) * eval(this.parentPanelName+".rowHeight")) + eval(this.parentPanelName+".marginTop") - scroll_);
             if(this.y > 0 - (eval(this.parentPanelName+".h") + this.h) && this.y < eval(this.parentPanelName+".y") + eval(this.parentPanelName+".h")) {
-				
+
 				var slh = Math.floor(this.delta_ < (this.marginTop+this.marginBot) ? 0 : this.delta_ - (this.marginTop+this.marginBot));
-			
+
 				var bgX = this.x, bgY = this.y + this.marginTop, bgW = this.w + g_scrollbar.w, bgH = slh + 1;
 				if(properties.showListColoredBlurred) {
 					if(!this.paintBlurBg(gr, bgX, bgY, bgW, bgH))
@@ -2274,19 +2257,16 @@ oShowList = function(parentPanelName) {
 				else gr.FillSolidRect(bgX, bgY, bgW, bgH, this.color_showlist_arrow);
 
                 if(slh > 0) {
-					// draw Album Selected Arrow
                     var arrowItemIdx = (this.drawn_idx % brw.totalColumns) + 1;
                     var arrow_x = brw.marginLR + (arrowItemIdx * brw.thumbnailWidth) - Math.round((brw.thumbnailWidth) / 2) - 13;
                     var arrow_y = this.y - 4;
                     var arrow_offsetY = Math.floor((this.delta_ / (this.delta*brw.rowHeight)) * 19);
                     if(arrow_offsetY > 16) arrow_offsetY = 17;
                     gr.DrawImage(this.showListArrow, arrow_x, arrow_y + (9 - arrow_offsetY)+this.marginTop, 27, arrow_offsetY, 0, 0, 27, 17, 0, 255);
-					
-					//top
+
 					gr.FillSolidRect(this.x, this.y+this.marginTop, arrow_x-this.x+2, 1, this.border_color);
 					gr.FillSolidRect(this.x+arrow_x-this.x+24, this.y+this.marginTop, this.w-arrow_x-25, 1, this.border_color);
 
-					// draw horizontal scrollbar for multi columns album
 					if(slh > this.paddingBot*2 && this.totalCols > this.totalColsVis) {
 						this.hscr_visible = true;
 
@@ -2303,28 +2283,20 @@ oShowList = function(parentPanelName) {
 							else if(this.hscr_x+this.drag_Offset+this.hscr_cursor_width>this.x+this.hscr_width+this.prev_bt.w+52) this.drag_Offset = this.x+this.hscr_width+this.prev_bt.w+52-this.hscr_x-this.hscr_cursor_width;
 						} else this.drag_Offset = 0
 
-						//BG
-
-						//Bottom line
 						gr.FillSolidRect(this.x, this.hscr_y +this.hscr_height, this.w, 1, this.border_color);
 
-						//Cursor
 						gr.FillSolidRect(this.hscr_x+this.drag_Offset, this.hscr_y+vpadding, this.hscr_cursor_width, this.hscr_height-vpadding*2, this.scrollbar_cursor_color);
 
-						//Prev / next column buttons
 						gr.FillSolidRect(this.x+this.prev_bt.w-1, this.hscr_y, 1, this.hscr_height+1, this.scrollbar_border_color);
 						gr.FillSolidRect(this.x+50+(this.prev_bt.w+15) + this.hscr_width, this.hscr_y, 1, this.hscr_height+1, this.scrollbar_border_color);
-						//Line above scrollbar
 						gr.FillGradRect(this.x, this.hscr_y-1, this.w, 1, 0, this.scrollbar_border_color, this.scrollbar_border_color, 1.0);
 						this.prev_bt.draw(gr, this.x, this.hscr_y-1, this.columnsOffset > 0 ? 255 : 55);
 						this.next_bt.draw(gr, this.x+50+(this.prev_bt.w+15) + this.hscr_width, this.hscr_y-1, this.columnsOffset < this.totalCols - this.totalColsVis ? 255 : 55);
 					} else {
-						//bottom line
 						gr.FillSolidRect(this.x, this.y+this.marginTop+slh, this.w, 1, this.border_color);
 					}
                 }
 
-                // Text Info / Album opened
                 var tx = this.x + 17 + this.MarginLeft;
                 var ty = this.y + this.paddingTop - eoleFontPx(g_fsize)*3;
                 if(ty < this.y + slh) {
@@ -2351,10 +2323,10 @@ oShowList = function(parentPanelName) {
 
 					if (this.links.album.state == ButtonStates.hover) {
 						var first_row_color = this.colorSchemeTextFaded;
-						var first_row_font = g_font.plus5;
+						var first_row_font = g_font.plus3;
 					} else {
 						var first_row_color = this.colorSchemeText;
-						var first_row_font = g_font.plus5;
+						var first_row_font = g_font.plus3;
 					}
 
 					if (this.links.artist.state == ButtonStates.hover) {
@@ -2377,11 +2349,10 @@ oShowList = function(parentPanelName) {
 						gr.GdiDrawText(this.secondRow, second_row_font, second_row_color, tx+4, ty + 8+eoleFontPx(g_fsize), this.w - this.MarginRight - 25 - this.genreTextLength, item_height, DT_LEFT | DT_BOTTOM | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 							gr.GdiDrawText(this.length+',  '+this.total_tracks, g_font.normal, this.colorSchemeTextFaded, (brw.groups_draw.length>1) ? tx-32 : tx-13, ty-2, this.text_w, item_height, DT_RIGHT | DT_BOTTOM | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 							gr.GdiDrawText(genreText, genre_font, genre_color, tx-13, ty + item_height +1, this.text_w, item_height, DT_RIGHT | DT_BOTTOM | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
-							// close button
 							if(slh > this.paddingBot*2 && brw.groups_draw.length>1) {
 								this.close_bt.draw(gr, this.x+this.w-this.MarginRight-4-rightfix, ty +17-this.close_bt.img[0].Height, 255);
 							}						
-						if(typeof this.firstRowLength == 'undefined') this.firstRowLength = gr.CalcTextWidth(this.firstRow,g_font.plus5);
+						if(typeof this.firstRowLength == 'undefined') this.firstRowLength = gr.CalcTextWidth(this.firstRow,g_font.plus3);
 						if(typeof this.secondRowLength == 'undefined') this.secondRowLength = gr.CalcTextWidth(this.secondRow,g_font.plus2);
 
 						if(properties.TFgrouping==""){
@@ -2396,11 +2367,10 @@ oShowList = function(parentPanelName) {
 
 						this.TopInfoY = ty;
 						this.TopInfoHeight = 18+eoleFontPx(g_fsize)*3;
-	
+
 						this.showToolTip = (this.firstRowLength > (this.w - this.MarginRight - 40 - this.timeTextLength) || this.secondRowLength > (this.w - this.MarginRight - 40 - this.timeTextLength))
 				}
 
-				//draw album cover
 				if(properties.showlistShowCover>0 && !(properties.showlistShowCover==1 && properties.right_panel_follow_cursor && trackinfoslib_state.isActive() && nowplayinglib_state.isActive()) && this.idx > -1 && isImage(this.showlist_img) && (this.h-this.delta_)<40){
 					this.cover_x = this.x+this.w-this.CoverSize+this.marginCover;
 					this.cover_y = this.y+this.marginTop+this.marginCover;
@@ -2419,7 +2389,6 @@ oShowList = function(parentPanelName) {
 					}
 				} else this.cover_x = -1;
 
-                // draw columns & tracks
                 if(this.idx > -1) {
                     var k = 0;
                     var cx = 0, cy = this.y + this.paddingTop + 11+5;
@@ -2474,9 +2443,8 @@ oHeaderBar = function(name) {
 		}
 	}
     this.setHideButton = function () {
-        this.hscr_btn_w = 18;   // 该字段同时被横向翻页按钮复用（下一列/上一列），保持原值不动
+        this.hscr_btn_w = 18;
         this.h = Math.max(1,this.h);
-        // “显示左侧菜单”按钮宽度独立按字符图标基准缩放，避免串到翻页按钮
         var hideSpec = { glyph: 0xE76C, size: 16, Width: eoleGlyphPx(18), Height: this.h };
         if(typeof(this.hide_filters_bt) == "undefined") {
             this.hide_filters_bt = new button(hideSpec, hideSpec, hideSpec,"hide_filters", "显示左侧菜单");
@@ -2514,8 +2482,8 @@ oHeaderBar = function(name) {
             this.FullLibraryButton.update(fullLibSpec, fullLibSpec, fullLibSpec);
         }
 
-		var bis = eoleGlyphPx(23);   // 右侧图标位图边长（100% 缩放下仍为 23）
-		var bik = bis / 23;          // 位图内部坐标缩放比，放大后线条仍落在整数像素
+		var bis = eoleGlyphPx(23);
+		var bik = bis / 23;
 		function bipx(v) { return Math.max(1, Math.round(v * bik)); }
 
 		this.grid_mode_off = gdi.CreateImage(bis, bis);
@@ -2633,7 +2601,6 @@ oHeaderBar = function(name) {
 			this.SettingsButton.img[2] = this.settings_off;
 		}
 
-		// 位图按钮的 w/h 取自构造时的图片尺寸，缩放档位变化后按新边长同步
 		if(this.GridModeButton){ this.GridModeButton.w = bis; this.GridModeButton.h = bis; }
 		this.SettingsButton.w = bis; this.SettingsButton.h = bis;
 		this.SettingsButton.y = this.padding_top-1;
@@ -2644,8 +2611,6 @@ oHeaderBar = function(name) {
 		this.setHideButton();
 	}
     this.draw = function(gr) {
-
-		//bottom line
 
 		if(brw.playlistName != globalProperties.whole_library && !libraryfilter_state.isActive()) {
 			this.FullLibraryButton.hide = false;
@@ -2673,10 +2638,9 @@ oHeaderBar = function(name) {
 
 		this.rightpadding=eoleGlyphPx(105);
 
-		// 右侧按钮组自右向左：右栏显隐、设置、显示模式；右栏按钮置于“设置...”右侧（最右端）
 		this.setRightListButton();
 		var rlX = ww-eoleGlyphPx(47);
-		this.SettingsButton.y = Math.round((this.h - this.SettingsButton.h) / 2); this.RightListButton.draw(gr, rlX, this.SettingsButton.y, 255, colors.faded_txt, eoleGlyphPx(18)); // 右栏箭头按钮常态淡显（与右侧统计文字同色），悬停时由 button.draw 自动恢复 full_txt
+		this.SettingsButton.y = Math.round((this.h - this.SettingsButton.h) / 2); this.RightListButton.draw(gr, rlX, this.SettingsButton.y, 255, colors.faded_txt, eoleGlyphPx(18));
 
 		this.SettingsButton.x = rlX - this.RightListButton.w - eoleGlyphPx(16);
 		this.SettingsButton.draw(gr,this.SettingsButton.x,this.SettingsButton.y,255);
@@ -2729,12 +2693,11 @@ oHeaderBar = function(name) {
 					this.itemsTxt=((properties.showTotalTime)?',  ':'')+brw.playlistItemCount+'首歌'+((brw.playlistItemCount>1)?"":"")+',  '+brw.groups_draw.length+'张专辑'+((brw.groups_draw.length>1)?"":"");
 					time_total = brw.totalTime;
 				}
-				
+
 				if(!properties.showTotalTime) this.timeTxt = '';
 				else if(brw.totalTime>0) this.timeTxt = brw.FormatTime(time_total);
-				else this.timeTxt = 'ON AIR';					
+				else this.timeTxt = EOLE_LIVE_TEXT;					
 
-				// Main Text, Left justified
 				if(brw.playlistName==globalProperties.whole_library){
 					this.mainTxt=globalProperties.whole_library;
 				} else if(brw.playlistName!=globalProperties.selection_playlist && brw.playlistName!=globalProperties.playing_playlist){
@@ -2847,7 +2810,7 @@ oHeaderBar = function(name) {
         }
     }
 	this.append_sort_menu = function(basemenu,actions){
-			var SortMenu = window.CreatePopupMenu(); //Custom Entries
+			var SortMenu = window.CreatePopupMenu();
 			SortMenu.AppendTo(basemenu, MF_STRING, "排序依据");
 
 			SortMenu.AppendMenuItem(MF_STRING, 2999, "不排序（播放顺序）");
@@ -2971,7 +2934,7 @@ oHeaderBar = function(name) {
 			}
 	}
 	this.append_group_menu = function(basemenu,actions){
-		var GroupMenu = window.CreatePopupMenu(); //Custom Entries
+		var GroupMenu = window.CreatePopupMenu();
 		GroupMenu.AppendTo(basemenu, MF_STRING, "分组依据");
 
 		GroupMenu.AppendMenuItem(MF_STRING, 4000, "默认（专辑-专辑艺术家）");
@@ -3018,7 +2981,7 @@ oHeaderBar = function(name) {
 	this.append_properties_menu = function(basemenu,actions){
 		if(fb.IsPlaying) basemenu.AppendMenuItem(MF_STRING, 802, "显示当前播放");
 		basemenu.AppendMenuItem(MF_STRING, 803, "播放全部");
-				
+
 		actions[801] = function(){
 			runContextCommand("Properties", plman.GetPlaylistItems(brw.getSourcePlaylist()), 0);
 		}
@@ -3071,7 +3034,7 @@ oHeaderBar = function(name) {
                 window.ShowProperties();
                 break;
             case (idx == 8):
-                scroll = scroll_ = 0;
+                scroll = scroll_ = 0; gbScrollStop();
                 brw.populate(19);
                 break;
 			case (idx >= 1000 && idx < 2001):
@@ -3190,7 +3153,7 @@ function draw_settings_menu(x,y,right_align,sort_group){
 	_menuTracklist.CheckMenuItem(14, properties.showlistOneColumn);
 	_menuTracklist.AppendMenuItem(MF_STRING, 15, "水平滚动条");
 	_menuTracklist.CheckMenuItem(15, properties.showlistScrollbar);
-	
+
 	_menuCover.AppendMenuItem(MF_STRING, 80, "始终");
 	_menuCover.CheckMenuItem(80, properties.showlistShowCover==2);
 	_menuCover.AppendMenuItem(MF_STRING, 81, "当右侧边栏未显示时");
@@ -3275,7 +3238,7 @@ function draw_settings_menu(x,y,right_align,sort_group){
 			window.ShowProperties();
 			break;
 		case (idx == 8):
-			scroll = scroll_ = 0;
+			scroll = scroll_ = 0; gbScrollStop();
 			brw.populate(28);
 			break;
 		case (idx == 9):
@@ -3806,7 +3769,7 @@ oBrowser = function(name) {
 	this.searched_track_rawpath = "";
 	this.repaint_rect = false;
 	if(properties.showheaderbar)
-		this.headerBarHeight = (properties.CoverGridNoText ? eoleGlyphPx(33) : eoleGlyphPx(33) + 4); // 内容高与标签栏同一缩放基准（100% 下 33），非无文字模式再加 4px 留白
+		this.headerBarHeight = (properties.CoverGridNoText ? eoleGlyphPx(33) : eoleGlyphPx(33) + 4);
 	else
 		this.headerBarHeight = (properties.CoverGridNoText?0:0);
 
@@ -3852,7 +3815,7 @@ oBrowser = function(name) {
 	}
 	this.showheaderbar = function(){
 		if(properties.showheaderbar)
-			this.headerBarHeight = (properties.CoverGridNoText ? eoleGlyphPx(33) : eoleGlyphPx(33) + 4); // 内容高与标签栏同一缩放基准（100% 下 33），非无文字模式再加 4px 留白
+			this.headerBarHeight = (properties.CoverGridNoText ? eoleGlyphPx(33) : eoleGlyphPx(33) + 4);
 		else
 			this.headerBarHeight = (properties.CoverGridNoText?0:0);
 		if(properties.showheaderbar){
@@ -3942,12 +3905,10 @@ oBrowser = function(name) {
 	this.on_font_changed();
 	this.on_init = function(){
 		if(properties.CoverGridNoText){
-			// set margins betweens album stamps
 			this.marginTop = 0;
 			this.marginBot = 0;
 			this.CoverMarginTop = 0;
 		} else {
-			// set margins betweens album stamps
 			this.marginTop = 0;
 			this.marginBot = 2;
 			this.CoverMarginTop = 15;
@@ -3960,11 +3921,8 @@ oBrowser = function(name) {
         this.w = w;
         this.h = h;
 
-        // Collapse Album List even if open
-
 		this.setSizeFirstCall = true;
 
-        // Adjust Column
 		this.coverRealWith = properties.thumbnailWidth;
 
 		if (properties.CoverGridNoText) {
@@ -3980,7 +3938,7 @@ oBrowser = function(name) {
 			this.marginLR = Math.round(this.marginLR / 2);
 			this.rowHeight = eoleFontPx(g_fsize)*2 + this.coverRealWith + cover.marginBottom;
 		}
-		
+
 		this.coverHalfWidth = Math.round(this.coverRealWith / 2);
 
 		if(properties.showheaderbar) {
@@ -3990,7 +3948,6 @@ oBrowser = function(name) {
 
         this.totalRows = Math.ceil(this.h / this.rowHeight);
         this.totalRowsVis = Math.floor(this.h / this.rowHeight);
-        // count total of rows for the whole library
         this.rowsCount = Math.ceil(this.groups_draw.length / this.totalColumns);
 
         repaint_main1 = repaint_main2;
@@ -4009,6 +3966,7 @@ oBrowser = function(name) {
     this.get_albums = function(start, str_comp){
         if(start == null){
             scroll = 0;
+            gbScrollStop();
             start = 0;
             this.found_searched_track = false;
             this.groups.splice(0, this.groups.length);
@@ -4030,7 +3988,7 @@ oBrowser = function(name) {
         this.gTime.Reset();
         var trackinfos = "", arr = [], group = "";
 		var trackinfosTF = fb.TitleFormat('%TITLE%');
-		
+
 		if(this.list==undefined) return;
         while(k < this.totalTracks){
             if(properties.TFgrouping.length > 0) {
@@ -4102,7 +4060,7 @@ oBrowser = function(name) {
 					this.groups[i].discnb = groupinfos[2];
 					this.groups[i].cachekey = process_cachekey(this.list[k],'',groupinfos[3]);
 				}
-				
+
 				if(this.groups[i].album=="?") this.groups[i].album="单曲";
 				if(this.groups[i].artist=="?") this.groups[i].artist="未知艺术家";
 				if(this.groups[i].genre=="?") this.groups[i].genre="";
@@ -4150,7 +4108,6 @@ oBrowser = function(name) {
 				}
 			}
             k++;currentCallIndex++;
-			//Set a timer to avoid freezing on really big libraries
             if(currentCallIndex > 500 && this.gTime.Time > 150){
 				string_compare_timeout=string_compare;
 				if(this.firstInitialisation) this.get_albums(k, string_compare_timeout);
@@ -4165,7 +4122,6 @@ oBrowser = function(name) {
         }
 
 		if(k==this.totalTracks) {
-			//last group headers
 			if(this.groups.length>0){
 
 				if(this.custom_groupby) {
@@ -4182,7 +4138,7 @@ oBrowser = function(name) {
 					this.seek_track(this.searched_track, this.found_albumIdx);
 					this.found_albumIdx=-1;
 				} else if(!this.found_searched_track){
-					scroll = scroll_ = 0;
+					scroll = scroll_ = 0; gbScrollStop();
 				}
 			}
 
@@ -4221,7 +4177,6 @@ oBrowser = function(name) {
 		}
 		if(!isPlaybackPlaylistFound) {
 			plman.CreatePlaylist(total, globalProperties.playing_playlist);
-			// Move it to the top
 			plman.MovePlaylist(total, 0);
 			PlaybackPlaylistIndex = 0;
 		}
@@ -4241,7 +4196,6 @@ oBrowser = function(name) {
 		}
 		if(!isSelectionPlaylistFound) {
 			plman.CreatePlaylist(total, globalProperties.selection_playlist);
-			// Move it to the top
 			plman.MovePlaylist(total, 0);
 			SelectionPlaylistIndex = 0;
 		}
@@ -4347,7 +4301,6 @@ oBrowser = function(name) {
 		this.playlistName = plman.GetPlaylistName(this.SourcePlaylistIdx);
 		this.playlistItemCount = this.list.Count;
 		this.showFilterBox = properties.showFilterBox;
-        // sort if custom sorting is present in window properties
 		if((force_sorting || properties.TFsorting.length > 0 || properties.TFsorting_default.length > 0) && !this.dont_sort_on_next_populate)
 			 this.sortAccordingToProperties(force_sorting);
         if(this.playlistName == globalProperties.whole_library && properties.TFsorting.length == 0 && properties.TFsorting_default.length == 0 && !this.dont_sort_on_next_populate){
@@ -4512,7 +4465,6 @@ oBrowser = function(name) {
 		this.coverMask = Mimg;
 	}
 	this.FormatThumb = function(idx){
-		//cover x = ax, y = coverTop
 		if(this.groups[idx].thumb_created) return;
 		var cover =  this.groups[idx].cover_img_thumb;
 		var _thumbShape = (properties.circleMode && !properties.CoverGridNoText) ? 1 : (properties.roundedMode && !properties.CoverGridNoText) ? 2 : 0;
@@ -4545,7 +4497,6 @@ oBrowser = function(name) {
 					gb.DrawRect(8, 8, this.coverRealWith-1, this.coverRealWith-1, 1.0, colors.cover_rectline);
 			}	
 
-			//date drawing black
 			var overlayTxt = "";
 			if(properties.showDiscNbOverCover && this.groups[idx].discnb!="?") {
 				if(this.groups[idx].discnb!="?") overlayTxt = this.groups[idx].discnb;
@@ -4579,7 +4530,7 @@ oBrowser = function(name) {
 		this.groups[idx].cover_img_thumb = Thumb;
 		this.groups[idx].thumb_created = true;
 		this.TouchThumb(idx);
-		
+
 	}
 	this.TouchThumb = function(idx){
 		if(!EOLE_GB_FASTPATH) return;
@@ -4631,7 +4582,6 @@ oBrowser = function(name) {
             var firstalbum_x = this.x + this.marginLR + Math.floor((this.thumbnailWidth-this.coverRealWith)/2);
             var firstalbum_y = Math.floor(this.y + this.marginTop - scroll_);
 
-			//Force showlist if there is only one group
 			if(this.groups_draw.length==1 && g_showlist.idx<0 && properties.expandInPlace) {
 				g_showlist.calcHeight(this.groups[this.groups_draw[0]].pl, 0, 0, true, false);
 				g_showlist.reset(this.groups_draw[0], 0);
@@ -4651,15 +4601,14 @@ oBrowser = function(name) {
 				if(start_ < 0) start_ = 0;
             }
 
-            // stamps
-            if(g_showlist.idx > -1) { // expand showList
+            if(g_showlist.idx > -1) {
                 g_showlist.delta = g_showlist.nbRows;
                 rowStart = Math.floor(start_/this.totalColumns);
                 if(rowStart > g_showlist.rowIdx + 1) start_ -= this.totalColumns*Math.floor(g_showlist.delta);
                 if(start_ < 0) start_ = 0;
                 g_showlist.delta_ = Math.ceil((g_showlist.delta_ < g_showlist.delta*this.rowHeight) ? g_showlist.delta_ + (g_showlist.delta*this.rowHeight - g_showlist.delta_) * (1-properties.smooth_expand_value) : g_showlist.delta*this.rowHeight);
 
-            } else { // collapse showList
+            } else {
                 g_showlist.delta_ = Math.ceil((g_showlist.delta_ > 5) ? g_showlist.delta_ - (g_showlist.delta_ * (1-properties.smooth_expand_value)) : 0);
                 if(g_showlist.delta_ == 0) {
                     g_showlist.delta = 0;
@@ -4675,7 +4624,7 @@ oBrowser = function(name) {
 			if(properties.showheaderbar && this.showFilterBox && g_filterbox && g_filterbox.inputbox.visible) {
 				boxBottom = Math.max(boxBottom, cFilterBox.y + cFilterBox.h);
 			}
-			var coverClipTop = Math.min(boxBottom, this.y + this.marginTop + this.CoverMarginTop - 8);
+			var coverClipTop = Math.min(boxBottom, this.y + this.marginTop + Math.max(0, this.CoverMarginTop - 8));
 			var drawCoverBelow = function(img, dx, dy, dsize) {
 				if(!img || !img.Width || !img.Height) return;
 				var cut = coverClipTop - dy;
@@ -4690,7 +4639,6 @@ oBrowser = function(name) {
 				gr.DrawImage(img, dx, coverClipTop, dsize, dsize - cut, 0, sy, img.Width, img.Height - sy);
 			};
 
-			//Show now playing animation
 			if(properties.animateShowNowPlaying && cNowPlaying.flashEnable && this.isPlayingIdx>-1) {
 				if(this.ellipse_size==0){
 					this.ellipse_size = this.coverRealWith;
@@ -4721,13 +4669,11 @@ oBrowser = function(name) {
 					if(EOLE_GB_FASTPATH) this.PrepareThumb(loop_id);
 					else if(this.groups[loop_id].cover_img_thumb==null) this.GetAlbumCover(loop_id);
 				}
-				
+
 				if(ay >= (0 - this.rowHeight) && ay < this.y + this.h) {
-					// Calcs
 					coverTop = ay + this.CoverMarginTop;
 					this.groups[loop_id].x = ax;
 					this.groups[loop_id].y = coverTop;
-				// cover
 				if(coverTop - 8 < coverClipTop) {
 					if(this.groups[loop_id].cover_img_thumb!=null && typeof this.groups[loop_id].cover_img_thumb != "string") {
 						this.FormatThumb(loop_id);
@@ -4803,7 +4749,6 @@ oBrowser = function(name) {
 							if(properties.roundedMode && !properties.CoverGridNoText){gr.DrawRoundRect(ax, coverTop, this.coverRealWith-1, this.coverRealWith-1, roundRadiusPx(this.coverRealWith), roundRadiusPx(this.coverRealWith), 1.0, colors.cover_nocover_rectline);}else{gr.DrawEllipse(ax+1, coverTop+1, this.coverRealWith-2, this.coverRealWith-2, 1.0, colors.cover_nocover_rectline);}
 					}
 
-					// text
 					if(!properties.CoverGridNoText){
 						try {
 							this.groups[loop_id].text_y = coverTop + this.coverRealWith + 6;
@@ -4830,19 +4775,16 @@ oBrowser = function(name) {
             }
 			try { if(EOLE_GB_FASTPATH && EOLE_GB_PREFETCH && !isScrolling) this.PrefetchRows(end_, 3); } catch (ePf) {   }
 
-            // draw tracks of expanded album
-            g_showlist.draw(gr);
+            clipListArea(gr, this.headerBarHeight);
+            try { g_showlist.draw(gr); } finally { unclipListArea(gr); }
 
-            // draw header
 			if(properties.showheaderbar) {
 				g_headerbar.draw(gr);
-				// inputBox
 				if(this.showFilterBox && g_filterbox.inputbox.visible) {
-					g_filterbox.draw(gr, g_headerbar.mainTxtX, cFilterBox.y - Math.round((cFilterBox.h - g_headerbar.h) / 2)); // 筛选框固定高40而标题栏内容高33，上移差值一半，使放大镜/输入文字与右侧统计、按钮共用同一垂直中线
+					g_filterbox.draw(gr, g_headerbar.mainTxtX, cFilterBox.y - Math.round((cFilterBox.h - g_headerbar.h) / 2));
 				}
 			}
 
-            // panel playlist
             if(properties.DragToPlaylist) {
                 if(g_plmanager.isOpened) g_plmanager.draw(gr);
             }
@@ -4852,7 +4794,7 @@ oBrowser = function(name) {
 				else gr.FillSolidRect(0, 0, 1, wh, colors.dragdrop_marker_line);
 			}
 
-            if(this.groups_draw.length == 0) { // library empty
+            if(this.groups_draw.length == 0) {
                 var px = 0;
                 var py = this.y + Math.floor(this.h / 2);
 				if(this.firstInitialisation) {
@@ -4910,7 +4852,7 @@ oBrowser = function(name) {
 		this.setActiveRow(x,y);
 	}
 	this.playGroup = function(group_id){
-		
+
 		if(group_id > -1 && !this.avoidDlbePlay){
 			plman.FlushPlaybackQueue();
 			var PlaybackPlaylist = this.getPlaybackPlaylist();
@@ -5141,7 +5083,6 @@ oBrowser = function(name) {
 		brw.timerCounter = 0;
 		this.g_time = setInterval(function() {
 			brw.timerCounter++;
-			//Restart if the animation is desyncronised
 			try{
 				if(Math.abs(brw.timerStartTime+brw.timerCounter*globalProperties.refreshRate-Date.now())>500){
 					brw.startTimer();
@@ -5214,7 +5155,6 @@ oBrowser = function(name) {
             repaint_1 = true;
         }
 
-		// showList Drag scrollBar
 		if(g_showlist.hscr_cursor_width/2<20) var x_hover_cursor_fix = 0;
 		else var x_hover_cursor_fix = 20;
 		if(g_showlist.idx>-1 && g_showlist.drag_showlist_hscrollbar && g_showlist.drag_x!=g_showlist.drag_old_x && !(g_showlist.drag_x<=g_showlist.hscr_x+x_hover_cursor_fix && g_showlist.columnsOffset==0) && !(g_showlist.drag_x>g_showlist.hscr_x+g_showlist.hscr_cursor_width-x_hover_cursor_fix && g_showlist.columnsOffset == g_showlist.totalCols-g_showlist.totalColsVis)){
@@ -5240,29 +5180,46 @@ oBrowser = function(name) {
             repaint_main2 = !repaint_main1;
             if(EOLE_GB_IDLE_TICK || isScrolling ||
                (properties.animateShowNowPlaying && cNowPlaying.flashEnable && brw.isPlayingIdx > -1) ||
-               g_showlist.delta_ > 0 || Math.abs(scroll - scroll_) >= 1) {
+               g_showlist.delta_ > 0 || scroll_ != scroll) {
                 repaint_1 = true;
             }
         }
 
         var nowTick = new Date().getTime();
-        var baseTick = (globalProperties.refreshRate > 0) ? globalProperties.refreshRate : 16;
-        var dtTick = scroll_tick_last ? (nowTick - scroll_tick_last) : baseTick;
-        scroll_tick_last = nowTick;
-        if (dtTick < 1) dtTick = 1; else if (dtTick > baseTick * 4) dtTick = baseTick * 4;
-        if(Math.abs(scroll - scroll_) >= 1){
-			if(brw.finishLoading) scroll = g_scrollbar.check_scroll(scroll);
-			var kTick = 1 - Math.pow(1 - properties.smooth_scroll_value, dtTick / baseTick);
-			scroll_ += (scroll - scroll_) * kTick;
-            isScrolling = true;
-            repaint_1 = true;
-        } else {
-            if(scroll_ != scroll) {
-				scroll = g_scrollbar.check_scroll(scroll);
-                scroll_ = scroll; // force to scroll_ value to fixe the 5.5 stop value for expanding album action
+        if(isScrolling) {
+            if(scroll != scroll_anim_to) {
+                gbScrollStop();
+                scroll = g_scrollbar.check_scroll(scroll);
+                scroll_ = scroll;
                 repaint_1 = true;
-				brw.setActiveRow(g_cursor.x,g_cursor.y);
+                brw.setActiveRow(g_cursor.x,g_cursor.y);
+                gbScrollUpdateCursor();
+            } else {
+                var scrollElapsed = nowTick - scroll_anim_clock + 16;
+                if(scrollElapsed >= scroll_anim_dur) {
+                    scroll_ = scroll_anim_to;
+                    isScrolling = false;
+                } else {
+                    scroll_ = scroll_anim_from + (scroll_anim_to - scroll_anim_from) * gbScrollEase(scrollElapsed / scroll_anim_dur);
+                    if(Math.abs(scroll_anim_to - scroll_) <= 0.5) {
+                        scroll_ = scroll_anim_to;
+                        isScrolling = false;
+                    }
+                }
+                repaint_1 = true;
+                brw.setActiveRow(g_cursor.x,g_cursor.y);
+                gbScrollUpdateCursor();
+                if(!isScrolling && g_showlist.delta_ > 0 && g_showlist.delta_ < g_showlist.delta * brw.rowHeight) {
+                    repaint_1 = true;
+                }
             }
+        } else if(scroll_ != scroll) {
+            scroll = g_scrollbar.check_scroll(scroll);
+            scroll_ = scroll;
+            repaint_1 = true;
+            brw.setActiveRow(g_cursor.x,g_cursor.y);
+            gbScrollUpdateCursor();
+        } else {
             if(g_showlist.delta_ > 0 && g_showlist.delta_ < g_showlist.delta * brw.rowHeight) {
                 repaint_1 = true;
             } else {
@@ -5383,13 +5340,11 @@ oBrowser = function(name) {
 				if(found) break;
 			}
 		} else {a=albumIdx;found=true;}
-		if(found) { // scroll to album and open showlist
+		if(found) {
 			FocusOnNowPlaying = false;
 			if(typeof this.groups[this.groups_draw[a]] !== "undefined" && this.groups[this.groups_draw[a]].pl) {
-				// set size of new showList of the selected album
 				var playlist = this.groups[this.groups_draw[a]].pl;
 				g_showlist.calcHeight(playlist, a);
-				// check in which column is the track seeked if multi columns layout
 				if(g_showlist.totalCols > g_showlist.totalColsVis) {
 					for(var c=0; c < g_showlist.columns.length; c++) {
 						for(var r=0; r < g_showlist.columns[c].rows.length; r++) {
@@ -5419,6 +5374,7 @@ oBrowser = function(name) {
 					plman.SetPlaylistFocusItemByHandle(plman.ActivePlaylist,metadb);
 				}
 
+				gbScrollStop();
 				scroll = Math.floor(a / this.totalColumns) * this.rowHeight;
 				if(scroll > scroll_ && scroll - scroll_ > wh) {
 					scroll_ = scroll - (Math.ceil(wh / this.rowHeight) * this.rowHeight);
@@ -5507,7 +5463,6 @@ oBrowser = function(name) {
 		}
 	}
 }
-// ===================================================== Filter Toggle Button =============================================
 function toggleLibraryFilterState(){
 	libraryfilter_state.toggleValue();
 	if(libraryfilter_state.isActive()){
@@ -5627,7 +5582,6 @@ function SimpleButton(x, y, w, h, text, tooltip_text, fonClick, fonDbleClick, N_
 		}
     }
 }
-// ===================================================== Cover Images =====================================================
 function on_get_album_art_done(metadb, art_id, image, image_path) {
     var i = art_id - 5;
     g_last = i;
@@ -5646,7 +5600,7 @@ function on_get_album_art_done(metadb, art_id, image, image_path) {
 				if(image) {
 					if(image.Width>globalProperties.thumbnailWidthMax || image.Height>globalProperties.thumbnailWidthMax) {
 						g_image_cache.addToCache(image,brw.groups[i].cachekey,globalProperties.thumbnailWidthMax);
-					} else g_image_cache.addToCache(image,brw.groups[i].cachekey); // g_image_cache.cachelist[brw.groups[i].cachekey] = image;
+					} else g_image_cache.addToCache(image,brw.groups[i].cachekey);
 				} else {
 					if(brw.groups[i].tracktype == 3 ) {
 						g_image_cache.addToCache(globalProperties.stream_img,brw.groups[i].cachekey);
@@ -5656,7 +5610,6 @@ function on_get_album_art_done(metadb, art_id, image, image_path) {
 					brw.groups[i].save_requested = true;
 				}
 				try { if(i <= g_end) brw.groups[i].noCoverAt = 0; } catch (ePT2) {   }
-				// save img to cache
 				if(globalProperties.enableDiskCache && !brw.groups[i].save_requested && typeof brw.groups[i].cover_img_thumb != "string" && image) {
 					if(!timers.saveCover) {
 						brw.groups[i].save_requested = true;
@@ -5770,7 +5723,6 @@ function populate_with_library_covers(start_items, str_comp_items){
 			}
 		}
 		covers_current_item++;
-		//Set a timer to avoid freezing on really big libraries
 		if(covers_current_item%250 == 0 && gTime_covers.Time > 100){
 			string_compare_items_timeout=string_compare_items;
 			populate_covers_timer[populate_covers_timer.length] = setTimeout(function(){
@@ -5810,14 +5762,27 @@ function roundRadiusPx(size){
 }
 
 function fillRoundRectShape(gb, x, y, w, h, rad, color){
-	rad = Math.max(0, Math.min(rad, w/2, h/2));
+	x = Math.round(x); y = Math.round(y);
+	w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h));
+	rad = Math.max(0, Math.min(Math.round(rad), Math.floor(w / 2), Math.floor(h / 2)));
 	if(rad <= 0){ gb.FillSolidRect(x, y, w, h, color); return; }
-	gb.FillSolidRect(x+rad, y, w-rad*2, h, color);
-	gb.FillSolidRect(x, y+rad, w, h-rad*2, color);
-	gb.FillEllipse(x, y, rad*2, rad*2, color);
-	gb.FillEllipse(x+w-rad*2, y, rad*2, rad*2, color);
-	gb.FillEllipse(x, y+h-rad*2, rad*2, rad*2, color);
-	gb.FillEllipse(x+w-rad*2, y+h-rad*2, rad*2, rad*2, color);
+	var midW = w - rad * 2, midH = h - rad * 2, d = rad * 2;
+	if(midW > 0) gb.FillSolidRect(x + rad, y, midW, h, color);
+	if(midH > 0){
+		gb.FillSolidRect(x, y + rad, rad, midH, color);
+		gb.FillSolidRect(x + w - rad, y + rad, rad, midH, color);
+	}
+	var clips = [[x, y], [x + w - rad, y], [x, y + h - rad], [x + w - rad, y + h - rad]];
+	var boxes = [[x, y], [x + w - d, y], [x, y + h - d], [x + w - d, y + h - d]];
+	for(var i = 0; i < 4; ++i){
+		try {
+			gb.PushClip(clips[i][0], clips[i][1], rad, rad);
+			gb.FillEllipse(boxes[i][0], boxes[i][1], d, d, color);
+			gb.PopClip();
+		} catch(eRR){
+			try { gb.PopClip(); } catch(eRR2){   }
+		}
+	}
 }
 
 function createCoverShadowStack(cover_width, cover_height, color, radius, shape){
@@ -5848,17 +5813,16 @@ function fwListPlainBg() {
 	try { return properties.darklayout ? GetGrey(25, 0) : GetGrey(255, 0); } catch (eFW2) { return base; }
 }
 
-// ============================================= JScript Callbacks ===========================================================
 function on_size(w, h) {
     gbPlayingGlyphRefresh();
     ww = Math.max(w,globalProperties.fullMode_minwidth);
     wh = Math.max(h,globalProperties.fullMode_minheight);
 	if(window.IsVisible || first_on_size){
+		gbScrollStop();
 		if(properties.CoverGridNoText){
 			brw.refresh_thumbnails();
 			brw.refresh_shadows();
 		}
-		// set Size of browser
 		brw.setSize(0, brw.headerBarHeight, ww, wh-brw.headerBarHeight);
 		g_scrollbar.setSize(ww - cScrollBar.activeWidth, brw.y-brw.headerBarHeight, cScrollBar.activeWidth, wh - brw.y+brw.headerBarHeight, cScrollBar.normalWidth);
 		if(g_showlist.idx > -1) {
@@ -5910,7 +5874,7 @@ function on_paint(gr) {
 		Update_Required_function = "";
 	}
 	if(update_headerbar) g_headerbar.setDisplayedInfo();
-	
+
     brw && brw.draw(gr);
 	gr.FillGradRect(0, wh-colors.fading_bottom_height, ww, colors.fading_bottom_height, 90, colors.grad_bottom_2,  colors.grad_bottom_1,1);
 
@@ -5925,24 +5889,20 @@ function on_paint(gr) {
         g_scrollbar.draw(gr);
     }
 }
-//=================================================// Mouse Callbacks =================================================
 function on_mouse_mbtn_down(x, y, mask) {
 	if(brw.activeIndex > -1) {
 		brw.on_mouse("mbtn_down", x, y);
 	}
 }
 function on_mouse_mbtn_up(x, y, mask) {
-	// skip if hovering over an album in the browser
 	if(brw.activeIndex > -1)
 		return;
 
-	// emulate a selection click
 	on_mouse_lbtn_down(x, y);
 	on_mouse_lbtn_up(x, y);
 
 	if(g_showlist.haveSelectedRows()) {
 		var metadblist_selection = plman.GetPlaylistSelectedItems(brw.getSourcePlaylist());
-		// add playlist selection to queue
 		let selection = metadblist_selection;
 		for (let i = 0; i < selection.Count; ++i) {
 			let item = selection[i];
@@ -5953,6 +5913,7 @@ function on_mouse_mbtn_up(x, y, mask) {
 function on_mouse_lbtn_down(x, y, m) {
 	var isResizing = g_resizing.on_mouse("lbtn_down", x, y, m, !g_scrollbar.ishover && ((g_showlist.idx > -1 && g_showlist.prev_bt.state != ButtonStates.hover && g_showlist.next_bt.state != ButtonStates.hover) || (g_showlist.idx<=-1)));
 	if(!isResizing){
+		gbScrollStop();
 		if(g_cursor.x!=x || g_cursor.y!=y) on_mouse_move(x,y);
 
 		doubleClick=false;
@@ -5986,7 +5947,6 @@ function on_mouse_lbtn_down(x, y, m) {
 			}
 		}
 
-		// check showList Tracks
 		if(g_showlist.idx > -1) {
 			isHover_Row = false;
 			for(var c = g_showlist.columnsOffset; c < g_showlist.columnsOffset + g_showlist.totalColsVis; c++) {
@@ -5997,7 +5957,6 @@ function on_mouse_lbtn_down(x, y, m) {
 					}
 				}
 			}
-			//Check showList scrollbar
 			if(g_showlist.hscr_visible && g_showlist.isHover_hscrollbar(x,y)) {
 					g_showlist.drag_start_x = x;
 					g_showlist.drag_x = x;
@@ -6006,12 +5965,10 @@ function on_mouse_lbtn_down(x, y, m) {
 			} else if(!isHover_Row) g_showlist.check("down", x, y);
 		}
 
-		// check scrollbar
 		if(properties.showscrollbar && g_scrollbar && g_scrollbar.isVisible) {
 			g_scrollbar.check("down", x, y);
 		}
 
-		// inputBox
 		if(brw.showFilterBox && properties.showheaderbar && g_filterbox.inputbox.visible) {
 			g_filterbox.on_mouse("lbtn_down", x, y);
 		}
@@ -6021,20 +5978,18 @@ function on_mouse_lbtn_down(x, y, m) {
 function on_mouse_lbtn_up_delayed(x, y){
 	var changed_showlist = false;
 	if(!g_drag_up_action && !doubleClick) {
-		// set new showlist from selected index to expand and scroll it!
 		if(properties.expandInPlace && y > brw.headerBarHeight) {
 			if(x < brw.x + brw.w && brw.activeIndexFirstClick > -1) {
 				if(brw.clicked_id == brw.activeIndexFirstClick && (properties.expandInPlace && brw.groups_draw.length>1)) {
 					changed_showlist = true;
 					if(brw.activeIndexFirstClick != g_showlist.drawn_idx) {
-						// set size of new showList of the selected album
 						var playlist = brw.groups[brw.groups_draw[brw.activeIndexFirstClick]].pl;
 						g_showlist.calcHeight(playlist, brw.activeIndex);
 
-						// force to no scroll if only one line of items
 						if(brw.groups_draw.length <= brw.totalColumns) {
 							scroll = 0;
 							scroll_ = 0;
+							gbScrollStop();
 						}
 					}
 
@@ -6064,7 +6019,6 @@ function on_mouse_lbtn_up_delayed(x, y){
 	}
 	brw.dontRetractOnMouseUp = false;
 
-	// check showList Tracks
 	isHover_Row = false;
 	if(g_showlist.idx > -1 && !changed_showlist) {
 		for(var c = g_showlist.columnsOffset; c < g_showlist.columnsOffset + g_showlist.totalColsVis; c++) {
@@ -6080,7 +6034,6 @@ function on_mouse_lbtn_up_delayed(x, y){
 	}
 	brw.on_mouse("lbtn_up", x, y);
 	brw.stopDragging(x, y);
-	// scrollbar scrolls up and down RESET
 	brw.buttonclicked = false;
 }
 
@@ -6096,7 +6049,6 @@ function on_mouse_lbtn_up(x, y, m) {
 
 		if(properties.DragToPlaylist) g_plmanager.checkstate("up", x, y);
 
-		// Delay some actions, which shouldn't be triggered if there is a double click instead of a simple click
 		if(g_dragA || g_dragR){
 			on_mouse_lbtn_up_delayed(x, y);
 		} else {
@@ -6109,7 +6061,6 @@ function on_mouse_lbtn_up(x, y, m) {
 			} else on_mouse_lbtn_up_delayed(x, y);
 		}
 
-		// check g_showlist button to execute action
 		g_showlist_click_on_next=false;
 		g_showlist_click_on_prev=false;
 		if(g_showlist.idx > -1 && !g_showlist.drag_showlist_hscrollbar) {
@@ -6149,7 +6100,6 @@ function on_mouse_lbtn_up(x, y, m) {
 			}
 		}
 
-		// check scrollbar scroll on click above or below the cursor
 		if(g_scrollbar.hover && !g_scrollbar.cursorDrag && !g_showlist_click_on_next && !g_showlist.drag_showlist_hscrollbar) {
 			var scrollstep = brw.totalRowsVis;
 			if(y < g_scrollbar.cursorPos) {
@@ -6166,14 +6116,12 @@ function on_mouse_lbtn_up(x, y, m) {
 		};
 		brw.stopResizing();
 		g_showlist.drag_showlist_hscrollbar = false;
-		// check scrollbar
 		if(properties.showscrollbar && g_scrollbar && g_scrollbar.isVisible) {
 			g_scrollbar.check("up", x, y);
 		}
 
 		if(properties.showheaderbar && y>0 && y<brw.headerBarHeight) {
 			g_headerbar.on_mouse("lbtn_up", x, y);
-			// inputBox
 			if(brw.showFilterBox && g_filterbox.inputbox.visible) {
 				g_filterbox.on_mouse("lbtn_up", x, y);
 			}
@@ -6185,7 +6133,6 @@ function on_mouse_lbtn_dblclk(x, y, mask) {
     doubleClick=true;
     brw.on_mouse("lbtn_dblclk", x_previous_lbtn_up, y_previous_lbtn_up);
 
-    // check showList Tracks
 	if(brw.activeIndexFirstClick < 0){
 		if(g_showlist.idx > -1) {
 			for(var c = g_showlist.columnsOffset; c < g_showlist.columnsOffset + g_showlist.totalColsVis; c++) {
@@ -6199,15 +6146,13 @@ function on_mouse_lbtn_dblclk(x, y, mask) {
 	}
 
     if(x > brw.x + brw.w) {
-        // check scrollbar
         if(properties.showscrollbar && g_scrollbar && g_scrollbar.isVisible) {
             g_scrollbar.check("dblclk", x, y);
             if(g_scrollbar.hover) {
-                on_mouse_lbtn_down(x, y); // ...to have a scroll response on double clicking scrollbar area above or below the cursor!
+                on_mouse_lbtn_down(x, y);
             }
         }
     }
-    // inputBox
     if(brw.showFilterBox && properties.showheaderbar && g_filterbox.inputbox.visible) {
         if(g_filterbox.inputbox.hover) {
             g_filterbox.on_mouse("lbtn_dblclk", x, y);
@@ -6278,7 +6223,6 @@ function on_mouse_rbtn_down(x, y){
 
 			track_clicked_metadb = brw.groups[brw.groups_draw[check__]].pl[0];
         } else {
-            // check showList Tracks
             if(g_showlist.idx > -1) {
 
                 for(var c = g_showlist.columnsOffset; c < g_showlist.columnsOffset + g_showlist.totalColsVis; c++) {
@@ -6322,7 +6266,6 @@ function on_mouse_rbtn_down(x, y){
                         }
                     }
                 }
-				//check showList title & empty space
 				if(!track_clicked &&  g_showlist.check("right", x, y)) {
 					album_clicked = true;
 
@@ -6347,7 +6290,7 @@ function on_mouse_rbtn_down(x, y){
 			g_headerbar.append_sort_menu(_menu, actions);
 			g_headerbar.append_group_menu(_menu, actions);
 			g_headerbar.append_properties_menu(_menu, actions);
-			
+
 			Context.InitContext(brw.GetAllFilteredTracks());
 			Context.BuildMenu(contextMenu, 100, -1);	
 			contextMenu.AppendTo(_menu, MF_STRING, "曲目右键菜单");	
@@ -6378,7 +6321,7 @@ function on_mouse_rbtn_down(x, y){
                 window.ShowProperties();
                 break;
             case (idx == 8):
-                scroll = scroll_ = 0;
+                scroll = scroll_ = 0; gbScrollStop();
                 brw.populate(14);
                 break;
             case (idx == 9):
@@ -6484,15 +6427,12 @@ function on_mouse_move(x, y, m) {
 		g_ishover && brw.on_mouse("move", x, y);
 
 		if(!g_dragA && !g_dragR && !brw.external_dragging) {
-			// check showList Tracks
 			if(g_showlist.idx > -1) {
 				g_showlist.check("move", x, y);
 			}
-			// check scrollbar
 			if(properties.showscrollbar && g_scrollbar && g_scrollbar.isVisible) {
 				g_scrollbar.check("move", x, y);
 			}
-			// inputBox
 			if(brw.showFilterBox && properties.showheaderbar  && g_filterbox.inputbox.visible) {
 				g_filterbox.on_mouse("move", x, y);
 			}
@@ -6511,7 +6451,6 @@ function on_mouse_move(x, y, m) {
 				custom_image : createDragImg(brw.groups[brw.groups_draw[brw.clicked_id]].cover_img, 80, brw.groups[brw.groups_draw[brw.clicked_id]].pl.Count),
 			}
 			var effect = fb.DoDragDrop(window.ID, items, g_drop_effect.copy | g_drop_effect.move | g_drop_effect.link, options);
-			// nothing happens here until the mouse button is released
 			brw.on_mouse("lbtn_up", g_cursor.x, g_cursor.y);
 			brw.external_dragging = false;
 			brw.stopDragging();
@@ -6534,7 +6473,6 @@ function on_mouse_move(x, y, m) {
 				custom_image : drag_img,
 			}
 			var effect = fb.DoDragDrop(window.ID, items, g_drop_effect.copy | g_drop_effect.move | g_drop_effect.link, options);
-			// nothing happens here until the mouse button is released
 			brw.on_mouse("lbtn_up", g_cursor.x, g_cursor.y);			
 			brw.external_dragging = false;
 			brw.stopDragging();
@@ -6543,11 +6481,96 @@ function on_mouse_move(x, y, m) {
 	}
 }
 
+function gbScrollEase(x) {
+	if(x <= 0) return 0;
+	if(x >= 1) return 1;
+	var cp1x = 0.25, cp1y = 0.1, cp2x = 0.25, cp2y = 1;
+	var t = x;
+	for(var i = 0; i < 8; i++) {
+		var mt = 1 - t;
+		var bx = 3 * mt * mt * t * cp1x + 3 * mt * t * t * cp2x + t * t * t;
+		var dx = 3 * mt * mt * cp1x + 6 * mt * t * (cp2x - cp1x) + 3 * t * t * (1 - cp2x);
+		if(Math.abs(dx) < 1e-6) break;
+		t -= (bx - x) / dx;
+		if(t < 0) t = 0;
+		else if(t > 1) t = 1;
+	}
+	var mt2 = 1 - t;
+	return 3 * mt2 * mt2 * t * cp1y + 3 * mt2 * t * t * cp2y + t * t * t;
+}
+
+function gbScrollStop() {
+	isScrolling = false;
+}
+
+function gbScrollUpdateCursor() {
+	if(g_scrollbar && g_scrollbar.isVisible && !g_scrollbar.cursorDrag) {
+		g_scrollbar.setCursor(brw.totalRowsVis*brw.rowHeight, brw.rowHeight*brw.rowsCount, scroll_);
+	}
+}
+
+function gbScrollWheelTarget(cur, step) {
+	var rh = brw.rowHeight;
+	if(!(rh > 0)) return cur;
+	var raw = g_scrollbar.check_scroll(cur - step * GB_SCROLL_STEP_ROWS * rh);
+	var maxScroll = g_scrollbar.check_scroll(999999999);
+	var hasList = g_showlist.rowIdx > -1 && (g_showlist.idx > -1 || g_showlist.delta_ > 0.5);
+	var delta = hasList ? g_showlist.delta_ : 0;
+	var rowIdx = hasList ? g_showlist.rowIdx : -1;
+	var cands = [0, maxScroll];
+	var k0 = Math.floor(raw / rh) - 4;
+	for(var k = k0; k <= k0 + 8; k++) {
+		if(k < 0) continue;
+		if(!hasList || k <= rowIdx) cands.push(k * rh);
+	}
+	if(hasList && delta > 0) {
+		var k1 = Math.floor((raw - delta) / rh) - 4;
+		for(var k2 = k1; k2 <= k1 + 8; k2++) {
+			if(k2 > rowIdx) cands.push(k2 * rh + delta);
+		}
+		var listDivider = (rowIdx + 1) * rh + brw.marginTop + g_showlist.marginTop;
+		cands.push(listDivider);
+	}
+	var best = raw;
+	var bestD = 1e15;
+	for(var i = 0; i < cands.length; i++) {
+		var cc = cands[i];
+		if(cc < 0 || cc > maxScroll) continue;
+		var d = Math.abs(cc - raw);
+		if(d < bestD) {
+			bestD = d;
+			best = cc;
+		}
+	}
+	var stepDist = Math.abs(raw - cur);
+	if(bestD <= stepDist * 0.6) return best;
+	return raw;
+}
+
+function gbWheelScroll(step) {
+	if(!g_scrollbar || !brw) return;
+	if(!step) return;
+	var target = gbScrollWheelTarget(scroll, step);
+	target = g_scrollbar.check_scroll(target);
+	if(target == scroll) return;
+	scroll = target;
+	scroll_anim_from = scroll_;
+	scroll_anim_to = target;
+	scroll_anim_clock = Date.now();
+	scroll_anim_dur = GB_SCROLL_STEP_DURATION;
+	isScrolling = true;
+	if(!brw.g_time) brw.startTimer();
+	brw.setActiveRow(g_cursor.x, g_cursor.y);
+	gbScrollUpdateCursor();
+	brw.repaint();
+}
+
 function on_mouse_wheel(step, stepstrait, delta){
-	if(typeof(stepstrait) == "undefined" || typeof(delta) == "undefined") intern_step = step;
+	var gb_wheel_precise = !(typeof(stepstrait) == "undefined" || typeof(delta) == "undefined");
+	if(!gb_wheel_precise) intern_step = step;
 	else intern_step = stepstrait/delta;
 
-	if(utils.IsKeyPressed(VK_CONTROL)) { // zoom all elements
+	if(utils.IsKeyPressed(VK_CONTROL)) {
 		var zoomStep = 1;
 		var previous = globalProperties.fontAdjustement;
 		if(!timers.mouseWheel) {
@@ -6588,22 +6611,9 @@ function on_mouse_wheel(step, stepstrait, delta){
 					}
 					brw.repaint();
 			} else {
-				scroll -= (intern_step) * brw.rowHeight;
-				scroll = g_scrollbar.check_scroll(scroll);
-				if(g_showlist.idx>-1 && properties.showlistScrollbar){
-					var g_showlist_futur_y = Math.round(brw.y + ((g_showlist.rowIdx + 1) * brw.rowHeight)  - scroll);
-					if(intern_step<0) { //on descend
-						if(g_showlist_futur_y < brw.rowHeight && g_showlist_futur_y > -brw.rowHeight) {
-							scroll += g_showlist.h;
-						}
-					} else { //on remonte
-						if(g_showlist_futur_y<brw.headerBarHeight+brw.rowHeight && g_showlist_futur_y > - g_showlist.h +brw.rowHeight) {
-							scroll = g_showlist.rowIdx*brw.rowHeight;
-						}
-					}
-				}
-				scroll = g_scrollbar.check_scroll(scroll);
-				g_scrollbar.setCursor(brw.totalRowsVis*brw.rowHeight, brw.rowHeight*brw.rowsCount, scroll);
+				var gbWheelStep = step;
+				if(!gbWheelStep && intern_step) gbWheelStep = intern_step > 0 ? 1 : -1;
+				gbWheelScroll(gbWheelStep);
 				g_tooltip.Deactivate();
 			}
 		} else {
@@ -6622,7 +6632,6 @@ function on_mouse_leave() {
         g_scrollbar.check("leave", 0, 0);
     }
 
-    // buttons
     if(g_showlist.idx > -1) {
 		g_showlist.check("leave", -1, -1);
     }
@@ -6635,8 +6644,6 @@ function on_mouse_leave() {
     g_ishover = false;
     brw.repaint();
 }
-
-//=================================================// Fonts & Colors
 
 function gbApplyDuiBg() {
 	try {
@@ -6702,13 +6709,13 @@ function get_colors() {
 	colors.showlist_arrow = colors.showlist_bg;
 	if(properties.darklayout){
 		switch (globalProperties.colorsMainPanel) {
-			case 1: //Dark and Album Art
+			case 1:
 				colors.showlist_bg = GetGrey(25, 70);
 				colors.showlist_arrow = GetGrey(25,255);
 				colors.showlist_border_color = GetGrey(255,30);
 				break;
 
-			case 2: //Dark and Coal and Album Art
+			case 2:
 				colors.showlist_bg = GetGrey(25, 70);
 				colors.showlist_border_color = GetGrey(255,50);
 				break;
@@ -6719,7 +6726,7 @@ function get_colors() {
 				colors.showlist_border_color = GetGrey(255,30);
 				break;
 
-			default: //Pure dark (Main color for tracklist is default grey)
+			default:
 				colors.showlist_bg = GetGrey(25);
 				colors.showlist_arrow = GetGrey(25,255);
 				colors.showlist_border_color = GetGrey(255,30);
@@ -6750,7 +6757,7 @@ function get_colors() {
 		colors.cover_rectline = GetGrey(255,20);
 		colors.cover_nocover_rectline = GetGrey(255,45);
 		colors.play_bt = GetGrey(255);
-		
+
 		colors.cover_ellipse_before_rectline = GetGrey(255,30);
 		colors.cover_ellipse_nowplaying_rectline = GetGrey(255,30);
 		colors.cover_ellipse_after_rectline = GetGrey(255,10);
@@ -6785,18 +6792,18 @@ function get_colors() {
 		colors.showlist_scroll_btns_icon = GetGrey(0);
 		colors.showlist_dragtrackbg = GetGrey(255,175);
 		colors.showlist_dragitemstxt = GetGrey(0);
-		
+
 		colors.overlay_on_hover = GetGrey(0,130);
 		gbApplyDuiBg();
 	} else {
 		switch (globalProperties.colorsMainPanel) {
-			case 1: //White and Album Art
+			case 1:
 				colors.showlist_bg = GetGrey(255,70);
 				colors.showlist_arrow = GetGrey(255,255);
 				colors.showlist_border_color = GetGrey(210);
 				break;
 
-			case 2: //White and Grey and Album Art
+			case 2:
 				colors.showlist_bg = GetGrey(0,10);
 				colors.showlist_border_color = GetGrey(210);
 				break;
@@ -6807,7 +6814,7 @@ function get_colors() {
 				colors.showlist_border_color = GetGrey(210);
 				break;
 
-			default: //Pure white (Main color for tracklist is default white)
+			default:
 				colors.showlist_bg = GetGrey(255);
 				colors.showlist_arrow = GetGrey(255,255);
 				colors.showlist_border_color = GetGrey(210);
@@ -6840,7 +6847,7 @@ function get_colors() {
 		colors.cover_rectline = GetGrey(0,25);
 		colors.cover_nocover_rectline = GetGrey(0,35);
 		colors.play_bt = GetGrey(255);
-		
+
 		colors.cover_ellipse_before_rectline = GetGrey(255,30);
 		colors.cover_ellipse_nowplaying_rectline = GetGrey(255,30);
 		colors.cover_ellipse_after_rectline = GetGrey(255,10);
@@ -6874,7 +6881,7 @@ function get_colors() {
 		colors.showlist_scroll_btns_icon = GetGrey(255);
 		colors.showlist_dragtrackbg = GetGrey(0,175);
 		colors.showlist_dragitemstxt = GetGrey(255);
-		
+
 		colors.overlay_on_hover = GetGrey(0,130);		
 	}
 }
@@ -6915,8 +6922,6 @@ function on_colours_changed() {
 function on_script_unload() {
 }
 
-//=================================================// Playback Callbacks =================================================
-
 function lxRefresh() {
 	try { window.Repaint(); } catch (e) {   }
 }
@@ -6931,11 +6936,11 @@ function on_playback_stop(reason) {
 			}
 		}
 		switch(reason) {
-		case 0: // user stop
-		case 1: // eof (e.g. end of playlist)
+		case 0:
+		case 1:
 			brw.repaint();
 			break;
-		case 2: // starting_another (only called on user action, i.e. click on next button)
+		case 2:
 			break;
 		};
 	}
@@ -7002,7 +7007,6 @@ function on_playback_seek(time) {
 	}
 }
 
-//=================================================// Playlist Callbacks
 function on_playlist_switch() {
 	if(brw.followActivePlaylist){
 		if(!g_avoid_on_playlist_switch) {
@@ -7130,7 +7134,7 @@ function on_metadb_changed(metadbs, fromhook) {
 
 		} catch (e) {   }
 
-		if(g_rating_updated || fromhook) { // no repopulate if tag update is from rating click action in playlist
+		if(g_rating_updated || fromhook) {
 			g_rating_updated = false;
 			return;
 		};
@@ -7454,17 +7458,13 @@ function on_notify_data(name, info) {
     }
 }
 
-//=================================================// Keyboard Callbacks
-
 function on_char(code) {
-    // inputBox
     if(brw.showFilterBox && properties.showheaderbar  && g_filterbox.inputbox.visible) {
         g_filterbox.on_char(code);
     }
 };
 
 function on_key_up(vkey) {
-    // inputBox
     if(brw.showFilterBox && properties.showheaderbar  && g_filterbox.inputbox.visible) {
         g_filterbox.on_key("up", vkey);
 
@@ -7474,7 +7474,6 @@ function on_key_up(vkey) {
 function on_key_down(vkey) {
     var mask = GetKeyboardMask();
 	var active_filterbox = false;
-    // inputBox
     if(brw.showFilterBox && properties.showheaderbar  && g_filterbox.inputbox.visible) {
 		active_filterbox = g_filterbox.inputbox.isActive();
         g_filterbox.on_key("down", vkey);
@@ -7507,24 +7506,27 @@ function on_key_down(vkey) {
 			on_mouse_wheel(-1);
 			break;
 		case VK_PGUP:
+			gbScrollStop();
 			scroll-=brw.totalRowsVis*brw.rowHeight;
 			scroll=g_scrollbar.check_scroll(scroll);
 			g_scrollbar.setCursor(0, 0, scroll);
 			break;
 		case VK_PGDN:
+			gbScrollStop();
 			scroll+=brw.totalRowsVis*brw.rowHeight;
 			scroll=g_scrollbar.check_scroll(scroll);
 			g_scrollbar.setCursor(0, 0, scroll);
 			break;
 		case VK_RETURN:
-			// play/enqueue focused item
 			break;
 		case VK_END:
+			gbScrollStop();
 			scroll=brw.rowHeight*brw.rowsCount + g_showlist.h;
 			scroll=g_scrollbar.check_scroll(scroll);
 			g_scrollbar.setCursor(0, 0, scroll);
 			break;
 		case VK_HOME:
+			gbScrollStop();
 			scroll=0;
 			g_scrollbar.setCursor(0, 0, scroll);
 			break;
@@ -7548,63 +7550,63 @@ function on_key_down(vkey) {
 		switch(mask) {
 			case KMask.shift:
 				switch(vkey) {
-					case VK_SHIFT: // SHIFT key alone
+					case VK_SHIFT:
 
 						break;
-					case VK_UP: // SHIFT + KEY UP
+					case VK_UP:
 
 						break;
-					case VK_DOWN: // SHIFT + KEY DOWN
+					case VK_DOWN:
 
 						break;
 				};
 				break;
 			case KMask.ctrl:
-				if(vkey==65) { // CTRL+A
+				if(vkey==65) {
 					if(g_showlist.idx>-1){
 						g_showlist.selectAll();
 						brw.repaint();
 					}
 				};
-				if(vkey==66) { // CTRL+B
+				if(vkey==66) {
 				};
-				if(vkey==88) { // CTRL+X
+				if(vkey==88) {
 				};
-				if(vkey==67) { // CTRL+C
+				if(vkey==67) {
 
 				};
-				if(vkey==86) { // CTRL+V
+				if(vkey==86) {
 
 				};
-				if(vkey==70) { // CTRL+F
+				if(vkey==70) {
 					runMainMenuCommand("Edit/Search");
 				};
-				if(vkey==73) { // CTRL+I
+				if(vkey==73) {
 
 				};
-				if(vkey==78) { // CTRL+N
+				if(vkey==78) {
 					runMainMenuCommand("File/New playlist");
 				};
-				if(vkey==79) { // CTRL+O
+				if(vkey==79) {
 					runMainMenuCommand("File/Open...");
 				};
-				if(vkey==80) { // CTRL+P
+				if(vkey==80) {
 					runMainMenuCommand("File/Preferences");
 				};
-				if(vkey==83) { // CTRL+S
+				if(vkey==83) {
 					runMainMenuCommand("File/Save playlist...");
 				};
-				if(vkey==84) { // CTRL+T
+				if(vkey==84) {
 				};
-				if(vkey == 48 || vkey == 96) { // CTRL+0
+				if(vkey == 48 || vkey == 96) {
 				};
 				break;
 			case KMask.alt:
 				switch(vkey) {
-				case 65: // ALT+A
+				case 65:
 					runMainMenuCommand("View/Always on Top");
 					break;
-				case VK_ALT: // ALT key alone
+				case VK_ALT:
 					break;
 				};
 				break;
@@ -7643,7 +7645,7 @@ function on_init() {
 	timer = new oTimers();
 
 	LibraryItems_counter = fb.GetLibraryItems().Count;
-	
+
 	if(globalProperties.load_covers_at_startup && globalProperties.enableDiskCache) {
 		setTimeout(preload_cached_covers_browser, 500);
 	}

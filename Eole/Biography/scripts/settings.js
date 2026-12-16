@@ -9,8 +9,6 @@ class Setting {
 		this.value = cfg.get(this.key, this.default_value, this.type);
 	}
 
-	// Methods
-
 	get() {
 		return this.value;
 	}
@@ -40,7 +38,6 @@ class Setting {
 
 class Settings {
 	constructor(name) {
-		// this.key_list = {}; debug
 
 		this.cfgBaseName = name;
 		this.storageFolder = `${my_utils.packageInfo.Directories.Storage}\\`;
@@ -70,10 +67,10 @@ class Settings {
 
 		this.photoRecycler = `${this.storageFolder}oldPhotosForDeletion\\`;
 		this.settingsKeys = [];
-		
+
 		this.caPath = `${this.storageFolder}biography-cache`;
 		this.cachePath = `${this.caPath}\\`;
-		
+
 		this.suffix = {
 			foLfmRev: ' [Lastfm Review]',
 			foLfmBio: ' [Lastfm Biography]',
@@ -84,13 +81,10 @@ class Settings {
 		}
 	}
 
-	// Methods
-
 	init(settings) {
 		const update = this.checkCfg();
 		this.settingsKeys = settings.map(v => v[3]);
 		settings.forEach(v => {
-			// this.validate(v); debug
 			this.add(v);
 		});
 		if (update) {
@@ -126,7 +120,6 @@ class Settings {
 	}
 
 	add(item) {
-		// this.key_list[item[3]] = 1; debug
 		this[item[3] + '_internal'] = new Setting(item[3], item[1], item[2]);
 
 		Object.defineProperty(this, item[3], {
@@ -139,9 +132,9 @@ class Settings {
 		});
 	}
 
-	get(key, default_value, type) { // initialisation
+	get(key, default_value, type) {
 		let saved_value = this.cfg[key];
-		switch (type) { // guard check against users directly editing file erroneously
+		switch (type) {
 			case 'text':
 				if (!saved_value && saved_value != default_value) {
 					this.set(key, default_value);
@@ -206,7 +199,7 @@ class Settings {
 		const foArr = [];
 		const folder = fso.GetFolder(v);
 		let subFolders = folder.SubFolders;
-		if (!subFolders.Count) try {fso.DeleteFolder(folder); return} catch (e) {} // rem empty last.fm etc
+		if (!subFolders.Count) try {fso.DeleteFolder(folder); return} catch (e) {}
 		for (const subFolder of subFolders) {
 			foArr.push(v + subFolder.Name);
 		}
@@ -234,8 +227,8 @@ class Settings {
 		const folder = fso.GetFolder(v);
 		let chars = folder.SubFolders;
 		if (!chars.Count) try {fso.DeleteFolder(folder); return} catch (e) {}
-		for (const char of chars) { // a
-			const folder2 = fso.GetFolder(char); // artist
+		for (const char of chars) {
+			const folder2 = fso.GetFolder(char);
 			let artists = folder2.SubFolders;
 			for (const artist of artists) {
 				foArr.push(v + char.Name + '\\' + artist.Name);
@@ -259,10 +252,10 @@ class Settings {
 			} else {
 				clearInterval(timer);
 				chars = folder.SubFolders;
-				for (const char of chars) { // a
-					const folder2 = fso.GetFolder(char); // artist
+				for (const char of chars) {
+					const folder2 = fso.GetFolder(char);
 					let artists = folder2.SubFolders;
-					if (!artists.Count) try {fso.DeleteFolder(folder2);} catch (e) {} // rem empty
+					if (!artists.Count) try {fso.DeleteFolder(folder2);} catch (e) {}
 				}
 			}
 		}, 100);
@@ -402,7 +395,7 @@ class Settings {
 		const tfItems = ['albumArtist', 'artist', 'album', 'title', 'composition'];
 		const tfNames = ['%BIO_ALBUMARTIST%', '%BIO_ARTIST%', '%BIO_ALBUM%', '%BIO_TITLE%', '%BIO_ALBUM%'];
 
-		tfNames.forEach((v, i) => { // remove self
+		tfNames.forEach((v, i) => {
 			this.tf[tfItems[i]] = this[tfIni[i]].replace(RegExp(v, 'gi'), '');
 		});
 
@@ -464,24 +457,24 @@ class Settings {
 		}
 		this.photoNum = $.clamp(this.photoNum, 1, 40);
 		this.photoLimit = this.photoLimit ? Math.max(this.photoLimit, this.photoNum, this.photoAutoAdd * 5) : 0;
-		
+
 		this.fuzzyMatchReview = $.clamp(this.fuzzyMatchReview, 0, 100);
 		this.fuzzyMatchTrack = $.clamp(this.fuzzyMatchTrack, 0, 100);
 		this.fuzzyMatchComposition = $.clamp(this.fuzzyMatchComposition, 0, 100);
 		this.partialMatch = this.partialMatchEnabled + '-' + this.fuzzyMatchReview + '-' + this.fuzzyMatchTrack + '-' + this.fuzzyMatchComposition;
 		this.tagEnabled13 = $.clamp(this.tagEnabled13, 1, 6);
-		
+
 		if (this.autoCache) {
 			this.remap['foImgRev'] = this['foImgRev_internal'].default_value.replace('%profile%\\yttm\\', $.tfEscape(this.cachePath));
 		} else {
 			bioRevItems.forEach(v => {
 				this.remap[v] = this[v];
-				if (v.endsWith('Rev')) this.remap[v] = this.remap[v].replace(/%BIO_ALBUMARTIST%|%BIO_ARTIST%/gi, '%BIO_ALBUMARTIST%'); // simplify later substitutions + convert case
-				else this.remap[v] = this.remap[v].replace(/%BIO_ARTIST%|%BIO_ALBUMARTIST%/gi, '%BIO_ARTIST%'); // simplify later substitutions + convert case
+				if (v.endsWith('Rev')) this.remap[v] = this.remap[v].replace(/%BIO_ALBUMARTIST%|%BIO_ARTIST%/gi, '%BIO_ALBUMARTIST%');
+				else this.remap[v] = this.remap[v].replace(/%BIO_ARTIST%|%BIO_ALBUMARTIST%/gi, '%BIO_ARTIST%');
 			});
 		}
 
-		if (this.supCache) { // supplemental
+		if (this.supCache) {
 			let replace = this.supFind.split('|');
 			const arr1 = replace.map(v => v.trim() || 'yttm');
 			replace = this.supReplace.split('|');
@@ -501,7 +494,7 @@ class Settings {
 		this.artFields = fields(this.tf.artist).filter(v => v.trim());
 		this.albFields = fields(this.tf.album).filter(v => v.trim());
 
-		if (this.cusCov) { // custom covers
+		if (this.cusCov) {
 			this.cusCovPaths = [];
 			for (let i = 0; i < 3; i++) {
 				let nm = this[`cusCov${i}`];
@@ -519,7 +512,7 @@ class Settings {
 	}
 
 	preview(n, tfAll, excludeStream, sFind, sReplace, artistView, trackReview) {
-		if (!tfAll) return txt.tf(n, artistView, trackReview); // heading
+		if (!tfAll) return txt.tf(n, artistView, trackReview);
 		if (excludeStream) {
 			const handle = $.handle(panel.id.focus, true);
 			if (!handle) return;
@@ -530,7 +523,7 @@ class Settings {
 		const tf = tfAll.split('~#~');
 		const tfNames = ['%BIO_ALBUMARTIST%', '%BIO_ARTIST%', '%BIO_ALBUM%', '%BIO_TITLE%'];
 
-		if (sFind || sReplace) { // supplemental
+		if (sFind || sReplace) {
 			let replace = sFind.split('|');
 			const arr1 = replace.map(v => v.trim() || 'yttm');
 			replace = sReplace.split('|');
@@ -592,7 +585,7 @@ class Settings {
 		txt.artistFlush();
 		txt.rev.cur = '';
 		txt.bio.cur = '';
-		
+
 		txt.bio.loaded = {
 			am: false,
 			lfm: false,
@@ -607,7 +600,7 @@ class Settings {
 			txt: false,
 			ix: -1
 		}
-		
+
 		txt.loadReader();
 		txt.getText(true);
 		but.createStars();
@@ -674,7 +667,7 @@ class Settings {
 const cfg = new Settings(ppt.serverName);
 
 let settings = [
-	['Album Review [Allmusic] Auto-Download', true, 'boolean', 'dlAmRev'], // description (setting[0]) is for info only otherwise it's unused [update from orig_ini is no longer supported]
+	['Album Review [Allmusic] Auto-Download', true, 'boolean', 'dlAmRev'],
 	['Biography [Allmusic] Auto-Download', true, 'boolean', 'dlAmBio'],
 	['Album Review [Lastfm] Auto-Download', true, 'boolean', 'dlLfmRev'],
 	['Biography [Lastfm] Auto-Download', true, 'boolean', 'dlLfmBio'],
@@ -761,7 +754,7 @@ let settings = [
 	['Tag Name: Artist Statistics Last.fm', 'Artist Statistics Last.fm', 'text', 'tagName8'],
 	['Tag Name: Locale Last.fm', 'Locale Last.fm', 'text', 'tagName9'],
 	['Tag Name: Similar Artists Last.fm', 'Similar Artists Last.fm', 'text', 'tagName10'],
-	
+
 	['Tag Name: Album Genre Wikipedia', 'Album Genre Wikipedia', 'text', 'tagName11'],
 	['Tag Name: Artist Genre Wikipedia', 'Artist Genre Wikipedia', 'text', 'tagName12'],
 
@@ -929,29 +922,13 @@ $crlf()
 $crlf()]
 $if2(%playback_time%,0:00)[ / %length%]`;
 
-let radioParser = `/* RadioStreamParser is written in javascript and can be user edited with care.
-It's designed for use with internet radio streams that contain the artist name and song title in a non-standard format.
-Before editing, make a backup copy in case things go wrong.
-
-1. To add a new radio stream, copy one of the case instances including the break. Paste under the last and within the switch statement.
-2. For each, change the path. For this, open properties and copy and paste the File path. Retain the quotes below. Escape any backslashes: replace \\ with \\\\
-3. Extract artist and title from radio stream item.
-	In many cases this can be done simply by splitting the item, e.g. at -. The 1st item will then be item[0], the 2nd item[1] etc.
-	In more complex cases use RegExp or javascript string manipulation functions. Google for syntax.
-4. Adjust the format (comment out if unwanted). This is aesthetic. It won't affect searching.
-5. Use console.log traces to see what's going on and debug, e.g uncomment those below.
-6. If fb2K artist name is required, use, e.g. $.eval('[$trim(' + (typeof cfg !== 'undefined' ? cfg.tf.artist : ppt.tfArtist) + ')]', focus, ignoreLock)
-7. For info, biography uses cfg.tf.artist and cfg.tf.title; Find & Play uses ppt.tfArtist and ppt.tfTitle.
-	
-This parser is also used by Find & Play provided the biography package id {BA9557CE-7B4B-4E0E-9373-99F511E81252} is unaltered.
-*/
+let radioParser = `
 
 'use strict';
 
 class radioStreamParser {
 
 	static getStreamInfo(focus, ignoreLock) {
-		// don't alter the next 4 lines
 		const path = $.eval('%path%', focus, ignoreLock);
 		let artist = '';
 		let item = $.eval('[$trim(' + (typeof cfg !== 'undefined' ? cfg.tf.title : ppt.tfTitle) + ')]', focus, ignoreLock);
@@ -960,94 +937,67 @@ class radioStreamParser {
 		switch (path) {
 
 			case 'http://dieneuewelle.cast.addradio.de/dieneuewelle/simulcast/high/stream.mp3':
-				//console.log('original item', item);
 				item = item.split('-');
-				//console.log('split item', item);
 
-				artist = (item[1] || '').trim(); // always return empty string if no match
-				//console.log('artist', artist);
+				artist = (item[1] || '').trim();
 
 				title = (item[2] || '').trim();
-				//console.log('title', title);
-	
+
 				break;
 
-			case 'http://energyzuerich.ice.infomaniak.ch/energyzuerich-high.mp3': // items requiring same parsing can be grouped as shown
+			case 'http://energyzuerich.ice.infomaniak.ch/energyzuerich-high.mp3':
 			case 'http://vintageradio.ice.infomaniak.ch/vintageradio-high.mp3':
 
-				//console.log('original item', item);
 				item = item.split('˗'); // use correct hyphen(s)!; it's safest to save file as utf-8-BOM especially if there are unicode characters
-				//console.log('split item', item);
-				
+
 				artist = (item[0] || '').trim();
-				//console.log('artist', artist);
-				
+
 				title = (item[1] || '').trim();
-				//console.log('title', title);
 
 				break;
-				
+
 			case 'http://kohina.duckdns.org:8000/stream.ogg':
 
-				//console.log('original item', item);
 				item = item.split('-');
-				//console.log('split item', item);
 
-				artist = (item[0] || '').trim(); // always return empty string if no match
-				//console.log('artist', artist);
-				
+				artist = (item[0] || '').trim();
+
 				title = (item[1] || '').trim();
 				if (item[2]) title = (title + ' - ' + item[2].trim());
-				//console.log('title', title);
 
 				break;
 
-			case 'http://www.rcgoldserver.eu:8253/': // artist name and song title in standard format except title has year
+			case 'http://www.rcgoldserver.eu:8253/':
 			case 'http://www.rmgoldserver.eu:8199/':
-			
-				//console.log('original item', item);
-				title = this.removeTrailingYear(item);	// item is the original parsed title; trailing year removed as it interferes with searching
-				//console.log('title', title);
 
-				// artist is correct: return will be '': as its empty original parsed artist is used without modification
-	
+				title = this.removeTrailingYear(item);
+
 				break;
 
 			case 'https://stream.arrowrockradio.com/arrowrockradio':
 
-				// artist needs stream name and playing removing
 				artist = $.eval('[$trim($replace(' + (typeof cfg !== 'undefined' ? cfg.tf.artist : ppt.tfArtist) + ',Arrow Rock Radio:,,PLAYING:,))]', focus, ignoreLock);
-				//console.log('artist', artist);
 
-				// title is correct except it's uppercase: including here means it goes through the titlecase converter
 				title = (item || '').trim();
-				//console.log('title', title);
 
 				break;
 
 			case 'artist and title are switched - a path would need to be put here':
 
-				//console.log('original item', item);
-				artist = item; // item is the title, which is the artist as they're swapped
-				//console.log('artist', artist);
-				
+				artist = item;
+
 				title = $.eval('[$trim(' + (typeof cfg !== 'undefined' ? cfg.tf.artist : ppt.tfArtist) + ')]', focus, ignoreLock);
-				//console.log('title', title);
-	
+
 				break;
 
 		}
 
-		// adjust format
-		artist = artist.toLowerCase(); // toLowerCase() stops all uppercase being treated as abbreviation by $.titlecase
+		artist = artist.toLowerCase();
 		artist = $.titlecase(artist); 
-		//console.log('formatted artist', artist);
 
 		title = title.toLowerCase();
 		title = $.titlecase(title);
-		//console.log('formatted title', title);
 
-		// return object containing artist & title: don't alter
 		return {
 			artist: artist,
 			title: title

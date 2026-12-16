@@ -1,6 +1,5 @@
 ﻿window.DrawMode = 1;
 
-
 if (typeof GetGrey === 'undefined') {
     try { include(fb.ProfilePath + 'Eole\\js\\theme_common.js'); } catch (e0) {   }
 }
@@ -154,7 +153,6 @@ function railDrawTextUnderline(gr, tx, text, font, r) {
     gr.FillSolidRect(tx, ly, tw, lh, colors.rail_accent);
 }
 
-
 function railScale() {
     try {
         if (typeof g_fsize === 'number' && g_fsize > 0) return g_fsize / 12;
@@ -211,7 +209,7 @@ function railRecalc() {
 function railCellSize() {
     var box = g_rail.iconBox || 24;
     var scale = g_rail.scale || railScale();
-    var ideal = Math.max(eoleGlyphPx(32), 32, Math.round(32 * scale), box + 4); // 折叠态格子同样跟随字符图标缩放基准（100% 缩放下仍为 32）
+    var ideal = Math.max(eoleGlyphPx(32), 32, Math.round(32 * scale), box + 4);
     var maxW = Math.max(1, ww - 4);
     var maxH = Math.max(1, g_rail.rowH || 44);
     return Math.max(1, Math.min(ideal, maxW, maxH));
@@ -222,11 +220,10 @@ function railCollapsedRowX() {
 }
 
 function railCellOffsetY() {
-    return Math.max(0, Math.round((eoleGlyphPx(33) - railCellSize()) / 2)); // 折叠态网格顶部偏移：头部按钮对齐主面板标题栏内容中线（与标签栏同一缩放基准，100% 下仍为 33）
+    return Math.max(0, Math.round((eoleGlyphPx(33) - railCellSize()) / 2));
 }
 
 function railItemOffsetY(rowH) {
-    // 展开态（行高 rowH）与折叠态（格子 railCellSize）的导航图标垂直中心对齐，切换侧栏时 7 个图标不会上下跳
     var c = railCellSize();
     return railCellOffsetY() + Math.round((c - (rowH || g_rail.rowH || 44)) / 2);
 }
@@ -278,7 +275,7 @@ function railHeaderRect() {
         var c = railCellSize();
         return { x: railCollapsedRowX(), y: railCellOffsetY() - g_rail.scroll, w: c, h: c };
     }
-    return { x: 0, y: railCellOffsetY() - g_rail.scroll, w: Math.max(1, ww), h: railCellSize() }; // 展开态头部与折叠态共用同一顶部偏移与格高：切换时折叠按钮图标位置不跳动
+    return { x: 0, y: railCellOffsetY() - g_rail.scroll, w: Math.max(1, ww), h: railCellSize() };
 }
 
 function railItemRect(i) {
@@ -314,7 +311,6 @@ function railItemAt(x, y) {
     }
     return -1;
 }
-
 
 function railDrawItem(gr, i, iconFont, labelFont) {
     var item = g_rail.items[i];
@@ -407,7 +403,6 @@ function on_paint(gr) {
     } catch (eFade) {   }
     railDrawScrollbar(gr);
 }
-
 
 function railWarn(kind) {
     var msg = (kind === 'milkdrop')
@@ -551,7 +546,6 @@ function on_mouse_wheel(step) {
     window.Repaint();
 }
 
-
 function on_size(w, h) {
     ww = w;
     wh = h;
@@ -632,7 +626,6 @@ function on_notify_data(name, info) {
             break;
     }
 }
-
 
 function railEnsureMarker() {
     try {

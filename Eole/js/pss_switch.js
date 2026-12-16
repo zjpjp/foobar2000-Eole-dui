@@ -9,9 +9,6 @@ function panelSetting(name) {
 	return null;
 }
 
-/* All 34 settings of a panel used to run utils.Glob(prefix + "*") once each,
-   i.e. one directory scan per setting. Build one snapshot of SettingsPath and
-   filter it in memory instead; every setting still behaves the same. */
 function getSettingsFilesForPrefix(prefix) {
 	if (g_settings_file_index === null) {
 		try { g_settings_file_index = utils.Glob(SettingsPath + "*"); }
@@ -29,16 +26,24 @@ function getSettingsFilesForPrefix(prefix) {
 	result.sort();
 	return result;
 }
-	
+
 oPanelSetting = function (name, file_prefix, default_value, min_value, max_value, int_value, update_settings_file_not_found) {
 	this.name = name;	
 	this.file_prefix = file_prefix;
+	this.key = String(file_prefix).replace(/_+$/, "");
 	this.default_value = default_value;
 	this.max_value = max_value;
 	this.min_value = min_value;	
 	this.int_value = typeof int_value !== 'undefined' ? int_value : true;	
 	this.update_settings_file_not_found = typeof update_settings_file_not_found !== 'undefined' ? update_settings_file_not_found : true;	
-	this.getFileValue = function () {		
+	this.grouped = (typeof eoleStateGroupDef === 'function') && !!eoleStateGroupDef(this.key);
+	this.getFileValue = function () {
+		if (this.grouped) {
+			var ensured = eoleStateEnsure(this.key, this.default_value);
+			this.value = this.int_value ? parseInt(ensured.value, 10) : ensured.value;
+			if (this.update_settings_file_not_found && ensured.created) settings_file_not_found = true;
+			return this.value;
+		}
 		var setting_file = getSettingsFilesForPrefix(this.file_prefix);
 		if(setting_file.length>=1){
 			var last_underscore = setting_file[0].lastIndexOf('_');
@@ -71,10 +76,14 @@ oPanelSetting = function (name, file_prefix, default_value, min_value, max_value
 		refresh_panel = typeof refresh_panel !== 'undefined' ? refresh_panel : true;	
 		if(new_value==this.value) return;
 		if(new_value>this.max_value) new_value = this.max_value;
-		else if(new_value<this.min_value) new_value = this.min_value;		
-		if(g_files.FileExists(SettingsPath+this.file_prefix+new_value)) g_files.DeleteFile(SettingsPath+this.file_prefix+new_value);
-		if(!g_files.FileExists(SettingsPath+this.file_prefix+this.value)) g_files.CreateTextFile(SettingsPath+this.file_prefix+this.value, true).Close();	
-		g_files.MoveFile(SettingsPath + this.file_prefix + this.value,SettingsPath + this.file_prefix + new_value);
+		else if(new_value<this.min_value) new_value = this.min_value;
+		if (this.grouped) {
+			try { eoleStateSet(this.key, new_value); } catch (eGroupSet) {   }
+		} else {
+			if(g_files.FileExists(SettingsPath+this.file_prefix+new_value)) g_files.DeleteFile(SettingsPath+this.file_prefix+new_value);
+			if(!g_files.FileExists(SettingsPath+this.file_prefix+this.value)) g_files.CreateTextFile(SettingsPath+this.file_prefix+this.value, true).Close();	
+			g_files.MoveFile(SettingsPath + this.file_prefix + this.value,SettingsPath + this.file_prefix + new_value);
+		}
 		g_settings_file_index = null;
 		g_avoid_on_metadb_changed = true;
 		this.value = new_value;
@@ -148,6 +157,9 @@ function syncStateFromNotify(name, info) {
 	if (v > ps.max_value) v = ps.max_value;
 	if (v === ps.value) return false;
 	ps.value = v;
+	if (ps.grouped && typeof eoleStateAdopt === 'function') {
+		try { eoleStateAdopt(ps.key, v); } catch (eAdopt) {   }
+	}
 	if (typeof onPanelSettingChanged === 'function') {
 		try { onPanelSettingChanged(name, v); } catch (eHookSync) {   }
 	}
@@ -236,13 +248,10 @@ var librarytree = new oPanelSetting("librarytree", "LIBRARYTREE_", 1, 0, 1);
 var mini_controlbar = new oPanelSetting("mini_controlbar", "MINICONTROLBAR_", 1, 0, 1);
 var compact_titlebar = new oPanelSetting("compacttitlebar", "COMPACTTITLEBAR_", 3, 0, 3);
 
-
-//Individual Filter state
 var filter1_state = new oPanelSetting("filter1_state", "FILTER1_", 1, 0, 1);
 var filter2_state = new oPanelSetting("filter2_state", "FILTER2_", 1, 0, 1);
 var filter3_state = new oPanelSetting("filter3_state", "FILTER3_", 1, 0, 1);
 
-//Now playing switch for each main panels
 var nowplayinglib_state = new oPanelSetting("nowplayinglib_state", "NOWPLAYINGLIB_", 0, 0, 1);
 var nowplayingplaylist_state = new oPanelSetting("nowplayingplaylist_state", "NOWPLAYINGPLAYLIST_", 1, 0, 1);
 var nowplayingbio_state = new oPanelSetting("nowplayingbio_state", "NOWPLAYINGBIO_", 1, 0, 1);
@@ -251,7 +260,6 @@ var nowplayingmdrop_state = new oPanelSetting("nowplayingmdrop_state", "NOWPLAYI
 var nowplayingmpv_state = new oPanelSetting("nowplayingmpv_state", "NOWPLAYINGMPV_", 1, 0, 1);
 var nowplayingtheme_state = new oPanelSetting("nowplayingtheme_state", "NOWPLAYINGTHEME_", 0, 0, 1);
 
-//Track infos switch for each main panels
 var trackinfoslib_state = new oPanelSetting("trackinfoslib_state", "TRACKINFOSLIB_", 1, 0, 2);
 var trackinfosplaylist_state = new oPanelSetting("trackinfosplaylist_state", "TRACKINFOSPLAYLIST_", 1, 0, 2);
 var trackinfosbio_state = new oPanelSetting("trackinfosbio_state", "TRACKINFOSBIO_", 1, 0, 2);
@@ -264,15 +272,20 @@ var trackinfostext_state = new oPanelSetting("trackinfostext_state", "TRACKINFOS
 var milkdropvis_state = new oPanelSetting("milkdropvis_state", "MILKDROPVIS_", 61, 0, 9999);
 var milkdropfps_state = new oPanelSetting("milkdropfps_state", "MILKDROPFPS_", 0, 0, 2);
 
-//Panels width
-var libraryfilter_width = new oPanelSetting("libraryfilter_width", "LIBRARYFILTERWIDTH_", 180, 100, 900);
-var playlistpanel_width = new oPanelSetting("playlistpanel_width", "PLAYLISTPANELWIDTH_", 180, 100, 900);
-var rightplaylist_width = new oPanelSetting("rightplaylist_width", "RIGHTPLAYLISTWIDTH_", 210, 100, 900);
+function eoleWidthStepPx(v) { var n = parseInt(v, 10); if (!isFinite(n)) n = 5; return Math.abs(n); }
+function eolePctWidthStub(side, title) {
+	return {
+		value: null,
+		increment: function (n) { try { eolePanelPctStep(side, eoleWidthStepPx(n)); } catch (eInc) {   } },
+		decrement: function (n) { try { eolePanelPctStep(side, -eoleWidthStepPx(n)); } catch (eDec) {   } },
+		setDefault: function () { try { eolePanelPctReset(side); } catch (eDef) {   } },
+		userInputValue: function () { try { eolePanelPctAsk(side, title); } catch (eAsk) {   } }
+	};
+}
+var libraryfilter_width = eolePctWidthStub('l', '自定义左侧菜单宽度');
+var playlistpanel_width = eolePctWidthStub('m', '自定义播放列表管理器宽度');
+var rightplaylist_width = eolePctWidthStub('r', '自定义播放列表宽度');
 
-//Theme version
-var theme_version = new oPanelSetting("theme_version", "THEMEVERSION_", "0", 0, 0, false, false);
-
-//Get Now playing state according to main panel
 function getNowPlayingState(){
 	switch(main_panel_state.value){
 		case 0:
@@ -298,7 +311,6 @@ function getNowPlayingState(){
 		break;
 	}	
 }
-//Get Track Infos state according to main panel
 function getTrackInfosState(){
 	switch(main_panel_state.value){
 		case 0:
@@ -353,5 +365,4 @@ function getRightPlaylistState(){
 	return (nowplayinglib_state.isActive());
 }
 
-// Example of use in a PSS :
-// The first line set a panel stack global variable according to the panel current state, the second line switch the visibility of a panel named library, it show the panel when the current state is 3
+try { if (typeof eoleStateFlushDirty === 'function') eoleStateFlushDirty(); } catch (eFlushDefaults) {   }

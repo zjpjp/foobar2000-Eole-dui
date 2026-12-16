@@ -162,7 +162,7 @@ class Scrollbar {
 		} else this.scrollThrottle();
 	}
 
-	draw(gr) { // not called by film type
+	draw(gr) {
 		if (this.drawBar && this.active) {
 			let sbar_x = this.x;
 			let sbar_w = this.w;
@@ -181,15 +181,15 @@ class Scrollbar {
 					if (this.arc > 0 && !this.narrow.show) gr.FillRoundRect(sbar_x - 0.5, this.y + this.bar.y, sbar_w, this.bar.h, this.arc, this.arc, this.narrow.show ? this.col[this.alpha2] : !this.bar.isDragging ? this.col[this.alpha] : this.col['max']);
 					else gr.FillSolidRect(sbar_x, this.y + this.bar.y, sbar_w, this.bar.h, this.narrow.show ? this.col[this.alpha2] : !this.bar.isDragging ? this.col[this.alpha] : this.col['max']);
 					break;
-				case 2: // windows
+				case 2:
 					switch (ppt.sbarType) {
-						case 2: // light mode
+						case 2:
 							ui.theme.SetPartAndStateID(6, 1);
 							if (!this.narrow.show || ppt.sbarShow != 1) ui.theme.DrawThemeBackground(gr, sbar_x, this.y, sbar_w, this.h);
 							ui.theme.SetPartAndStateID(3, this.narrow.show ? 2 : !this.hover && !this.bar.isDragging ? 1 : this.hover && !this.bar.isDragging ? 2 : 3);
 							ui.theme.DrawThemeBackground(gr, sbar_x, this.y + this.bar.y, sbar_w, this.bar.h);
 							break;
-						case 3: // dark mode
+						case 3:
 							if (!this.narrow.show || ppt.sbarShow != 1) gr.FillSolidRect(sbar_x, this.y - panel.sbar.offset, this.w, this.h + panel.sbar.offset * 2, this.col['bg']);
 							if (this.arc > 0 && !this.narrow.show) gr.FillRoundRect(sbar_x + (this.narrow.show ?  0 : ui.style.l_w) - 0.5, this.y + this.bar.y, sbar_w - (this.narrow.show ? 0 : ui.style.l_w * 2), this.bar.h, this.arc, this.arc, this.narrow.show ? RGB(77, 77, 77) : !this.bar.isDragging ? this.col[this.alpha] : this.col['max']);
 							else gr.FillSolidRect(sbar_x + (this.narrow.show ?  0 : ui.style.l_w), this.y + this.bar.y, sbar_w - (this.narrow.show ? 0 : ui.style.l_w * 2), this.bar.h, this.narrow.show ? RGB(77, 77, 77) : !this.bar.isDragging ? this.col[this.alpha] : this.col['max']);
@@ -201,14 +201,14 @@ class Scrollbar {
 		}
 	}
 
-	lbtn_dblclk(p_x, p_y) { // not called by film type
+	lbtn_dblclk(p_x, p_y) {
 		const x = p_x - this.x;
 		const y = p_y - this.y;
 		let dir;
 		if (x < 0 || x > this.w || y < 0 || y > this.h || this.row.count <= this.rows_drawn) return;
 		if (y < this.but_h || y > this.h - this.but_h) return;
-		if (y < this.bar.y) dir = 1; // above bar
-		else if (y > this.bar.y + this.bar.h) dir = -1; // below bar
+		if (y < this.bar.y) dir = 1;
+		else if (y > this.bar.y + this.bar.h) dir = -1;
 		if (y < this.bar.y || y > this.bar.y + this.bar.h) this.shiftPage(dir, this.nearest(y));
 	}
 
@@ -226,10 +226,10 @@ class Scrollbar {
 		}
 		this.onSbar = true;
 		if (y < this.but_h || y > this.h - this.but_h) return;
-		if (y < this.bar.y) dir = 1; // above bar
-		else if (y > this.bar.y + this.bar.h) dir = -1; // below bar
+		if (y < this.bar.y) dir = 1;
+		else if (y > this.bar.y + this.bar.h) dir = -1;
 		if (y < this.bar.y || y > this.bar.y + this.bar.h) this.shiftPage(dir, this.nearest(y));
-		else { // on bar
+		else {
 			this.bar.isDragging = true;
 			but.Dn = true;
 			this.paint();
@@ -250,7 +250,7 @@ class Scrollbar {
 		}
 	}
 
-	lbtn_up() { // not called by film type
+	lbtn_up() {
 		if (panel.clicked) {
 			if (ppt.sbarShow == 1 && this.narrow.show) but.setScrollBtnsHide(true, this.type);
 			return;
@@ -291,19 +291,16 @@ class Scrollbar {
 		this.but_h = ui.sbar.but_h;
 		this.scrollStep = $.clamp(ppt.scrollStep, 0, 10);
 		if (this.type == 'film' && this.scrollStep != 0) this.scrollStep = Math.max(Math.round(this.scrollStep /= 3), 1);
-		// draw info
 		this.scrollbar.height = Math.round(this.h - this.but_h * 2);
 		this.bar.h = Math.max(Math.round(this.scrollbar.height * this.rows_drawn / this.row.count), $.clamp(this.scrollbar.height / 2, 5, ppt.sbarShow == 2 ? ppt.sbarGripHeight : ppt.sbarGripHeight * 2));
 		let min_w = Math.min(this.w, this.bar.h); if (ppt.sbarType == 3) min_w -= ui.style.l_w * 2;
 		this.arc = !ppt.sbarGripRounded ? 0 : Math.floor(min_w / 2);
 		this.scrollbar.travel = this.scrollbar.height - this.bar.h;
-		// scrolling info
 		this.scrollable_lines = this.rows_drawn > 0 ? this.row.count - this.rows_drawn : 0;
 		this.drawBar = this.scrollable_lines > 0 && this.scrollbar.height > 1;
 		this.ratio = this.row.count / this.scrollable_lines;
 		this.bar.y = this.but_h + this.scrollbar.travel * (this.delta * this.ratio) / (this.row.count * this.row.h);
 		this.drag_distance_per_row = this.scrollbar.travel / this.scrollable_lines;
-		// panel info
 		this.narrow.x = this.x + this.w - $.clamp(ui.narrowSbarWidth, 5, this.w) - (ppt.sbarType > 1 ? 1 : 0);
 		this.max_scroll = this.scrollable_lines * this.row.h;
 		if (ppt.sbarShow != 1) but.setScrollBtnsHide();
@@ -419,7 +416,7 @@ class Scrollbar {
 		this.checkScroll(this.max_scroll, 'full');
 	}
 
-	setCol() { // not called by film type
+	setCol() {
 		this.alpha = ppt.sbarType == 3 ? 140 : !ui.sbar.col ? 75 : (!ui.sbar.type ? 68 : 51);
 		this.alpha1 = this.alpha;
 		this.alpha2 = ppt.sbarType == 3 ? 255 : !ui.sbar.col ? 128 : (!ui.sbar.type ? 119 : 85);
@@ -452,8 +449,8 @@ class Scrollbar {
 				}
 				break;
 		}
-		
-		if (ppt.sbarType == 3) { // dark mode
+
+		if (ppt.sbarType == 3) {
 			this.col.bg = RGB(23, 23, 23);
 			for (let i = 0; i < 116; i++) {
 				this.col[this.alpha + i] = RGBA(122, 122, 122, 140 + i);

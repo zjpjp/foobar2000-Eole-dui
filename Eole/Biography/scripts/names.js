@@ -18,8 +18,6 @@ class Names {
 		this.lfmUID = '_[a-f0-9]{32}\\.jpg$';
 	}
 
-	// Methods
-
 	alb(focus) {
 		return $.eval('[$trim(' + cfg.tf.album + ')]', focus);
 	}

@@ -30,8 +30,6 @@ class ResizeHandler {
 		}
 	}
 
-	// Methods
-
 	drawEd(gr) {
 		if (vk.k('ctrl') && this.focus && panel.m.y != -1 || panel.style.new) {
 			const ed = gr.MeasureString(this.editText(), this.editorFont, 15, 15, panel.w - 15, panel.h - 15, this.lc);

@@ -19,7 +19,7 @@
   };
   var ORDER = ['tx', 'wy', 'kw', 'kg', 'mg'];
 
-  var diag = {};   // platform -> {ok, error, at, count}
+  var diag = {};
 
   function mark(platform, ok, error, count) {
     diag[platform] = {
@@ -82,7 +82,6 @@
     });
   }
 
-  
   function txNormalize(item) {
     if (!item) return null;
     var singer = item.singer || item.singers || [];
@@ -175,11 +174,8 @@
     });
   }
 
-  
-
   var TX_VKEY_URL = 'https://u.y.qq.com/cgi-bin/musicu.fcg';
 
-  
   var txGuid = (function () {
     var g = '';
     for (var i = 0; i < 10; i++) g += Math.floor(Math.random() * 10);
@@ -195,7 +191,6 @@
     return 'C400' + media + '.m4a';
   }
 
-  
   function txQualityChain(want) {
     var all = ['flac', '320k', '128k', 'm4a'];
     var i = all.indexOf(want);
@@ -208,7 +203,6 @@
          + String(purl).replace(/^\/+/, '');
   }
 
-  
   function txMediaMid(mid) {
     if (txMediaCache[mid]) return Promise.resolve(txMediaCache[mid]);
     return fetchJson({
@@ -237,7 +231,6 @@
     });
   }
 
-  
   function txVkey(mid, media, qualities) {
     var files = qualities.map(function (q) { return txFileName(q, media); });
     var trialAt = files.length;
@@ -290,7 +283,6 @@
     });
   }
 
-  
   var TX_API_DEFAULT = 'https://api.vkeys.cn/v2/music/tencent/geturl';
   var TX_API_QUALITY = {
     '128k': '6', '192k': '7', '320k': '8',
@@ -299,7 +291,6 @@
   };
   var txNativeBrokenAt = 0;
 
-  
   var TX_ENC_RE = /\.(mflac|mgg|qmcflac|qmcogg|qmc0|qmc2|qmc3|qmc4|qmc6|qmc8|mgg1|mflac0|bkcmp3|bkcflac|tm0|tm2|tm3|tm6)$/i;
   function txEncExt(u) {
     var s = String(u || '');
@@ -311,7 +302,6 @@
     return m ? m[0].toLowerCase() : '';
   }
 
-  
   function encNote(where, ext, info) {
     try {
       if (NM.lx && typeof NM.lx.encNote === 'function') NM.lx.encNote(where, ext, info);
@@ -371,7 +361,6 @@
     });
   }
 
-  
   function txNativeUrl(track, want) {
     if (!track) return Promise.reject(new Error('没有曲目'));
     var mid = track.songmid || track.id;
@@ -419,7 +408,6 @@
     });
   }
 
-  
   function txUrl(track, want) {
     return txNativeUrl(track, want).then(function (nat) {
       if (nat && !nat.trial) return nat;
@@ -440,7 +428,6 @@
     });
   }
 
-  
   function txUrlExact(track, want) {
     function accept(r, how) {
       if (!r || !r.url) throw new Error('这一档没有下发直链');
@@ -472,7 +459,6 @@
     });
   }
 
-  
   function txAlbumNormalize(it) {
     if (!it) return null;
     var mid = it.albumMID || it.albummid || it.albumMid;
@@ -551,7 +537,6 @@
     });
   }
 
-  
   function wyNormalize(it) {
     if (!it || !it.id) return null;
     var al = it.al || it.album || {};
@@ -609,7 +594,6 @@
     });
   }
 
-  
   function wyCollectionSearch(kw, type, page, size, key) {
     var body = 's=' + encodeURIComponent(kw) + '&type=' + type
       + '&offset=' + ((page - 1) * size) + '&limit=' + size + '&total=true';
@@ -677,7 +661,6 @@
     });
   }
 
-  
   var kwToken = { value: '', at: 0 };
 
   function kwGetToken() {
@@ -733,7 +716,6 @@
     };
   }
 
-  
   function kwSearchOld(kw, page, size) {
     var qs = 'all=' + encodeURIComponent(kw) + '&ft=music&itemset=web_2013&client=kt'
       + '&pn=' + ((page - 1) * size) + '&rn=' + size + '&rformat=json&encoding=utf8';
@@ -748,7 +730,6 @@
     });
   }
 
-  
   function kwSearchNew(kw, page, size) {
     return kwGetToken().then(function (token) {
       var qs = 'key=' + encodeURIComponent(kw) + '&pn=' + page + '&rn=' + size + '&httpsStatus=1';
@@ -775,7 +756,6 @@
     });
   }
 
-  
   var KG_SECRET = 'NVPh5oo715z5DIWAeQlhMDsWXXQV4hwt';
 
   function kgSign(params) {
@@ -880,7 +860,6 @@
     });
   }
 
-  
   function mgNormalize(it) {
     if (!it) return null;
     var id = it.id || it.copyrightId || it.songId;
@@ -928,7 +907,6 @@
     };
   }
 
-  
   function mgSearch(kw, page, size) {
     var sw = encodeURIComponent(JSON.stringify({ song: 1, album: 0, singer: 0, tag: 0, mv: 0, playlist: 0 }));
     var qs = 'isCopyright=1&isQueryCover=1&pageNo=' + page + '&pageSize=' + size
@@ -949,7 +927,6 @@
     });
   }
 
-  
   var ADAPTERS = {
     tx: txSearch,
     wy: wySearch,
@@ -964,7 +941,6 @@
 
     function once() { return fn(keyword, page, size); }
 
-    
     function retryEmpty() {
       return new Promise(function (r) { setTimeout(r, 260); }).then(once).then(function (t2) {
         if (t2 && t2.length) {
@@ -993,10 +969,6 @@
     });
   }
 
-  /**
-   * @param {string[]} platforms
-   * @returns {Promise<Array<{platform, ok, tracks, error}>>}
-   */
   function search(platforms, keyword, page, size) {
     keyword = String(keyword || '').trim();
     if (!keyword) return Promise.resolve([]);
@@ -1010,7 +982,6 @@
     }));
   }
 
-  
   var COLLECTION_ADAPTERS = {
     tx: { album: txAlbumSearch, playlist: txPlaylistSearch },
     wy: { album: wyAlbumSearch, playlist: wyPlaylistSearch }
@@ -1150,7 +1121,6 @@
     });
   }
 
-  
   var BOARDS = {
     tx: [
       { id: '26', name: '热歌榜' }, { id: '27', name: '新歌榜' }, { id: '62', name: '飙升榜' },
@@ -1318,7 +1288,6 @@
     });
   }
 
-  
   function wyComments(id, size) {
     var url = 'https://music.163.com/api/v1/resource/comments/R_SO_4_' + encodeURIComponent(id) +
       '?limit=' + (size || 30) + '&offset=0';
@@ -1346,16 +1315,12 @@
     });
   }
 
-
-
-  
   function titleNorm(s) {
     return String(s == null ? '' : s).toLowerCase()
       .replace(/[（(\[【][^）)\]】]*[）)\]】]/g, '')
       .replace(/[\s·・.\-_'’"“”,，、;；\/&＋+!！?？]/g, '');
   }
 
-  
   function searchCandidates(platform, track, size) {
     var q = [track.title, track.artist].filter(Boolean).join(' ');
     if (!q) return Promise.resolve([]);
@@ -1387,7 +1352,6 @@
     }, function () { return []; });
   }
 
-  
   function wyPic600(u) {
     var s = String(u == null ? '' : u).trim();
     if (!s) return '';
@@ -1396,7 +1360,6 @@
     return s + (s.indexOf('?') >= 0 ? '&' : '?') + 'param=600y600';
   }
 
-  
   function wyCover(track) {
     if (!track) return Promise.resolve('');
     var own = String(track.pic || '').trim();
@@ -1418,14 +1381,12 @@
     });
   }
 
-  
   function searchBest(platform, track) {
     return searchCandidates(platform, track, 10).then(function (list) {
       return list.length ? list[0] : null;
     });
   }
 
-  
   function getComments(track) {
     if (!track) return Promise.reject(new Error('没有正在播放的曲目'));
     function tryCands(list) {
@@ -1459,7 +1420,6 @@
     return searchCandidates('wy', track, 6).then(tryCands);
   }
 
-  
   function artistNameCandidates(name) {
     var out = [];
     function add(s) {
@@ -1481,9 +1441,6 @@
       .replace(/[\s·・.\-_'’"“”()（）\[\]【】]/g, '');
   }
 
-  
-
-  
   function artistInfo(name) {
     name = String(name || '').trim();
     if (!name) return Promise.reject(new Error('不知道歌手是谁'));
@@ -1492,7 +1449,6 @@
       return fetchJson({ url: url, headers: h, timeout: 15000 }).then(function (j) { return j; }, function () { return null; });
     }
 
-    
     function searchArtist(q) {
       return tryGet('https://music.163.com/api/search/get?type=100&limit=10&s=' + encodeURIComponent(q))
         .then(function (j) {
@@ -1537,7 +1493,6 @@
       });
     }
 
-    
     function hotsOf(d) {
       var list = (d && Array.isArray(d.hotSongs)) ? d.hotSongs : [];
       return list.map(wyNormalize).filter(Boolean);
@@ -1585,7 +1540,6 @@
     });
   }
 
-  
   function artistHotSongs(id, limit) {
     id = String(id || '').trim();
     if (!id) return Promise.reject(new Error('缺少歌手 ID'));
@@ -1615,7 +1569,6 @@
     });
   }
 
-  
   var WY_H = { 'User-Agent': UA, 'Referer': 'https://music.163.com/', 'Cookie': 'appver=2.0.2' };
 
   function normalizeLrc(text) {
@@ -1626,7 +1579,6 @@
       .replace(/^\s+|\s+$/g, '');
   }
 
-  
   function maybeBase64(s) {
     s = String(s == null ? '' : s).trim();
     if (!s || /\[\d{1,2}:\d{2}/.test(s) || s.indexOf('\n') >= 0) return s;
@@ -1658,7 +1610,6 @@
     });
   }
 
-  /* 网易云逐字歌词（yrc）：先走 v1 接口，取不到再退回老接口 */
   function wyWordLyric(track) {
     var id = track && (track.id || track.songmid);
     if (!id) return Promise.resolve('');
@@ -1681,7 +1632,6 @@
     });
   }
 
-  /* 网易云专辑艺术家：/api/v1/album/{id} 里的 album.artist / album.artists[0] */
   function wyAlbumArtist(id) {
     if (!id) return Promise.resolve('');
     return fetchJson({
@@ -1797,7 +1747,6 @@
     });
   }
 
-  
   function playlistPlatform(platform) {
     return (COLLECTION_ADAPTERS[platform] && COLLECTION_ADAPTERS[platform].playlist) ? platform : 'wy';
   }
@@ -1868,7 +1817,6 @@
     });
   }
 
-  
   function recLimit(limit) {
     return Math.min(100, Math.max(5, parseInt(limit, 10) || 30));
   }
@@ -1889,7 +1837,6 @@
     };
   }
 
-  
   function wyTopPlaylists(limit) {
     var n = recLimit(limit);
     return fetchJson({
@@ -1923,7 +1870,6 @@
     });
   }
 
-  
   function wyTopArtists(limit) {
     var n = recLimit(limit);
     function fetchList(type, area) {
@@ -1957,7 +1903,6 @@
     });
   }
 
-  
   function recLimit2(limit) {
     return Math.min(60, Math.max(5, parseInt(limit, 10) || 30));
   }
@@ -1980,7 +1925,6 @@
 
   function recName(p) { return (META[p] && META[p].name) || String(p || ''); }
 
-  
   function txTopPlaylists(limit) {
     var n = recLimit2(limit);
     return txPlaylistSearch('热门', 1, n).catch(function () {
@@ -2069,7 +2013,6 @@
     });
   }
 
-  
   function txTopArtists(limit) {
     var url = 'https://c.y.qq.com/v8/fcg-bin/v8.fcg?channel=singer&page=list&key=all_all_all'
       + '&pagesize=' + recLimit2(limit) + '&pagenum=1&format=json';
@@ -2094,7 +2037,6 @@
     });
   }
 
-  
   var ARTIST_BOARD = { kw: '16', kg: '8888', mg: '27186466' };
 
   function artistsFromBoard(p, limit) {
@@ -2113,7 +2055,6 @@
     });
   }
 
-  
   function topPlaylistsOf(platform, limit) {
     var p = String(platform || 'wy');
     if (p === 'tx') return txTopPlaylists(limit);
@@ -2148,7 +2089,6 @@
     return songsByArtistName(p, it.name, 60);
   }
 
-  
   function kgSongOf(it) {
     if (!it) return null;
     var t = it.filename || it.songname || '';

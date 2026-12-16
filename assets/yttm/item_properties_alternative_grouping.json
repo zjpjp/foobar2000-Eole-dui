@@ -1,48 +1,48 @@
 ﻿{
-	"*****帮助*****": [
-		"将 show 设置为 false 以隐藏组",
-		"可以编辑除常规*、元数据*和其它*之外的所有组，即添加、删除或更改属性（保留属性键）",
-		"可以删除或移动所有组",
-		"可以添加新组",
-		"可以更改组名称，但自动扩展的组名称*除外",
-		"如果进行编辑，请保持常规格式。如果无法解析文件，则不会显示项目属性，并且控制台将报告 “项目属性：无效的 JSON”",
-		"可以使用在线 JSON 验证器检查完整性并定位错误",
-		"保存文件名必须包含用于识别的 item_properties，例如 my_item_properties 可以使用",
-		"如果需要，请在末尾调整大写字母列表（|分隔符：全词匹配；适用于自动扩展的名称）"
+	"*****HELP*****": [
+		"Set show to false to hide a group",
+		"All groups except General*, Metadata* and Other* can be edited, i.e. properties added, removed or changed (keep the properties key)",
+		"All groups can be removed or moved",
+		"New groups can be added",
+		"Group names can be changed except those that auto-expand*",
+		"If edit, maintain the general format. If the file can't be parsed, item properties won't display and the console will report 'item_properties: invalid JSON'",
+		"An on-line JSON validator can be used check integrity and locate errors",
+		"Save file name must include item_properties for recognition, e.g. my_item_properties, can be used",
+		"adjust uppercase list at end if required (| separator: whole word match; applies to auto-expanded names)"
 	],
 	"showEmpty": false,
-	"元数据": {
+	"Metadata": {
 		"show": false,
 		"properties": [
-			{"name": "艺术家", "titleformat": "[$meta(artist)]"},
-			{"name": "标题", "titleformat": "[$meta(title)]"},
-			{"name": "专辑", "titleformat": "[$meta(album)]"},
-			{"name": "日期", "titleformat": "[%date%]"},
-			{"name": "流派", "titleformat": "[%genre%]"},
-			{"name": "音轨号", "titleformat": "[%tracknumber%]"},
-			{"name": "作曲", "titleformat": "[%composer%]"},
-			{"name": "表演者", "titleformat": "[%performer%]"},
-			{"name": "专辑艺术家", "titleformat": "[$meta(album artist)]"},
-			{"name": "合计音轨", "titleformat": "[%totaltracks%]"},
-			{"name": "碟片编号", "titleformat": "[$if2($meta(discnumber),$meta(disc))]"},
-			{"name": "合计碟片", "titleformat": "[%totaldiscs%]"},
-			{"name": "注释", "titleformat": "[%comment%]"}
+			{"name": "Artist", "titleformat": "[$meta(artist)]"},
+			{"name": "Track", "titleformat": "[$meta(title)]"},
+			{"name": "Album", "titleformat": "[$meta(album)]"},
+			{"name": "Date", "titleformat": "[%date%]"},
+			{"name": "Genre", "titleformat": "[%genre%]"},
+			{"name": "Track number", "titleformat": "[%tracknumber%]"},
+			{"name": "Composer", "titleformat": "[%composer%]"},
+			{"name": "Performer", "titleformat": "[%performer%]"},
+			{"name": "Album artist", "titleformat": "[$meta(album artist)]"},
+			{"name": "Total tracks", "titleformat": "[%totaltracks%]"},
+			{"name": "Disc number", "titleformat": "[$if2($meta(discnumber),$meta(disc))]"},
+			{"name": "Total discs", "titleformat": "[%totaldiscs%]"},
+			{"name": "Comment", "titleformat": "[%comment%]"}
 		]
 	},
-	"元数据*": {
+	"Metadata*": {
 		"show": true,
 		"properties": [
-			"此组项目不可配置：项目自动扩展。它只能通过设置为 false 来删除、移动或隐藏。不要更改组名称。",
-			"用于替代分组（an alternative grouping）。它将按字母顺序显示所有元数据，而不是默认使用的分组。",
-			"要使用，将 show 设置为 true。如果使用，最好将上述元数据，Popularity，AllMusic，Last.fm 和维基百科组的 show 设置为 false。"
+			"This group item is not configurable: items are auto-expanded. It can only be removed, moved or hidden by setting show to false. Don't change the group name.",
+			"Use for an alternative grouping. It will show all metadata in alphabetical order as opposed to the groupings used by default.",
+			"To use set show to true. If used, it's best to set show to false for the above Metadata, Popularity, AllMusic, Last.fm & Wikipedia groups."
 		]
 	},
-	"人气": {
+	"Popularity": {
 		"show": false,
 		"properties": [
-			{"name": "艺术家", "titleformat": "[$meta(artist statistics last.fm,5[score])]"},
-			{"name": "专辑", "titleformat": "[$meta(album statistics last.fm,5[score])]"},
-			{"name": "单曲", "titleformat": "[$meta(track statistics last.fm,5[score])]"}
+			{"name": "Artist", "titleformat": "[$meta(artist statistics last.fm,5[score])]"},
+			{"name": "Album", "titleformat": "[$meta(album statistics last.fm,5[score])]"},
+			{"name": "Track", "titleformat": "[$meta(track statistics last.fm,5[score])]"}
 		]
 	},
 	"AllMusic": {
@@ -58,17 +58,17 @@
 	"Last.fm": {
 		"show": false,
 		"properties": [
-			{"name": "艺术家流派", "titleformat": "[%artist genre last.fm%]"},
-			{"name": "专辑流派", "titleformat": "[%album genre last.fm%]"},
-			{"name": "区域", "titleformat": "[%locale last.fm%]"},
-			{"name": "相似艺术家", "titleformat": "[%similar artists last.fm%]"}
+			{"name": "Artist genre", "titleformat": "[%artist genre last.fm%]"},
+			{"name": "Album genre", "titleformat": "[%album genre last.fm%]"},
+			{"name": "Locale", "titleformat": "[%locale last.fm%]"},
+			{"name": "Similar artists", "titleformat": "[%similar artists last.fm%]"}
 		]
 	},
-	"维基百科": {
+	"Wikipedia": {
 		"show": false,
 		"properties": [
-			{"name": "艺术家流派", "titleformat": "[%artist genre wikipedia%]"},
-			{"name": "专辑流派", "titleformat": "[%album genre wikipedia%]"}
+			{"name": "Artist genre", "titleformat": "[%artist genre wikipedia%]"},
+			{"name": "Album genre", "titleformat": "[%album genre wikipedia%]"}
 		]
 	},
 	"YouTube": {
@@ -86,44 +86,44 @@
 			{"name": "View count", "titleformat": "[%fy_view_count%]"}
 		]
 	},
-	"播放统计信息": {
+	"Statistics": {
 		"show": true,
 		"properties": [
-			{"name": "播放次数", "titleformat": "[%play_count%]"},
-			{"name": "首次播放", "titleformat": "[%first_played%]"},
-			{"name": "最近播放", "titleformat": "[%last_played%]"},
-			{"name": "添加时间", "titleformat": "[%added%]"},
-			{"name": "等级", "titleformat": "[$if3(%_Autorating%,%rating%,$meta(rating))]"}
+			{"name": "Play count", "titleformat": "[%play_count%]"},
+			{"name": "First played", "titleformat": "[%first_played%]"},
+			{"name": "Last played", "titleformat": "[%last_played%]"},
+			{"name": "Added", "titleformat": "[%added%]"},
+			{"name": "Rating", "titleformat": "[$if2(%rating%,$meta(rating))]"}
 		]
 	},
-	"位置": {
+	"Location": {
 	"show": true,
 		"properties": [
-			{"name": "文件名", "titleformat": "[%filename_ext%]"},
-			{"name": "文件夹名", "titleformat": "[$directory_path(%path%)]"},
-			{"name": "文件路径", "titleformat": "[%path%]"},
-			{"name": "子曲目索引", "titleformat": "[%subsong%]"},
-			{"name": "文件大小", "titleformat": "[%filesize_natural%]"},
-			{"name": "修改时间", "titleformat": "[%last_modified%]"},
-			{"name": "创建时间", "titleformat": "[%file_created%]"}
+			{"name": "File name", "titleformat": "[%filename_ext%]"},
+			{"name": "Folder name", "titleformat": "[$directory_path(%path%)]"},
+			{"name": "File path", "titleformat": "[%path%]"},
+			{"name": "Subsong index", "titleformat": "[%subsong%]"},
+			{"name": "File size", "titleformat": "[%filesize_natural%]"},
+			{"name": "Last modified", "titleformat": "[%last_modified%]"},
+			{"name": "Created", "titleformat": "[%file_created%]"}
 		]
 	},
-	"常规*": {
+	"General*": {
 		"show": true,
-		"properties": ["此组项目不可配置：项目自动扩展。它只能通过设置为 false 来删除、移动或隐藏。不要更改组名称。"]
+		"properties": ["This group item is not configurable: items are auto-expanded. It can only be removed, moved or hidden by setting show to false. Don't change the group name."]
 	},
-	"播放增益": {
+	"ReplayGain": {
 		"show": true,
 		"properties": [
-			{"name": "音轨增益", "titleformat": "[%replaygain_track_gain%]"},
-			{"name": "音轨峰值", "titleformat": "[%replaygain_track_peak%]"},
-			{"name": "专辑增益", "titleformat": "[%replaygain_album_gain%]"},
-			{"name": "专辑峰值", "titleformat": "[%replaygain_album_peak%]"}
+			{"name": "Track gain", "titleformat": "[%replaygain_track_gain%]"},
+			{"name": "Track peak", "titleformat": "[%replaygain_track_peak%]"},
+			{"name": "Album gain", "titleformat": "[%replaygain_album_gain%]"},
+			{"name": "Album peak", "titleformat": "[%replaygain_album_peak%]"}
 		]
 	},
-	"其它*": {
+	"Other*": {
 		"show": true,
-		"properties": ["此组项目不可配置：项目自动扩展。它只能通过设置为 false 来删除、移动或隐藏。不要更改组名称。"]
+		"properties": ["This group item is not configurable: items are auto-expanded. It can only be removed, moved or hidden by setting show to false. Don't change the group name."]
 	},
 	"uppercase": "ANV|MB"
 }
