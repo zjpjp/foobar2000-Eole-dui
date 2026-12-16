@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<layout xmlns="https://github.com/ESLyric/layout">
+  <panel name="Eole personal" layout="free" features="1">
+    <container name="dim-layer" anchor="fill" background-color="rgba(0,0,0,0.22)" />
+
+    <container name="left-column" anchor="left,vfill" width="32%"
+      margin-left="6%" margin-top="7%" margin-bottom="7%">
+      <container layout="stack" orientation="vertical" justify="middle" width="100%" height="100%">
+        <albumart name="cover" anchor="hcenter" width="86%" aspect-ratio="1.0"
+          album-art="front" fitness="fit" radius="14" shadow="true"
+          shadow-color="rgba(0,0,0,0.38)" shadow-intensity="28" />
+
+        <container name="transport" layout="stack" orientation="horizontal" justify="middle"
+          width="100%" height="52" margin-top="5%">
+          <props id="transport-button" font-family="awesome-esl" font-size="20"
+            text-color="rgba(255,255,255,0.62)" highlight-color="rgba(255,255,255,1.0)"
+            text-align="center" text-valign="middle" />
+          <props id="transport-play" font-family="awesome-esl" font-size="28"
+            text-color="rgba(255,255,255,0.78)" highlight-color="rgba(255,255,255,1.0)"
+            text-align="center" text-valign="middle" />
+
+          <label name="previous" props="transport-button" width="*" height="52"
+            caption="&#xe804;" command="esl://Previous" tooltip="上一首" />
+
+          <container name="play-toggle" layout="free" width="*" height="52">
+            <label name="play" props="transport-play" anchor="fill"
+              caption="&#xe800;" command="esl://PlayOrPause" tooltip="播放"
+              visibility="$if($or(%ispaused%,$not(%isplaying%)),1,2)" />
+            <label name="pause" props="transport-play" anchor="fill"
+              caption="&#xe802;" command="esl://PlayOrPause" tooltip="暂停"
+              visibility="$if($and($not(%ispaused%),%isplaying%),1,2)" />
+          </container>
+
+          <label name="next" props="transport-button" width="*" height="52"
+            caption="&#xe803;" command="esl://Next" tooltip="下一首" />
+        </container>
+
+        <visualization name="spectrum" type="spectrum" spectrum="wave"
+          width="92%" height="54" margin-top="3%"
+          thickness="1.4" grow="6" grow-radius="10"
+          front-color="rgba(255,255,255,0.42)"
+          front-outline-color="rgba(255,255,255,0.20)"
+          back-color="rgba(255,255,255,0.05)"
+          back-outline-color="rgba(255,255,255,0.12)" />
+      </container>
+    </container>
+
+    <lyric name="lyrics" anchor="fill"
+      margin-left="40%" margin-top="7%" margin-right="7%" margin-bottom="7%"
+      text-align="left" text-valign="middle" fallback="" />
+
+    <container name="metadata" anchor="fill"
+      margin-left="40%" margin-top="7%" margin-right="7%" margin-bottom="7%"
+      layout="stack" orientation="vertical" justify="middle"
+      visibility="$ifequal(%esl_has_playing_lyric%,0,1,0)">
+      <label name="title" width="100%" height="auto" text-align="left" text-valign="middle"
+        font-size="28" bold="true" text-color="rgba(255,255,255,0.96)"
+        caption="%title%" hide-empty="1" always-eval="1" />
+      <label name="artist" width="100%" height="auto" margin-top="10"
+        text-align="left" text-valign="middle" font-size="15"
+        text-color="rgba(255,255,255,0.66)"
+        caption="$if2(%artist%,未知艺术家)" hide-empty="1" always-eval="1" />
+      <label name="album" width="100%" height="auto" margin-top="6"
+        text-align="left" text-valign="middle" font-size="12"
+        text-color="rgba(255,255,255,0.42)"
+        caption="$if2(%album%,未知专辑)" hide-empty="1" always-eval="1" />
+    </container>
+  </panel>
+</layout>
