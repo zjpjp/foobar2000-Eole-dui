@@ -1,4 +1,4 @@
-﻿# 生成主题在线更新清单 update_manifest.json（覆盖 Eole、Lxbox 与 webview-ui 三个目录）
+﻿# 生成主题在线更新清单 update_manifest.json（覆盖 Eole、Lxbox、webview-ui 三个目录）
 # 用法：powershell -NoProfile -ExecutionPolicy Bypass -File .\make_update_manifest.ps1
 param(
     [string]$RepoDir = $PSScriptRoot,
