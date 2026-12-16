@@ -89,6 +89,7 @@ Source: "{#Src}\components\foo_uie_jsplitter\schemes\*"; DestDir: "{code:GetProf
 Source: "{#Src}\components\foo_uie_jsplitter\*"; DestDir: "{code:GetProfileRoot}\user-components\foo_uie_jsplitter"; Components: jsplitter; Check: HostIs86; Flags: recursesubdirs ignoreversion; Excludes: "x64\*"
 Source: "{#Src}\components\foo_uie_eslyric\x64\*"; DestDir: "{code:GetProfileRoot}\user-components-x64\foo_uie_eslyric"; Components: eslyric; Check: HostIs64; Flags: recursesubdirs ignoreversion
 Source: "{#Src}\components\foo_uie_eslyric\*"; DestDir: "{code:GetProfileRoot}\user-components\foo_uie_eslyric"; Components: eslyric; Check: HostIs86; Flags: recursesubdirs ignoreversion; Excludes: "x64\*"
+Source: "{#Src}\assets\eslyric-data\layout\Eole_immersed.xml"; DestDir: "{code:GetProfileRoot}\eslyric-data\layout"; Components: eslyric; Flags: ignoreversion
 Source: "{#Src}\components\foo_ui_webview2\x64\*"; DestDir: "{code:GetProfileRoot}\user-components-x64\foo_ui_webview2"; Components: webview2; Check: HostIs64; Flags: recursesubdirs ignoreversion
 Source: "{#Src}\components\foo_ui_webview2\*"; DestDir: "{code:GetProfileRoot}\user-components\foo_ui_webview2"; Components: webview2; Check: HostIs86; Flags: recursesubdirs ignoreversion; Excludes: "x64\*"
 Source: "{#Src}\components\foo_playcount\x64\*"; DestDir: "{code:GetProfileRoot}\user-components-x64\foo_playcount"; Components: playcount; Check: HostIs64; Flags: recursesubdirs ignoreversion
