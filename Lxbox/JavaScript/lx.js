@@ -12,20 +12,6 @@
   var UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
          + '(KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36';
 
-  var pending = Object.create(null);
-
-  function headersJson(h) {
-    var out = {};
-    if (h) {
-      Object.keys(h).forEach(function (k) {
-        if (h[k] != null) out[k] = String(h[k]);
-      });
-    }
-    var lower = Object.keys(out).map(function (k) { return k.toLowerCase(); });
-    if (lower.indexOf('user-agent') < 0) out['User-Agent'] = UA;
-    return JSON.stringify(out);
-  }
-
   function parseHeaderText(raw) {
     if (!raw) return {};
     if (typeof raw === 'object') return raw;
@@ -37,33 +23,70 @@
     }
   }
 
+  function normalizeHeaders(h) {
+    var out = {};
+    if (h) {
+      Object.keys(h).forEach(function (k) {
+        if (h[k] != null) out[k] = String(h[k]);
+      });
+    }
+    var lower = Object.keys(out).map(function (k) { return k.toLowerCase(); });
+    if (lower.indexOf('user-agent') < 0) out['User-Agent'] = UA;
+    return out;
+  }
+
   function hostRequest(opt) {
     return new Promise(function (resolve, reject) {
       var method = String(opt.method || 'GET').toUpperCase();
-      var type = method === 'POST' ? 1 : 0;
       var body = opt.body;
       if (body != null && typeof body !== 'string') {
         try { body = JSON.stringify(body); } catch (e) { body = String(body); }
       }
-      var id;
+      if (typeof http === 'undefined' || !http.RequestAsync) {
+        reject(new Error('当前 JSplitter 版本不支持异步网络请求'));
+        return;
+      }
+      var headers = normalizeHeaders(opt.headers);
+      var hasRange = Object.keys(headers).some(function (k) { return k.toLowerCase() === 'range'; });
+      var ms = opt.timeout > 0 ? opt.timeout : 20000;
+      var settled = false, task = null, timer = null;
+      function finishReject(err) {
+        if (settled) return;
+        settled = true;
+        if (timer) { clearTimeout(timer); timer = null; }
+        reject(err);
+      }
       try {
-        id = utils.HTTPRequestAsync(type, String(opt.url), headersJson(opt.headers),
-                                    body == null ? '' : String(body));
+        var reqOpt = { Method: method, Headers: headers };
+        if (body != null) reqOpt.Body = String(body);
+        task = http.RequestAsync(String(opt.url), reqOpt);
       } catch (e) {
         reject(e);
         return;
       }
-      var ms = opt.timeout > 0 ? opt.timeout : 20000;
-      var timer = setTimeout(function () {
-        if (!pending[id]) return;
-        delete pending[id];
-        reject(new Error('请求超时（' + Math.round(ms / 1000) + 's）'));
-      }, ms + 5000);
-      pending[id] = {
-        resolve: resolve, reject: reject, timer: timer,
-        url: String(opt.url),
-        range: !!(opt.headers && (opt.headers.Range || opt.headers.range))
-      };
+      timer = setTimeout(function () {
+        try { if (task) task.Abort(); } catch (eAb) {}
+        finishReject(new Error('请求超时（' + Math.round(ms / 1000) + 's）'));
+      }, ms);
+      task.Result.then(function (res) {
+        if (settled) return;
+        settled = true;
+        if (timer) { clearTimeout(timer); timer = null; }
+        var code = Number(res && res.Status) || 0;
+        var text = (res && res.Body != null) ? String(res.Body) : '';
+        resolve({
+          status: code,
+          headers: parseHeaderText(res && res.Headers),
+          body: text,
+          range: hasRange
+        });
+      }).catch(function (err) {
+        if (settled) return;
+        var extra = opt.url ? '，URL：' + String(opt.url).slice(0, 160) : '';
+        var msg = (err && err.name === 'AbortError') ? '请求超时（' + Math.round(ms / 1000) + 's）'
+          : 'HTTP 请求失败（' + String((err && err.message) || err || '网络错误') + extra + '）';
+        finishReject(new Error(msg));
+      });
     });
   }
 
@@ -74,77 +97,53 @@
     } catch (e) {}
   }
 
-  function onHttpRequestDone(task_id, success, response_text, status, response_headers) {
-    var slot = pending[task_id];
-    if (!slot) return;
-    delete pending[task_id];
-    clearTimeout(slot.timer);
-
-    var code = status || 0;
-    var text = response_text == null ? '' : String(response_text);
-    var ok2xx = code >= 200 && code <= 299;
-
-    if (!success && !(ok2xx && (text.length > 0 || slot.range))) {
-      var extra = slot.url ? '，URL：' + slot.url.slice(0, 160) : '';
-      slot.reject(new Error('HTTP 请求失败（状态 ' + code + extra + '）'));
-      return;
-    }
-
-    slot.resolve({
-      status: code,
-      headers: parseHeaderText(response_headers),
-      body: text,
-      range: !!slot.range
-    });
-  }
-
-  publish('on_http_request_done', onHttpRequestDone);
-
-  var downloads = Object.create(null);
-
-  function onDownloadFileDone(file_path, success, error_text) {
-    var key = String(file_path || '').toLowerCase();
-    var slot = downloads[key];
-    if (!slot) return;
-    delete downloads[key];
-    clearTimeout(slot.timer);
-    if (success) {
-      slot.resolve(String(file_path));
-      return;
-    }
-    slot.reject(new Error(String(error_text || '下载失败')));
-  }
-
-  publish('on_download_file_done', onDownloadFileDone);
-
   function downloadFile(url, dest, timeout) {
     return new Promise(function (resolve, reject) {
-      var key = String(dest || '').toLowerCase();
+      var key = String(dest || '');
       if (!key) {
         reject(new Error('缓存路径为空'));
         return;
       }
-      if (downloads[key]) {
-        clearTimeout(downloads[key].timer);
-        downloads[key].reject(new Error('同一路径正在下载'));
-        delete downloads[key];
+      if (typeof http === 'undefined' || !http.DownloadAsync) {
+        reject(new Error('当前 JSplitter 版本不支持异步下载'));
+        return;
       }
-
       var ms = timeout > 0 ? timeout : 180000;
-      var timer = setTimeout(function () {
-        if (!downloads[key]) return;
-        delete downloads[key];
-        reject(new Error('下载超时（' + Math.round(ms / 1000) + 's）'));
-      }, ms + 5000);
-
-      downloads[key] = { resolve: resolve, reject: reject, timer: timer };
-      try {
-        utils.DownloadFileAsync(String(url), String(dest));
-      } catch (e) {
-        delete downloads[key];
-        clearTimeout(timer);
-        reject(e);
+      var settled = false, task = null, timer = null;
+      function finishReject(err) {
+        if (settled) return;
+        settled = true;
+        if (timer) { clearTimeout(timer); timer = null; }
+        reject(err);
       }
+      function armTimer() {
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(function () {
+          try { if (task) task.Abort(); } catch (eAb) {}
+          finishReject(new Error('下载超时（' + Math.round(ms / 1000) + 's）'));
+        }, ms);
+      }
+      try {
+        task = http.DownloadAsync(String(url), key, {
+          Headers: { 'User-Agent': UA },
+          OnProgress: function () { if (!settled) armTimer(); }
+        });
+      } catch (e) {
+        reject(e);
+        return;
+      }
+      armTimer();
+      task.Result.then(function (res) {
+        if (settled) return;
+        settled = true;
+        if (timer) { clearTimeout(timer); timer = null; }
+        resolve(String((res && res.Path) || key));
+      }).catch(function (err) {
+        if (settled) return;
+        var msg = (err && err.name === 'AbortError') ? '已取消'
+          : String((err && err.message) || err || '下载失败');
+        finishReject(new Error(msg));
+      });
     });
   }
 
@@ -636,7 +635,7 @@
     return runtime;
   }
 
-  var MODULE_FILES = ['crypto.js', 'tagwriter.js', 'apple-tags.js', 'lx.js', 'providers.js', 'main.js'];
+  var MODULE_FILES = ['crypto.js', 'tagwriter.js', 'apple-tags.js', 'lx.js', 'lyric-codec.js', 'providers.js', 'main.js'];
 
   function trimSlash(p) {
     return String(p || '').replace(/[\\\/]+$/, '');

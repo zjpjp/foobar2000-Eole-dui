@@ -18,6 +18,11 @@ var eoleDarkState = null;
 setTimeout(function () {
 	if (typeof ui === 'undefined' || !ui || typeof on_colours_changed !== 'function') return;
 	try { window.NotifyOthers('fw_theme_request', true); } catch (e) {}
+	try {
+		const v = bioGetGlobalFontAdjust();
+		window.SetProperty('全局·字体调整', v);
+		if (typeof ui !== 'undefined' && ui && ui.applyGlobalFontAdjust) ui.applyGlobalFontAdjust(v);
+	} catch (eInitFont) {}
 }, 700);
 
 function on_colours_changed() {
@@ -346,10 +351,21 @@ function lxRefresh() {
 
 function on_notify_data(name, info) {
 
-	if (name === 'lx_cover_ready' || name === 'lx_cover_path' || name === 'lx_cover_map_file') {
+	if (name === 'lx_cover_ready' || name === 'lx_cover_path') {
 		try {
+			if (info && typeof info === 'object' && info.url) {
+				const curH = fb.GetNowPlaying();
+				const curP = curH ? String(curH.Path || '') : '';
+				if (curP && curP.toLowerCase() !== String(info.url).toLowerCase()) return;
+			}
 			if (typeof img !== 'undefined' && img && img.lxCoverNotify) img.lxCoverNotify(name, info);
 		} catch (eLxCover) {   }
+		return;
+	}
+	if (name === 'lx_cover_map_file') {
+		try {
+			if (typeof img !== 'undefined' && img && img.lxCoverNotify) img.lxCoverNotify(name, info);
+		} catch (eLxCover2) {   }
 		return;
 	}
 
@@ -369,6 +385,13 @@ function on_notify_data(name, info) {
 		}
 		return;
 	}
+	if (name === 'set_font') {
+		const v = $.clamp(Math.round(Number(info) || 0), -5, 20);
+		try { window.SetProperty('全局·字体调整', v); } catch (eSF0) {}
+		try { if (typeof ui !== 'undefined' && ui && ui.applyGlobalFontAdjust) ui.applyGlobalFontAdjust(v); } catch (eSF1) {}
+		return;
+	}
+
 	let clone;
 	if (ui.id.local && name.startsWith('opt_')) {
 		clone = typeof info === 'string' ? String(info) : info;
@@ -701,6 +724,7 @@ function on_playlists_changed() {
 }
 
 function on_script_unload() {
+	try { if (typeof img !== 'undefined' && img && img.lxboxArtRetryStop) img.lxboxArtRetryStop(); } catch (eLxArt) {}
 	if ($.server) {
 		window.NotifyOthers(`bio_scriptUnload${ppt.serverName}`, 0);
 		timer.clear(timer.img);

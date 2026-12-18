@@ -72,6 +72,12 @@ class Images {
 			failed: {}
 		}
 
+		this.lxArtRetry = {
+			timer: null,
+			artist: '',
+			started: 0
+		}
+
 		this.filter = {
 			maxSz: 12582912,
 			minSz: 51200,
@@ -260,6 +266,7 @@ class Images {
 		this.artist = name.artist(panel.id.focus);
 		const new_artist = this.artist && this.artist != this.cur_artist || !this.artist || ppt.covBlur && ui.style.isBlur && this.id.blur != this.id.curBlur || force;
 		if (new_artist) {
+			this.lxboxArtRetryStop();
 			this.art.folderSup = '';
 			let files = [];
 			if (ppt.cycPhotoLocation == 1) {
@@ -732,6 +739,16 @@ class Images {
 	}
 
 	lxboxArtCacheDir() {
+		let base = '';
+		try {
+			if (typeof globalProperties !== 'undefined' && globalProperties) {
+				base = String(globalProperties.lx_artist_cache_dir || '').replace(/[\\\/]+$/, '');
+			}
+		} catch (eAC) { base = ''; }
+		if (base) {
+			if (/[\\\/]artist$/i.test(base)) return base + '\\';
+			return base + '\\artist\\';
+		}
 		return fb.ProfilePath + 'Lxbox\\cache\\artist\\';
 	}
 
@@ -790,6 +807,37 @@ class Images {
 		return true;
 	}
 
+	lxboxArtRetryStop() {
+		if (this.lxArtRetry && this.lxArtRetry.timer) {
+			try { clearInterval(this.lxArtRetry.timer); } catch (eClear) {}
+		}
+		if (this.lxArtRetry) this.lxArtRetry.timer = null;
+	}
+
+	lxboxArtRetryStart() {
+		if (!ppt.artistView || panel.lock) return;
+		if (!this.artist || this.art.images.length) return;
+		const key = String(this.artist);
+		if (this.lxArtRetry.timer && this.lxArtRetry.artist === key) return;
+		this.lxboxArtRetryStop();
+		this.lxArtRetry.artist = key;
+		this.lxArtRetry.started = Date.now();
+		this.lxArtRetry.timer = setInterval(() => {
+			try {
+				if (!ppt.artistView || panel.lock || String(this.artist || '') !== key || this.art.images.length)
+					return this.lxboxArtRetryStop();
+				if (Date.now() - this.lxArtRetry.started > 30000)
+					return this.lxboxArtRetryStop();
+				if (!this.lxboxArtFill()) return;
+				this.lxboxArtRetryStop();
+				this.setCheckArr(ppt.cycPhoto ? this.art.images[this.art.ix] : null);
+				this.loadArtImage();
+				try { filmStrip.check('imgUpd'); } catch (eFilm) {}
+				try { window.Repaint(); } catch (eRp) {}
+			} catch (eRetry) {}
+		}, 500);
+	}
+
 	lxCoverIsStream(handle) {
 		if (!handle) return false;
 		let p = '';
@@ -835,7 +883,16 @@ class Images {
 	}
 
 	lxCoverDefaultMapFile() {
-		const f = fb.ProfilePath + 'Lxbox\\cache\\covers\\map.json';
+		let f = '';
+		try {
+			const a = (typeof globalProperties !== 'undefined' && globalProperties) ? String(globalProperties.lx_artist_cache_dir || '').replace(/[\\\/]+$/, '') : '';
+			if (a) {
+				const i = Math.max(a.lastIndexOf('\\'), a.lastIndexOf('/'));
+				const base = i > 0 ? a.substring(0, i) : '';
+				if (base) f = base + '\\covers\\map.json';
+			}
+		} catch (eMC) { f = ''; }
+		if (!f) f = fb.ProfilePath + 'Lxbox\\cache\\covers\\map.json';
 		try { return $.file(f) ? f : ''; } catch (eF) { return ''; }
 	}
 
@@ -965,6 +1022,10 @@ class Images {
 
 			const h = this.lxCoverPlayingStream();
 			if (!h) return;
+			if (info && typeof info === 'object' && info.url) {
+				const hp = String(h.Path || '');
+				if (hp && hp.toLowerCase() !== String(info.url).toLowerCase()) return;
+			}
 			const key = this.lxCoverStreamKey(h.Path);
 			this.lxCover.path = path;
 			this.lxCover.stream = key;
@@ -997,7 +1058,10 @@ class Images {
 		if (!this.art.done || update) {
 			this.art.done = true;
 			if (this.artist) this.getArtImages();
-			if (!this.art.images.length) this.lxboxArtFill();
+			if (!this.art.images.length) {
+				if (this.lxboxArtFill()) this.lxboxArtRetryStop();
+				else this.lxboxArtRetryStart();
+			} else this.lxboxArtRetryStop();
 		}
 		this.setCheckArr(ppt.cycPhoto ? this.art.images[this.art.ix] : null);
 		this.loadArtImage();
@@ -1083,6 +1147,7 @@ class Images {
 	}
 
 	getFbImg() {
+		if (!ppt.artistView) this.lxboxArtRetryStop();
 		if (ppt.artistView && this.art.images.length && ppt.cycPhoto) return;
 		if (!ppt.artistView && !panel.alb.ix && this.lxCoverTry()) return;
 		const forceStnd = this.forceStnd();

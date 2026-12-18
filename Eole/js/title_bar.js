@@ -1,5 +1,5 @@
 ﻿var HEADER_BTN_KEYS = [
-    ["显示·显示明暗切换按钮", "_DISPLAY: show light switch btn"],
+    ["显示·显示深浅色切换按钮", "_DISPLAY: show light switch btn"],
     ["显示·显示全屏按钮",     "_DISPLAY: show fullscreen btn"],
     ["显示·显示布局配置按钮", "_DISPLAY: show configure layout btn"],
     ["显示·显示右侧栏按钮",   "_DISPLAY: show right sidebar btn"],
@@ -40,8 +40,6 @@ var properties = {
 	fullMode_minheight:500,
 	fullcontrolsHeight:72,
 	compactNoTrackcontrolsHeight:47,
-	compactcontrolsHeight:54,
-	minicontrolsHeight:51,
 	miniNoTrackcontrolsHeight:43,
 	full_titlebar_height:64,
 	minimode_titlebar_height:64,
@@ -54,19 +52,18 @@ var properties = {
 	bio_stick2darklayout: window.GetProperty("艺术家简介·跟随深色布局",false),
 	visualization_dark_theme: window.GetProperty("可视效果·深色主题", false),
 	minimode_dark_theme: window.GetProperty("迷你模式·深色主题", false),
-	show_visualization: window.GetProperty("属性·显示可视效果标签页", true),
 	darklayout: window.GetProperty("显示·深色布局", false),
 	darklayout_follow_cui: window.GetProperty("显示·深色布局跟随CUI", false),
 	tracktitle_ontop: window.GetProperty("显示·曲目标题", true),
 	tracktitle_format: window.GetProperty("显示·曲目标题格式", "[%artist%  -  ][%album%[  -  %tracknumber%] : ]%title%[  -  %date%]"),
 	showRightSidebarBtn: window.GetProperty("显示·显示右侧栏按钮", true),
 	showConfigLayoutBtn: window.GetProperty("显示·显示布局配置按钮", true),	
-	showLightswitchBtn: window.GetProperty("显示·显示明暗切换按钮", true),
+	showLightswitchBtn: window.GetProperty("显示·显示深浅色切换按钮", true),
 	showPanelBtnText: window.GetProperty("显示·显示面板按钮文字", true),
 	showNowPlayingBtn: window.GetProperty("显示·显示正在播放按钮", true),
 	showFullscreenBtn: window.GetProperty("显示·显示全屏按钮", true),
 	showThemeSettingsBtn: window.GetProperty("显示·显示主题设置按钮", true),
-	LightswitchBtnGlobal: window.GetProperty("显示·全局明暗切换按钮", true),
+	LightswitchBtnGlobal: window.GetProperty("显示·全局深浅色切换按钮", true),
 	savedFilterState: window.GetProperty("属性·已保存的筛选状态", -1),
 	deleteDiskCache: window.GetProperty("封面·下次启动时删除缓存", false),
 	SuperCompact_titlebar: window.GetProperty("属性·精简面板按钮", false),
@@ -197,6 +194,28 @@ function fwWriteWallDark(dark) {
     try { if (typeof fw_setThemeDark === 'function') fw_setThemeDark(dark); } catch (e3) {   }
     try { window.NotifyOthers("eole_theme_dark", "wall|" + (dark ? "1" : "0")); } catch (e4) {   }
     return dark;
+}
+
+var g_fwFollowSynced = false, g_fwFollowLast = -1;
+function fwFollowDuiTarget() {
+    try { if (typeof fw_bgIsDark === 'function') return !!fw_bgIsDark(); } catch (eF0) {   }
+    try {
+        var col = (window.InstanceType === 1) ? window.GetColourDUI(1) : window.GetColourCUI(3);
+        if (!col) return false;
+        var r = (col >> 16) & 0xFF, g = (col >> 8) & 0xFF, b = col & 0xFF;
+        return (0.299 * r + 0.587 * g + 0.114 * b) < 0x80;
+    } catch (eF1) { return false; }
+}
+function fwFollowDuiSync(force) {
+    if (!properties.darklayout_follow_cui) return false;
+    var target = fwFollowDuiTarget();
+    var tv = target ? 1 : 0;
+    if (!force && g_fwFollowSynced && g_fwFollowLast === tv) return false;
+    g_fwFollowSynced = true;
+    g_fwFollowLast = tv;
+    try { Lightswitch(true, target, true); } catch (eF2) {   }
+    try { if (typeof fw_isDark === 'function') fw_isDark(true); } catch (eF3) {   }
+    return true;
 }
 
 var cSearchBoxMainLight = {
@@ -430,7 +449,8 @@ function get_colors(){
 	try { tb_apply_glyphs(); } catch (eTBG) {   }
 }
 
-function Lightswitch(switch_all,new_state){
+function Lightswitch(switch_all,new_state,force){
+	if (!force && switch_all && properties.darklayout_follow_cui) return;
 	switch_all = typeof switch_all !== 'undefined' ? switch_all : false;
 	new_state = typeof new_state !== 'undefined' ? new_state : !properties.darklayout;
 
@@ -862,6 +882,7 @@ function build_buttons(){
 				}
 			}, false, false,images.nowplaying_off_icon,images.nowplaying_off_icon,-1, false, false, true),
 			Lightswitch: new JSButton(-38, btn.top_m, smallW, btn.height, "", "lightswitch", "深色与浅色切换按钮"+"\n"+"切换全部面板和壁纸", false, function () {
+				if (properties.darklayout_follow_cui) return;
 				var now = (new Date()).getTime();
 				if (now - g_lightswitchAt < 300) return;
 				g_lightswitchAt = now;
@@ -1092,7 +1113,7 @@ function toggleLayoutMode(new_layout_state, main_window_state){
 		g_uihacks.enableMinSize();
 		g_uihacks.setMinWidth(tbOuterW(Math.max(properties.fullMode_savedwidth,globalProperties.fullMode_minwidth)));
 		try{
-			g_uihacks.setMinHeight(Math.max(properties.fullMode_pmanagerheight+(mini_controlbar.isActive()?(showtrackinfo_big.isActive()?properties.compactcontrolsHeight:properties.compactNoTrackcontrolsHeight):properties.fullcontrolsHeight)+(compact_titlebar.isActive()?(compact_titlebar.isEqual(2)?properties.compact_titlebar_big_height:properties.compact_titlebar_height):properties.full_titlebar_height),globalProperties.fullMode_minheight) + 1);
+			g_uihacks.setMinHeight(Math.max(properties.fullMode_pmanagerheight+(mini_controlbar.isActive()?properties.compactNoTrackcontrolsHeight:properties.fullcontrolsHeight)+(compact_titlebar.isActive()?(compact_titlebar.isEqual(2)?properties.compact_titlebar_big_height:properties.compact_titlebar_height):properties.full_titlebar_height),globalProperties.fullMode_minheight) + 1);
 		} catch (e) {
 			g_uihacks.setMinHeight(window.Height);
 		}
@@ -1288,7 +1309,6 @@ function adapt_buttons_to_layout(){
 		if (!railTitleMode()) { try { set_main_btns_visibility(); } catch (eSMV) {   } }
 	}
 	g_searchbox.adapt_look_to_layout();
-	if(!properties.show_visualization) buttons.Visualization.setVisibility(false);
 	g_panel.on_size_changed();
 	try { SetPseudoCaption(); } catch (ePCadp) {   }
 	try { syncSnapArea(); } catch (eSNAadp) {   }
@@ -1374,10 +1394,8 @@ function set_main_btns_visibility(){
 	if(!g_searchbox.hide) var searchbox_width = cSearchBox.width;
 	else var searchbox_width = 0;
 
-	if(properties.show_visualization){
-		if(ww-cSearchBox.marginRight-searchbox_width<btn.left_m+btn.width*4+btn.padding*3) buttons.Visualization.setVisibility(false);
-		else buttons.Visualization.setVisibility(true);
-	}
+	if(ww-cSearchBox.marginRight-searchbox_width<btn.left_m+btn.width*4+btn.padding*3) buttons.Visualization.setVisibility(false);
+	else buttons.Visualization.setVisibility(true);
 	if(ww-cSearchBox.marginRight-searchbox_width<btn.left_m+btn.width*3+btn.padding*2) buttons.Artist_Bio.setVisibility(false);
 	else buttons.Artist_Bio.setVisibility(true);
 	if(ww-cSearchBox.marginRight-searchbox_width<btn.left_m+btn.width*2+btn.padding*1) buttons.Playlists.setVisibility(false);
@@ -1537,18 +1555,8 @@ function tbTopBorderColor(){
 	return blendColors(bg, 0xff000000, 0.45);
 }
 function on_paint(gr) {
-	try {
-		if (typeof fw_sharedOn === 'function' && fw_sharedOn() &&
-			window.SupportPseudoTransparency !== true) window.SupportPseudoTransparency = true;
-	} catch (ePT) {   }
-	try {
-		if (typeof fw_sharedOn === 'function' && !fw_sharedOn() &&
-			window.Width >= 8 && window.Height >= 8) {
-			var bgOwnTB = (colors && colors.normal_bg !== undefined && colors.normal_bg !== null)
-				? colors.normal_bg : ((typeof fw_solidBgColour === 'function') ? fw_solidBgColour() : 0xff1e1e1e);
-			gr.FillSolidRect(0, 0, window.Width, window.Height, bgOwnTB);
-		}
-	} catch (eBGOwnTB) {   }
+	try { window.SupportPseudoTransparency = true; } catch (ePT) {   }
+	try { window.EraseOnRepaint = false; } catch (eER) {   }
 	gr.SetTextRenderingHint(globalProperties.TextRendering);
 
     drawAllButtons(gr);
@@ -1812,7 +1820,7 @@ function on_mouse_rbtn_up(x, y){
 			_menu.AppendMenuItem(MF_STRING, 1, "本地音乐");
 			_menu.AppendMenuItem(MF_STRING, 2, "播放列表");
 			_menu.AppendMenuItem(MF_STRING, 3, "简介歌词");
-			if(properties.show_visualization) _menu.AppendMenuItem(MF_STRING, 4, "洛雪音源");
+			_menu.AppendMenuItem(MF_STRING, 4, "洛雪音源");
 			_menu.AppendMenuItem(MF_STRING, 8, "可视效果");
 			_menu.AppendMenuItem(MF_STRING, 9, "视频面板");
 			_menu.AppendMenuItem(themeSettingsPanelOn() ? MF_STRING : MF_GRAYED, 10, "主题设置");
@@ -1923,15 +1931,13 @@ function draw_settings_menu(x,y){
 		_menu.AppendMenuItem(MF_STRING, 1900, "启动时恢复面板状态");
 		_menu.CheckMenuItem(1900, properties.Remember_previous_state)
 
-		_menu.AppendMenuItem(MF_STRING, 1901, "隐藏洛雪音源面板");
-		_menu.CheckMenuItem(1901, !properties.show_visualization)
 		_menu_button.AppendMenuItem(MF_STRING, 1806, "右侧栏可见性");
 		_menu_button.CheckMenuItem(1806, properties.showNowPlayingBtn);
 		_menu_button.AppendMenuItem(MF_STRING, 1808, "面板布局");
 		_menu_button.CheckMenuItem(1808, properties.showConfigLayoutBtn);		
 		_menu_button.AppendMenuItem(MF_STRING, 1807, "右侧栏功能");
 		_menu_button.CheckMenuItem(1807, properties.showRightSidebarBtn);
-		_menu_button.AppendMenuItem(MF_STRING, 1803, "明暗切换");
+		_menu_button.AppendMenuItem(MF_STRING, 1803, "深浅色切换");
 		_menu_button.CheckMenuItem(1803, properties.showLightswitchBtn);
 		_menu_button.AppendMenuItem(MF_STRING, 1804, "全屏");
 		_menu_button.CheckMenuItem(1804, properties.showFullscreenBtn);
@@ -1957,8 +1963,9 @@ function draw_settings_menu(x,y){
 				window.Repaint();
 				break;
 			case (idx == 1803):
+				if (properties.darklayout_follow_cui) break;
 				properties.showLightswitchBtn = !properties.showLightswitchBtn;
-				window.SetProperty("显示·显示明暗切换按钮", properties.showLightswitchBtn);
+				window.SetProperty("显示·显示深浅色切换按钮", properties.showLightswitchBtn);
 				adapt_buttons_to_layout();
 				window.Repaint();
 				 try { window.NotifyOthers("ts_titlebar_refresh", 1); } catch (eNRT) {   }
@@ -2106,15 +2113,6 @@ function draw_settings_menu(x,y){
 			case (idx == 1900):
 				properties.Remember_previous_state = !properties.Remember_previous_state;
 				window.SetProperty("启动时恢复面板状态(可视效果页除外)", properties.Remember_previous_state);
-				window.Repaint();
-				break;
-			case (idx == 1901):
-				properties.show_visualization = !properties.show_visualization;
-				window.SetProperty("属性·显示可视效果标签页", properties.show_visualization);
-				if(main_panel_state.isEqual(3)) main_panel_state.setValue(0);
-				try { window.NotifyOthers('rail_lxbox_visible', properties.show_visualization ? 1 : 0); } catch (eLXN) {   }
-				get_colors();
-				adapt_buttons_to_layout();
 				window.Repaint();
 				break;
             default:
@@ -2869,17 +2867,22 @@ function draw_main_menu(x,y){
     case (idx == 5000):
 		lyrics_state.setValue(0);
         break;
-	case (idx == 5105):
-		globalProperties.colorsControls = 4;
-		window.SetProperty("全局·控制栏配色",globalProperties.colorsControls);
-		window.NotifyOthers("colorsControls",globalProperties.colorsControls);
-		get_colors();g_searchbox.adapt_look_to_layout();
-		window.Repaint();
-		break;
-	case (idx == 5301):
+		case (idx == 5301):
 		properties.darklayout_follow_cui = !properties.darklayout_follow_cui;
 		window.SetProperty("显示·深色布局跟随CUI", properties.darklayout_follow_cui);
-		on_colours_changed();
+		try { if (typeof fw_setFollowDui === 'function') fw_setFollowDui(properties.darklayout_follow_cui); } catch (eFSet) {   }
+		g_fwFollowSynced = false;
+		g_fwFollowLast = -1;
+		if (properties.darklayout_follow_cui) {
+			fwFollowDuiSync(true);
+		} else {
+			try { if (typeof fw_clearThemeDark === 'function') fw_clearThemeDark(); } catch (eFC) {   }
+			try { if (typeof fw_isDark === 'function') fw_isDark(true); } catch (eFD2) {   }
+			get_colors();
+			try { g_searchbox.adapt_look_to_layout(); } catch (eSG) {   }
+			window.Repaint();
+			try { window.NotifyOthers('fullscreenWallpaperRepaint', true); } catch (eFR) {   }
+		}
 		break;
     }
 
@@ -2996,10 +2999,6 @@ function on_notify_data(name, info) {
 		g_railPanelState = (info === true || String(info) === '1' || Number(info) === 1) ? 1 : 0;
 		return;
 	}
-	if (name === 'rail_lxbox_query') {
-		try { window.NotifyOthers('rail_lxbox_visible', properties.show_visualization ? 1 : 0); } catch (eLXQ) {   }
-		return;
-	}
 	if (name === 'rail_answer') {
 		var railOn = (info === true || String(info) === '1' || Number(info) === 1);
 		var railAnswerNow = railOn ? 1 : 0;
@@ -3024,8 +3023,12 @@ function on_notify_data(name, info) {
 		case "fw_theme_request": {
 			var dReq = false;
 			try {
-				var vReq = Number(window.GetProperty(fwWallPropName(), -1));
-				dReq = (vReq === 0 || vReq === 1) ? (vReq === 1) : fwWallBgDark();
+				if (properties.darklayout_follow_cui) {
+					dReq = fwFollowDuiTarget();
+				} else {
+					var vReq = Number(window.GetProperty(fwWallPropName(), -1));
+					dReq = (vReq === 0 || vReq === 1) ? (vReq === 1) : fwWallBgDark();
+				}
 			} catch (eReq) { dReq = !!properties.darklayout; }
 			window.NotifyOthers("eole_theme_dark", "wall|" + (dReq ? "1" : "0"));
 			break;
@@ -3049,7 +3052,6 @@ function on_notify_data(name, info) {
 					minimenu: properties.mini_mainmenu_button ? 1 : 0,
 					search: properties.alwaysShowSearch ? 1 : 0,
 					remember: properties.Remember_previous_state ? 1 : 0,
-					hide_lxbox: properties.show_visualization ? 0 : 1,
 					btn_nowplaying: properties.showNowPlayingBtn ? 1 : 0,
 					btn_configlayout: properties.showConfigLayoutBtn ? 1 : 0,
 					btn_rightsidebar: properties.showRightSidebarBtn ? 1 : 0,
@@ -3094,13 +3096,6 @@ function on_notify_data(name, info) {
 					properties.Remember_previous_state = !!tbVal;
 					window.SetProperty("启动时恢复面板状态(可视效果页除外)", properties.Remember_previous_state);
 					window.Repaint();
-				} else if (tbKey === "hide_lxbox") {
-					properties.show_visualization = !tbVal;
-					window.SetProperty("属性·显示可视效果标签页", properties.show_visualization);
-					if (main_panel_state.isEqual(3)) main_panel_state.setValue(0);
-					get_colors();
-					adapt_buttons_to_layout();
-					window.Repaint();
 				} else if (tbKey === "btn_nowplaying") {
 					properties.showNowPlayingBtn = !!tbVal;
 					window.SetProperty("显示·显示正在播放按钮", properties.showNowPlayingBtn);
@@ -3115,7 +3110,7 @@ function on_notify_data(name, info) {
 					tbFlush();
 				} else if (tbKey === "btn_lightswitch") {
 					properties.showLightswitchBtn = !!tbVal;
-					window.SetProperty("显示·显示明暗切换按钮", properties.showLightswitchBtn);
+					window.SetProperty("显示·显示深浅色切换按钮", properties.showLightswitchBtn);
 					tbFlush();
 				} else if (tbKey === "btn_fullscreen") {
 					properties.showFullscreenBtn = !!tbVal;
@@ -3852,8 +3847,6 @@ function build_fw_menu() {
 	fw_menu.AppendMenuItem(MF_STRING, FW_ID_REFRESH, "刷新壁纸");
 	fw_menu.AppendMenuItem(MF_STRING, 5301, "监视DUI深浅色");
 	fw_menu.CheckMenuItem(5301, properties.darklayout_follow_cui);
-	fw_menu.AppendMenuItem(MF_STRING, 5105, "控制栏跟随面板");
-	fw_menu.CheckMenuItem(5105, globalProperties.colorsControls==4);
 	return fw_menu;
 }
 
@@ -3957,10 +3950,17 @@ function fw_handle_menu(idx) {
 	return true;
 }
 function on_init(){
-
+	try {
+		if (typeof fw_followDuiOn === 'function') {
+			var cfgFollow = !!fw_followDuiOn(true);
+			if (cfgFollow) {
+				properties.darklayout_follow_cui = true;
+				window.SetProperty("显示·深色布局跟随CUI", true);
+			} else if (properties.darklayout_follow_cui && typeof fw_setFollowDui === 'function') fw_setFollowDui(true);
+		}
+	} catch (eFDInit) {   }
 	if(properties.Remember_previous_state) {
-		if(main_panel_state.isEqual(4) || main_panel_state.isEqual(5) || main_panel_state.isEqual(6)
-			|| (main_panel_state.isEqual(3) && !properties.show_visualization)) {
+		if(main_panel_state.isEqual(4) || main_panel_state.isEqual(5) || main_panel_state.isEqual(6)) {
 			main_panel_state.setValue(0);
 		}
 	} else {
@@ -4000,7 +4000,6 @@ function on_init(){
 		RefreshPSS();
 	}
 	setTimeout(on_colours_changed, 100);
-	try { window.NotifyOthers('rail_lxbox_visible', properties.show_visualization ? 1 : 0); } catch (eLX0) {   }
 	railAskState();
 	setTimeout(function () { railAskState(); }, 400);
 	setTimeout(function () { railAskState(); }, 1500);
@@ -4028,14 +4027,5 @@ on_init();
 function on_colours_changed() {
 	try { if (typeof fw_themeStale === 'function' && fw_themeStale()) fw_clearThemeDark(); } catch (eS) {   }
 	if (!properties.darklayout_follow_cui) return;
-    var col = (window.InstanceType === 1) ? window.GetColourDUI(1) : window.GetColourCUI(3);
-    var r = (col >> 16) & 0xFF;
-    var g = (col >> 8) & 0xFF;
-    var b = col & 0xFF;
-    var cuiDark = r + g + b < 383;
-    if (cuiDark !== properties.darklayout) {
-        Lightswitch(true);
-        try { if (typeof fw_clearThemeDark === 'function') fw_clearThemeDark(); } catch (eC) {   }
-        try { if (typeof fw_isDark === 'function') fw_isDark(true); } catch (eD) {   }
-    }
+	fwFollowDuiSync(false);
 }

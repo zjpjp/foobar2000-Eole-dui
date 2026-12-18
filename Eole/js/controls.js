@@ -6,8 +6,6 @@ var properties = {
     enableDiskCache: window.GetProperty("封面·磁盘缓存", true),
     random_function: window.GetProperty("随机函数", "default"),
 	remaining_time: window.GetProperty("显示剩余时间",false),
-	maindarklayout: window.GetProperty("显示·主布局深色", true),
-	minidarklayout: window.GetProperty("显示·迷你布局深色", true),
     library_dark_theme: window.GetProperty("媒体库·深色主题", false),
     playlists_dark_theme: window.GetProperty("播放列表·深色主题", false),
     displayDevice: window.GetProperty("显示·输出设备", false),	
@@ -21,11 +19,6 @@ var properties = {
     displayDesktopLyric: window.GetProperty("显示·桌面歌词按钮", true),
     desktopLyricOn: window.GetProperty("状态·桌面歌词显示", false),
     displayStop: window.GetProperty("显示·停止按钮", false),
-    showTrackPrefix: window.GetProperty("显示·曲目标题前缀", false),
-	custom_firstRow: window.GetProperty("显示·自定义第一行", ""),
-	custom_secondRow: window.GetProperty("显示·自定义第二行", ""),
-	default_firstRow: fb.TitleFormat("$if2(%discnumber%.,)$num(%tracknumber%,1) ^^ %title% ^^ $if3($meta(artist,0),$meta(album artist,0),$meta(composer,0),$meta(performer,0))"),
-	default_secondRow: fb.TitleFormat("%album%[' ('%date%')']"),
     minimode_dark_theme: window.GetProperty("迷你模式·深色主题", false),
     bio_dark_theme: window.GetProperty("艺术家简介·深色主题", false),
     bio_stick_to_dark_theme: window.GetProperty("艺术家简介·跟随深色主题", false),
@@ -34,12 +27,9 @@ var properties = {
     cursor_style: window.GetProperty("显示·滑块样式", 0),
 	panelFontAdjustement: -1,      
 	volumeA1waysVisible: window.GetProperty("显示·始终显示音量条", false),
-	twoLinesDetails: window.GetProperty("显示·信息显示两行", false),
 	sliderSchemeFromCover: window.GetProperty("滑块·使用封面取色", false),
 	repeatRandom: true,
 }
-properties.tf_custom_firstRow = fb.TitleFormat(properties.custom_firstRow);
-properties.tf_custom_secondRow = fb.TitleFormat(properties.custom_secondRow);
 
 scheduler = {
     shutdown_after_current: false,
@@ -81,9 +71,6 @@ oImageCache = function () {
     };
 };
 
-if(layout_state.isEqual(0)) properties.showTrackInfo = showtrackinfo_big.isActive();
-else properties.showTrackInfo = showtrackinfo_small.isActive();
-
 function clamp(x, l, h) { return (x < l) ? l : ((x > h) ? h : x); }
 
 var playAndRandom_triggered = false;
@@ -99,14 +86,9 @@ var button_width = 32;
 var button_padding = 14;
 var items_removed=items_added=false;
 var Randomsetfocus=false;
-var timeInfo_length = 0;
 var is_over_panel = false;
 var g_genre_cache = null;
 var scheduler_timer = false;
-var g_text_artist="";
-var g_text_title="";
-var g_text_second_line="";
-var g_text_title_prefix="";
 var time_e = fb.TitleFormat("%playback_time%");
 var time_t = fb.TitleFormat("$if(%length_seconds%,%length_seconds%,'" + EOLE_LIVE_TEXT + "')");
 var time_r = fb.TitleFormat("$if(%length%,-%playback_time_remaining%,%playback_time%)");
@@ -114,7 +96,7 @@ function make_tf_rating(){
 	return fb.TitleFormat("$if2(" + (globalProperties.use_ratings_file_tags ? "$meta(rating)" : "%rating%") + ",0)");
 }
 var tf_rating = make_tf_rating();
-var TimeElapsed=".";var TimeRemaining=".";var TimeTotal=".";var text_length="";
+var TimeElapsed=".";var TimeRemaining=".";var TimeTotal=".";
 var TimeTotalSeconds = 0;
 var repaint_volume,repaint_progress = false;
 var Randomize=true;
@@ -178,7 +160,6 @@ var btn_down = false;
 var wait_for_randomization = false;
 var old_playback_order = 0;
 var current_played_track = null;
-var showTitleTooltip = false
 function calculate_volume_ellipse_vars(hover_state){
 	if(hover_state && properties.cursor_style!=2) volume_vars.ellipse_diameter=volume_vars.ellipse_diameter_hover;
 	else volume_vars.ellipse_diameter=volume_vars.ellipse_diameter_start;
@@ -388,20 +369,13 @@ function draw_hover_circle(gr, btn, rc_x, rc_y, rc_w, rc_h){
 	gr.DrawText(HOVER_CIRCLE_GLYPH, f, col, cx - box / 2, cy - box / 2, box, box,
 		DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 }
-function title_line_height(gr, txt, font){
-	var th = 0;
-	try { th = Number(gr.CalcTextHeight(txt, font)) || 0; } catch (eTLH) {   }
-	if (!(th > 0)) { try { th = Number(font.Height) || 0; } catch (eTLH2) {   } }
-	if (!(th > 0)) th = 16;
-	return Math.ceil(th) + 2;
-}
 function build_images(){
 	g_ctl_scale = ctl_ui_scale();
-	progress_vars.ellipse_diameter_start = progress_vars.ellipse_diameter = ctl_px(10);
-	progress_vars.ellipse_diameter_hover = ctl_px(15);
+	progress_vars.ellipse_diameter_start = progress_vars.ellipse_diameter = ctl_px(7);
+	progress_vars.ellipse_diameter_hover = ctl_px(10);
 	progress_vars.height = progress_vars.height_start = Math.max(2, ctl_px(2));
-	volume_vars.ellipse_diameter_start = volume_vars.ellipse_diameter = ctl_px(10);
-	volume_vars.ellipse_diameter_hover = ctl_px(15);
+	volume_vars.ellipse_diameter_start = volume_vars.ellipse_diameter = ctl_px(7);
+	volume_vars.ellipse_diameter_hover = ctl_px(10);
 	volume_vars.height = volume_vars.height_start = Math.max(2, ctl_px(2));
 	progress_vars.ellipse_line_width = volume_vars.ellipse_line_width = Math.max(1, 1.55 * g_ctl_scale);
 	progress_vars.ellipse_margin_top = -Math.ceil(progress_vars.ellipse_diameter / 2);
@@ -508,9 +482,7 @@ function ctlSliderSchemeColor() {
 	return col;
 }
 function get_colors(){
-	if(globalProperties.colorsControls==0 || globalProperties.colorsControls==1) properties.darklayout = false;
-	else if(globalProperties.colorsControls==2 || globalProperties.colorsControls==3) properties.darklayout = true;
-	else if(layout_state.isEqual(0)) {
+	if(layout_state.isEqual(0)) {
 		switch(main_panel_state.value){
 			case 0:
 				properties.darklayout = properties.library_dark_theme || (globalProperties.colorsMainPanel!=0 && globalProperties.colorsMainPanel!=1 && globalProperties.colorsMainPanel!=2);
@@ -574,41 +546,22 @@ function adapt_display_to_layout(new_track){
 		buttons.Prev.changeState(ButtonStates.hide);
 		buttons.Next.changeState(ButtonStates.hide);
 		buttons.Stop.changeState(ButtonStates.hide);
-		font_adjusted = g_font.normal;
-		font_adjusted_italic = g_font.normal;
 		time_font = g_font.plus1;
 		var pause_zone = Math.max(0, button_right_m - ctl_px(7));
-		if(properties.showTrackInfo) {
-			global_top_m=2;
-			buttons.Pause.y = global_top_m+ctl_px(2);
-			title_margin_top = -20;
-			artist_margin_top = title_margin_top;
-			time_margin_top = title_margin_top;
-			progress_margin_top = global_top_m+ctl_px(32);
-			progress_margin_left = ctl_px(22);
-			progress_margin_right = Math.max(button_right_m, pause_zone + ctl_px(4));
-			volume_vars.margin_top = global_top_m+ctl_px(22);
-			volume_vars.margin_right = progress_margin_right+ctl_px(10);
-			volume_vars.margin_left = progress_margin_left+ctl_px(20);
-			volume_vars.width = window.Width-volume_vars.margin_right-volume_vars.margin_left;
-			buttons_mini.Prev.y = mini_btns.button_top_m;
-			buttons_mini.Next.y = mini_btns.button_top_m;
-		} else {
-			global_top_m=0;
-			buttons.Pause.y = global_top_m;
-			time_margin_top = 2;
-			progress_margin_top = global_top_m+ctl_px(20);
-			progress_margin_left = Math.max(ctl_px(60), get_time_elapsed_width() + ctl_px(15) + ctl_px(4));
-			progress_margin_right = Math.max(button_right_m + ctl_px(38), ctl_px(15) + get_time_total_width() + ctl_px(4) + pause_zone);
-			volume_vars.margin_top = global_top_m+ctl_px(20);
-			volume_vars.margin_right = button_right_m + ctl_px(10);
-			volume_vars.margin_left = ctl_px(36)+ctl_px(20);
-			volume_vars.width = window.Width-volume_vars.margin_right-volume_vars.margin_left;
-			buttons_mini.Prev.y = global_top_m+ctl_px(11);
-			buttons_mini.Next.y = global_top_m+ctl_px(11);
-			buttons_mini.Prev.x = ctl_px(27);
-			buttons_mini.Next.x = -ctl_px(77);
-		}
+		global_top_m=0;
+		buttons.Pause.y = global_top_m;
+		time_margin_top = 2;
+		progress_margin_top = global_top_m+ctl_px(20);
+		progress_margin_left = Math.max(ctl_px(60), get_time_elapsed_width() + ctl_px(15) + ctl_px(4));
+		progress_margin_right = Math.max(button_right_m + ctl_px(38), ctl_px(15) + get_time_total_width() + ctl_px(4) + pause_zone);
+		volume_vars.margin_top = global_top_m+ctl_px(20);
+		volume_vars.margin_right = button_right_m + ctl_px(10);
+		volume_vars.margin_left = ctl_px(36)+ctl_px(20);
+		volume_vars.width = window.Width-volume_vars.margin_right-volume_vars.margin_left;
+		buttons_mini.Prev.y = global_top_m+ctl_px(11);
+		buttons_mini.Next.y = global_top_m+ctl_px(11);
+		buttons_mini.Prev.x = ctl_px(27);
+		buttons_mini.Next.x = -ctl_px(77);
 		var roomLimit = Math.max(ctl_px(120), window.Width - ctl_px(80));
 		if(progress_margin_left + progress_margin_right > roomLimit){
 			var k = roomLimit / (progress_margin_left + progress_margin_right);
@@ -628,12 +581,8 @@ function adapt_display_to_layout(new_track){
 		hideProgressWhenVolumeChange = false;
 		layout_right_buttons();
 		if(mini_controlbar.isActive()) {
-			font_adjusted = g_font.plus1;
-			font_adjusted_italic = g_font.plus1;
 			time_font = g_font.plus2;
 		} else {
-			font_adjusted = g_font.plus1;
-			font_adjusted_italic = g_font.plus1;
 			time_font = g_font.plus3;
 		}
 
@@ -641,82 +590,41 @@ function adapt_display_to_layout(new_track){
 			buttons_mini[i].changeState(ButtonStates.hide)
 		}
 
-		if(properties.showTrackInfo) {
-			if(mini_controlbar.isActive()) {
-				title_margin_top = -19;
-				global_top_m=5;
-				progress_margin_top = global_top_m+ctl_px(31);
-
-			} else {
-				title_margin_top = -24;
-				global_top_m = ctl_bar_top_m(2);
-				progress_margin_top = global_top_m+ctl_px(32);
-			}
-			time_margin_top = title_margin_top;
-			artist_margin_top = title_margin_top;
-			button_top_m=global_top_m;
-			buttons_right_top_m=global_top_m+ctl_px(4);
-			for (var i in buttons) {
-				buttons[i].y = button_top_m;
-			}
-			for (var i in buttons_right) {
-				buttons_right[i].y = buttons_right_top_m;
-			}
-
-			volume_vars.margin_top = global_top_m+ctl_px(20);
-			if(!properties.volumeA1waysVisible){
-				volume_vars.margin_right = ctl_px(40);
-				volume_vars.width = -1*buttons_right.Volume.x-button_width*3+ctl_px(5);
-				volume_vars.margin_left = window.Width-volume_vars.width-volume_vars.margin_right;
-			} else {
-				volume_vars.width = ctl_px(80);
-				volume_vars.margin_left = window.Width+buttons_right.Volume.x+button_width+button_padding-ctl_px(5);
-			}
-			progress_margin_left = button_left_m + ctl_px(180) + ((properties.displayStop && fb.IsPlaying)?buttons.Stop.w+ctl_px(4):0);
-			progress_margin_right = -1*buttons_right.Volume.x + ctl_px(6);
+		if(mini_controlbar.isActive()) {
+			global_top_m = ctl_bar_top_m(1);
+			progress_margin_top = global_top_m+ctl_px(20);
+			time_margin_top = 1;
 		} else {
-			if(mini_controlbar.isActive()) {
-				title_margin_top = -19;
-				global_top_m = ctl_bar_top_m(1);
-				progress_margin_top = global_top_m+ctl_px(20);
-				time_margin_top = 1;
-			} else {
-				title_margin_top = -24;
-				global_top_m = ctl_bar_top_m(1);
-				progress_margin_top = global_top_m+ctl_px(20);
-				time_margin_top = 0;
-			}
-			artist_margin_top = title_margin_top;
-			button_top_m=global_top_m;
-			buttons_right_top_m=global_top_m+ctl_px(4);
-			for (var i in buttons) {
-				buttons[i].y = button_top_m;
-			}
-			for (var i in buttons_right) {
-				buttons_right[i].y = buttons_right_top_m;
-			}
-
-			progress_margin_left = button_left_m + ctl_px(201) + ((properties.displayStop && fb.IsPlaying)?buttons.Stop.w+ctl_px(4):0)+(!mini_controlbar.isActive()?ctl_px(12):0);
-			var left_btns_right = button_left_m + button_sep_value*((properties.displayStop && fb.IsPlaying)?3:2) + buttons.Next.w;
-			var need_left = left_btns_right + ctl_px(4) + get_time_elapsed_width() + ctl_px(15);
-			if(progress_margin_left < need_left) progress_margin_left = need_left;
-
-			volume_vars.margin_top = global_top_m+ctl_px(20);
-			volume_vars.margin_right = ctl_px(40);
-			if(!properties.volumeA1waysVisible){
-				volume_vars.width = -1*buttons_right.Volume.x-button_width*3+ctl_px(5);
-				volume_vars.margin_left = window.Width-volume_vars.width-volume_vars.margin_right;
-			} else {
-				volume_vars.width = ctl_px(80);
-				volume_vars.margin_left = window.Width+buttons_right.Volume.x+button_width+button_padding;
-			}
-			progress_margin_right = -1*buttons_right.Volume.x + ctl_px(19) + get_time_total_width();
-
+			global_top_m = ctl_bar_top_m(1);
+			progress_margin_top = global_top_m+ctl_px(20);
+			time_margin_top = 0;
 		}
+		button_top_m=global_top_m;
+		buttons_right_top_m=global_top_m+ctl_px(4);
+		for (var i in buttons) {
+			buttons[i].y = button_top_m;
+		}
+		for (var i in buttons_right) {
+			buttons_right[i].y = buttons_right_top_m;
+		}
+
+		progress_margin_left = button_left_m + ctl_px(201) + ((properties.displayStop && fb.IsPlaying)?buttons.Stop.w+ctl_px(4):0)+(!mini_controlbar.isActive()?ctl_px(12):0);
+		var left_btns_right = button_left_m + button_sep_value*((properties.displayStop && fb.IsPlaying)?3:2) + buttons.Next.w;
+		var need_left = left_btns_right + ctl_px(4) + get_time_elapsed_width() + ctl_px(15);
+		if(progress_margin_left < need_left) progress_margin_left = need_left;
+
+		volume_vars.margin_top = global_top_m+ctl_px(20);
+		volume_vars.margin_right = ctl_px(40);
+		if(!properties.volumeA1waysVisible){
+			volume_vars.width = -1*buttons_right.Volume.x-button_width*3+ctl_px(5);
+			volume_vars.margin_left = window.Width-volume_vars.width-volume_vars.margin_right;
+		} else {
+			volume_vars.width = ctl_px(80);
+			volume_vars.margin_left = window.Width+buttons_right.Volume.x+button_width+button_padding;
+		}
+		progress_margin_right = -1*buttons_right.Volume.x + ctl_px(19) + get_time_total_width();
+
 	}
-}
-function on_font_changed() {
-	g_panel.on_font_changed()
 }
 function toggleDesktopLyric(){
 	var paths = [
@@ -742,14 +650,10 @@ function build_buttons(){
 	mini_btns.button_top_m = ctl_px(8);
 	button_width = ctl_px(32);
 	button_padding = ctl_px(14);
-	if(mini_controlbar.isActive() && !properties.showTrackInfo) {
+	if(mini_controlbar.isActive()) {
 		button_right_m=ctl_px(55);
 		button_left_m=ctl_px(22);
 		button_sep_value=ctl_px(49);
-	} else if(mini_controlbar.isActive()) {
-		button_right_m=ctl_px(55);
-		button_left_m=ctl_px(28);
-		button_sep_value=ctl_px(53);
 	} else {
 		button_right_m=ctl_px(60);
 		button_left_m=ctl_px(28);
@@ -950,7 +854,7 @@ function layout_right_buttons(){
 		}
 	}
 	if(properties.volumeA1waysVisible && !compact){
-		buttons_right.Volume.x -= (ctl_px(80) + button_padding + ctl_px(properties.showTrackInfo ? 5 : 10));
+		buttons_right.Volume.x -= (ctl_px(80) + button_padding + ctl_px(10));
 	}
 }
 
@@ -973,66 +877,10 @@ function measure_time_width(sample){
 function get_time_total_width(){ return measure_time_width("00:00:00"); }
 function get_time_elapsed_width(){ return measure_time_width(properties.remaining_time ? "00:00:00" : "-00:00:00"); }
 
-var g_cur_metadb_for_text = null;
-function lxRefresh() {
-	try { get_text(g_cur_metadb_for_text || fb.GetNowPlaying()); window.Repaint(); } catch (e) {   }
-}
-
 function get_text(metadb) {
 	metadb = typeof metadb !== 'undefined' ? metadb : fb.GetNowPlaying();
-    g_text_title_prefix = "";	
-    g_text_title = "";
-    g_text_artist = "";	
-    g_text_second_line = "";
-
-    if (metadb) {
-		current_played_track = metadb;
-
-		if(properties.custom_firstRow=="") {
-			var infos = properties.default_firstRow.Eval();
-			infos = infos.replace(/\r?\n/gm, ' ').split(" ^^ ");
-			var _lxi = lxInfoOf(metadb);
-			if (_lxi) {
-				if (_lxi.title) infos[1] = _lxi.title;
-				infos[2] = _lxi.artist || '';
-			}
-			g_text_title = infos[1];		
-			if(infos[2]) g_text_artist = " -  "+infos[2];
-			if (properties.showTrackPrefix) g_text_title_prefix = infos[0]+".  ";
-			if(!mini_controlbar.isActive() && properties.twoLinesDetails){
-				if(properties.custom_secondRow==""){
-					g_text_second_line = properties.default_secondRow.Eval();
-				} else {
-					g_text_second_line = properties.tf_custom_secondRow.Eval();
-				}
-			}
-		} else {
-			var first_row = properties.tf_custom_firstRow.Eval();
-			g_text_title_prefix = "";	
-			g_text_title = first_row;		
-			g_text_artist =  "";
-			if(!mini_controlbar.isActive() && properties.twoLinesDetails) g_text_second_line = properties.tf_custom_secondRow.Eval();
-		}
-		if(TimeTotal==EOLE_LIVE_TEXT) {
-			var _lxi2 = lxInfoOf(metadb);
-			if(!mini_controlbar.isActive() && properties.twoLinesDetails)
-				g_text_second_line = _lxi2 ? (_lxi2.album || '') : metadb.RawPath;
-			else if(g_text_artist == "" && !_lxi2) g_text_artist = " -  "+metadb.RawPath;
-			g_text_title_prefix = "";
-		}		
-    } else {
-		current_played_track = null;
-        g_text_artist=" -  未播放";
-        g_text_title="无声音";
-        g_text_second_line="";
-        g_text_title_prefix="";
-    }
-	if(g_text_second_line=="?") g_text_second_line = "";
+	current_played_track = metadb || null;
 	setRatingBtn(metadb);
-	g_panel.set_title_text(g_text_title);
-	g_panel.set_artist_text(g_text_artist);
-    g_panel.set_title_prefix_text(g_text_title_prefix);
-    g_panel.set_title_secondary_text(g_text_second_line);
 }
 function setRatingBtn(metadb,new_rating){
 	metadb = typeof metadb !== 'undefined' ? metadb : fb.GetNowPlaying();
@@ -1101,7 +949,7 @@ function calculate_onsize_vars(w, h){
 		if(layout_state.isEqual(0)) volume_vars.margin_left = w-volume_vars.width-volume_vars.margin_right;
 		else volume_vars.width = w-volume_vars.margin_right-volume_vars.margin_left;
 	} else {
-		volume_vars.margin_left = w+buttons_right.Volume.x+button_width+button_padding-(properties.showTrackInfo?5:0);
+		volume_vars.margin_left = w+buttons_right.Volume.x+button_width+button_padding;
 	}
 	calculateVolumeSize();
 
@@ -1109,27 +957,11 @@ function calculate_onsize_vars(w, h){
 }
 
 function on_paint(gr) {
-	try {
-		if (typeof fw_sharedOn === 'function' && fw_sharedOn() &&
-			window.SupportPseudoTransparency !== true) window.SupportPseudoTransparency = true;
-	} catch (ePT) {   }
-	try {
-		if (typeof fw_sharedOn === 'function' && !fw_sharedOn() &&
-			window.Width >= 8 && window.Height >= 8) {
-			var bgOwn = (colors && colors.normal_bg !== undefined && colors.normal_bg !== null)
-				? colors.normal_bg : ((typeof fw_solidBgColour === 'function') ? fw_solidBgColour() : 0xff1e1e1e);
-			gr.FillSolidRect(0, 0, window.Width, window.Height, bgOwn);
-		}
-	} catch (eBGOwn) {   }
+	try { window.SupportPseudoTransparency = true; } catch (ePT) {   }
+	try { window.EraseOnRepaint = false; } catch (eER) {   }
 	gr.SetTextRenderingHint(globalProperties.TextRendering);
 
-    var offset_progress_top = 0;
-    if (!mini_controlbar.isActive() && g_panel.get_title_secondary_length(gr) > 0 && properties.showTrackInfo){
-        offset_progress_top = ctl_px(10);
-		var margin_top_adapted = progress_margin_top-ctl_px(4);
-	} else {
-		var margin_top_adapted = progress_margin_top;
-	}
+    var margin_top_adapted = progress_margin_top;
 	g_progress_band_bottom = margin_top_adapted + 46;
 
 	if(ww_progress > 0 && !(hideProgressWhenVolumeChange && VolumeSliderActive)) {
@@ -1137,49 +969,28 @@ function on_paint(gr) {
 		else ellipse_radius = Math.ceil(progress_vars.ellipse_diameter/2);
 
 		if(properties.cursor_style==2) {
-			gr.FillSolidRect(progress_margin_left, offset_progress_top+margin_top_adapted-Math.round(progress_vars.height/2)+1, ww_progress, progress_vars.height,progressOffcolor);
+			gr.FillSolidRect(progress_margin_left, margin_top_adapted-Math.round(progress_vars.height/2)+1, ww_progress, progress_vars.height,progressOffcolor);
 		} else {
 			var dot_x = progress_margin_left + ww_progress;
 			while (dot_x >= progress_margin_left + g_pos_progress + (fb.IsPlaying && g_length_progress > 0?ellipse_radius:0)) {
-				gr.FillSolidRect(dot_x, offset_progress_top+margin_top_adapted+1, 1, 1, colors.dotted_progress);
+				gr.FillSolidRect(dot_x, margin_top_adapted+1, 1, 1, colors.dotted_progress);
 				dot_x = dot_x-3;
 			}
 		}
 
 		if (fb.IsPlaying && g_length_progress > 0) {
 			var progressShadow = properties.darklayout ? GetGrey(255,35) : GetGrey(0,45);
-			gr.FillSolidRect(progress_margin_left, offset_progress_top+margin_top_adapted-Math.round(progress_vars.height/2), g_pos_progress-ellipse_radius, progress_vars.height+2, progressShadow);
-			gr.FillSolidRect(progress_margin_left, offset_progress_top+margin_top_adapted-Math.round(progress_vars.height/2)+1, g_pos_progress-ellipse_radius, progress_vars.height,progressOncolor);
+			gr.FillSolidRect(progress_margin_left, margin_top_adapted-Math.round(progress_vars.height/2), g_pos_progress-ellipse_radius, progress_vars.height+2, progressShadow);
+			gr.FillSolidRect(progress_margin_left, margin_top_adapted-Math.round(progress_vars.height/2)+1, g_pos_progress-ellipse_radius, progress_vars.height,progressOncolor);
 			if(!(properties.cursor_style==2 && !(progress_vars.hover_slider || progress_vars.drag))){
 				var slider2draw = (progress_vars.hover_slider || progress_vars.drag)?slider_cursor_hover:slider_cursor;
-				gr.DrawImage(slider2draw,progress_margin_left+g_pos_progress-Math.round(slider2draw.Width/2)-1,offset_progress_top+margin_top_adapted-Math.round(slider2draw.Height/2)+1,slider2draw.Width,slider2draw.Height,0,0,slider2draw.Width,slider2draw.Height,0,255);
+				gr.DrawImage(slider2draw,progress_margin_left+g_pos_progress-Math.round(slider2draw.Width/2)-1,margin_top_adapted-Math.round(slider2draw.Height/2)+1,slider2draw.Width,slider2draw.Height,0,0,slider2draw.Width,slider2draw.Height,0,255);
 			}
 		}
     }
 
 	if(!(hideProgressWhenVolumeChange && VolumeSliderActive)) {
-		if(properties.showTrackInfo){
-			timeInfo_length = g_panel.get_time_length(gr);
-            var title_prefix_length = 0;
-            if (properties.showTrackPrefix)
-                title_prefix_length = g_panel.get_title_prefix_length(gr);
-            var th_title = title_line_height(gr, scheduler_string+g_text_title, font_adjusted);
-            if (properties.showTrackPrefix)
-                gr.DrawText(g_text_title_prefix, font_adjusted , colors.normal_txt, progress_margin_left, margin_top_adapted + title_margin_top, ww_progress - timeInfo_length, th_title,  DT_LEFT | DT_BOTTOM | DT_END_ELLIPSIS | DT_NOPREFIX);
-			gr.DrawText(scheduler_string+g_text_title, font_adjusted , colors.normal_txt, progress_margin_left+title_prefix_length, margin_top_adapted + title_margin_top, ww_progress - timeInfo_length, th_title,  DT_LEFT | DT_BOTTOM | DT_END_ELLIPSIS | DT_NOPREFIX);
-            if (!mini_controlbar.isActive() && properties.twoLinesDetails)
-                gr.DrawText(g_text_second_line, g_font.normal, colors.normal_txt_secondary, progress_margin_left, margin_top_adapted + title_margin_top + (mini_controlbar.isActive()||layout_state.isEqual(1)?14:16), ww_progress - timeInfo_length, title_line_height(gr, g_text_second_line, g_font.normal),  DT_LEFT | DT_BOTTOM | DT_END_ELLIPSIS | DT_NOPREFIX);
-
-            var title_length = g_panel.get_title_length(gr)+title_prefix_length;
-			gr.DrawText(g_text_artist, font_adjusted_italic , colors.normal_txt, progress_margin_left+title_length +((layout_state.isEqual(0))?4:2), margin_top_adapted + artist_margin_top, ww_progress - title_length - timeInfo_length, title_line_height(gr, g_text_artist, font_adjusted_italic), DT_LEFT | DT_BOTTOM | DT_END_ELLIPSIS | DT_NOPREFIX);
-			var artist_length = g_panel.get_artist_length(gr);
-			showTitleTooltip = (title_length+artist_length > ww_progress - timeInfo_length);
-
-			g_panel.set_fullTitle_length(gr);
-
-			if(!is_over_panel || layout_state.isEqual(0)) gr.DrawText(text_length+" ", font_adjusted_italic , colors.normal_txt, progress_margin_left, margin_top_adapted + time_margin_top, ww_progress+3, title_line_height(gr, text_length+" ", font_adjusted_italic), DT_RIGHT | DT_BOTTOM | DT_END_ELLIPSIS | DT_NOPREFIX);
-
-		} else if(!is_over_panel || layout_state.isEqual(0)) {
+				if(!is_over_panel || layout_state.isEqual(0)) {
 			var elapsed_w = get_time_elapsed_width();
 			var time_box_top = margin_top_adapted + 1 + time_margin_top - 20;
 			if(properties.remaining_time)  {
@@ -1239,24 +1050,8 @@ function is_hover_progress(x,y){
     progress_vars.hover_slider = (y>=progress_margin_top-10 && y<=progress_margin_top+progress_vars.height+10 && x>progress_margin_left && x<window.Width-progress_margin_right && !hoovervolume && !(layout_state.isEqual(1) && VolumeSliderActive));
     return progress_vars.hover_slider;
 }
-function is_hover_title(x,y){
-	if(!fb.IsPlaying) return false;
-    if(properties.showTrackInfo && y>=progress_margin_top - 30 && y<=progress_margin_top-30+17 && x>progress_margin_left && x<progress_margin_left+Math.min(ww_progress-timeInfo_length,g_panel.get_fullTitle_length()) && !hoovervolume && !(layout_state.isEqual(1) && VolumeSliderActive)) 	return true;
-    else {
-		if(g_tooltip.getActiveZone()=='track_title') g_tooltip.Deactivate();
-		return false;
-	}
-}
 function is_hover_time_elapsed(x,y){
-	if(properties.showTrackInfo){
-		if(y>=progress_margin_top - 30 && y<=progress_margin_top-30+17 && x>progress_margin_left+ww_progress-timeInfo_length && x<progress_margin_left+ww_progress) return true;
-	} else {
-		if(y>=progress_margin_top - 15 && y<=progress_margin_top+15 && x>progress_margin_left-60 && x<progress_margin_left) return true;
-	}
-    return false;
-}
-function is_hover_track_info(x,y){
-    if(y>=progress_margin_top - 30 && y<=progress_margin_top-30+17 && x>progress_margin_left && x<progress_margin_left+ww_progress-timeInfo_length) return true;
+	if(y>=progress_margin_top - 15 && y<=progress_margin_top+15 && x>progress_margin_left-60 && x<progress_margin_left) return true;
     return false;
 }
 function setVolume(val){
@@ -1298,10 +1093,6 @@ function on_mouse_lbtn_down(x,y,m){
         window.Repaint();
     }
 
-	if(is_hover_track_info(x,y)) {
-		showNowPlaying();
-	}
-
     if (g_length_progress > 0 && is_hover_progress(x,y) && !(layout_state.isEqual(1) && VolumeSliderActive)) {
         progress_vars.drag = true;
 		g_cursor.x=-1;
@@ -1339,9 +1130,6 @@ function on_mouse_lbtn_up(x,y,m){
 	mouse_dble_clic = false;
 }
 function on_mouse_lbtn_dblclk(x, y) {
-	if(is_hover_track_info(x,y)) {
-		showNowPlaying(true);
-	}
     if (cur_btn) {
         cur_btn.onDbleClick();
         window.Repaint();
@@ -1429,17 +1217,6 @@ function on_mouse_move(x,y,m){
 		g_cursor.setCursor(IDC_ARROW,13);
 	}
 
-	if(is_hover_title(x,y)){
-		if(g_cursor.getCursor!=IDC_HAND){
-			g_cursor.setCursor(IDC_HAND,"title");
-		}
-		if(showTitleTooltip && g_tooltip.activeZone != 'track_title' && !progress_vars.drag){
-			new_tooltip_text=scheduler_string+g_text_title+g_text_artist;
-			g_tooltip.ActivateDelay(new_tooltip_text, x+10, y+20, globalProperties.tooltip_delay, 0, false, 'track_title');
-		}
-	} else if(g_cursor.getActiveZone()=='title'){
-		g_cursor.setCursor(IDC_ARROW,14);
-	}
 	m_pos_progress = clamp(x-progress_margin_left, 0, ww_progress);
 	if(is_hover_progress(x,y) && TimeTotalSeconds!=EOLE_LIVE_TEXT){
 		g_cursor.setCursor(IDC_HAND,"progress");
@@ -1448,7 +1225,6 @@ function on_mouse_move(x,y,m){
 			repaint_progress = true;
 			progress_vars.height=progress_vars.height_hover;calculate_progress_ellipse_vars(true);full_repaint = true;
 		}
-		if(g_tooltip.getActiveZone()=="track_title") g_tooltip.Deactivate();
 		if ((x != g_tooltip.x || y != g_tooltip.y) && !progress_vars.drag ){//&& g_tooltip.getActiveZone()!="progress") {
 			t = g_length_progress * m_pos_progress / ww_progress;
 			h = Math.floor(t / 3600);
@@ -1634,20 +1410,7 @@ function on_playback_time(time) {
 function on_playback_pause(){
     window.Repaint();
 }
-function on_playback_edited() {
-	old_artist=g_text_artist;
-	old_title=g_text_title;
-	get_text();
-	if(old_artist!=g_text_artist || old_title!=g_text_title) window.Repaint();
-}
-function on_playback_dynamic_info_track() {
-	old_artist=g_text_artist;
-	old_title=g_text_title;
-	get_text();
-	if(old_artist!=g_text_artist || old_title!=g_text_title) window.Repaint();
-}
 function on_playback_new_track(metadb) {
-	g_cur_metadb_for_text = metadb;
 	if(properties.displayStop) {
 		adapt_display_to_layout(true);
 		calculate_onsize_vars(ww, wh);
@@ -1720,89 +1483,6 @@ function on_playback_stop(reason) {
 	};
 
     window.Repaint();
-}
-function oPanel(){
-	this.title_length = -1;
-	this.title_prefix_length = -1;
-	this.title_secondary_length = -1;
-	this.artist_length = -1;
-	this.time_length = -1;
-	this.fullTitle_length = -1;
-	this.title_txt = '';
-	this.title_prefix_txt = '';
-	this.title_secondary_txt = '';
-	this.artist_txt = '';
-	this.time_txt = '';
-	this.on_font_changed = () => {
-		this.title_length = -1;
-		this.artist_length = -1;
-		this.time_length = -1;
-		this.fullTitle_length = -1;
-	}
-	this.set_title_text = function(title_txt){
-		this.title_txt = title_txt;
-		this.title_length = -1;
-	}
-
-	this.get_title_length = function(gr){
-		if(this.title_length<0){
-			this.title_length = gr.CalcTextWidth(this.scheduler_txt+this.title_txt, font_adjusted);
-		}
-		return this.title_length;
-	}
-
-	this.set_title_prefix_text = function(title_prefix_txt){
-		this.title_prefix_txt = title_prefix_txt;
-		this.title_prefix_length = -1;
-	}    
-	this.get_title_prefix_length = function(gr){
-		if(this.title_prefix_length<0){
-			this.title_prefix_length = gr.CalcTextWidth(this.scheduler_txt+this.title_prefix_txt, font_adjusted);
-		}
-		return this.title_prefix_length;
-	}  
-
-	this.set_title_secondary_text = function(title_secondary_txt){
-		this.title_secondary_txt = title_secondary_txt;
-		this.title_secondary_length = -1;
-	}    
-	this.get_title_secondary_length = function(gr){
-		if(this.title_secondary_length<0){
-			this.title_secondary_length = gr.CalcTextWidth(this.scheduler_txt+this.title_secondary_txt, font_adjusted);
-		}
-		return this.title_secondary_length;
-	}    
-
-	this.set_fullTitle_length = function(gr){
-		this.fullTitle_length =  this.get_title_length(gr)+this.get_artist_length(gr);
-	}
-	this.get_fullTitle_length = function(){
-		return this.fullTitle_length;
-	}
-	this.set_artist_text = function(artist_txt){
-		this.artist_txt = artist_txt;
-		this.artist_length = -1;
-	}
-	this.get_artist_length = function(gr){
-		if(this.artist_length<0){
-			this.artist_length = gr.CalcTextWidth(" -  "+this.artist_txt, font_adjusted_italic);
-		}
-		return this.artist_length;
-	}
-	this.set_time_text = function(time_txt){
-		this.time_txt = time_txt;
-		this.time_length = -1;
-	}
-	this.get_time_length = function(gr){
-		if (this.time_length < 0) {
-			this.time_length = gr.CalcTextWidth(this.time_txt, g_font.plus1) + 10;
-		}
-		return this.time_length;
-	}
-	this.set_scheduler_text = function(scheduler_txt){
-		this.scheduler_txt = scheduler_txt;
-		this.title_length = -1;
-	}
 }
 function on_drag_enter() {
 };
@@ -1879,16 +1559,6 @@ function evalTimeDisplayed(time,first_eval){
 	if(TimeElapsed== "") TimeElapsed="0.00";
 	if(TimeTotal=="") TimeTotal = TimeElapsed
 
-    if(properties.remaining_time)  {
-		if(TimeTotal!="") text_length = TimeElapsed+" / "+TimeTotal;
-		else text_length = TimeElapsed;
-		if(first_eval) g_panel.set_time_text(TimeTotal+" / "+TimeTotal);
-    } else {
-		if(TimeTotal!="") text_length = TimeRemaining+" / "+TimeTotal;
-		else text_length = TimeElapsed;
-		if(first_eval) g_panel.set_time_text("-"+TimeTotal+" / "+TimeTotal);
-	}
-
 }
 function ResetProgress(){
 	repaint_progress=false;
@@ -1915,9 +1585,6 @@ function on_key_down(vkey) {
 function pushControlStateNow() {
 	try {
 		window.NotifyOthers("ts_control_state", {
-			rows: properties.twoLinesDetails ? 1 : 0,
-			trackinfo: properties.showTrackInfo ? 1 : 0,
-			prefix: properties.showTrackPrefix ? 1 : 0,
 			volume: properties.volumeA1waysVisible ? 1 : 0,
 			cursor: properties.cursor_style,
 			btn_stop: properties.displayStop ? 1 : 0,
@@ -1969,18 +1636,6 @@ function on_notify_data(name, info) {
 		case "fullscreenWallpaperRepaint":
 			window.Repaint();
 		break;
-		case "showtrackinfo_big":
-		case "showtrackinfo_small":
-			try {
-				if (name === "showtrackinfo_big") showtrackinfo_big.value = info ? 1 : 0;
-				else showtrackinfo_small.value = info ? 1 : 0;
-				properties.showTrackInfo = !!info;
-			} catch (eST) {   }
-			build_buttons();
-			get_colors();
-			on_size(window.Width, window.Height);
-			window.Repaint();
-			break;
 		case "mini_controlbar":
 			try { mini_controlbar.value = info ? 1 : 0; } catch (eMC) {   }
 			build_buttons();
@@ -1993,9 +1648,6 @@ function on_notify_data(name, info) {
 
 			try {
 				window.NotifyOthers("ts_control_state", {
-					rows: properties.twoLinesDetails ? 1 : 0,
-					trackinfo: properties.showTrackInfo ? 1 : 0,
-					prefix: properties.showTrackPrefix ? 1 : 0,
 					volume: properties.volumeA1waysVisible ? 1 : 0,
 					cursor: properties.cursor_style,
 					btn_stop: properties.displayStop ? 1 : 0,
@@ -2022,26 +1674,7 @@ function on_notify_data(name, info) {
 		case "colors":
 			globalProperties.colorsMainPanel = info;
 			window.SetProperty("全局·主面板配色", globalProperties.colorsMainPanel);
-			if(globalProperties.colorsControls==4){
-				get_colors();
-			}
-		break;
-		case "colorsControls":
-			globalProperties.colorsControls = info;
-			window.SetProperty("全局·控制栏配色", globalProperties.colorsControls);
-			if(layout_state.isEqual(0)) {
-				if(info!=4) {
-					properties.maindarklayout=(globalProperties.colorsControls!=0);
-					window.SetProperty("显示·主布局深色", properties.maindarklayout);
-					window.NotifyOthers("controls_main_dark_layout", properties.maindarklayout);
-				}
-			} else {
-				properties.minidarklayout=(globalProperties.colorsControls!=0);
-				window.SetProperty("显示·迷你布局深色", properties.minidarklayout);
-				window.NotifyOthers("controls_mini_dark_layout", properties.minidarklayout);
-			}
 			get_colors();
-			window.Repaint();
 		break;
 		case "MemSolicitation":
 			applyMemoryParametersLocally(info);
@@ -2076,7 +1709,7 @@ function on_notify_data(name, info) {
 		case "set_font":
 			globalProperties.fontAdjustement = info;
 			window.SetProperty("全局·字体调整", globalProperties.fontAdjustement),
-			get_font();on_font_changed();
+			get_font();
 			if(Math.abs(ctl_ui_scale() - g_ctl_scale) > 0.001) build_images();
 			adapt_display_to_layout(true);
 			calculate_onsize_vars(window.Width, window.Height);
@@ -2100,10 +1733,8 @@ function on_notify_data(name, info) {
 	   case "layout_state":
 			layout_state.value = info;
 			if(layout_state.isEqual(1)){
-				properties.showTrackInfo = showtrackinfo_small.isActive();
 				VolumeSliderActive = false;
 			} else {
-				properties.showTrackInfo = showtrackinfo_big.isActive();
 				VolumeSliderActive = properties.volumeA1waysVisible;
 			}
 			get_colors();
@@ -2215,7 +1846,6 @@ function setScheduler(schedulerState,dontNotify){
 function setSchedulerText(){
 	switch (true) {
 		case (scheduler.hibernate_after_current):
-			scheduler_string="休眠于：";
 			if(properties.displayRepeat && !properties.displayScheduler) {
 				buttons_right.Scheduler.state = ButtonStates.normal;
 				buttons_right.Repeat.state = ButtonStates.hide;
@@ -2226,7 +1856,6 @@ function setSchedulerText(){
 			buttons_right.Scheduler.D_img = hibernate_img_hover;
 			break;
 		case (scheduler.shutdown_after_current):
-			scheduler_string="关机于：";
 			if(properties.displayRepeat && !properties.displayScheduler) {
 				buttons_right.Scheduler.state = ButtonStates.normal;
 				buttons_right.Repeat.state = ButtonStates.hide;
@@ -2240,12 +1869,9 @@ function setSchedulerText(){
 			var playing_item_location = plman.GetPlayingItemLocation();
 			if (playing_item_location.IsValid && (scheduler.shutdown_after_playlist || scheduler.hibernate_after_playlist)) {
 				remaining_playlist_tracks_count = plman.PlaylistItemCount(plman.PlayingPlaylist)-playing_item_location.PlaylistItemIndex;
-				remaining_playlist_tracks_txt = remaining_playlist_tracks_count + "剩余曲目 - ";
 			} else {
 				remaining_playlist_tracks_count = 0
-				remaining_playlist_tracks_txt = remaining_playlist_tracks_count + "剩余曲目 - ";
 			}
-			scheduler_string="休眠 - "+remaining_playlist_tracks_txt
 			if(properties.displayRepeat && !properties.displayScheduler) {
 				buttons_right.Scheduler.state = ButtonStates.normal;
 				buttons_right.Repeat.state = ButtonStates.hide;
@@ -2263,12 +1889,9 @@ function setSchedulerText(){
 			var playing_item_location = plman.GetPlayingItemLocation();
 			if (playing_item_location.IsValid && (scheduler.shutdown_after_playlist || scheduler.hibernate_after_playlist)) {
 				remaining_playlist_tracks_count = plman.PlaylistItemCount(plman.PlayingPlaylist)-playing_item_location.PlaylistItemIndex;
-				remaining_playlist_tracks_txt = remaining_playlist_tracks_count + "剩余曲目 - ";
 			} else {
 				remaining_playlist_tracks_count = 0
-				remaining_playlist_tracks_txt = remaining_playlist_tracks_count + "剩余曲目 - ";
 			}
-			scheduler_string="关机 - "+remaining_playlist_tracks_txt
 			if(properties.displayRepeat && !properties.displayScheduler) {
 				buttons_right.Scheduler.state = ButtonStates.normal;
 				buttons_right.Repeat.state = ButtonStates.hide;
@@ -2282,7 +1905,6 @@ function setSchedulerText(){
 			else fb.StopAfterCurrent = false;
 			break;
 		case (fb.StopAfterCurrent):
-			scheduler_string="停止于："
 			if(properties.displayRepeat && !properties.displayScheduler) {
 				buttons_right.Scheduler.state = ButtonStates.normal;
 				buttons_right.Repeat.state = ButtonStates.hide;
@@ -2299,14 +1921,12 @@ function setSchedulerText(){
 			buttons_right.Scheduler.N_img = scheduler_donothing_img;
 			buttons_right.Scheduler.H_img = scheduler_donothing_img_hover;
 			buttons_right.Scheduler.D_img = scheduler_donothing_img_hover;
-			scheduler_string=""
 			break;
 	}
 	if(layout_state.isEqual(1)){
 			buttons_right.Scheduler.state = ButtonStates.hide;
 			buttons_right.Repeat.state = ButtonStates.hide;
 	}
-	g_panel.set_scheduler_text(scheduler_string);
 }
 
 function randomPlayMenu(x, y){
@@ -3065,22 +2685,10 @@ function draw_settings_menu(x,y){
         var _menu = window.CreatePopupMenu();
         var _menu_button = window.CreatePopupMenu();
 		var _menu_slider = window.CreatePopupMenu();
-		var _menu_track_infos = window.CreatePopupMenu();		
         var idx;
 
 		_menu.AppendMenuItem(MF_STRING, 3027, "加宽控制栏");
 		_menu.CheckMenuItem(3027,!mini_controlbar.isActive());		
-		var custom_rows = properties.custom_firstRow!=""||properties.custom_secondRow!="";
-		_menu_track_infos.AppendMenuItem(MF_STRING, 3015, properties.showTrackInfo?"隐藏":"显示");
-		_menu_track_infos.AppendMenuItem(properties.showTrackInfo?MF_STRING:MF_GRAYED, 3040, "曲目详情双行显示");
-		_menu_track_infos.CheckMenuItem(3040,!mini_controlbar.isActive() && properties.twoLinesDetails);		
-        _menu_track_infos.AppendMenuItem(properties.showTrackInfo&&!custom_rows?MF_STRING:MF_GRAYED, 9001, "显示曲目标题前缀（碟号.音轨号）");
-		_menu_track_infos.CheckMenuItem(9001, properties.showTrackPrefix);
-        _menu_track_infos.AppendMenuItem(properties.showTrackInfo?MF_STRING:MF_GRAYED, 3031, "自定义...");
-		_menu_track_infos.CheckMenuItem(3031, custom_rows);
-        if(custom_rows) _menu_track_infos.AppendMenuItem(properties.showTrackInfo?MF_STRING:MF_GRAYED, 3032, "重置");		
-		_menu_track_infos.AppendTo(_menu,MF_STRING, "曲目详情");
-
 		_menu.AppendMenuItem(MF_STRING, 3030, "始终显示音量条");
 		_menu.CheckMenuItem(3030, properties.volumeA1waysVisible);		
 		_menu.AppendMenuItem(MF_STRING, 3016, "显示当前播放封面");
@@ -3119,20 +2727,7 @@ function draw_settings_menu(x,y){
 
 		idx = _menu.TrackPopupMenu(x,y,0x0020);
         switch(true) {
-			case (idx == 3015):
-				if(layout_state.isEqual(0)){
-					showtrackinfo_big.toggleValue();
-					properties.showTrackInfo = showtrackinfo_big.isActive();
-				} else {
-					showtrackinfo_small.toggleValue();
-					properties.showTrackInfo = showtrackinfo_small.isActive();
-				}
-				build_buttons();
-				get_colors();
-				on_size(window.Width, window.Height);
-				window.Repaint();
-                break;
-            case (idx == 3016):
+			case (idx == 3016):
 				if(layout_state.isEqual(0)) coverpanel_state_big.toggleValue();
 				else coverpanel_state_mini.toggleValue();
                 break;
@@ -3241,25 +2836,10 @@ function draw_settings_menu(x,y){
             case (idx == 3027):
 				mini_controlbar.toggleValue(1);
 				build_buttons();
-				get_text();
 				adapt_display_to_layout();
 				on_size(window.Width, window.Height);
 				window.Repaint();
                 break;
-            case (idx == 3040):
-				if(mini_controlbar.isActive()) {
-					mini_controlbar.toggleValue(1);
-					properties.twoLinesDetails = true;
-				} else {
-					properties.twoLinesDetails = !properties.twoLinesDetails;
-				}
-				window.SetProperty("显示·信息显示两行", properties.twoLinesDetails);
-				build_buttons();
-				get_text();
-				adapt_display_to_layout();
-				on_size(window.Width, window.Height);
-				window.Repaint();
-                break;				
             case (idx == 3028):
 				properties.displayStop = !properties.displayStop;
 				window.SetProperty("显示·停止按钮", properties.displayStop);
@@ -3287,46 +2867,12 @@ function draw_settings_menu(x,y){
 				on_size(window.Width, window.Height);
 				window.Repaint();
                 break;			
-			case (idx == 3031):
-				try {
-					customControlDetails("自定义显示字段"
-										,"<div class='titleBig'>自定义显示字段</div><div class='separator'></div><br/>为每一行显示内容输入标题格式化脚本。\n此处可使用完整的 foobar2000 标题格式化语法。<br/><a href=\"http://tinyurl.com/lwhay6f\" target=\"_blank\">点击此处</a> 了解 foobar 标题格式化。 (http://tinyurl.com/lwhay6f)<br/>"
-										,''
-										,'第一行（默认 %title% - %artist%）：##第二行，启用该选项时显示（默认 %album% (%date%)）：'
-										,properties.custom_firstRow+'##'+properties.custom_secondRow);
-					properties.tf_custom_firstRow = fb.TitleFormat(properties.custom_firstRow);
-					properties.tf_custom_secondRow = fb.TitleFormat(properties.custom_secondRow);
-					get_text();
-					window.Repaint();
-				} catch (e) {
-				}
-				break;				
-            case (idx == 3032):
-				properties.custom_firstRow = "";
-				properties.custom_secondRow = "";				
-				window.SetProperty("显示·自定义第一行", "");
-				window.SetProperty("显示·自定义第二行", "");			
-				properties.tf_custom_firstRow = fb.TitleFormat(properties.custom_firstRow);
-				properties.tf_custom_secondRow = fb.TitleFormat(properties.custom_secondRow);
-				get_text();
-				window.Repaint();
-                break;						
-            case (idx == 9001):
-                properties.showTrackPrefix = !properties.showTrackPrefix;
-                window.SetProperty("显示·曲目标题前缀", properties.showTrackPrefix);
-                build_buttons();
-				adapt_display_to_layout();
-				get_text();
-				on_size(window.Width, window.Height);
-				window.Repaint();
-                break;                
-            default:		
+			default:		
 				return true;
         }
 
         try { window.NotifyOthers("ts_control_refresh", 1); } catch (eTRC) {   }
         _menu = undefined;
-		_menu_track_infos = undefined;
 		_menu_button = undefined;
         return true;
 }
@@ -3421,7 +2967,7 @@ function SimpleButton(x, y, w, h, text, tooltip_text, fonDown, fonUp, fonDbleCli
 			}
             this.D_img=this.H_img;
         }
-        else if(this.text=="播放" && (layout_state.isEqual(0) || showtrackinfo_small.isActive())){
+        else if(this.text=="播放" && layout_state.isEqual(0)){
             if(!fb.IsPaused && fb.IsPlaying){
                 this.N_img=pause_img;
                 this.H_img=pause_img_hover;
@@ -3662,7 +3208,6 @@ function chooseButton(x, y) {
 
 function on_init(){
 	g_cursor = new oCursor();
-	g_panel = new oPanel();
 	get_font();
 	get_colors();	
 	g_tooltip = new oTooltip('g_tooltip');

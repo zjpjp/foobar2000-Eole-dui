@@ -5306,10 +5306,8 @@ function set_update_function(string){
 }
 
 function on_paint(gr) {
-	try {
-		var fwOnNow = true;
-		if (window.SupportPseudoTransparency !== true) window.SupportPseudoTransparency = true;
-	} catch (ePT) {   }
+	try { window.SupportPseudoTransparency = true; } catch (ePT) {   }
+	try { window.EraseOnRepaint = false; } catch (eER) {   }
 	if(Update_Required_function!="") {
 		var pending_update = Update_Required_function;
 		Update_Required_function = "";
@@ -5323,17 +5321,6 @@ function on_paint(gr) {
     if (!ww) {
         return;
     }
-
-    try {
-        var fwPlPaint = (typeof fw_sharedOn === 'function') ? !!fw_sharedOn() : false;
-        if (!fwPlPaint && ww >= 8 && wh >= 8) {
-            if (window.SupportPseudoTransparency === true) window.SupportPseudoTransparency = false;
-            var bgPlPaint = (colors && colors.normal_bg !== undefined && colors.normal_bg !== null)
-                ? colors.normal_bg
-                : ((typeof fw_solidBgColour === 'function') ? fw_solidBgColour() : 0xff1e1e1e);
-            gr.FillSolidRect(0, 0, ww, wh, bgPlPaint);
-        }
-    } catch (ePlBg) {   }
 
     if(!g_1x1) {
         if (brw) {

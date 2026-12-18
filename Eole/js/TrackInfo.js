@@ -306,18 +306,8 @@ function calculate_visu_margin_left(){
 }
 
 function on_paint(gr) {
-	try {
-		if (typeof fw_sharedOn === 'function' && fw_sharedOn() &&
-			window.SupportPseudoTransparency !== true) window.SupportPseudoTransparency = true;
-	} catch (ePT) {   }
-	try {
-		if (typeof fw_sharedOn === 'function' && !fw_sharedOn() &&
-			window.Width >= 8 && window.Height >= 8) {
-			var bgOwnTI = (colors && colors.normal_bg !== undefined && colors.normal_bg !== null)
-				? colors.normal_bg : ((typeof fw_solidBgColour === 'function') ? fw_solidBgColour() : 0xff1e1e1e);
-			gr.FillSolidRect(0, 0, window.Width, window.Height, bgOwnTI);
-		}
-	} catch (eBGOwnTI) {   }
+	try { window.SupportPseudoTransparency = true; } catch (ePT) {   }
+	try { window.EraseOnRepaint = false; } catch (eER) {   }
 
 	if(Update_Required_function!="") {
 		eval(Update_Required_function);
@@ -1000,6 +990,11 @@ function on_notify_data(name, info) {
 		case "lx_cover_ready":
 		case "lx_cover_path":
 			try {
+				if (info && typeof info === "object" && info.url) {
+					var lxCurM = fb.GetNowPlaying();
+					var lxCurP = lxCurM ? String(lxCurM.Path || "") : "";
+					if (lxCurP && lxCurP.toLowerCase() !== String(info.url).toLowerCase()) break;
+				}
 				var lxPath = (typeof info === "string") ? info : ((info && info.path) || "");
 				var lxImg = lxPath ? gdi.Image(String(lxPath)) : null;
 				var lxMd = fb.GetNowPlaying();
@@ -1082,12 +1077,6 @@ function on_notify_data(name, info) {
 			on_layout_change();
 			window.Repaint();
 		break;
-		case "colorsControls":
-			globalProperties.colorsControls = info;
-			window.SetProperty("全局·控制栏配色", globalProperties.colorsControls);
-			on_layout_change();
-			window.Repaint();
-		break;
 		case "MemSolicitation":
 			applyMemoryParametersLocally(info);
 		break;
@@ -1107,14 +1096,6 @@ function on_notify_data(name, info) {
 		break;
 		case "mouse_move":
 			last_mouse_move_notified = info;
-		break;
-		case "showtrackinfo_big":
-			showtrackinfo_big.value = info;
-			on_layout_change()
-		break;
-		case "showtrackinfo_small":
-			showtrackinfo_small.value = info;
-			on_layout_change()
 		break;
 		case "mini_controlbar":
 			mini_controlbar.value = info;
@@ -1198,18 +1179,6 @@ function on_notify_data(name, info) {
 		case "controls_force_dark_layout":
 			properties.forcedarklayout = info;
 			window.SetProperty("显示·强制深色布局", properties.forcedarklayout);
-			on_layout_change();
-			window.Repaint();
-		break;
-		case "controls_main_dark_layout":
-			properties.maindarklayout = info;
-			window.SetProperty("显示·主布局深色", properties.maindarklayout);
-			on_layout_change();
-			window.Repaint();
-		break;
-		case "controls_mini_dark_layout":
-			properties.minidarklayout = info;
-			window.SetProperty("显示·迷你布局深色", properties.minidarklayout);
 			on_layout_change();
 			window.Repaint();
 		break;

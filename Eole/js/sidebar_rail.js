@@ -51,7 +51,6 @@ var g_rail = {
     expandedW: 110,
     mdOk: -1,
     mpvOk: -1,
-    lxOk: 1,
     items: []
 };
 
@@ -62,7 +61,6 @@ function railVisibleItems() {
     var list = [];
     for (var i = 0; i < RAIL_ITEMS.length; ++i) {
         var it = RAIL_ITEMS[i];
-        if (it.mode === 3 && g_rail.lxOk === 0) continue;
         list.push(it);
     }
     return list;
@@ -242,7 +240,7 @@ function railMeasureLabels(gr, font) {
     if (!font) { g_rail.labelW = 0; g_rail.labelSig = ''; return; }
     var sig = '';
     try { sig = String(font.Size || 0) + '|' + String(font.Name || ''); } catch (eLS) { sig = ''; }
-    sig += '|' + g_rail.items.length + '|' + g_rail.lxOk;
+    sig += '|' + g_rail.items.length;
     if (sig === g_rail.labelSig) return;
     var maxW = 0;
     try {
@@ -375,17 +373,10 @@ function railDrawScrollbar(gr) {
 }
 
 function on_paint(gr) {
-    try {
-        if (window.SupportPseudoTransparency !== true) window.SupportPseudoTransparency = true;
-    } catch (ePT) {   }
+    try { window.SupportPseudoTransparency = true; } catch (ePT) {   }
+    try { window.EraseOnRepaint = false; } catch (eER) {   }
     if (!ww || !wh || ww < 8 || wh < 8) return;
 
-    var railGlassNow = false;
-    try { railGlassNow = (typeof fw_sharedOn === 'function') ? !!fw_sharedOn() : (window.SupportPseudoTransparency === true); } catch (eGW) { railGlassNow = false; }
-    if (!railGlassNow) {
-        if (window.SupportPseudoTransparency === true) { try { window.SupportPseudoTransparency = false; } catch (ePG) {   } }
-        try { gr.FillSolidRect(0, 0, ww, wh, colors.normal_bg); } catch (eBG) {   }
-    }
     gr.SetTextRenderingHint(globalProperties.TextRendering);
 
     var labelFont = (typeof g_font !== 'undefined' && g_font.normal) ? g_font.normal : null;
@@ -585,15 +576,6 @@ function on_notify_data(name, info) {
         window.Repaint();
         return;
     }
-    if (name === 'rail_lxbox_visible') {
-        var lxOn = (info === true || String(info) === '1' || Number(info) === 1) ? 1 : 0;
-        if (lxOn !== g_rail.lxOk) {
-            g_rail.lxOk = lxOn;
-            railRecalc();
-            window.Repaint();
-        }
-        return;
-    }
     switch (name) {
         case 'eole_layout':
             window.Repaint();
@@ -642,9 +624,7 @@ function railEnsureMarker() {
     get_colors();
     railEnsureMarker();
     try { window.NotifyOthers('rail_query', true); } catch (eQ) {   }
-    try { window.NotifyOthers('rail_lxbox_query', true); } catch (eQ3) {   }
     window.SetTimeout(function () { try { window.NotifyOthers('rail_query', true); } catch (eQ2) {   } }, 900);
-    window.SetTimeout(function () { try { window.NotifyOthers('rail_lxbox_query', true); } catch (eQ4) {   } }, 900);
     railRecalc();
     window.Repaint();
 })();

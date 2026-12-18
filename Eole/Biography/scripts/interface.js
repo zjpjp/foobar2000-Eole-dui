@@ -2,6 +2,24 @@
 
 window.DlgCode = 0x004;
 
+function bioGetGlobalFontAdjust() {
+	let v = Number(window.GetProperty('全局·字体调整', 0));
+	if (!isFinite(v)) v = 0;
+	return $.clamp(Math.round(v), -5, 20);
+}
+
+function bioStepGlobalFont(step) {
+	const dir = step > 0 ? 1 : (step < 0 ? -1 : 0);
+	if (!dir) return;
+	const cur = bioGetGlobalFontAdjust();
+	const next = $.clamp(cur + dir, -5, 20);
+	if (next === cur) return;
+	try { window.SetProperty('全局·字体调整', next); } catch (eGF0) {}
+	try { if (typeof globalProperties !== 'undefined' && globalProperties) globalProperties.fontAdjustement = next; } catch (eGF1) {}
+	try { if (typeof ui !== 'undefined' && ui && ui.applyGlobalFontAdjust) ui.applyGlobalFontAdjust(next); } catch (eGF2) {}
+	try { window.NotifyOthers('set_font', next); } catch (eGF3) {}
+}
+
 class UserInterface {
 	constructor() {
 		this.dui = window.InstanceType;
@@ -776,6 +794,29 @@ class UserInterface {
 		}
 	}
 
+	applyGlobalFontAdjust(adj) {
+		if (!this.font || !this.font.scaledBaseSize) return;
+		const base = Number(ppt.baseFontSize) || (this.font.main ? this.font.main.Size : 14);
+		const scale = $.scale || 1;
+		const target = Math.max(1, Math.round((base + adj) * scale));
+		if (target === this.font.zoomSize) return;
+		this.font.zoomSize = target;
+		this.font.main = gdi.Font(this.font.main.Name, this.font.zoomSize, this.font.main.Style);
+		this.font.heading = gdi.Font(this.font.heading.Name, Math.max(Math.round(this.font.headingBaseSize * $.scale * this.font.zoomSize / this.font.scaledBaseSize * (100 + ((ppt.zoomHead - 100) / this.font.boldAdjust)) / 100), 6), this.font.headingStyle);
+		['lyrics', 'subHeadSource', 'summary', 'subHeadTrack', 'subHeadWiki'].forEach(v => {
+			this.font[v] = gdi.Font(this.font[v].Name, this.font.zoomSize, this.font[v].Style);
+		});
+		this.font.message = gdi.Font(this.font.main.Name, this.font.zoomSize * 1.5, 1);
+		this.font.small = gdi.Font(this.font.main.Name, Math.round(this.font.zoomSize * 12 / 14), this.font.main.Style);
+		this.narrowSbarWidth = ppt.narrowSbarWidth == 0 ? $.clamp(Math.floor(this.font.zoomSize / 7), 2, 10) : ppt.narrowSbarWidth;
+		this.calcText();
+		but.createStars();
+		txt.getSubHeadWidths();
+		window.Repaint();
+		ppt.zoomFont = Math.round(this.font.zoomSize / this.font.scaledBaseSize * 100);
+		this.refresh();
+	}
+
 	wheel(step) {
 		if (!panel || but.trace('lookUp', panel.m.x, panel.m.y)) return;
 		if (vk.k('ctrl')) {
@@ -785,18 +826,8 @@ class UserInterface {
 					this.font.heading = gdi.Font(this.font.heading.Name, Math.max(Math.round(this.font.headingBaseSize * $.scale * this.font.zoomSize / this.font.scaledBaseSize * (100 + ((ppt.zoomHead - 100) / this.font.boldAdjust)) / 100), 6), this.font.headingStyle);
 				} else but.setSrcFontSize(step);
 			} else if (panel.trace.text) {
-				this.font.zoomSize += step;
-				this.font.zoomSize = Math.max(this.font.zoomSize, 1);
-				this.font.main = gdi.Font(this.font.main.Name, this.font.zoomSize, this.font.main.Style);
-				this.font.heading = gdi.Font(this.font.heading.Name, Math.max(Math.round(this.font.headingBaseSize * $.scale * this.font.zoomSize / this.font.scaledBaseSize * (100 + ((ppt.zoomHead - 100) / this.font.boldAdjust)) / 100), 6), this.font.headingStyle);
-
-				['lyrics', 'subHeadSource', 'summary', 'subHeadTrack', 'subHeadWiki'].forEach(v => {
-					this.font[v] = gdi.Font(this.font[v].Name, this.font.zoomSize, this.font[v].Style);
-				});
-
-				this.font.message = gdi.Font(this.font.main.Name, this.font.zoomSize * 1.5, 1);
-				this.font.small = gdi.Font(this.font.main.Name, Math.round(this.font.zoomSize * 12 / 14), this.font.main.Style);
-				this.narrowSbarWidth = ppt.narrowSbarWidth == 0 ? $.clamp(Math.floor(this.font.zoomSize / 7), 2, 10) : ppt.narrowSbarWidth;
+				bioStepGlobalFont(step);
+				return;
 			}
 			this.calcText();
 			but.createStars();

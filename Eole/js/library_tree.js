@@ -3280,22 +3280,34 @@ function set_update_function(string){
 	else Update_Required_function=string;
 }
 
-function on_paint(gr) {
+function ltFlushDeferredOnShow() {
+	if (update_size) {
+		try { on_size(window.Width, window.Height); } catch (eLSz) {   }
+	}
+	if (Update_Required_function != "") {
+		var uf = Update_Required_function;
+		Update_Required_function = "";
+		try { eval(uf); } catch (eLUf) {   }
+	}
+	if (lib && lib.upd) {
+		try { lib.refresh(); } catch (eLRf) {   }
+		lib.upd = false;
+	}
+}
+
+function on_visibility_changed(is_visible) {
+	if (!is_visible) return;
 	try {
-		if (typeof fw_sharedOn === 'function' && fw_sharedOn() &&
-			window.SupportPseudoTransparency !== true) window.SupportPseudoTransparency = true;
-	} catch (ePT) {   }
-	try {
-		if (typeof fw_sharedOn === 'function' && !fw_sharedOn() &&
-			window.Width >= 8 && window.Height >= 8) {
-			var bgOwnLT = (colors && colors.normal_bg !== undefined && colors.normal_bg !== null)
-				? colors.normal_bg
-				: ((colors && colors.node_bg !== undefined && colors.node_bg !== null)
-					? colors.node_bg
-					: ((typeof fw_solidBgColour === 'function') ? fw_solidBgColour() : 0xff1e1e1e));
-			gr.FillSolidRect(0, 0, window.Width, window.Height, bgOwnLT);
+		if (update_size || Update_Required_function != "" || (lib && lib.upd)) {
+			ltFlushDeferredOnShow();
+			window.Repaint();
 		}
-	} catch (eBGOwnLT) {   }
+	} catch (eLVis) {   }
+}
+
+function on_paint(gr) {
+	try { window.SupportPseudoTransparency = true; } catch (ePT) {   }
+	try { window.EraseOnRepaint = false; } catch (eER) {   }
 	if(update_size) on_size(window.Width, window.Height);
 	if(Update_Required_function!="") {
 		eval(Update_Required_function);

@@ -28,8 +28,8 @@
 - 安装程序自动定位 foobar2000目录，按需勾选组件及配置，一键写入 `profile/`，无需手动覆盖文件夹。
 - 视频模式（第6模式）由 `foo_ui_webview2` 的 WebView2 面板承担：
    首次使用到 `首选项 → Display → Webview2 UI` 里把模板选为 `video`，重启 foobar2000 生效。
-- `profile/webview-ui/video/index.html`：视频播放本体；没在播视频时整页让位给上面的 `Lyrics` 面板，
-   面板自身不再画歌词页。首帧壁纸优先取 mp4 内嵌海报，取不到再跳黑场截帧。
+- `profile/webview-ui/video/index.html`：作视频播放面板，未播放视频时显示歌曲评论和简介，
+   首帧壁纸优先取 mp4 内嵌海报，取不到再跳黑场截帧。
 
 ### 方式二：手动覆盖
 

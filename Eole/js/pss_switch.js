@@ -236,8 +236,6 @@ var darkbiostick_state = new oPanelSetting("darkbiostick_state", "DARKBIOSTICK_"
 var darklxbox_state = new oPanelSetting("darklxbox_state", "DARKLXBOX_", 0, 0, 1);
 var darkmini_state = new oPanelSetting("darkmini_state", "DARKMINI_", 0, 0, 1);
 
-var showtrackinfo_big = new oPanelSetting("showtrackinfo_big", "SHOWTRACKINFOBIG_", 0, 0, 1);
-var showtrackinfo_small = new oPanelSetting("showtrackinfo_small", "SHOWTRACKINFOSMALL_", 0, 0, 1);
 
 var coverpanel_state_mini = new oPanelSetting("coverpanel_state_mini", "COVERPANELMINI_", 1, 0, 1);
 var coverpanel_state_big = new oPanelSetting("coverpanel_state_big", "COVERPANELBIG_", 1, 0, 1);

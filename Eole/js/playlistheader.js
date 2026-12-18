@@ -1045,18 +1045,8 @@ function on_paint(gr) {
 			}
 		} catch (eTRB) {   }
 	}
-	try {
-		if (typeof fw_sharedOn === 'function' && fw_sharedOn() &&
-			window.SupportPseudoTransparency !== true) window.SupportPseudoTransparency = true;
-	} catch (ePT) {   }
-	try {
-		if (typeof fw_sharedOn === 'function' && !fw_sharedOn() &&
-			window.Width >= 8 && window.Height >= 8) {
-			var bgOwnPH = (colors && colors.normal_bg !== undefined && colors.normal_bg !== null)
-				? colors.normal_bg : ((typeof fw_solidBgColour === 'function') ? fw_solidBgColour() : 0xff1e1e1e);
-			gr.FillSolidRect(0, 0, window.Width, window.Height, bgOwnPH);
-		}
-	} catch (eBGOwnPH) {   }
+	try { window.SupportPseudoTransparency = true; } catch (ePT) {   }
+	try { window.EraseOnRepaint = false; } catch (eER) {   }
 	if(g_pinfo.refresh_needed > 0) {
 		g_pinfo.refresh(true, 10 + g_pinfo.refresh_needed);
 		g_pinfo.refresh_needed = 0;

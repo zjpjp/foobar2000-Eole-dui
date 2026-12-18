@@ -1610,25 +1610,29 @@
     });
   }
 
-  function wyWordLyric(track) {
+  function wyWordLyric(track, opts) {
     var id = track && (track.id || track.songmid);
     if (!id) return Promise.resolve('');
-    function yrcOf(j) {
+    var merge = !opts || opts.mergeTranslation !== false;
+    function decodeYrc(j) {
+      if (!j) return '';
       var y = pick(j, [['yrc', 'lyric']], '');
-      return String(y || '');
+      if (!y) return '';
+      var info = NM.lyricCodec ? NM.lyricCodec.decodeInfo('yrc', j, { mergeTranslation: merge }) : { text: '' };
+      return info.text || '';
     }
     var v1 = 'https://music.163.com/api/song/lyric/v1?id=' + encodeURIComponent(id) +
              '&cp=false&lv=-1&kv=-1&tv=-1&rv=-1&yv=-1&ytv=-1&yrv=-1';
     var old = 'https://music.163.com/api/song/lyric?os=pc&id=' + encodeURIComponent(id) +
               '&lv=-1&kv=-1&tv=-1&yv=-1';
     return fetchJson({ url: v1, headers: WY_H, timeout: 15000 }).then(function (j) {
-      var y = yrcOf(j);
+      var y = decodeYrc(j);
       if (y) return y;
       return fetchJson({ url: old, headers: WY_H, timeout: 15000 })
-        .then(function (j2) { return yrcOf(j2); }, function () { return ''; });
+        .then(function (j2) { return decodeYrc(j2); }, function () { return ''; });
     }, function () {
       return fetchJson({ url: old, headers: WY_H, timeout: 15000 })
-        .then(function (j2) { return yrcOf(j2); }, function () { return ''; });
+        .then(function (j2) { return decodeYrc(j2); }, function () { return ''; });
     });
   }
 
@@ -1693,7 +1697,7 @@
     });
   }
 
-  function kgLyric(track) {
+  function kgLyricRaw(track, fmt) {
     var hash = track.hash || (track.types && track.types['128k'] && track.types['128k'].hash);
     if (!hash) return Promise.reject(new Error('酷狗歌词缺少 hash'));
     var h = { 'User-Agent': UA, 'Referer': 'https://www.kugou.com/' };
@@ -1701,17 +1705,33 @@
       '&hash=' + encodeURIComponent(hash);
     return fetchJson({ url: 'https://krcs.kugou.com/search?' + qs, headers: h, timeout: 15000 })
       .then(function (j) {
-        var c = (j.candidates || [])[0];
+        var list = j.candidates || [];
+        var c = list[0];
         if (!c || !c.id) throw new Error('酷狗没有这首歌的歌词');
         var url = 'https://lyrics.kugou.com/download?ver=1&client=pc&id=' + encodeURIComponent(c.id) +
-          '&accesskey=' + encodeURIComponent(c.accesskey || '') + '&fmt=lrc&charset=utf8';
+          '&accesskey=' + encodeURIComponent(c.accesskey || '') + '&fmt=' + fmt + '&charset=utf8';
         return fetchJson({ url: url, headers: h, timeout: 15000 });
       })
       .then(function (d) {
-        var text = maybeBase64(d.content || '');
-        if (!text) throw new Error('酷狗歌词为空');
-        return lyricResult(text, '', 'kg');
+        return d && d.content != null ? String(d.content) : '';
       });
+  }
+
+  function kgLyric(track) {
+    return kgLyricRaw(track, 'lrc').then(function (content) {
+      var text = maybeBase64(content);
+      if (!text) throw new Error('酷狗歌词为空');
+      return lyricResult(text, '', 'kg');
+    });
+  }
+
+  function kgWordLyric(track, opts) {
+    return kgLyricRaw(track, 'krc').then(function (content) {
+      if (!content) return '';
+      var merge = !opts || opts.mergeTranslation !== false;
+      var info = NM.lyricCodec ? NM.lyricCodec.decodeInfo('krc', content, { mergeTranslation: merge }) : { text: '' };
+      return info && info.word ? info.text : '';
+    }, function () { return ''; });
   }
 
   function mgLyric(track) {
@@ -1729,22 +1749,142 @@
     });
   }
 
-  var LYRIC_FNS = { wy: wyLyric, tx: txLyric, kw: kwLyric, kg: kgLyric, mg: mgLyric };
+  function b64Name(s) {
+    s = String(s == null ? '' : s);
+    try {
+      if (NM.bytes && NM.bytes.toBase64 && NM.bytes.utf8Encode) return NM.bytes.toBase64(NM.bytes.utf8Encode(s));
+    } catch (e) {}
+    try { return btoa(unescape(encodeURIComponent(s))); } catch (e2) { return ''; }
+  }
 
-  function getLyric(track) {
-    if (!track) return Promise.reject(new Error('没有曲目'));
-    var fn = LYRIC_FNS[track.source];
-    var first = fn ? fn(track).then(function (r) { return r; }, function (e) { return e; })
-                   : Promise.resolve(new Error('不支持的平台：' + track.source));
-    return first.then(function (r) {
-      if (r && r.lyric) return r;
-      return searchBest('wy', track).then(function (hit) {
-        if (!hit || !hit.id) throw (r instanceof Error ? r : new Error('没有找到歌词'));
-        return wyLyric(hit).then(null, function () {
-          throw (r instanceof Error ? r : new Error('没有找到歌词'));
-        });
+  function txWordLyric(track, opts) {
+    var rawId = track && (track.songId || track.id || '');
+    var sid = /^\d+$/.test(String(rawId)) ? Number(rawId) : 0;
+    if (!sid) return Promise.resolve('');
+    var merge = !opts || opts.mergeTranslation !== false;
+    var post = {
+      comm: {
+        _channelid: '0', _os_version: '6.2.9200-2', authst: '', ct: '19', cv: '1873', patch: '118',
+        psrf_access_token_expiresAt: 0, psrf_qqaccess_token: '', psrf_qqopenid: '', psrf_qqunionid: '',
+        tmeAppID: 'qqmusic', tmeLoginType: 2, uin: '0', wid: '0'
+      },
+      'music.musichallSong.PlayLyricInfo.GetPlayLyricInfo': {
+        method: 'GetPlayLyricInfo',
+        module: 'music.musichallSong.PlayLyricInfo',
+        param: {
+          albumName: b64Name(track.album || ''),
+          crypt: 1, ct: 19, cv: 1873,
+          interval: Number(track.duration) || 0,
+          lrc_t: 0, qrc: 1, qrc_t: 0, roma: 1, roma_t: 0,
+          singerName: b64Name(track.artist || ''),
+          songID: sid,
+          songName: b64Name(track.title || ''),
+          trans: 1, trans_t: 0, type: -1
+        }
+      }
+    };
+    var url = 'https://u.y.qq.com/cgi-bin/musicu.fcg?pcachetime=' + Date.now();
+    return fetchJson({
+      url: url, method: 'POST',
+      headers: { 'User-Agent': UA, 'Referer': 'https://y.qq.com/', 'Host': 'u.y.qq.com' },
+      body: JSON.stringify(post), timeout: 15000
+    }).then(function (j) {
+      var root = j && j['music.musichallSong.PlayLyricInfo.GetPlayLyricInfo'];
+      var data = root && root.data;
+      if (!data) return '';
+      var info = NM.lyricCodec ? NM.lyricCodec.decodeInfo('qrcjson', data, { mergeTranslation: merge }) : { text: '' };
+      return info && info.word ? info.text : '';
+    }, function () { return ''; });
+  }
+
+  var LYRIC_FNS = { wy: wyLyric, tx: txLyric, kw: kwLyric, kg: kgLyric, mg: mgLyric };
+  var WORD_FNS = { wy: wyWordLyric, tx: txWordLyric, kg: kgWordLyric };
+
+  function mergeLyricResult(res, merge) {
+    res = res || {};
+    var lyric = normalizeLrc(res.lyric || '');
+    var tr = normalizeLrc(res.translation || '');
+    if (merge && lyric && tr && NM.lyricCodec) lyric = NM.lyricCodec.mergeTranslation(lyric, tr);
+    return { lyric: lyric, translation: tr, source: res.source || '', word: !!res.word };
+  }
+
+  function lineOfPlatform(platform, track) {
+    var fn = LYRIC_FNS[platform];
+    if (!fn) return Promise.reject(new Error('不支持的平台：' + platform));
+    return fn(track).then(function (r) {
+      r = r || {};
+      return { lyric: r.lyric || '', translation: r.translation || '', source: platform, word: false };
+    });
+  }
+
+  function wordOfPlatform(platform, track, opts) {
+    var fn = WORD_FNS[platform];
+    if (!fn) return Promise.resolve('');
+    return fn(track, opts).then(function (txt) { return String(txt || ''); }, function () { return ''; });
+  }
+
+  function tryPlatformTrack(platform, track, opts) {
+    opts = opts || {};
+    var merge = opts.mergeTranslation !== false;
+    var wordFirst = opts.wordFirst !== false;
+    var wordP = wordFirst ? wordOfPlatform(platform, track, opts) : Promise.resolve('');
+    return wordP.then(function (wordText) {
+      if (wordText) return mergeLyricResult({ lyric: wordText, translation: '', source: platform, word: true }, merge);
+      return lineOfPlatform(platform, track).then(function (r) {
+        return mergeLyricResult(r, merge);
       });
     });
+  }
+
+  function lyricOnPlatform(platform, track, opts) {
+    opts = opts || {};
+    var candidates = [];
+    if (track && track.source === platform) candidates.push(Promise.resolve(track));
+    candidates.push(searchBest(platform, track));
+    var idx = 0;
+    function next() {
+      if (idx >= candidates.length) return Promise.reject(new Error('没有找到歌词'));
+      var cp = candidates[idx++];
+      return cp.then(function (t) {
+        if (!t) return next();
+        return tryPlatformTrack(platform, t, opts).then(function (r) {
+          if (r && r.lyric) return r;
+          return next();
+        }, function () { return next(); });
+      }, function () { return next(); });
+    }
+    return next();
+  }
+
+  function ownLyric(track, opts) {
+    opts = opts || {};
+    var platform = track && track.source;
+    if (!platform || !LYRIC_FNS[platform]) return Promise.reject(new Error('不支持的平台：' + (platform || '')));
+    return tryPlatformTrack(platform, track, opts).then(function (r) {
+      if (r && r.lyric) return r;
+      throw new Error('没有找到歌词');
+    });
+  }
+
+  function getLyric(track, opts) {
+    if (!track) return Promise.reject(new Error('没有曲目'));
+    opts = opts || {};
+    var plat = String(opts.platform || '').trim();
+    if (plat && LYRIC_FNS[plat]) {
+      return lyricOnPlatform(plat, track, opts).then(function (r) {
+        if (r && r.lyric) return r;
+        return ownLyric(track, opts);
+      }, function () {
+        return ownLyric(track, opts);
+      });
+    }
+    return ownLyric(track, opts);
+  }
+
+  function wordLyric(track, opts) {
+    opts = opts || {};
+    var o = { wordFirst: true, mergeTranslation: opts.mergeTranslation !== false, platform: opts.platform || '' };
+    return getLyric(track, o).then(function (r) { return (r && r.lyric) || ''; }, function () { return ''; });
   }
 
   function playlistPlatform(platform) {
@@ -2137,7 +2277,8 @@
     collectionTracks: collectionTracks,
     collectionPlatforms: COLLECTION_PLATFORMS,
     lyric: getLyric,
-    wordLyric: wyWordLyric,
+    lyricEx: getLyric,
+    wordLyric: wordLyric,
     albumArtist: wyAlbumArtist,
     cover: wyCover,
     searchPlaylists: searchPlaylists,

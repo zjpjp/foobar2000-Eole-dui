@@ -3927,17 +3927,8 @@ function set_update_function(string){
 }
 
 function on_paint(gr) {
-	try {
-		if (typeof fw_sharedOn === 'function' && fw_sharedOn() &&
-			window.SupportPseudoTransparency !== true) window.SupportPseudoTransparency = true;
-	} catch (ePT) {   }
-	try {
-		if (typeof fw_sharedOn === 'function' && !fw_sharedOn() && ww >= 10 && wh >= 10) {
-			var bgOwnRF = (colors && colors.normal_bg !== undefined && colors.normal_bg !== null)
-				? colors.normal_bg : ((typeof fw_solidBgColour === 'function') ? fw_solidBgColour() : 0xff1e1e1e);
-			gr.FillSolidRect(0, 0, ww, wh, bgOwnRF);
-		}
-	} catch (eBGOwnRF) {   }
+	try { window.SupportPseudoTransparency = true; } catch (ePT) {   }
+	try { window.EraseOnRepaint = false; } catch (eER) {   }
     if(!ww || !wh || ww < 10 || wh < 10) return;
 	if(update_size) on_size(window.Width, window.Height);
 

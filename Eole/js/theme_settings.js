@@ -255,7 +255,7 @@ function tsColors() {
 }
 
 function tsCfgPath() {
-    return SettingsPath + 'THEME.cfg';
+    return SettingsPath + 'theme.cfg';
 }
 
 function tsLoadCfg() {
@@ -415,7 +415,7 @@ function tsHeading(text, h, noFold) {
 }
 
 var g_ctrl = {
-    rows: 0, prefix: 0, volume: 0, cursor: 0, trackinfo: 0,
+    volume: 0, cursor: 0,
     btn_stop: 0, btn_repeat: 0, btn_shuffle: 0, btn_random: 0, btn_open: 0,
     btn_desktoplyric: 0,
     btn_device: 0, btn_equalizer: 0, btn_rating: 0, btn_scheduler: 0,
@@ -430,7 +430,7 @@ function tsQueryControl() {
 }
 
 var g_tb = {
-    titleinfo: 0, uppercase: 0, minimenu: 0, search: 0, remember: 0, hide_lxbox: 0,
+    titleinfo: 0, uppercase: 0, minimenu: 0, search: 0, remember: 0,
     btn_nowplaying: 0, btn_configlayout: 0, btn_rightsidebar: 0,
     btn_lightswitch: 0, btn_fullscreen: 0, btn_themesettings: 0, btn_search: 0,
     duifollow: 0, valid: false
@@ -902,6 +902,13 @@ function tsRows() {
             kind: 'button', button: '更新',
             get: function () { return 0; }, set: function () {},
             action: function () { tsUpdateApply(); }
+        });
+        R.push({
+            id: 'upd_cancel', label: '取消更新',
+            desc: '中止正在进行的在线更新并清理临时下载文件，已替换的文件不会自动回滚',
+            kind: 'button', button: '取消',
+            get: function () { return 0; }, set: function () {},
+            action: function () { tsUpdCancel(); }
         });
 
         R.push({
@@ -2084,25 +2091,23 @@ function on_size(w, h) {
     wh = Math.max(1, h);
 }
 
+function tsDrawBottomFade(gr) {
+    try {
+        var fadeH = 39;
+        if (fadeH > wh) fadeH = wh;
+        if (fadeH <= 0) return;
+        var bottom = tsIsDark() ? 0x46000000 : 0x0A000000;
+        gr.FillGradRect(0, wh - fadeH, ww, fadeH, 90, 0x00000000, bottom, 1);
+    } catch (eFade) {   }
+}
+
 function on_paint(gr) {
     if (!ww || !wh) return;
     var c = tsColors();
-    var fwOnTS = false;
-    try {
-        fwOnTS = (typeof fw_sharedOn === 'function') ? !!fw_sharedOn() : false;
-        if (window.SupportPseudoTransparency !== fwOnTS) window.SupportPseudoTransparency = fwOnTS;
-    } catch (ePTTS) {   }
-    try {
-        if (!fwOnTS) {
-            var bgOwnTS = (c && c.bg !== undefined && c.bg !== null)
-                ? c.bg
-                : ((colors && colors.normal_bg !== undefined && colors.normal_bg !== null)
-                    ? colors.normal_bg
-                    : ((typeof fw_solidBgColour === 'function') ? fw_solidBgColour() : 0xff1e1e1e));
-            gr.FillSolidRect(0, 0, ww, wh, bgOwnTS);
-        }
-    } catch (eBGOwnTS) {   }
+    try { window.SupportPseudoTransparency = true; } catch (ePTTS) {   }
+    try { window.EraseOnRepaint = false; } catch (eERTS) {   }
     tsDrawRows(gr, c);
+    tsDrawBottomFade(gr);
 }
 
 function on_mouse_move(x, y, m) {
@@ -2337,9 +2342,6 @@ function on_notify_data(name, info) {
                     vC = tsInt(vC, 0);
                     if (g_ctrl[kC] !== vC) { g_ctrl[kC] = vC; chC = true; }
                 };
-                setC('rows', info.rows);
-                setC('prefix', info.prefix);
-                setC('trackinfo', info.trackinfo);
                 setC('volume', info.volume);
                 setC('cursor', info.cursor);
                 setC('btn_stop', info.btn_stop);
@@ -2383,11 +2385,6 @@ function on_notify_data(name, info) {
         case 'colors':
             globalProperties.colorsMainPanel = Number(info) || 0;
             window.SetProperty('全局·主面板配色', globalProperties.colorsMainPanel);
-            window.Repaint();
-            break;
-        case 'colorsControls':
-            globalProperties.colorsControls = Number(info) || 0;
-            window.SetProperty('全局·控制栏配色', globalProperties.colorsControls);
             window.Repaint();
             break;
         case 'MemSolicitation':
@@ -2446,43 +2443,44 @@ var tsUpdManifest = null;
 var tsUpdJob = null;
 var TS_UPD_SKIP_EXT = ['.dll', '.exe', '.msi', '.pdb'];
 
-function tsHttpGet(url) {
-    try {
-        var x = new ActiveXObject('MSXML2.XMLHTTP');
-        x.open('GET', url, false);
-        x.setRequestHeader('User-Agent', 'Eole-Theme-Updater');
-        x.send();
-        if (x.status === 200 && x.responseText) return String(x.responseText);
-    } catch (e) {   }
-    return null;
+var tsUpdChecking = false;
+
+function tsUpdFetchText(url, timeoutMs) {
+    return new Promise(function (resolve) {
+        var settled = false, task = null, timer = null;
+        function done(obj) {
+            if (settled) return;
+            settled = true;
+            if (timer) { clearTimeout(timer); timer = null; }
+            resolve(obj);
+        }
+        try {
+            if (typeof http === 'undefined' || !http.RequestAsync) {
+                done({ body: null, error: '当前 JSplitter 版本不支持异步网络请求' });
+                return;
+            }
+            task = http.RequestAsync(url, {
+                Method: 'GET',
+                Headers: { 'User-Agent': 'Eole-Theme-Updater' }
+            });
+            timer = setTimeout(function () {
+                try { task.Abort(); } catch (eAb) {   }
+                done({ body: null, error: 'timeout' });
+            }, timeoutMs || 12000);
+            task.Result.then(function (res) {
+                if (res && res.Status === 200 && res.Body) done({ body: String(res.Body), error: '' });
+                else done({ body: null, error: 'HTTP ' + (res ? res.Status : '?') });
+            }).catch(function (err) {
+                var msg = (err && err.name === 'AbortError') ? 'timeout' : String((err && err.message) || err || 'network');
+                done({ body: null, error: msg });
+            });
+        } catch (e) {
+            done({ body: null, error: String(e) });
+        }
+    });
 }
 
-function tsUpdLocalMtime(rel) {
-    try {
-        var fso = new ActiveXObject('Scripting.FileSystemObject');
-        var f = fso.GetFile(fb.ProfilePath + String(rel).replace(/\//g, '\\'));
-        return Math.floor(new Date(f.DateLastModified).getTime() / 1000);
-    } catch (e) { return -1; }
-}
-
-function tsUpdRebuild() {
-    g_ts.rows = null;
-    window.Repaint();
-}
-
-function tsUpdateCheck() {
-    var txt = null;
-    for (var i = 0; i < TS_UPD_MANIFEST_URLS.length; i++) {
-        txt = tsHttpGet(TS_UPD_MANIFEST_URLS[i]);
-        if (txt) break;
-    }
-    if (!txt) {
-        tsUpdManifest = null;
-        tsUpdState = { checked: false, version: '', upd: 0, add: 0, del: 0,
-            msg: '无法获取更新清单（网络或代理问题），请稍后再试。' };
-        tsUpdRebuild();
-        return;
-    }
+function tsUpdUseManifest(txt) {
     var m = null;
     try { m = JSON.parse(txt); } catch (e) {   }
     tsUpdManifest = m;
@@ -2491,7 +2489,7 @@ function tsUpdateCheck() {
         tsUpdState = { checked: false, version: '', upd: 0, add: 0, del: 0,
             msg: '更新清单解析失败，请联系维护者。' };
         tsUpdRebuild();
-        return;
+        return false;
     }
     var upd = 0, add = 0, del = 0;
     var hasMd5 = false;
@@ -2533,6 +2531,52 @@ function tsUpdateCheck() {
     }
     tsUpdState = { checked: true, version: ver, upd: upd, add: add, del: del, msg: msg };
     tsUpdRebuild();
+    return true;
+}
+
+async function tsUpdateCheck() {
+    if (tsUpdChecking) return false;
+    tsUpdChecking = true;
+    tsUpdState = { checked: false, version: '', upd: 0, add: 0, del: 0, msg: '正在获取更新清单…' };
+    tsUpdRebuild();
+    try {
+        var txt = null, lastErr = '';
+        for (var i = 0; i < TS_UPD_MANIFEST_URLS.length; i++) {
+            var r = await tsUpdFetchText(TS_UPD_MANIFEST_URLS[i], 12000);
+            if (r && r.body) { txt = r.body; break; }
+            lastErr = r ? r.error : '';
+        }
+        if (!txt) {
+            tsUpdManifest = null;
+            tsUpdState = { checked: false, version: '', upd: 0, add: 0, del: 0,
+                msg: (lastErr === 'timeout') ? '获取更新清单超时，请检查网络或代理后重试。'
+                    : '无法获取更新清单（网络或代理问题），请稍后再试。' };
+            tsUpdRebuild();
+            return false;
+        }
+        return tsUpdUseManifest(txt);
+    } catch (eChk) {
+        tsUpdManifest = null;
+        tsUpdState = { checked: false, version: '', upd: 0, add: 0, del: 0,
+            msg: '检查更新失败：' + String((eChk && eChk.message) || eChk) };
+        tsUpdRebuild();
+        return false;
+    } finally {
+        tsUpdChecking = false;
+    }
+}
+
+function tsUpdLocalMtime(rel) {
+    try {
+        var fso = new ActiveXObject('Scripting.FileSystemObject');
+        var f = fso.GetFile(fb.ProfilePath + String(rel).replace(/\//g, '\\'));
+        return Math.floor(new Date(f.DateLastModified).getTime() / 1000);
+    } catch (e) { return -1; }
+}
+
+function tsUpdRebuild() {
+    g_ts.rows = null;
+    window.Repaint();
 }
 
 function tsUpdNorm(rel) { return String(rel).replace(/\//g, '\\'); }
@@ -2665,6 +2709,7 @@ function tsUpdBegin() {
         idx: 0, ok: 0, removed: 0, fail: [],
         srcIdx: 0,
         curTmp: '', curRel: '',
+        cancelled: false, task: null,
         log: []
     };
     tsUpdMkdirs(tsUpdJob.tmp);
@@ -2675,9 +2720,86 @@ function tsUpdBegin() {
     tsUpdNext();
 }
 
-function tsUpdNext() {
+function tsUpdSetProgress(job, text) {
+    if (!job || job.cancelled) return;
+    var now = Date.now();
+    if (now - (job.lastMsgAt || 0) < 150) return;
+    job.lastMsgAt = now;
+    tsUpdState.msg = text;
+    tsUpdRebuild();
+}
+
+function tsUpdDownload(job, url, dest) {
+    return new Promise(function (resolve) {
+        var settled = false, task = null, timer = null;
+        function finish(r) {
+            if (settled) return;
+            settled = true;
+            if (timer) { clearTimeout(timer); timer = null; }
+            if (job.task === task) job.task = null;
+            resolve(r);
+        }
+        function armTimer() {
+            if (timer) clearTimeout(timer);
+            timer = setTimeout(function () {
+                try { if (task) task.Abort(); } catch (eAb) {   }
+                finish({ ok: false, error: '下载超时' });
+            }, 30000);
+        }
+        try {
+            if (typeof http === 'undefined' || !http.DownloadAsync) {
+                finish({ ok: false, error: '当前 JSplitter 版本不支持异步下载' });
+                return;
+            }
+            var baseMsg = '正在下载 ' + (job.idx + 1) + ' / ' + job.list.length + '：' + job.curRel;
+            task = http.DownloadAsync(url, dest, {
+                Headers: { 'User-Agent': 'Eole-Theme-Updater' },
+                OnProgress: function (p) {
+                    if (job.cancelled) return;
+                    try {
+                        armTimer();
+                        var tail = '';
+                        if (p && p.DownloadTotal > 0)
+                            tail = '（' + Math.floor(100 * p.Downloaded / p.DownloadTotal) + '%）';
+                        else if (p && p.Downloaded > 0)
+                            tail = '（' + Math.floor(p.Downloaded / 1024) + ' KB）';
+                        tsUpdSetProgress(job, baseMsg + tail);
+                    } catch (ePr) {   }
+                }
+            });
+            job.task = task;
+            armTimer();
+            task.Result.then(function (res) {
+                finish({ ok: true, path: (res && res.Path) ? String(res.Path) : dest });
+            }).catch(function (err) {
+                var msg = (err && err.name === 'AbortError') ? '已取消'
+                    : String((err && err.message) || err || '网络错误');
+                finish({ ok: false, error: msg });
+            });
+        } catch (e) {
+            finish({ ok: false, error: '无法发起下载：' + e });
+        }
+    });
+}
+
+function tsUpdCancel() {
+    var job = tsUpdJob;
+    if (!job) {
+        tsUpdState.msg = '当前没有正在进行的更新。';
+        tsUpdRebuild();
+        return;
+    }
+    if (job.cancelled) return;
+    job.cancelled = true;
+    try { if (job.task) job.task.Abort(); } catch (eC) {   }
+    tsUpdState.msg = '正在取消更新…';
+    tsUpdRebuild();
+}
+
+async function tsUpdNext() {
     var job = tsUpdJob;
     if (!job) return;
+    if (job.cancelled) { tsUpdFinish(true); return; }
     if (job.idx >= job.list.length) { tsUpdDoRemoved(); return; }
     var f = job.list[job.idx];
     var rel = String(f.path || '');
@@ -2688,52 +2810,27 @@ function tsUpdNext() {
     } catch (e0) {   }
     job.curTmp = tmpFile;
     job.curRel = rel;
+    job.lastMsgAt = 0;
     tsUpdState.msg = '正在下载 ' + (job.idx + 1) + ' / ' + job.list.length + '：' + rel;
     tsUpdRebuild();
     var url = String(job.base[job.srcIdx] || '') + rel;
-    try {
-        utils.DownloadFileAsync(url, tmpFile);
-    } catch (eDl) {
-        tsUpdFileFail('无法发起下载：' + eDl);
-    }
-}
-
-function tsUpdFileFail(reason) {
-    var job = tsUpdJob;
-    if (!job) return;
-    job.fail.push(job.curRel + ' — ' + reason);
-    tsUpdLog('FAIL ' + job.curRel + ' / ' + reason);
-    try {
-        var fso = tsUpdFso();
-        if (fso && job.curTmp && fso.FileExists(job.curTmp)) fso.DeleteFile(job.curTmp, true);
-    } catch (e) {   }
-    job.curTmp = '';
-    job.curRel = '';
-    job.idx++;
-    job.srcIdx = 0;
-    tsUpdNext();
-}
-
-function on_download_file_done(path, success, error_text) {
-    var job = tsUpdJob;
-    if (!job || !job.curTmp) return;
-    if (String(path) !== job.curTmp) return;
-
-    if (!success) {
+    var r = await tsUpdDownload(job, url, tmpFile);
+    if (tsUpdJob !== job) return;
+    if (job.cancelled) { tsUpdFinish(true); return; }
+    if (!r || !r.ok) {
         if (job.srcIdx + 1 < job.base.length) { job.srcIdx++; tsUpdNext(); return; }
-        tsUpdFileFail('下载失败：' + String(error_text || '未知错误'));
+        tsUpdFileFail((r && r.error) ? r.error : '下载失败');
         return;
     }
 
-    var f = job.list[job.idx];
     if (!tsUpdSameMd5(tsUpdHash(job.curTmp), f)) {
         if (job.srcIdx + 1 < job.base.length) { job.srcIdx++; tsUpdNext(); return; }
         tsUpdFileFail('校验失败（MD5 不匹配）');
         return;
     }
 
-    var rel = job.curRel;
-    var target = job.prof + '\\' + tsUpdNorm(rel);
+    var rel2 = job.curRel;
+    var target = job.prof + '\\' + tsUpdNorm(rel2);
     var dir = target.substr(0, target.lastIndexOf('\\'));
     var okWrite = false;
     try {
@@ -2741,9 +2838,9 @@ function on_download_file_done(path, success, error_text) {
         if (fso2) {
             tsUpdMkdirs(dir);
             if (fso2.FileExists(target)) {
-                var bakFile = job.bak + '\\' + tsUpdNorm(rel);
+                var bakFile = job.bak + '\\' + tsUpdNorm(rel2);
                 tsUpdMkdirs(bakFile.substr(0, bakFile.lastIndexOf('\\')));
-                try { fso2.CopyFile(target, bakFile, true); } catch (eBak) { tsUpdLog('WARN 备份失败 ' + rel); }
+                try { fso2.CopyFile(target, bakFile, true); } catch (eBak) { tsUpdLog('WARN 备份失败 ' + rel2); }
             }
             fso2.CopyFile(job.curTmp, target, true);
             okWrite = fso2.FileExists(target);
@@ -2756,11 +2853,27 @@ function on_download_file_done(path, success, error_text) {
     }
 
     job.ok++;
-    tsUpdLog('OK ' + rel);
+    tsUpdLog('OK ' + rel2);
     try {
         var fso3 = tsUpdFso();
         if (fso3 && fso3.FileExists(job.curTmp)) fso3.DeleteFile(job.curTmp, true);
     } catch (eDel) {   }
+    job.curTmp = '';
+    job.curRel = '';
+    job.idx++;
+    job.srcIdx = 0;
+    tsUpdNext();
+}
+
+function tsUpdFileFail(reason) {
+    var job = tsUpdJob;
+    if (!job) return;
+    job.fail.push(job.curRel + ' — ' + reason);
+    tsUpdLog('FAIL ' + job.curRel + ' / ' + reason);
+    try {
+        var fso = tsUpdFso();
+        if (fso && job.curTmp && fso.FileExists(job.curTmp)) fso.DeleteFile(job.curTmp, true);
+    } catch (e) {   }
     job.curTmp = '';
     job.curRel = '';
     job.idx++;
@@ -2788,9 +2901,10 @@ function tsUpdDoRemoved() {
     tsUpdFinish();
 }
 
-function tsUpdFinish() {
+function tsUpdFinish(cancelled) {
     var job = tsUpdJob;
     if (!job) return;
+    cancelled = !!cancelled;
     try {
         var fso = tsUpdFso();
         if (fso && fso.FolderExists(job.tmp)) fso.DeleteFolder(job.tmp, true);
@@ -2800,12 +2914,14 @@ function tsUpdFinish() {
     tsUpdMkdirs(bakRoot);
     try {
         var head = 'Eole 主题在线更新（内置 JS）\r\n版本：' + job.ver + '\r\n完成时间：' + new Date().toLocaleString() +
+                   (cancelled ? '\r\n状态：用户已取消' : '') +
                    '\r\n成功 ' + job.ok + ' / 移除 ' + job.removed + ' / 失败 ' + job.fail.length + '\r\n\r\n';
         utils.WriteTextFile(bakRoot + '\\last_update.log', head + job.log.join('\r\n') + '\r\n');
     } catch (eLog) {   }
 
     var lines = [];
-    lines.push('更新完成：成功 ' + job.ok + ' 个' + (job.removed ? '，移除 ' + job.removed + ' 个' : '') +
+    lines.push((cancelled ? '更新已取消：' : '更新完成：') + '成功 ' + job.ok + ' 个' +
+               (job.removed ? '，移除 ' + job.removed + ' 个' : '') +
                '，失败 ' + job.fail.length + ' 个。');
     if (job.ok + job.removed) lines.push('重启 foobar2000 后生效。');
     if (job.fail.length) {
@@ -2821,10 +2937,12 @@ function tsUpdFinish() {
     tsUpdJob = null;
     tsUpdManifest = null;
     tsUpdState = { checked: true, version: job.ver, upd: 0, add: 0, del: 0,
-        msg: '更新结束：成功 ' + okCount + ' 个' + (rmCount ? '，移除 ' + rmCount + ' 个' : '') +
+        msg: (cancelled ? '更新已取消：' : '更新结束：') + '成功 ' + okCount + ' 个' +
+             (rmCount ? '，移除 ' + rmCount + ' 个' : '') +
              '，失败 ' + failed + ' 个。' + ((okCount + rmCount) ? '重启后生效。' : '') };
     tsUpdRebuild();
 
+    if (cancelled) return;
     var okNow = (okCount + rmCount) > 0;
     if (!okNow) { tsUpdReport(lines.join('\n')); return; }
 
@@ -2839,14 +2957,21 @@ function tsUpdFinish() {
     }
 }
 
-function tsUpdateApply() {
+async function tsUpdateApply() {
     if (tsUpdJob) {
-        tsUpdState.msg = '更新正在进行中，请等待完成。';
+        tsUpdState.msg = '更新正在进行中，请等待完成或点击「取消更新」。';
         tsUpdRebuild();
         return;
     }
-    if (!tsUpdState.checked || !tsUpdManifest) tsUpdateCheck();
-    if (!tsUpdManifest) return;
+    if (!tsUpdState.checked || !tsUpdManifest) {
+        if (tsUpdChecking) {
+            tsUpdState.msg = '正在检查更新，请稍候…';
+            tsUpdRebuild();
+            return;
+        }
+        var chkOk = await tsUpdateCheck();
+        if (!chkOk || !tsUpdManifest) return;
+    }
 
     var prof = String(fb.ProfilePath).replace(/[\\\/]+$/, '');
     var plan = tsUpdPlan(tsUpdManifest, prof);
