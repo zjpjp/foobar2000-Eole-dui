@@ -36,6 +36,8 @@ function Test-Excluded([string]$rel) {
     # 国旗图标（Biography 艺人资料）基本稳定、不再修改：不进在线更新清单，
     # 注意：这里的 $rel 是相对各 target 源目录的路径（Eole 下即 Biography/...，不带 Eole/ 前缀）。
     if ($rel -like 'Biography/assets/images/flags/*') { return $true }
+    # 电台封面图标（Lxbox/resources/radio-logos）：本地资源，不进在线更新清单。
+    if ($rel -like 'resources/radio-logos/*') { return $true }
     if ($excludeExt -contains [System.IO.Path]::GetExtension($leaf).ToLower()) { return $true }
     return $false
 }
