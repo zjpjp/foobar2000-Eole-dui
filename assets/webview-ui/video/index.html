@@ -150,21 +150,26 @@
   #amvTitle{flex:1 1 auto;min-width:0;font-size:calc((14px + var(--fa)) * var(--u));font-weight:600;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-  /* MV 播放浮层 */
-  #mvWrap{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;
-    padding:24px;background:rgba(0,0,0,.78)}
+  /* MV 播放：铺满面板，不显示成浮层卡片 */
+  #mvWrap{position:fixed;inset:0;z-index:20;display:flex;align-items:stretch;justify-content:center;
+    padding:0;background:#000}
   #mvWrap.hide{display:none}
-  #mvBox{width:min(1040px,96vw);max-height:96vh;display:flex;flex-direction:column;overflow:hidden;
-    background:#111;color:#e8e8e8;border:1px solid rgba(255,255,255,.12);border-radius:12px;
-    box-shadow:0 18px 60px rgba(0,0,0,.55)}
-  #mvHead{flex:0 0 auto;display:flex;align-items:center;gap:12px;padding:12px 16px;background:#161616;
+  #mvBox{position:relative;width:100%;height:100%;max-height:none;display:flex;flex-direction:column;
+    overflow:hidden;background:#000;color:#e8e8e8;border:0;border-radius:0;box-shadow:none}
+  #mvHead{position:absolute;left:0;right:0;top:0;z-index:3;display:flex;align-items:center;gap:12px;
+    padding:10px 16px;background:linear-gradient(to bottom,rgba(0,0,0,.72),rgba(0,0,0,0));
     font-size:13px}
-  #mvTitle{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
-  #mvClose{appearance:none;border:0;background:rgba(255,255,255,.1);color:#eee;border-radius:6px;
-    padding:6px 12px;cursor:pointer;font:inherit}
-  #mvClose:hover{background:rgba(255,255,255,.18)}
-  #mvV{width:100%;max-height:78vh;background:#000;display:block;outline:none}
-  #mvMsg{padding:8px 16px;color:#bbb;font-size:12px;line-height:1.5}
+  #mvTitle{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;
+    text-shadow:0 1px 3px rgba(0,0,0,.75)}
+  #mvClose,#mvFull{flex:0 0 auto;appearance:none;border:0;background:rgba(255,255,255,.14);color:#eee;
+    border-radius:6px;padding:5px 12px;cursor:pointer;font:inherit}
+  #mvClose:hover,#mvFull:hover{background:rgba(255,255,255,.24)}
+  #mvV{flex:1 1 auto;width:100%;height:100%;max-height:none;min-height:0;object-fit:contain;
+    background:#000;display:block;outline:none}
+  #mvV::-webkit-media-controls-fullscreen-button{display:none!important}
+  #mvMsg{position:absolute;left:0;right:0;bottom:calc(48px * var(--u));z-index:3;padding:8px 16px;
+    color:#ddd;font-size:12px;line-height:1.5;text-align:center;pointer-events:none;
+    background:linear-gradient(to top,rgba(0,0,0,.55),rgba(0,0,0,0))}
   #mvMsg:empty{display:none}
 </style>
 </head>
@@ -214,8 +219,8 @@
 
 <div id="mvWrap" class="hide" aria-hidden="true">
   <div id="mvBox">
-    <div id="mvHead"><div id="mvTitle">MV</div><button id="mvClose" type="button">关闭</button></div>
-    <video id="mvV" controls playsinline preload="metadata"></video>
+    <div id="mvHead"><div id="mvTitle">MV</div><button id="mvFull" type="button">全屏</button><button id="mvClose" type="button">关闭</button></div>
+    <video id="mvV" controls controlsList="nofullscreen" playsinline preload="metadata"></video>
     <div id="mvMsg"></div>
   </div>
 </div>
@@ -820,7 +825,7 @@
   /* ---------------------------------------------------------- 双击全屏 */
   /* 页面自己在 WebView2 里最多只能让元素填满控件区域，扩不到显示器，
      所以先让宿主把主窗口切全屏，三条通道按可靠性依次尝试。 */
-  var FS = { on: false, how: '', busy: false };
+  var FS = { on: false, how: '', busy: false, target: '' };
 
   var fsLogTimer = 0;
   function fsLog(text) {
@@ -878,27 +883,31 @@
     });
   }
 
-  function enterFullscreen() {
+  function enterFullscreen(fallbackEl, target) {
     if (FS.busy || FS.on) { return; }
     FS.busy = true;
+    var tgt = target || 'stage';
+    var el = fallbackEl || document.getElementById('stage');
     fsLog('切全屏…');
     runFullscreenCmd().then(function (how) { return how; }).catch(function (e1) {
       fsLog('主菜单全屏不可用（' + e1.message + '），改走窗口命令');
       return hostFullscreen(true).catch(function (e2) {
         fsLog('窗口全屏不可用（' + e2.message + '），退到元素全屏（只能铺满面板）');
-        var el = document.getElementById('stage');
-        if (el.requestFullscreen) { return el.requestFullscreen().then(function () { return 'element'; }); }
+        if (el && el.requestFullscreen) { return el.requestFullscreen().then(function () { return 'element'; }); }
         throw new Error('三条通道都不可用');
       });
     }).then(function (how) {
       FS.on = true;
       FS.how = how || '';
+      FS.target = tgt;
       FS.busy = false;
+      syncMvFullButton();
       fsNotifyLayout(true);                   /* 让主题把标题栏/控制栏/侧栏收起来 */
       fsLog('已全屏（' + FS.how + '）');
       setTimeout(function () { align(); }, 400);
     }).catch(function (e) {
       FS.busy = false;
+      syncMvFullButton();
       fsLog('全屏失败：' + e.message);
     });
   }
@@ -920,13 +929,32 @@
     }).then(function () {
       FS.on = false;
       FS.how = '';
+      FS.target = '';
       FS.busy = false;
+      syncMvFullButton();
       fsNotifyLayout(false);                  /* 主题把标题栏/控制栏/侧栏摆回来 */
       setTimeout(function () { align(); }, 400);
     });
   }
 
   function toggleFullscreen() { if (FS.on) { exitFullscreen(); } else { enterFullscreen(); } }
+
+  function syncMvFullButton() {
+    var btn = document.getElementById('mvFull');
+    if (!btn) { return; }
+    btn.textContent = (FS.on && FS.target === 'mv') ? '退出全屏' : '全屏';
+  }
+
+  function toggleMvFullscreen() {
+    if (FS.busy) { return; }
+    if (FS.on) {
+      if (FS.target === 'mv') { exitFullscreen(); }
+      return;
+    }
+    var wrap = document.getElementById('mvWrap');
+    if (!wrap || wrap.classList.contains('hide')) { return; }
+    enterFullscreen(wrap, 'mv');
+  }
 
   document.getElementById('stage').addEventListener('dblclick', function () {
     if (S.mode !== 'video') { return; }
@@ -941,7 +969,9 @@
   /* 元素全屏被浏览器/组件自己结束（例如 Esc）时同步状态 */
   document.addEventListener('fullscreenchange', function () {
     if (!document.fullscreenElement && FS.how === 'element') {
-      FS.on = false; FS.how = ''; fsNotifyLayout(false); align();
+      FS.on = false; FS.how = ''; FS.target = ''; FS.busy = false;
+      syncMvFullButton();
+      fsNotifyLayout(false); align();
     }
   });
 
@@ -1577,6 +1607,7 @@
     if (msgBox) { msgBox.textContent = '正在获取 MV 播放地址…'; }
     wrap.classList.remove('hide');
     wrap.setAttribute('aria-hidden', 'false');
+    syncMvFullButton();
     try { mv.pause(); } catch (e) {}
     mv.removeAttribute('src');
     try { mv.load(); } catch (e) {}
@@ -1608,11 +1639,13 @@
     var wrap = document.getElementById('mvWrap');
     var mv = document.getElementById('mvV');
     if (!wrap || !mv) { return; }
+    if (FS.on && FS.target === 'mv') { exitFullscreen(); }
     try { mv.pause(); } catch (e) {}
     mv.removeAttribute('src');
     try { mv.load(); } catch (e) {}
     wrap.classList.add('hide');
     wrap.setAttribute('aria-hidden', 'true');
+    syncMvFullButton();
   }
 
   function bindNetUi() {
@@ -1668,11 +1701,19 @@
     }
     var close = document.getElementById('mvClose');
     if (close) { close.addEventListener('click', closeMv); }
+    var mvFull = document.getElementById('mvFull');
+    if (mvFull) { mvFull.addEventListener('click', toggleMvFullscreen); }
     var wrap = document.getElementById('mvWrap');
     if (wrap) {
       wrap.addEventListener('click', function (e) {
         if (e.target === wrap) { closeMv(); }
       });
+      wrap.addEventListener('dblclick', function (e) {
+        if (e.target && e.target.closest && e.target.closest('#mvHead')) { return; }
+        e.preventDefault();
+        e.stopPropagation();
+        toggleMvFullscreen();
+      }, true);
     }
     var mv = document.getElementById('mvV');
     if (mv) {
@@ -1684,9 +1725,9 @@
     }
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') { return; }
+      if (FS.on) { if (!FS.busy) { exitFullscreen(); } return; }
       var w = document.getElementById('mvWrap');
       if (w && !w.classList.contains('hide')) { closeMv(); return; }
-      if (FS.on) { exitFullscreen(); }
     });
   }
 
