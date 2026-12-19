@@ -46,6 +46,7 @@ var properties_big = {
     showFilterBox: window.GetProperty("大面板·显示搜索框", true),
     doubleRowText: window.GetProperty("大面板·双行文本", true),
     doubleRowShowCover: window.GetProperty("大面板·双行显示封面", true),
+    autoRowStyle: window.GetProperty("大面板·自动行样式", false),
     showArtistAlways: window.GetProperty("大面板·始终显示艺术家", true),
     showPlaycount: window.GetProperty("大面板·显示播放次数", false),
     showBitrate: window.GetProperty("大面板·显示比特率", false),
@@ -98,6 +99,7 @@ var properties_mini = {
     showFilterBox: window.GetProperty("迷你·显示搜索框", true),
     doubleRowText: window.GetProperty("迷你·双行文本", true),
     doubleRowShowCover: window.GetProperty("迷你·双行显示封面", true),
+    autoRowStyle: window.GetProperty("迷你·自动行样式", false),
     showArtistAlways: window.GetProperty("迷你·始终显示艺术家", true),
     showPlaycount: window.GetProperty("大面板·显示播放次数", false),
     showBitrate: window.GetProperty("大面板·显示比特率", false),
@@ -309,9 +311,20 @@ var sgAutoSaved = null;
 var sgAutoTF = null;
 var sgAutoCache = {};
 
+function sgIsStreamHandle(handle) {
+    try {
+        var raw = String(handle.RawPath || handle.Path || "");
+        if (typeof eoleLxCoverIsBridgeUrl === 'function' && eoleLxCoverIsBridgeUrl(raw)) return true;
+        var tt = TrackType(handle);
+        return (tt === 2 || tt === 3);
+    } catch (eSS) { return false; }
+}
+
 function sgAutoTrackInfo(handle) {
-    var ck = "";
-    try { ck = String(handle.RawPath || handle.Path || ""); } catch(eAP) { ck = ""; }
+    var rawPath = "";
+    try { rawPath = String(handle.RawPath || handle.Path || ""); } catch(eAP) { rawPath = ""; }
+    var isStream = sgIsStreamHandle(handle);
+    var ck = isStream ? "" : rawPath;
     if (ck.indexOf("://") !== -1) ck = "";
     if (ck != "" && sgAutoCache[ck]) return sgAutoCache[ck];
     if (!sgAutoTF) {
@@ -335,6 +348,19 @@ function sgAutoTrackInfo(handle) {
         classical: score >= 4,
         albumKey: (album != "") ? (album + "\x01" + albumArtist) : ("PATH\x01" + ck + "\x01" + title)
     };
+    if (isStream) {
+        var lxInfo = null;
+        try { lxInfo = lxInfoOf(handle); } catch (eLxAI) { lxInfo = null; }
+        var lxAlbum = lxInfo ? String(lxInfo.album || "").trim() : "";
+        var useAlbum = (lxAlbum != "") ? lxAlbum : album;
+        var lxArtist = lxInfo ? String(lxInfo.artist || "").trim() : "";
+        var useArtist = (lxArtist != "") ? lxArtist : albumArtist;
+        if (useAlbum != "") {
+            info.albumKey = useAlbum + "\x01" + useArtist;
+        } else {
+            info.albumKey = "STREAM\x01" + rawPath + "\x01" + title;
+        }
+    }
     if (ck != "") sgAutoCache[ck] = info;
     return info;
 }
@@ -342,10 +368,11 @@ function sgAutoTrackInfo(handle) {
 function sgAutoComputeStats() {
     var items = plman.GetPlaylistItems(g_active_playlist);
     var total = items.Count;
-    var stats = { total: total, classical: 0, multiAlbumTracks: 0, multiAlbums: 0 };
+    var stats = { total: total, classical: 0, multiAlbumTracks: 0, multiAlbums: 0, stream: 0 };
     if (total <= 0) return stats;
     var albums = {};
     for (var i = 0; i < total; i++) {
+        if (sgIsStreamHandle(items[i])) stats.stream++;
         var info = sgAutoTrackInfo(items[i]);
         if (info.classical) stats.classical++;
         if (!albums[info.albumKey]) albums[info.albumKey] = 0;
@@ -364,8 +391,13 @@ function sgAutoComputeStats() {
 function sgAutoDecide(stats) {
     var total = stats.total;
     if (total < 8) return "off";
+    var mRatio = total > 0 ? (stats.multiAlbumTracks / total) : 0;
+    if (stats.stream > 0) {
+        if (sgAutoMode === "album" && mRatio >= 0.30) return "album";
+        if (stats.multiAlbumTracks >= 4 && mRatio >= 0.40) return "album";
+        return "off";
+    }
     var cRatio = stats.classical / total;
-    var mRatio = stats.multiAlbumTracks / total;
     if (stats.classical >= 5 && cRatio >= 0.55) return "classical";
     if (sgAutoMode === "classical" && stats.classical >= 5 && cRatio >= 0.40) return "classical";
     if (sgAutoMode === "album" && mRatio >= 0.30) return "album";
@@ -414,9 +446,50 @@ function sgAutoApplyMode(mode, force) {
 
 function sgAutoMaybeApply(force) {
     if (!sgAutoGroupEnabled || sgAutoApplying || !sgIsBottomPlaylistInstance()) return;
+    try { if (typeof lxLoadItems === 'function') lxLoadItems(true); } catch (eLxAG0) {   }
     var stats = sgAutoComputeStats();
     var mode = sgAutoDecide(stats);
     if (force || mode !== sgAutoMode) sgAutoApplyMode(mode, force);
+}
+
+var sgAutoRowApplying = false;
+function sgAutoRowIsAlbumList(stats) {
+    if (!stats || stats.total <= 0) return false;
+    var mRatio = stats.total > 0 ? (stats.multiAlbumTracks / stats.total) : 0;
+    return (stats.multiAlbumTracks >= 4 && mRatio >= 0.40) || (sgAutoMode === "album" && mRatio >= 0.30);
+}
+function sgAutoRowWantsCover(stats) {
+    if (!stats || stats.total <= 0) return false;
+    var isAlbum = sgAutoRowIsAlbumList(stats);
+    if (stats.stream > 0) {
+        if (isAlbum && properties.showGroupHeaders) return false;
+        return true;
+    }
+    return !isAlbum;
+}
+function sgAutoRowApplyProps(doubleText, doubleCover) {
+    doubleText = !!doubleText;
+    doubleCover = !!doubleCover;
+    if (!!properties.doubleRowText === doubleText && !!properties.doubleRowShowCover === doubleCover) return false;
+    var wasCover = !!properties.doubleRowShowCover;
+    setOneProperty("doubleRowText", doubleText);
+    setOneProperty("doubleRowShowCover", doubleCover);
+    try { get_metrics(); } catch (eAM1) {   }
+    if (doubleCover && !wasCover) { try { on_colours_changed(); } catch (eAM2) {   } }
+    try { get_images(); } catch (eAM3) {   }
+    try { brw.repaint(); } catch (eAM4) {   }
+    return true;
+}
+function sgAutoRowMaybeApply() {
+    if (!properties.autoRowStyle || sgAutoRowApplying) return false;
+    sgAutoRowApplying = true;
+    try {
+        try { if (typeof lxLoadItems === 'function') lxLoadItems(true); } catch (eLxAR0) {   }
+        var stats = sgAutoComputeStats();
+        var cover = sgAutoRowWantsCover(stats);
+        return sgAutoRowApplyProps(cover, cover);
+    } catch (eAR) { return false; }
+    finally { sgAutoRowApplying = false; }
 }
 
 function sgSetAutoGroup(enabled) {
@@ -494,7 +567,7 @@ var PROP_KEY_BIG = {
 		"playlists_dark_theme": "大面板·播放列表深色主题", 	"bio_dark_theme": "大面板·艺术家简介深色主题", 	"bio_stick2darklayout": "大面板·艺术家简介跟随深色布局",
 		"visualization_dark_theme": "大面板·可视化深色主题",
 		"defaultPlaylistItemAction": "大面板·播放列表默认点击动作", 	"showFilterBox": "大面板·显示搜索框", 	"doubleRowText": "大面板·双行文本",
-		"doubleRowShowCover": "大面板·双行显示封面", 	"showArtistAlways": "大面板·始终显示艺术家", 	"showPlaycount": "大面板·显示播放次数",
+		"doubleRowShowCover": "大面板·双行显示封面", 	"autoRowStyle": "大面板·自动行样式", 	"showArtistAlways": "大面板·始终显示艺术家", 	"showPlaycount": "大面板·显示播放次数",
 		"showBitrate": "大面板·显示比特率", 	"showCodec": "大面板·显示编码", 	"showRating": "大面板·显示评级",
 		"showRatingSelected": "大面板·显示评级(选中行)", 	"showRatingRated": "大面板·显示评级(已评级行)", 	"drawUpAndDownScrollbar": "大面板·显示上下滚动按钮",
 		"showMood": "大面板·显示情绪", 	"drawProgressBar": "大面板·绘制进度条", 	"AlbumArtProgressbar": "大面板·专辑封面进度条",
@@ -514,7 +587,7 @@ var PROP_KEY_MINI = {
 		"playlists_dark_theme": "迷你·播放列表深色主题", 	"bio_dark_theme": "迷你·艺术家简介深色主题", 	"bio_stick2darklayout": "迷你·艺术家简介跟随深色布局",
 		"visualization_dark_theme": "迷你·可视化深色主题",
 		"defaultPlaylistItemAction": "迷你·播放列表默认点击动作", 	"showFilterBox": "迷你·显示搜索框", 	"doubleRowText": "迷你·双行文本",
-		"doubleRowShowCover": "迷你·双行显示封面", 	"showArtistAlways": "迷你·始终显示艺术家", 	"showPlaycount": "大面板·显示播放次数",
+		"doubleRowShowCover": "迷你·双行显示封面", 	"autoRowStyle": "迷你·自动行样式", 	"showArtistAlways": "迷你·始终显示艺术家", 	"showPlaycount": "大面板·显示播放次数",
 		"showBitrate": "大面板·显示比特率", 	"showCodec": "大面板·显示编码", 	"showRating": "迷你·显示评级",
 		"showRatingSelected": "迷你·显示评级(选中行)", 	"showRatingRated": "迷你·显示评级(已评级行)", 	"drawUpAndDownScrollbar": "迷你·显示上下滚动按钮",
 		"showMood": "迷你·显示情绪", 	"drawProgressBar": "迷你·绘制进度条", 	"AlbumArtProgressbar": "迷你·专辑封面进度条",
@@ -1949,6 +2022,61 @@ oBrowser = function(name) {
         return out;
     };
 
+    this.getTrackRowCoverFor = function(row, g, w, h) {
+        var metadb = row ? row.metadb : null;
+        if (metadb) {
+            var isLx = false;
+            try { isLx = (typeof eoleLxCoverIsBridgeUrl === 'function') && eoleLxCoverIsBridgeUrl(metadb.RawPath); } catch (eLx0) { isLx = false; }
+            if (isLx) {
+                var file = '';
+                try { file = eoleLxCoverLookup(metadb); } catch (eLx1) { file = ''; }
+                if (!file) return null;
+                if (row.lx_cover_img && row.lx_cover_file === file) {
+                    var src = row.lx_cover_img;
+                    if (row.lx_fmt_src === src && row.lx_fmt_w === w && row.lx_fmt_h === h) return row.lx_fmt_img;
+                    var out = src;
+                    try { if (src.Width > w || src.Height > h) out = FormatCover(src, w, h, false); } catch (eLxF) { out = src; }
+                    row.lx_fmt_src = src;
+                    row.lx_fmt_w = w;
+                    row.lx_fmt_h = h;
+                    row.lx_fmt_img = out;
+                    return out;
+                }
+                if (row.lx_cover_failed === file) return null;
+                if (!row.lx_cover_loading || row.lx_cover_file !== file) {
+                    row.lx_cover_loading = true;
+                    row.lx_cover_file = file;
+                    row.lx_cover_img = null;
+                    row.lx_cover_failed = '';
+                    var _row = row;
+                    (async function() {
+                        var img = null;
+                        try { img = await gdi.LoadImageAsyncV2(window.ID, file); } catch (eLxA) { img = null; }
+                        if (!isImage(img)) { try { img = load_image_from_cache_direct(file); } catch (eLxB) { img = null; } }
+                        if (_row.lx_cover_file !== file) return;
+                        _row.lx_cover_loading = false;
+                        if (!isImage(img)) {
+                            _row.lx_cover_file = '';
+                            _row.lx_cover_failed = file;
+                            return;
+                        }
+                        var fmt = img;
+                        try { if (img.Width > w || img.Height > h) fmt = FormatCover(img, w, h, false); } catch (eLxC) { fmt = img; }
+                        if (!isImage(fmt)) fmt = img;
+                        _row.lx_cover_img = fmt;
+                        _row.lx_fmt_src = fmt;
+                        _row.lx_fmt_w = w;
+                        _row.lx_fmt_h = h;
+                        _row.lx_fmt_img = fmt;
+                        try { brw.repaint(); } catch (eLxR) {   }
+                    })();
+                }
+                return null;
+            }
+        }
+        return this.getTrackRowCover(g, w, h);
+    };
+
     this.setSize = function(x, y, w, h) {
         this.x = x;
 
@@ -2299,11 +2427,28 @@ oBrowser = function(name) {
             if(arr.length < 2) arr.push("");
 			try {
 				var lxInfo0 = lxRowInfo(handle);
-				if (lxInfo0 && arr.length > 1) {
-					var lxParts = String(arr[1] || '').split(" ^^ ");
-					if (lxInfo0.artist) lxParts[0] = String(lxInfo0.artist).replace(/\s*\^\^\s*/g, ' ');
-					if (lxInfo0.title) lxParts[1] = String(lxInfo0.title).replace(/\s*\^\^\s*/g, ' ');
-					arr[1] = lxParts.join(" ^^ ");
+				if (lxInfo0) {
+					if (arr.length > 1) {
+						var lxParts = String(arr[1] || '').split(" ^^ ");
+						if (lxInfo0.artist) lxParts[0] = String(lxInfo0.artist).replace(/\s*\^\^\s*/g, ' ');
+						if (lxInfo0.title) lxParts[1] = String(lxInfo0.title).replace(/\s*\^\^\s*/g, ' ');
+						arr[1] = lxParts.join(" ^^ ");
+					}
+					if (arr.length > 0 && lxInfo0.album) {
+						var lxIsBridgeRow = false;
+						try { lxIsBridgeRow = (typeof eoleLxCoverIsBridgeUrl === 'function') && eoleLxCoverIsBridgeUrl(gkc); } catch (eLxB1) { lxIsBridgeRow = false; }
+						if (lxIsBridgeRow) {
+							var lxAlbumName = String(lxInfo0.album).replace(/\s*##\s*/g, ' ').replace(/\s*\^\^\s*/g, ' ').replace(/\r?\n/g, ' ').trim();
+							var lxAlbumArtist = String(lxInfo0.artist || '').replace(/\s*##\s*/g, ' ').replace(/\s*\^\^\s*/g, ' ').replace(/\r?\n/g, ' ').trim();
+							if (lxAlbumName) {
+								var lxGs0 = String(arr[0] || '').split(" ^^ ");
+								while (lxGs0.length < 3) lxGs0.push('');
+								lxGs0[0] = lxAlbumName;
+								if (lxAlbumArtist) lxGs0[1] = lxAlbumArtist;
+								arr[0] = lxGs0.join(" ^^ ");
+							}
+						}
+					}
 				}
 			} catch (eLx4) {   }
             var clsInfo = null;
@@ -2358,7 +2503,9 @@ oBrowser = function(name) {
                             this.groups[g].workIndex = workSeqInAlbum;
                         }
                         var hRows = sgHeaderRowsForGroup(this.groups[g]);
-						if (lxInfo0) {
+						var lxHasAlbumGroup = false;
+						try { lxHasAlbumGroup = !!(lxInfo0 && lxInfo0.album && typeof eoleLxCoverIsBridgeUrl === 'function' && eoleLxCoverIsBridgeUrl(gkc)); } catch (eLxHA) { lxHasAlbumGroup = false; }
+						if (lxInfo0 && !lxHasAlbumGroup) {
 							var lxGs = this.groups[g].groupkeysplit;
 							if (lxGs) {
 								if (lxInfo0.artist) lxGs[0] = String(lxInfo0.artist);
@@ -2529,6 +2676,7 @@ oBrowser = function(name) {
 		!globalProperties.loaded_covers2memory && g_image_cache.resetAll();
 		properties.showHeaderBar && g_filterbox.set_default_text();
         this.list = plman.GetPlaylistItems(g_active_playlist);
+		try { if (properties.autoRowStyle && !sgAutoRowApplying) sgAutoRowMaybeApply(); } catch (eAutoRow0) {   }
 		this.source_idx = g_active_playlist;
         this.init_groups();
 
@@ -3285,7 +3433,7 @@ oBrowser = function(name) {
 													this.groups[g].cover_img.ApplyMask(coverMask);
 													this.groups[g].mask_applied = true;
 												}
-												var Track_row_cover = this.getTrackRowCover(g, TrackCover_w, TrackCover_h);
+												var Track_row_cover = this.getTrackRowCoverFor(this.rows[i], g, TrackCover_w, TrackCover_h);
 												if(Track_row_cover) gr.DrawImage(Track_row_cover, TrackCover_x+8, ay+cover.trackMargin+TrackCover_y, TrackCover_w, TrackCover_h, 0, 0, Track_row_cover.Width, Track_row_cover.Height,0,255);
 												if(!properties.circleMode)
 													gr.FillSolidRect(TrackCover_x+8, ay+cover.trackMargin+TrackCover_y, TrackCover_w, TrackCover_h, colors.playing_cover_overlay);
@@ -3356,7 +3504,7 @@ oBrowser = function(name) {
 													this.groups[g].cover_img.ApplyMask(coverMask);
 													this.groups[g].mask_applied = true;
 												}
-												var Track_row_cover = this.getTrackRowCover(g, TrackCover_w, TrackCover_h);
+												var Track_row_cover = this.getTrackRowCoverFor(this.rows[i], g, TrackCover_w, TrackCover_h);
 												if(Track_row_cover) gr.DrawImage(Track_row_cover, TrackCover_x+8, ay+cover.trackMargin+TrackCover_y, TrackCover_w, TrackCover_h, 0, 0, Track_row_cover.Width, Track_row_cover.Height,0,255);
 												if(!properties.circleMode)
 													gr.DrawRect(TrackCover_x+8, ay+cover.trackMargin+TrackCover_y, TrackCover_w-1, TrackCover_h-1, 1.0, colors.cover_rectline);
@@ -4439,6 +4587,17 @@ oBrowser = function(name) {
             group.cover_img = null;
             group.cover_type = null;
         });
+        if (this.rows && this.rows.length) {
+            this.rows.forEach((row) => {
+                if (!row) return;
+                row.lx_cover_file = '';
+                row.lx_cover_img = null;
+                row.lx_cover_loading = false;
+                row.lx_cover_failed = '';
+                row.lx_fmt_src = null;
+                row.lx_fmt_img = null;
+            });
+        }
 	};
 
 	this.freeMemory = () => {
@@ -4761,7 +4920,12 @@ oBrowser = function(name) {
 			_rowStyle.AppendMenuItem(MF_STRING, 911, "单行");
 			_rowStyle.AppendMenuItem(MF_STRING, 912, "双行");
 			_rowStyle.AppendMenuItem(MF_STRING, 913, "双行带封面");
-			_rowStyle.CheckMenuRadioItem(911, 913, (!properties.doubleRowText) ? 911 : (!properties.doubleRowShowCover) ? 912 : 913);
+			_rowStyle.AppendMenuItem(MF_STRING, 917, "自动");
+			_rowStyle.AppendMenuItem(MF_GRAYED | MF_DISABLED, 918, "流媒体单曲双行带封面，");
+			_rowStyle.AppendMenuItem(MF_GRAYED | MF_DISABLED, 920, "流媒体专辑时单行分组。");
+			var sgRowStyleCurrent = (!properties.doubleRowText) ? 911 : (!properties.doubleRowShowCover) ? 912 : 913;
+			_rowStyle.CheckMenuRadioItem(911, 913, sgRowStyleCurrent);
+			_rowStyle.CheckMenuItem(917, !!properties.autoRowStyle);
 			_rowStyle.AppendTo(_menu,MF_STRING, "行样式");
 
             _menu3.AppendMenuItem(MF_STRING, 300, "启用");
@@ -4985,6 +5149,7 @@ oBrowser = function(name) {
                         brw.repaint();
                         break;
                     case 911:
+                        if (properties.autoRowStyle) setOneProperty("autoRowStyle", false);
                         if(properties.doubleRowText) {
                             setOneProperty("doubleRowText",false);
                             get_metrics();
@@ -4993,6 +5158,7 @@ oBrowser = function(name) {
                         }
                         break;
                     case 912:
+                        if (properties.autoRowStyle) setOneProperty("autoRowStyle", false);
                         if(!properties.doubleRowText || (properties.doubleRowText && properties.doubleRowShowCover)) {
                             setOneProperty("doubleRowText",true);
                             setOneProperty("doubleRowShowCover",false);
@@ -5002,6 +5168,7 @@ oBrowser = function(name) {
                         }
                         break;
                     case 913:
+                        if (properties.autoRowStyle) setOneProperty("autoRowStyle", false);
                         if(!properties.doubleRowText || !properties.doubleRowShowCover) {
                             setOneProperty("doubleRowText",true);
                             setOneProperty("doubleRowShowCover",true);
@@ -5010,6 +5177,10 @@ oBrowser = function(name) {
                             get_images();
                             brw.repaint();
                         }
+                        break;
+                    case 917:
+                        if (!properties.autoRowStyle) setOneProperty("autoRowStyle", true);
+                        sgAutoRowMaybeApply();
                         break;
                     case 914:
                         setOneProperty("drawProgressBar",false);
@@ -5757,13 +5928,17 @@ function pbSchemeColor() {
     var key = "";
     try { key = process_cachekey(metadb); } catch (ePBK) {   }
     if (!key) { try { key = String(metadb.Path || ""); } catch (ePBP) {   } }
+    try { if (typeof fw_accentRevNow === 'function') key += '|ar' + fw_accentRevNow(); } catch (ePBAR) {   }
     if (g_pbScheme.key === key && g_pbScheme.loaded) return g_pbScheme.color;
     if (g_pbScheme.retry && pbNowMs() - g_pbScheme.retry < 2000) return 0;
-    var img = null;
-    try { img = utils.GetAlbumArtV2(metadb, AlbumArtId.front); } catch (ePBA) {   }
-    if (!isImage(img)) { try { img = get_albumArt(metadb); } catch (ePBB) {   } }
-    if (!isImage(img)) { g_pbScheme.retry = pbNowMs(); return 0; }
-    var col = coverSchemeTop(img, properties.darklayout);
+    var col = 0;
+    try { if (typeof fw_accentColor === 'function') col = fw_accentColor(properties.darklayout) >>> 0; } catch (ePBAC) { col = 0; }
+    if (!col) {
+        var img = null;
+        try { img = utils.GetAlbumArtV2(metadb, AlbumArtId.front); } catch (ePBA) {   }
+        if (!isImage(img)) { try { img = get_albumArt(metadb); } catch (ePBB) {   } }
+        if (isImage(img)) col = coverSchemeTop(img, properties.darklayout);
+    }
     if (!col) { g_pbScheme.retry = pbNowMs(); return 0; }
     g_pbScheme.key = key;
     g_pbScheme.color = col;
@@ -6968,6 +7143,32 @@ function on_notify_data(name, info) {
 		try { window.Repaint(); } catch (eSyncRp) {   }
 	}
 	if (lxNotify(name, info)) return;
+	if (name === 'lx_cover_map_file' || name === 'lx_cover_warm') {
+		try {
+			if (typeof eoleLxCoverResetStreamGroups === 'function') eoleLxCoverResetStreamGroups();
+			try { brw.repaint(); } catch (eRp) {   }
+		} catch (eLxCoverMap) {   }
+		return;
+	}
+	if (name === 'lx_cover_ready' || name === 'lx_cover_path') {
+		try { if (typeof fw_coverNotify === 'function') fw_coverNotify(info); } catch (ePBCV) {   }
+		g_pbScheme.key = '';
+		g_pbScheme.loaded = false;
+		g_pbScheme.retry = 0;
+		try { pbApplyScheme(); } catch (ePBPB) {   }
+		try { window.Repaint(); } catch (ePBCR) {   }
+	}
+	if (name === 'fw_accent') {
+		var _pbAccChanged = false;
+		try { if (typeof fw_accentIngest === 'function') _pbAccChanged = fw_accentIngest(info); } catch (ePBAI) { _pbAccChanged = false; }
+		if (_pbAccChanged) {
+			g_pbScheme.key = '';
+			g_pbScheme.loaded = false;
+			g_pbScheme.retry = 0;
+			try { pbApplyScheme(); } catch (ePBPB2) {   }
+			try { window.Repaint(); } catch (ePBAR2) {   }
+		}
+	}
     switch(name) {
 		case "fw_values": try { fw_adopt(info); } catch (eFV) {   } window.Repaint(); break;
 		case "fullscreenWallpaper":

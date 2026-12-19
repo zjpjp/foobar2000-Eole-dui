@@ -87,7 +87,7 @@ var foo_playcount = utils.CheckComponent("foo_playcount", true);
 var timers = [];
 
 var globalProperties = {
-	theme_version: '2.2.6',
+	theme_version: '2.2.7',
     thumbnailWidthMax: window.GetProperty("全局·缩略图最大宽度", 200),
     coverCacheWidthMax: window.GetProperty("全局·封面缓存最大宽度", 400),
 	TextRendering: 4,
@@ -4039,6 +4039,8 @@ const get_albumArt_async = async(metadb, albumIndex, cachekey, need_stub, only_e
 	need_stub = true;
 	only_embed = false;
 	no_load = false;
+	var _isStreamTrack = false;
+	try { var _tt = TrackType(metadb); _isStreamTrack = (_tt === 2 || _tt === 3); } catch (eST) { _isStreamTrack = false; }
     if (!metadb || g_image_cache.loadCounter>2 || window.TotalMemoryUsage>window.MemoryLimit*0.8) {
 		if(g_image_cache.loadCounter>2 && !timers.loadCounterReset){
 			timers.loadCounterReset = setTimeout(function() {
@@ -4057,7 +4059,19 @@ const get_albumArt_async = async(metadb, albumIndex, cachekey, need_stub, only_e
     let result = await utils.GetAlbumArtAsyncV2(0, metadb, AlbumArtId.front, need_stub, only_embed, no_load);
 	try {
 		if(isImage(result.image)) {
-			if(properties.disableCoverCache !== true) save_image_to_cache(result.image, albumIndex, cachekey, metadb);
+			if(properties.disableCoverCache !== true && !_isStreamTrack) save_image_to_cache(result.image, albumIndex, cachekey, metadb);
+			if (_isStreamTrack && typeof brw == "object" && brw && brw.groups && albumIndex >= 0 && brw.groups[albumIndex]) {
+				var _sg = brw.groups[albumIndex];
+				_sg.cover_img = result.image;
+				_sg.load_requested = 2;
+				_sg.cover_type = 1;
+				_sg.cover_img_mask = false;
+				_sg.cover_formated = false;
+				_sg.mask_applied = false;
+				_sg.is_fallback = false;
+				_sg.lx_cover_file = '';
+				if (typeof brw.repaint === 'function') brw.repaint();
+			}
 			if (typeof g_cover == "object") {
 				if(addArgs && addArgs.isplaying) g_cover.setArtwork(result.image,true,false,addArgs.isplaying,metadb,cachekey);
 				else g_cover.setArtwork(result.image,true,false,false,metadb,cachekey);
@@ -4182,6 +4196,279 @@ function imageCacheLruTouch(cache, key, cap) {
 		}
 	} catch (eLru) {   }
 }
+var eoleRadioLogoMapCache = null;
+var eoleRadioLogoMetaCache = Object.create(null);
+var eoleRadioLogoImgCache = Object.create(null);
+var eoleRadioLogoImgOrder = [];
+var eoleRadioTFTitle = null;
+var eoleRadioTFArtist = null;
+var eoleRadioTFFilename = null;
+
+function eoleRadioLogoDir() {
+	var root = '';
+	try { root = String(fb.ProfilePath || '').replace(/[\\\/]+$/, ''); } catch (e0) { root = ''; }
+	return root ? (root + '\\Lxbox\\resources\\radio-logos') : '';
+}
+
+function eoleRadioLogoNorm(s) {
+	s = String(s || '');
+	s = s.replace(/\.(jpe?g|png|webp|bmp|gif)$/i, '');
+	try { s = s.normalize('NFKC'); } catch (e0) {   }
+	s = s.toLowerCase();
+	s = s.replace(/[\s\u3000·•\-_—–#＃:：,，.。!！?？'"“”‘’()（）\[\]【】{}<>&＆\/\\|]/g, '');
+	return s;
+}
+
+function eoleRadioLogoVariants(s) {
+	var base = eoleRadioLogoNorm(s);
+	var out = [];
+	var seen = Object.create(null);
+	function add(v) {
+		if (v && !seen[v]) { seen[v] = true; out.push(v); }
+	}
+	add(base);
+	add(base.replace(/^(cri|cnr|bnr|rthk|rti)/, ''));
+	add(base.replace(/综合|资讯|信息/g, ''));
+	add(base.split('·')[0]);
+	var first = out.slice(0);
+	for (var i = 0; i < first.length; i++) {
+		var y = first[i];
+		for (var k = 0; k < 2; k++) y = y.replace(/(广播|电台|之声|调频|音乐台|交通广播网|广播网)$/, '');
+		add(y);
+		add(y.replace(/^(cri|cnr|bnr|rthk|rti)/, ''));
+	}
+	return out;
+}
+
+function eoleRadioLogoPrefer(a, b) {
+	if (!b) return a;
+	if (!a) return b;
+	var ap = /\.png$/i.test(a);
+	var bp = /\.png$/i.test(b);
+	if (bp && !ap) return b;
+	return a;
+}
+
+function eoleRadioLogoMap() {
+	if (eoleRadioLogoMapCache) return eoleRadioLogoMapCache;
+	var map = { exact: Object.create(null), alias: Object.create(null) };
+	var dir = eoleRadioLogoDir();
+	var files = [];
+	if (dir) {
+		try { files = utils.Glob(dir + '\\*') || []; } catch (e0) { files = []; }
+	}
+	for (var i = 0; i < files.length; i++) {
+		var fp = String(files[i] || '');
+		var bn = fp.replace(/^.*[\\\/]/, '');
+		if (!/\.(jpe?g|png|webp|bmp|gif)$/i.test(bn)) continue;
+		var stem = bn.replace(/\.[^.]+$/, '');
+		var ex = eoleRadioLogoNorm(stem);
+		if (!ex) continue;
+		map.exact[ex] = eoleRadioLogoPrefer(map.exact[ex], fp);
+		var vs = eoleRadioLogoVariants(stem);
+		for (var j = 0; j < vs.length; j++) {
+			if (vs[j] !== ex) map.alias[vs[j]] = eoleRadioLogoPrefer(map.alias[vs[j]], fp);
+		}
+	}
+	eoleRadioLogoMapCache = map;
+	return map;
+}
+
+function eoleRadioLogoLookup(title) {
+	var t = String(title || '').replace(/^\s+|\s+$/g, '');
+	if (!t || /^https?:\/\//i.test(t)) return '';
+	var ex = eoleRadioLogoNorm(t);
+	if (!ex) return '';
+	var map = eoleRadioLogoMap();
+	if (map.exact[ex]) return map.exact[ex];
+	var vs = eoleRadioLogoVariants(t);
+	for (var i = 0; i < vs.length; i++) {
+		var v = vs[i];
+		if (map.exact[v]) return map.exact[v];
+		if (map.alias[v]) return map.alias[v];
+	}
+	return '';
+}
+
+function eoleRadioLogoTitle(metadb) {
+	var t = '';
+	try {
+		if (!eoleRadioTFTitle) eoleRadioTFTitle = fb.TitleFormat('%title%');
+		t = String(eoleRadioTFTitle.EvalWithMetadb(metadb) || '');
+	} catch (e0) { t = ''; }
+	if (!t || /^https?:\/\//i.test(t)) {
+		try {
+			if (!eoleRadioTFArtist) eoleRadioTFArtist = fb.TitleFormat('%artist%');
+			var ar = String(eoleRadioTFArtist.EvalWithMetadb(metadb) || '');
+			if (ar && !/^https?:\/\//i.test(ar)) t = ar;
+		} catch (e1) {   }
+	}
+	if (!t || /^https?:\/\//i.test(t)) {
+		try {
+			if (!eoleRadioTFFilename) eoleRadioTFFilename = fb.TitleFormat('%filename%');
+			t = String(eoleRadioTFFilename.EvalWithMetadb(metadb) || '').replace(/\.(m3u8?|pls|aac|mp3)$/i, '');
+		} catch (e2) { t = ''; }
+	}
+	return String(t || '').replace(/^\s+|\s+$/g, '');
+}
+
+function eoleRadioLogoFile(metadb) {
+	if (!metadb) return '';
+	var rp = '';
+	try { rp = String(metadb.RawPath || ''); } catch (e0) { rp = ''; }
+	if (rp && Object.prototype.hasOwnProperty.call(eoleRadioLogoMetaCache, rp)) {
+		return eoleRadioLogoMetaCache[rp];
+	}
+	var file = eoleRadioLogoLookup(eoleRadioLogoTitle(metadb));
+	if (rp) eoleRadioLogoMetaCache[rp] = file;
+	return file;
+}
+
+function eoleRadioLogoImage(metadb) {
+	var file = eoleRadioLogoFile(metadb);
+	if (!file) return null;
+	var key = file.toLowerCase();
+	var cached = eoleRadioLogoImgCache[key];
+	if (cached) return cached;
+	var img = null;
+	try { img = gdi.Image(file); } catch (e0) { img = null; }
+	if (!img) return null;
+	eoleRadioLogoImgCache[key] = img;
+	eoleRadioLogoImgOrder.push(key);
+	while (eoleRadioLogoImgOrder.length > 96) {
+		var dead = eoleRadioLogoImgOrder.shift();
+		if (dead !== key) {
+			try { delete eoleRadioLogoImgCache[dead]; } catch (e1) {   }
+		}
+	}
+	return img;
+}
+
+
+var EOLE_LX_COVER_MAP = null;
+var EOLE_LX_COVER_MAP_PATH = '';
+
+function eoleLxCoverDefaultMapPath() {
+	try {
+		var root = String(fb.ProfilePath || '');
+		if (!root) return '';
+		root = root.replace(/[\\\/]+$/, '');
+		return root + '\\Lxbox\\cache\\covers\\map.json';
+	} catch (e) { return ''; }
+}
+
+function eoleLxCoverFileExists(p) {
+	try {
+		if (!p) return false;
+		if (typeof g_files !== 'undefined' && g_files && g_files.FileExists(p)) return true;
+		if (typeof utils !== 'undefined' && utils && typeof utils.FileExists === 'function' && utils.FileExists(p)) return true;
+	} catch (e) {   }
+	return false;
+}
+
+function eoleLxCoverIsBridgeUrl(raw) {
+	return /\/lx\/play\/[^?]+/i.test(String(raw || ''));
+}
+
+function eoleLxCoverMapLoad() {
+	var p = EOLE_LX_COVER_MAP_PATH || eoleLxCoverDefaultMapPath();
+	var m = {};
+	try {
+		if (p && eoleLxCoverFileExists(p)) {
+			var txt = String(utils.ReadTextFile(p, 65001) || '');
+			if (txt) {
+				txt = txt.replace(/^\uFEFF/, '');
+				var j = JSON.parse(txt);
+				if (j && typeof j === 'object') {
+					for (var k in j) {
+						if (Object.prototype.hasOwnProperty.call(j, k)) m[k] = j[k];
+					}
+				}
+			}
+		}
+	} catch (e) { m = {}; }
+	EOLE_LX_COVER_MAP_PATH = p;
+	EOLE_LX_COVER_MAP = m;
+	return m;
+}
+
+function eoleLxCoverReload(mapFile) {
+	if (typeof mapFile === 'string' && mapFile) EOLE_LX_COVER_MAP_PATH = mapFile;
+	EOLE_LX_COVER_MAP = null;
+	return eoleLxCoverMapLoad();
+}
+
+function eoleLxCoverLookup(metadb) {
+	if (!metadb) return '';
+	var raw = '';
+	try { raw = String(metadb.RawPath || metadb.Path || ''); } catch (e) { raw = ''; }
+	if (!eoleLxCoverIsBridgeUrl(raw)) return '';
+	var map = EOLE_LX_COVER_MAP || eoleLxCoverMapLoad();
+	if (!map) return '';
+	var low = raw.toLowerCase();
+	var f = map[low] || '';
+	if (!f) {
+		var mm = /\/lx\/play\/([^?]+)/i.exec(raw);
+		if (mm) {
+			var k = mm[1];
+			try { k = decodeURIComponent(k); } catch (e2) {   }
+			f = map['@' + k.toLowerCase()] || '';
+		}
+	}
+	if (f && typeof f === 'string' && eoleLxCoverFileExists(f)) return f;
+	return '';
+}
+
+function eoleLxCoverResetStreamGroups() {
+	try {
+		if (typeof brw !== 'object' || !brw || !brw.groups || !brw.groups.length) return false;
+		var changed = false;
+		for (var i = 0; i < brw.groups.length; i++) {
+			var grp = brw.groups[i];
+			if (!grp || !grp.metadb) continue;
+			var raw = '';
+			try { raw = String(grp.metadb.RawPath || grp.metadb.Path || ''); } catch (eG) { raw = ''; }
+			if (!eoleLxCoverIsBridgeUrl(raw)) continue;
+			var f = eoleLxCoverLookup(grp.metadb);
+			if (!f) continue;
+			if (grp.cover_type === 1 && grp.lx_cover_file === f && isImage(grp.cover_img)) continue;
+			grp.tid = -1;
+			grp.load_requested = 0;
+			grp.cover_type = null;
+			grp.cover_img = null;
+			grp.cover_img_mask = false;
+			grp.cover_formated = false;
+			grp.mask_applied = false;
+			grp.save_requested = false;
+			grp.is_fallback = false;
+			grp.lx_cover_file = '';
+			changed = true;
+		}
+		if (brw.rows && brw.rows.length) {
+			for (var ri = 0; ri < brw.rows.length; ri++) {
+				var row = brw.rows[ri];
+				if (!row || !row.metadb) continue;
+				var rraw = '';
+				try { rraw = String(row.metadb.RawPath || row.metadb.Path || ''); } catch (eR) { rraw = ''; }
+				if (!eoleLxCoverIsBridgeUrl(rraw)) continue;
+				var rf = eoleLxCoverLookup(row.metadb);
+				if (!rf) continue;
+				if (row.lx_cover_file === rf && (row.lx_cover_loading || isImage(row.lx_cover_img))) continue;
+				if (row.lx_cover_file || row.lx_cover_img || row.lx_cover_loading || row.lx_cover_failed) {
+					row.lx_cover_file = '';
+					row.lx_cover_img = null;
+					row.lx_cover_loading = false;
+					row.lx_cover_failed = '';
+					row.lx_fmt_src = null;
+					row.lx_fmt_img = null;
+					changed = true;
+				}
+			}
+		}
+		return changed;
+	} catch (e) { return false; }
+}
+
 oImageCache = function () {
     this.cachelist = Array();
 	this.loadCounter = 0;
@@ -4232,6 +4519,38 @@ oImageCache = function () {
 			brw.repaint();
 		}
 	};
+    this.load_lx_cover_async = async function (albumIndex, filename) {
+        var grp = brw.groups[albumIndex];
+        if (!grp) return;
+        var img = null;
+        try { img = await gdi.LoadImageAsyncV2(window.ID, filename); } catch (e) { img = null; }
+        if (!isImage(img)) { try { img = load_image_from_cache_direct(filename); } catch (e2) { img = null; } }
+        if (brw.groups[albumIndex] !== grp) return;
+        if (!isImage(img)) {
+            grp.load_requested = 2;
+            grp.cover_img = get_fallbackCover(grp.metadb, grp.tracktype);
+            grp.cover_type = null;
+            grp.cover_img_mask = false;
+            grp.cover_formated = false;
+            grp.is_fallback = true;
+            grp.lx_cover_file = '';
+            if (typeof brw.repaint === 'function') brw.repaint();
+            return;
+        }
+        try {
+            if (window.MemoryLimit > 0 && window.TotalMemoryUsage > window.MemoryLimit * 0.8 && typeof freeCacheMemory === 'function') freeCacheMemory();
+        } catch (eMem) {   }
+        grp.lx_cover_file = filename;
+        grp.load_requested = 2;
+        grp.cover_type = 1;
+        grp.cover_img = img;
+        grp.cover_img_mask = false;
+        grp.cover_formated = false;
+        grp.mask_applied = false;
+        grp.is_fallback = false;
+        grp.save_requested = false;
+        if (typeof brw.repaint === 'function') brw.repaint();
+    };
     this.hit = function (metadb, albumIndex, direct_return, cachekey, artist_name, async_ok) {
 		if(albumIndex == null || typeof albumIndex !== 'number' || !brw.groups[albumIndex]) {
 			return (typeof cachekey !== 'undefined') ? this.cachelist[cachekey] : undefined;
@@ -4239,8 +4558,41 @@ oImageCache = function () {
 		var cachekey = typeof cachekey !== 'undefined' ? cachekey : brw.groups[albumIndex].cachekey;
 		var artist_name = typeof artist_name !== 'undefined' ? artist_name : '';
 		var img = this.cachelist[cachekey];
+		var isStreamTrack = false;
+		var isLxBridgeStream = false;
+		try {
+			var _ttHit = TrackType(metadb);
+			isStreamTrack = (_ttHit === 2 || _ttHit === 3);
+			isLxBridgeStream = eoleLxCoverIsBridgeUrl(metadb.RawPath);
+		} catch (eStreamHit) {   }
+		try {
+			var radioGrp = brw.groups[albumIndex];
+			if (radioGrp && radioGrp.tracktype == 3 && metadb && typeof eoleRadioLogoImage === 'function') {
+				var radioLogo = eoleRadioLogoImage(metadb);
+				if (isImage(radioLogo)) {
+					this.cachelist[cachekey] = radioLogo;
+					imageCacheLruTouch(this, cachekey);
+					radioGrp.load_requested = 2;
+					return radioLogo;
+				}
+			}
+		} catch (eRadioLogoHit) {   }
+		if (isLxBridgeStream) {
+			var lxCoverFile = eoleLxCoverLookup(metadb);
+			if (lxCoverFile) {
+				var lxGrp = brw.groups[albumIndex];
+				if (lxGrp && lxGrp.load_requested != 1 &&
+					!(lxGrp.cover_type === 1 && lxGrp.lx_cover_file === lxCoverFile && isImage(lxGrp.cover_img))) {
+					lxGrp.load_requested = 1;
+					lxGrp.lx_cover_file = '';
+					this.load_lx_cover_async(albumIndex, lxCoverFile);
+				}
+				brw.groups[albumIndex].cover_filename = '';
+				return "loading";
+			}
+		}
         if (typeof img == "undefined" || img==null) {
-			if(globalProperties.enableDiskCache && albumIndex>-1) brw.groups[albumIndex].cover_filename = check_cache(metadb, albumIndex, cachekey);
+			if(globalProperties.enableDiskCache && albumIndex>-1 && !isStreamTrack) brw.groups[albumIndex].cover_filename = check_cache(metadb, albumIndex, cachekey);
 			if(brw.groups[albumIndex].cover_filename && brw.groups[albumIndex].load_requested == 0) {
 					brw.groups[albumIndex].save_requested=true;
 					if(!isScrolling && !async_ok){
@@ -4263,7 +4615,7 @@ oImageCache = function () {
 						brw.groups[albumIndex].load_requested = 2;
 					}
 			} else {
-				if(artist_name!=''){
+				if(!isStreamTrack && artist_name!=''){
 					var artist_name_raw = artist_name;
 					var artist_name = artist_name.sanitise();
 					var filepath = '';
@@ -4304,7 +4656,7 @@ oImageCache = function () {
 				} else {
 					img = utils.GetAlbumArtV2(metadb, 0, false);
 					if(img) {
-						if(!timers.saveCover && globalProperties.enableDiskCache) {
+						if(!timers.saveCover && globalProperties.enableDiskCache && !isStreamTrack) {
 							save_image_to_cache(img, 0,cachekey, metadb);
 							timers.saveCover = setTimeout(function() {
 								clearTimeout(timers.saveCover);
@@ -4331,9 +4683,15 @@ oImageCache = function () {
         var ch = cw;
         var img = null;
         var cover_type = null;
+        var grp = brw.groups[albumId];
+        if(!grp) return null;
+        if(grp.tracktype == 3 && !isImage(image) && metadb && typeof eoleRadioLogoImage === 'function') {
+            var radioLogo = eoleRadioLogoImage(metadb);
+            if(isImage(radioLogo)) image = radioLogo;
+        }
 
         if(!isImage(image)) {
-            if(brw.groups[albumId].tracktype != 3) {
+            if(grp.tracktype != 3) {
                 cover_type = 0;
             } else {
                 cover_type = 3;
@@ -4353,18 +4711,19 @@ oImageCache = function () {
                 var pw = cw;
                 var ph = ch;
             };
-            if(brw.groups[albumId].tracktype != 3) {
+            if(grp.tracktype != 3) {
                 if(metadb) {
                     img = FormatCover(image, pw, ph, false);
                     cover_type = 1;
                 };
             } else {
-                cover_type = 3;
+                img = image;
+                cover_type = 1;
             };
 
         };
 
-        brw.groups[albumId].cover_type = cover_type;
+        grp.cover_type = cover_type;
         return img;
     };
 };
@@ -5622,6 +5981,12 @@ function lxNotify(name, info) {
 		case "lx_now_clear":
 			lxApplyNow(null);
 			return true;
+		case "lx_cover_map_file":
+			try { eoleLxCoverReload((typeof info === 'string' && info) ? info : ''); } catch (eMapF) {   }
+			return false;
+		case "lx_cover_warm":
+			try { eoleLxCoverReload(''); } catch (eMapW) {   }
+			return false;
 	}
 	return false;
 }
@@ -5742,6 +6107,148 @@ function eoleSetting(prefix, fallback) {
 
 var g_fwExtCover = "";
 
+// ---- cover accent: single scheme source + cross-panel broadcast ----
+// Derived state only; intentionally NOT added to fw_propsSnapshot/fw_values.
+// Panels read fw_accentColor(dark); the panel that receives the downloaded
+// cover computes and broadcasts "fw_accent" so late/closed-loop panels refresh.
+var g_fw_accentMemo = { path: "", ext: "", dark: null, col: 0, ok: 0 };
+var g_fw_accentRemote = { path: "", dark: null, col: 0 };
+var g_fw_accentRev = 0;
+var g_fw_accentBcastSig = "";
+var g_fw_accentBcastTimer = 0;
+
+function fw_accentPathOf(h) {
+    try { h = h || fb.GetNowPlaying(); return h ? String(h.Path || "") : ""; } catch (eP) { return ""; }
+}
+
+function fw_accentRevNow() { return g_fw_accentRev; }
+
+function fw_accentImage(np) {
+    try { if (!np) np = fb.GetNowPlaying(); } catch (e0) { np = null; }
+    var path = fw_accentPathOf(np);
+    var stream = /^https?:\/\//i.test(path);
+    // Streamed tracks carry no embedded art: prefer the downloaded cover file pushed by Lxbox.
+    if (stream && g_fwExtCover) {
+        try {
+            var sim = gdi.Image(g_fwExtCover);
+            if (isImage(sim) && sim.Width > 1 && sim.Height > 1) return sim;
+        } catch (e1) { }
+    }
+    try {
+        var cov = fw_coverArt(np);
+        if (isImage(cov) && cov.Width > 1 && cov.Height > 1) return cov;
+    } catch (e2) { }
+    if (g_fwExtCover) {
+        try {
+            var eim = gdi.Image(g_fwExtCover);
+            if (isImage(eim) && eim.Width > 1 && eim.Height > 1) return eim;
+        } catch (e3) { }
+    }
+    return null;
+}
+
+function fw_accentCompute(dark) {
+    var path = fw_accentPathOf();
+    var d = !!dark;
+    var col = 0;
+    try {
+        var img = fw_accentImage(null);
+        if (isImage(img)) col = (coverSchemeTop(img, d) >>> 0);
+    } catch (eC) { col = 0; }
+    return { path: path, dark: d ? 1 : 0, col: col };
+}
+
+function fw_accentColor(dark) {
+    var d = !!dark;
+    var path = fw_accentPathOf();
+    if (!path) return 0;
+    if (g_fw_accentRemote.col &&
+        g_fw_accentRemote.path === path &&
+        g_fw_accentRemote.dark === (d ? 1 : 0)) {
+        return g_fw_accentRemote.col >>> 0;
+    }
+    if (g_fw_accentMemo.ok && g_fw_accentMemo.col &&
+        g_fw_accentMemo.path === path &&
+        g_fw_accentMemo.ext === g_fwExtCover &&
+        g_fw_accentMemo.dark === d) {
+        return g_fw_accentMemo.col >>> 0;
+    }
+    var r = fw_accentCompute(d);
+    if (r.col) {
+        g_fw_accentMemo = { path: path, ext: g_fwExtCover, dark: d, col: r.col, ok: 1 };
+    }
+    return r.col >>> 0;
+}
+
+function fw_accentInvalidate() {
+    g_fw_accentMemo.ok = 0;
+    g_fw_accentMemo.col = 0;
+    g_fw_accentRev++;
+}
+
+function fw_accentBroadcast(delayMs) {
+    try {
+        if (g_fw_accentBcastTimer) {
+            try { clearTimeout(g_fw_accentBcastTimer); } catch (eT) { }
+        }
+        g_fw_accentBcastTimer = setTimeout(function () {
+            g_fw_accentBcastTimer = 0;
+            try {
+                var r = fw_accentCompute(!!fw_isDark());
+                if (!r.path || !r.col) return;
+                var sig = r.path + "|" + r.dark + "|" + r.col;
+                if (sig === g_fw_accentBcastSig) return;
+                g_fw_accentBcastSig = sig;
+                g_fw_accentRemote = { path: r.path, dark: r.dark, col: r.col };
+                window.NotifyOthers("fw_accent", JSON.stringify({
+                    v: 1, path: r.path, dark: r.dark, col: r.col
+                }));
+            } catch (eB) { }
+        }, delayMs || 0);
+    } catch (eS) { }
+}
+
+function fw_accentIngest(info) {
+    var o = null;
+    try { o = (typeof info === "string") ? JSON.parse(info) : info; } catch (eP) { o = null; }
+    if (!o || !o.path || !o.col) return false;
+    var cur = fw_accentPathOf();
+    if (cur && String(cur).toLowerCase() !== String(o.path).toLowerCase()) return false;
+    var dk = o.dark ? 1 : 0;
+    var col = Number(o.col) >>> 0;
+    if (g_fw_accentRemote.path === String(o.path) &&
+        g_fw_accentRemote.dark === dk &&
+        g_fw_accentRemote.col === col) {
+        return false;
+    }
+    g_fw_accentRemote = { path: String(o.path), dark: dk, col: col };
+    fw_accentInvalidate();
+    return true;
+}
+
+// Shared handler for lx_cover_ready / lx_cover_path. Returns true when the
+// pushed path belongs to the current track and was stored.
+function fw_coverNotify(info) {
+    try {
+        if (info && typeof info === "object" && info.url) {
+            var curH = null;
+            try { curH = fb.GetNowPlaying(); } catch (eH) { curH = null; }
+            var curP = curH ? String(curH.Path || "") : "";
+            if (curP && curP.toLowerCase() !== String(info.url).toLowerCase()) return false;
+        }
+        var p = (typeof info === "string") ? info : ((info && info.path) || "");
+        if (!p) return false;
+        g_fwExtCover = String(p);
+        try { if (typeof fw_artInvalidate === "function") fw_artInvalidate(); } catch (eI) { }
+        fw_accentInvalidate();
+        // The notification is emitted after the file is fully written; a short
+        // delay also covers transient read locks while the cover is attached.
+        fw_accentBroadcast(60);
+        return true;
+    } catch (eCv) { return false; }
+}
+
+
 var FW_NATIVE_SURFACE_PANELS = {
     MilkDrop: 1,
     video: 1,
@@ -5791,21 +6298,20 @@ function fw_onNotify(name, info) {
         return true;
     }
     if (name === 'lx_cover_ready' || name === 'lx_cover_path') {
-        try {
-            if (info && typeof info === 'object' && info.url) {
-                var curH = null;
-                try { curH = fb.GetNowPlaying(); } catch (eCurH) { curH = null; }
-                var curP = curH ? String(curH.Path || '') : '';
-                if (curP && curP.toLowerCase() !== String(info.url).toLowerCase()) return true;
-            }
-            var p = (typeof info === 'string') ? info : ((info && info.path) || '');
-            if (p) {
-                g_fwExtCover = String(p);
-                try { if (typeof fw_artInvalidate === 'function') fw_artInvalidate(); } catch (eI2) {   }
-                if (typeof wallQueue === 'function') wallQueue(60, true);
-                try { window.Repaint(); } catch (eLxR) {   }
-            }
-        } catch (eLx) {   }
+        var coverAccepted = false;
+        try { coverAccepted = fw_coverNotify(info); } catch (eLxCv) { coverAccepted = false; }
+        if (coverAccepted) {
+            try { if (typeof wallQueue === 'function') wallQueue(60, true); } catch (eWQ) {   }
+            try { window.Repaint(); } catch (eLxR) {   }
+        }
+        return true;
+    }
+    if (name === 'fw_accent') {
+        var accentChanged = false;
+        try { accentChanged = fw_accentIngest(info); } catch (eAI) { accentChanged = false; }
+        if (accentChanged) {
+            try { window.Repaint(); } catch (eAR) {   }
+        }
         return true;
     }
     if (name === 'fullscreenWallpaper') {

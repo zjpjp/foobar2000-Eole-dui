@@ -665,15 +665,21 @@ function lpCoverAccentColor() {
 	try { meta = fb.GetNowPlaying(); } catch (e0) { meta = null; }
 	var key = 'none';
 	try { key = meta ? (String(meta.Path || '') + '|' + String(meta.RawPath || '') + '|' + String(meta.SubSong || 0)) : 'none'; } catch (e1) { key = 'none'; }
+	try { if (typeof fw_accentRevNow === 'function') key += '|ar' + fw_accentRevNow(); } catch (eAr) {   }
 	var dark = !!lpP.darklayout;
 	if (g_accent_cache.key === key && g_accent_cache.dark === dark && g_accent_cache.col) return g_accent_cache.col;
 	var col = 0;
 	try {
-		if (meta && typeof coverSchemeTop === 'function' && typeof utils.GetAlbumArtV2 === 'function') {
-			var img = utils.GetAlbumArtV2(meta, AlbumArtId.front);
-			if (img) col = coverSchemeTop(img, dark) >>> 0;
-		}
-	} catch (e2) { col = 0; }
+		if (typeof fw_accentColor === 'function') col = fw_accentColor(dark) >>> 0;
+	} catch (eAc) { col = 0; }
+	if (!col) {
+		try {
+			if (meta && typeof coverSchemeTop === 'function' && typeof utils.GetAlbumArtV2 === 'function') {
+				var img = utils.GetAlbumArtV2(meta, AlbumArtId.front);
+				if (img) col = coverSchemeTop(img, dark) >>> 0;
+			}
+		} catch (e2) { col = 0; }
+	}
 	if (!col) col = (colors && colors.highlight) ? colors.highlight : 0xffffaf32;
 	g_accent_cache = { key: key, dark: dark, col: col };
 	return col;
@@ -2827,7 +2833,7 @@ function lpLyricMenu(x, y) {
 	m.AppendMenuItem(LP_MF_STRING, 2034, '减小行距');
 	m.AppendMenuSeparator();
 	m.AppendMenuItem(LP_MF_STRING, 2041, '重新读取歌词');
-	m.AppendMenuItem(LP_MF_STRING, 2042, 'ESLyric 搜索歌词…');
+	m.AppendMenuItem(LP_MF_STRING, 2042, 'ESLyric搜索…');
 	m.AppendMenuItem(LP_MF_STRING, 2051, (lpP.demo ? '关闭' : '开启') + '无歌词演示');
 
 	var cmd = m.TrackPopupMenu(x, y);

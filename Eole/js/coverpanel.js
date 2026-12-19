@@ -1015,8 +1015,6 @@ function on_mouse_rbtn_up(x, y) {
   let now_playing_track;
 
 	main_menu.AppendMenuItem(MF_STRING, 35, "设置...");
-	main_menu.AppendMenuItem(MF_STRING, 36, "圆角封面");
-	main_menu.CheckMenuItem(36, !!properties.roundedCover);
 
 	if(fb.IsPlaying){
 		now_playing_track = fb.GetNowPlaying();
@@ -1156,11 +1154,6 @@ function on_mouse_rbtn_up(x, y) {
       case 35:
         draw_settings_menu(x,y);
         break;
-      case 36:
-        properties.roundedCover = !properties.roundedCover;
-        window.SetProperty("封面·圆角封面", properties.roundedCover);
-        window.Repaint();
-        break;
       case 200:
         runContextCommand("属性", fb.GetNowPlaying());
       break;
@@ -1201,6 +1194,8 @@ function draw_settings_menu(x,y) {
 
   _menu.AppendMenuItem(MF_STRING, 2, "显示当前播放封面");
   _menu.CheckMenuItem(2, (layout_state.isEqual(0)?coverpanel_state_big.isActive():coverpanel_state_mini.isActive()));
+  _menu.AppendMenuItem(MF_STRING, 9, "圆角封面");
+  _menu.CheckMenuItem(9, !!properties.roundedCover);
 
   idx = _menu.TrackPopupMenu(x,y,0x0020);
 
@@ -1234,6 +1229,11 @@ function draw_settings_menu(x,y) {
     window.SetProperty("显示可视化", properties.showVisualization);
     resetAnimation();
     calculate_visu_margin_left();
+    window.Repaint();
+    break;
+  case 9:
+    properties.roundedCover = !properties.roundedCover;
+    window.SetProperty("封面·圆角封面", properties.roundedCover);
     window.Repaint();
     break;
   default:

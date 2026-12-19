@@ -1553,8 +1553,6 @@ function on_mouse_rbtn_up(x, y){
 		quickSearchMenu.AppendTo(main_menu, MF_STRING, "快速搜索...");
 	}
 	main_menu.AppendMenuItem(MF_STRING, 9, "显示正在播放");
-	main_menu.AppendMenuItem(MF_STRING, 36, "显示频谱");
-	main_menu.CheckMenuItem(36, properties.showSpectrum);
 	main_menu.AppendMenuItem(MF_STRING, 2, "属性");
 	if(utils.IsKeyPressed(VK_SHIFT)) {
 		main_menu.AppendMenuItem(MF_STRING, 100, "属性 ");
@@ -1605,14 +1603,6 @@ function on_mouse_rbtn_up(x, y){
 			break;
 		case (idx == 35):
 			draw_settings_menu(x,y);
-			break;
-		case (idx == 36):
-			properties.showSpectrum = !properties.showSpectrum;
-			window.SetProperty("显示·曲目信息频谱", properties.showSpectrum);
-			if(properties.showSpectrum && fb.IsPlaying && !fb.IsPaused) tiSpecStart();
-			else tiSpecStop();
-			on_size(window.Width,window.Height);
-			window.Repaint();
 			break;
 		default:
 			return true;

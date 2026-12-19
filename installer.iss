@@ -1,11 +1,11 @@
 ; ============================================================
-; Eole & Lxbox —— Inno Setup 安装脚本（x64 / x86 宿主自适应）
+; Eole.Lxbox —— Inno Setup 安装脚本（x64 / x86 宿主自适应）
 ; 安装模式用一个勾选项切换（勾与不勾天然互斥）：
 ;   勾选 → 标准安装：配置写入 %APPDATA%\foobar2000-v2（程序目录下没有 profile）；主题放 %APPDATA%\foobar2000-v2\themes
 ;   不勾 → 便携安装：配置写入 <foobar2000 目录>\profile；主题放 <同目录>\themes
 ; 组件与 payload 按所选目录里 foobar2000.exe 的位数自动二选一。
 ; ============================================================
-#define MyAppName "Eole & Lxbox"
+#define MyAppName "Eole.Lxbox"
 #define MyAppVersion "V2.2.6"
 #define MyAppPublisher "zjpjp"
 #define MyAppURL "https://github.com/zjpjp/foobar2000-Eole-dui"
@@ -15,9 +15,9 @@
 
 [Setup]
 AppId={{8E1F4A52-6B0D-4E6E-9A3B-E01E00000001}
-AppName=Eole & Lxbox
+AppName=Eole.Lxbox
 AppVersion=V2.2.6
-AppVerName=Eole & Lxbox V2.2.6
+AppVerName=Eole.Lxbox V2.2.6
 AppPublisher=zjpjp（qq 414901338）
 AppCopyright=(C) 2020-2026 Ottodix & zjpjp (x64/x86)
 AppPublisherURL=https://github.com/zjpjp/foobar2000-Eole-dui
@@ -29,7 +29,7 @@ AppendDefaultDirName=no
 DirExistsWarning=no
 DisableProgramGroupPage=yes
 OutputDir=release
-OutputBaseFilename=Eole & Lxbox_setup
+OutputBaseFilename=Eole.Lxbox_setup
 SetupIconFile={#Src}\assets\setup.ico
 Compression=lzma2/max
 SolidCompression=yes

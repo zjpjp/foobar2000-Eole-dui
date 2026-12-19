@@ -207,7 +207,7 @@ var g_right_glyph_ok = false;
 try { g_right_glyph_ok = !!utils.CheckFont('Segoe Fluent Icons'); } catch(eRG) { g_right_glyph_ok = false; }
 var RIGHT_GLYPHS = {
 	equalizer: '\uE9D2',
-	device: '\uE17C',
+	device: '\uF4C3',
 	open: '\uE838',
 	desktopLyric: '\uE775',
 	playRandom: '\uEA69',
@@ -471,11 +471,16 @@ function ctlSliderSchemeColor() {
 	var key = "";
 	try { key = process_cachekey(metadb); } catch (eK) {   }
 	if (!key) { try { key = String(metadb.Path || ""); } catch (eP) {   } }
+	try { if (typeof fw_accentRevNow === 'function') key += '|ar' + fw_accentRevNow(); } catch (eAR) {   }
 	if (g_sliderScheme.key === key && g_sliderScheme.loaded) return g_sliderScheme.color;
-	var img = null;
-	try { img = utils.GetAlbumArtV2(metadb, AlbumArtId.front); } catch (eA) {   }
-	if (!isImage(img)) { try { img = get_albumArt(metadb); } catch (eB) {   } }
-	var col = isImage(img) ? ctlCoverSchemeTop(img, properties.darklayout) : 0;
+	var col = 0;
+	try { if (typeof fw_accentColor === 'function') col = fw_accentColor(properties.darklayout) >>> 0; } catch (eAC) { col = 0; }
+	if (!col) {
+		var img = null;
+		try { img = utils.GetAlbumArtV2(metadb, AlbumArtId.front); } catch (eA) {   }
+		if (!isImage(img)) { try { img = get_albumArt(metadb); } catch (eB) {   } }
+		if (isImage(img)) col = ctlCoverSchemeTop(img, properties.darklayout);
+	}
 	g_sliderScheme.key = key;
 	g_sliderScheme.color = col;
 	g_sliderScheme.loaded = true;
@@ -1625,6 +1630,21 @@ function on_notify_data(name, info) {
 		} catch (eSyncCT) {   }
 	}
 	if (lxNotify(name, info)) return;
+	if (name === 'lx_cover_ready' || name === 'lx_cover_path') {
+		try { if (typeof fw_coverNotify === 'function') fw_coverNotify(info); } catch (eCV) {   }
+		g_sliderScheme.key = '';
+		g_sliderScheme.loaded = false;
+		try { window.Repaint(); } catch (eCR) {   }
+	}
+	if (name === 'fw_accent') {
+		var _acChanged = false;
+		try { if (typeof fw_accentIngest === 'function') _acChanged = fw_accentIngest(info); } catch (eAI) { _acChanged = false; }
+		if (_acChanged) {
+			g_sliderScheme.key = '';
+			g_sliderScheme.loaded = false;
+			try { window.Repaint(); } catch (eAR) {   }
+		}
+	}
     switch(name) {
 		case "fw_values": try { fw_adopt(info); } catch (eFV) {   } window.Repaint(); break;
 		case "fullscreenWallpaper":

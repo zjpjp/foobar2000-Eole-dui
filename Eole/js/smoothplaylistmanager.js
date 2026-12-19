@@ -1323,10 +1323,11 @@ oBrowser = function(name) {
 
 							if(fb.IsPlaying && (this.rows[i].idx == plman.PlayingPlaylist || (this.rows[i].idx == properties.filtred_playlist_idx && properties.filtred_playlist_idx>-1 && plman.PlayingPlaylist==this.filter_results)) && this.rows[i].idx>=0) {
                                 var font = g_font.boldplus1;
+								var _npFrame = Math.abs(Math.floor(g_seconds || 0)) % 3;
 								if(is_active && properties.emphasisOnActive)
-									var playlist_icon = (g_seconds%2==0)?images_inverse.now_playing_0:images_inverse.now_playing_1;
+									var playlist_icon = _npFrame === 0 ? images_inverse.now_playing_0 : (_npFrame === 1 ? images_inverse.now_playing_1 : images_inverse.now_playing_2);
 								else
-									var playlist_icon = (g_seconds%2==0)?images.now_playing_0:images.now_playing_1;
+									var playlist_icon = _npFrame === 0 ? images.now_playing_0 : (_npFrame === 1 ? images.now_playing_1 : images.now_playing_2);
 								icon_x = ax+this.paddingLeft+1;
 								icon_y = ay+Math.round(ah/2-playlist_icon.Height/2)-2;
 								icon_w = playlist_icon.Width;
@@ -2665,8 +2666,9 @@ function get_images() {
         for(var pmKey in PM_ICON_GLYPHS) {
             images_array[pmKey] = pmIcon(PM_ICON_GLYPHS[pmKey]);
         }
-        images_array.now_playing_1 = pmIcon(0xE8A4);
-        images_array.now_playing_0 = images_array.now_playing_1;
+        images_array.now_playing_0 = pmIcon(0xED31);
+        images_array.now_playing_1 = pmIcon(0xED32);
+        images_array.now_playing_2 = pmIcon(0xED33);
 		return images_array;
 	};
 

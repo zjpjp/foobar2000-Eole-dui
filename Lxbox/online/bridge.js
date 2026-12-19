@@ -21,6 +21,9 @@ function log(level, msg) {
   if (level === 'err') console.error(line)
 }
 
+let cookieLogin = null
+try { cookieLogin = require('./cookie-login.js')({ log: log }) } catch (eCL0) { log('err', '登录模块加载失败：' + ((eCL0 && eCL0.message) || eCL0)) }
+
 let activeSourceName = ''
 const realProcessExit = process.exit.bind(process)
 let bridgeExiting = false
@@ -84,6 +87,7 @@ function httpRequest(url, opt, cb) {
   try {
     const mod = url.startsWith('https') ? https : http
     const headers = Object.assign({}, opt.headers || {})
+    addCookieHeader(url, headers)
     let body = null
     if (opt.body != null) body = Buffer.isBuffer(opt.body) ? opt.body
       : (typeof opt.body === 'string' ? opt.body : JSON.stringify(opt.body))
@@ -136,6 +140,60 @@ try { if (!globalThis.navigator) globalThis.navigator = { userAgent: 'lx-bridge'
 
 
 const runtimes = []
+let COOKIE_MAP = {}
+function cookieSourceForUrl(url) {
+  try {
+    const host = new URL(url).hostname.toLowerCase().replace(/\.$/, '')
+    const defs = [
+      ['wy', ['163.com']],
+      ['tx', ['qq.com']],
+      ['kg', ['kugou.com']],
+      ['kw', ['kuwo.cn']],
+      ['mg', ['migu.cn']],
+      ['qs', ['qishui.com', 'douyin.com']]
+    ]
+    for (const [src, roots] of defs) {
+      for (const r of roots) {
+        if (host === r || (host.length > r.length && host.slice(-r.length - 1) === '.' + r)) return src
+      }
+    }
+  } catch (e) {}
+  return ''
+}
+function addCookieHeader(url, headers) {
+  const src = cookieSourceForUrl(url)
+  if (!src) return
+  const ck = String(COOKIE_MAP[src] || '').replace(/[\r\n]+/g, ' ').trim()
+  if (!ck) return
+  let hk = ''
+  for (const k of Object.keys(headers)) {
+    if (k.toLowerCase() === 'cookie') { hk = k; break }
+  }
+  if (hk) {
+    const cur = String(headers[hk] || '')
+    if (cur.indexOf(ck) < 0) headers[hk] = cur ? (cur.replace(/;\s*$/, '') + '; ' + ck) : ck
+  } else headers.Cookie = ck
+}
+function loadCookies() {
+  COOKIE_MAP = {}
+  try {
+    const raw = fs.readFileSync(path.join(DATA, 'cookies.json'), 'utf8')
+    const obj = JSON.parse(raw)
+    if (obj && typeof obj === 'object') {
+      Object.keys(obj).forEach(k => { if (typeof obj[k] === 'string' && obj[k].trim()) COOKIE_MAP[String(k).toLowerCase()] = obj[k].replace(/[\r\n]+/g, ' ').trim() })
+    }
+  } catch (e) {}
+}
+function injectScriptCookies(code) {
+  let s = String(code || '')
+  try {
+    s = s.replace(/(@(tx|wy|kg|kw|mg|qs)_cookie[ \t]+)([^\r\n]*)/gi, function (m, pre, src, val) {
+      const ck = String(COOKIE_MAP[String(src).toLowerCase()] || '').replace(/\*\//g, '').trim()
+      return ck ? pre + ck : m
+    })
+  } catch (e) {}
+  return s
+}
 function loadSources() {
   let files = []
   try { files = fs.readdirSync(SOURCES).filter(f => f.toLowerCase().endsWith('.js')) } catch (e) { log('err', '音源目录读取失败：' + e.message); return }
@@ -144,7 +202,7 @@ function loadSources() {
     if (/bridge|install/i.test(f)) return
     try {
       activeSourceName = f
-      const code = fs.readFileSync(file, 'utf8')
+      const code = injectScriptCookies(fs.readFileSync(file, 'utf8'))
       const rt = { name: f.replace(/\.js$/i, ''), file, status: 'init', error: '', sources: {}, failCount: 0, coolUntil: 0 }
       LX.currentScriptInfo.name = rt.name
       LX.currentScriptInfo.rawScript = code
@@ -177,6 +235,14 @@ function loadSources() {
     }
   })
 }
+function reloadSources() {
+  try { while (runtimes.length) runtimes.length-- } catch (e) {}
+  INITED = false
+  loadCookies()
+  loadSources()
+  log('info', '音源脚本已重新加载，Cookie 已同步')
+}
+loadCookies()
 loadSources()
 
 
@@ -210,17 +276,17 @@ function orderedRuntimes(source) {
 }
 function buildChain(rt, source, wanted) {
   const s = scriptSources(rt, source)
-  const qs = Object.keys(s || {})
+  const qs = (s && Array.isArray(s.qualitys) && s.qualitys.length) ? s.qualitys.slice() : Object.keys(s || {})
   const chain = []
   if (wanted && qs.includes(wanted)) chain.push(wanted)
 
-  const order = ['flac24bit', 'hires', 'flac', '320k', '128k']
+  const order = ['flac24bit', 'hires', 'flac', 'master', '320k', '128k']
   for (const q of order) if (!chain.includes(q) && qs.includes(q)) chain.push(q)
   if (!chain.length && qs.length) chain.push(qs[0])
   return chain
 }
 async function invokeMusicUrl(rt, source, musicInfo, q) {
-  const p = rt.handler({ source, action: 'musicUrl', info: { musicInfo, type: q } })
+  const p = rt.handler({ source, action: 'musicUrl', info: { musicInfo, type: q, quality: q } })
   return Promise.resolve(p)
 }
 const encryptedExt = u => (/\.(\w{3,6})$/i.exec((u.split('?')[0])) || [])[1]
@@ -527,6 +593,7 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' })
       res.end(JSON.stringify({
         ok: true, port: PORT,
+        cookieLogin: !!cookieLogin,
         scripts: runtimes.map(r => ({ name: r.name, status: r.status, error: r.error })),
         known: known.size
       }))
@@ -555,7 +622,51 @@ const server = http.createServer(async (req, res) => {
       await playReq(decodeURIComponent(mPlay[1]), u.searchParams.get('q') || '', req, res)
       return
     }
+    if (u.pathname === '/lx/cookies') {
+      const body = JSON.parse((await readBody(req)) || '{}')
+      const src = (body && body.cookies && typeof body.cookies === 'object') ? body.cookies : {}
+      const clean = {}
+      Object.keys(src).forEach(k => {
+        const v = src[k]
+        if (typeof v === 'string' && v.trim()) clean[String(k).toLowerCase()] = v.replace(/[\r\n]+/g, ' ').trim()
+      })
+      try { fs.writeFileSync(path.join(DATA, 'cookies.json'), JSON.stringify(clean, null, 2), 'utf8') } catch (e) {}
+      COOKIE_MAP = clean
+      reloadSources()
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({ ok: true, scripts: runtimes.length }))
+      return
+    }
+    if (u.pathname === '/lx/cookie/login' && req.method === 'POST') {
+      if (!cookieLogin) throw new Error('登录模块未加载')
+      const source = String(u.searchParams.get('source') || '').toLowerCase()
+      const st = cookieLogin.start(source)
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({ ok: true, state: st }))
+      return
+    }
+    if (u.pathname === '/lx/cookie/status') {
+      if (!cookieLogin) throw new Error('登录模块未加载')
+      const source = String(u.searchParams.get('source') || '').toLowerCase()
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({ ok: true, state: cookieLogin.status(source) }))
+      return
+    }
+    if (u.pathname === '/lx/cookie/cancel' && req.method === 'POST') {
+      if (!cookieLogin) throw new Error('登录模块未加载')
+      const source = String(u.searchParams.get('source') || '').toLowerCase()
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({ ok: true, state: cookieLogin.cancel(source) }))
+      return
+    }
+    if (u.pathname === '/lx/cookie/ack' && req.method === 'POST') {
+      if (cookieLogin) cookieLogin.ack(String(u.searchParams.get('source') || '').toLowerCase())
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({ ok: true }))
+      return
+    }
     if (u.pathname === '/lx/shutdown') {
+      if (cookieLogin) { try { cookieLogin.stopAllSync() } catch (e) {} }
       res.writeHead(200); res.end('bye')
       log('info', '收到 shutdown，退出')
       setTimeout(() => bridgeExit(0), 200)
@@ -569,6 +680,7 @@ const server = http.createServer(async (req, res) => {
 })
 process.on('uncaughtException', e => log('err', 'uncaught: ' + ((e && e.stack) || e)))
 process.on('unhandledRejection', e => log('err', 'rejection: ' + ((e && e.stack) || e)))
+process.on('exit', () => { try { if (cookieLogin) cookieLogin.stopAllSync() } catch (e) {} })
 server.listen(PORT, '127.0.0.1', () => {
   log('ok', `bridge on ${PORT}，音源目录 ${SOURCES}`)
   console.log(`bridge on ${PORT}`)

@@ -1,487 +1,1805 @@
 {
-    "version":  "2026.12.18-1943",
-    "generated":  "2026-12-18T11:43:44Z",
-    "base":  [
-                 "https://raw.githubusercontent.com/zjpjp/foobar2000-Eole-dui/main/",
-                 "https://cdn.jsdelivr.net/gh/zjpjp/foobar2000-Eole-dui@main/"
-             ],
-    "files":  [
-                  {
-                      "path":  "Eole/Biography/LICENSE.txt",
-                      "mtime":  1796542953,
-                      "md5":  "c6a3a44a6a373fb3674eb4cf5cf6979f",
-                      "md5lf":  "0e5c149a8754f18bea722d10d120f7a1"
-                  },
-                  {
-                      "path":  "Eole/Biography/main.js",
-                      "mtime":  1797219640,
-                      "md5":  "149b2bc1f301ac80cb756b203ad712b4",
-                      "md5lf":  "149b2bc1f301ac80cb756b203ad712b4"
-                  },
-                  {
-                      "path":  "Eole/Biography/package.json",
-                      "mtime":  1796542953,
-                      "md5":  "63d68db6595ffa6b02fe2c107a110d8c",
-                      "md5lf":  "63d68db6595ffa6b02fe2c107a110d8c"
-                  },
-                  {
-                      "path":  "Eole/Biography/assets/html/config.html",
-                      "mtime":  1751330684,
-                      "md5":  "3f446e4f79b6781457ff9df861a63d3d",
-                      "md5lf":  "02473786275c88c8ceee95ff00afb963"
-                  },
-                  {
-                      "path":  "Eole/Biography/assets/html/confirm.html",
-                      "mtime":  1751330684,
-                      "md5":  "e6ce6087e7ab02555cb613c8c29bc89b",
-                      "md5lf":  "642307dda2732d47f13f89199b1de6e0"
-                  },
-                  {
-                      "path":  "Eole/Biography/assets/html/input.html",
-                      "mtime":  1751330684,
-                      "md5":  "3d37248eec4710d00bdbb176f64e4526",
-                      "md5lf":  "76b04d4ec15df26dd25cde7b8c5eab02"
-                  },
-                  {
-                      "path":  "Eole/Biography/assets/html/styles10.css",
-                      "mtime":  1751330684,
-                      "md5":  "2bb0f9fdb24b1ebe0821c1607e9fe48b",
-                      "md5lf":  "40dfeb2611d1d2c0e9dc21ae0bc2484e"
-                  },
-                  {
-                      "path":  "Eole/Biography/assets/html/styles7.css",
-                      "mtime":  1751330684,
-                      "md5":  "af3644dc60446b56fecb8e58cdaeac08",
-                      "md5lf":  "7f6e53ef25552ee96fd482eb829bacdb"
-                  },
-                  {
-                      "path":  "Eole/Biography/assets/images/Logo.png",
-                      "mtime":  1751330684,
-                      "md5":  "bb8dd536f64de0d0a1793b15f6ccfb3a",
-                      "md5lf":  "bb8dd536f64de0d0a1793b15f6ccfb3a"
-                  },
-                  {
-                      "path":  "Eole/Biography/assets/licences/licences.txt",
-                      "mtime":  1751330684,
-                      "md5":  "c4087ec6debfcea44f7f4746ac3b9c4d",
-                      "md5lf":  "7826d773893a41fcd2f5586cfe00cdba"
-                  },
-                  {
-                      "path":  "Eole/Biography/scripts/allmusic.js",
-                      "mtime":  1797593947,
-                      "md5":  "45531aeb7e759936d241cd9febcc8401",
-                      "md5lf":  "ee250a0c8c689fea9728f74c4c0e041c"
-                  },
-                  {
-                      "path":  "Eole/Biography/scripts/buttons.js",
-                      "mtime":  1797593947,
-                      "md5":  "6e89058e19da81e613d23dc7750d7bf9",
-                      "md5lf":  "bcfd898470eb8425dc3dadf35edeeb30"
-                  },
-                  {
-                      "path":  "Eole/Biography/scripts/callbacks.js",
-                      "mtime":  1797593947,
-                      "md5":  "895546dfce448a1e2e6b5e508077a67d",
-                      "md5lf":  "cde1765048af18cdd57e28002f1f2734"
-                  },
-                  {
-                      "path":  "Eole/Biography/scripts/eole.js",
-                      "mtime":  1797593947,
-                      "md5":  "4d7cae90c3392e342ed010f2d6cd59b2",
-                      "md5lf":  "88125b1b83d16bce33fa8e9c174b29d6"
-                  },
-                  {
-                      "path":  "Eole/Biography/scripts/filmstrip.js",
-                      "mtime":  1797593947,
-                      "md5":  "9c8d1c6b6cce88a18ab0cbb07ab83c8f",
-                      "md5lf":  "a6c35a36c8e53dbec741395dabb4fce8"
-                  },
-                  {
-                      "path":  "Eole/Biography/scripts/helpers.js",
-                      "mtime":  1797593947,
-                      "md5":  "5ded5bde8e4fdfd4e4f9c3281deee47e",
-                      "md5lf":  "c48eccdd1a174a897c8ec09a7401b886"
-                  },
-                  {
-                      "path":  "Eole/Biography/scripts/images.js",
-                      "mtime":  1797593947,
-                      "md5":  "8909f9be6dd453c3f1b32a7b821dddc9",
-                      "md5lf":  "844704011f20f5b48856c4175fe9340f"
-                  },
-                  {
-                      "path":  "Eole/Biography/scripts/initialise.js",
-                      "mtime":  1797593947,
-                      "md5":  "77af31983730e9e6d896b4402cadea57",
-                      "md5lf":  "4ef17210109c5e4f95cb3b48fa49dd7c"
-                  },
-                  {
-                      "path":  "Eole/Biography/scripts/interface.js",
-                      "mtime":  1797593947,
-                      "md5":  "a8150dc9c3567d450c7849d3b7225fb6",
-                      "md5lf":  "a8150dc9c3567d450c7849d3b7225fb6"
-                  },
-                  {
-                      "path":  "Eole/Biography/scripts/language.js",
-                      "mtime":  1797593947,
-                      "md5":  "a7ce8479c3e8c70501180c9a06b621b0",
-                      "md5lf":  "5143863f7a642c617a82eb1e165ef2fa"
-                  },
-                  {
-                      "path":  "Eole/Biography/scripts/lastfm.js",
-                      "mtime":  1797593947,
-                      "md5":  "9581e7211d41dab835f3dde4023c6c23",
-                      "md5lf":  "eb27590c9656157be66fa08c847f7416"
-                  },
-                  {
-                      "path":  "Eole/Biography/scripts/library.js",
-                      "mtime":  1797593947,
-                      "md5":  "6515471cb1fc7a1f6b578dffb92e7d04",
-                      "md5lf":  "96b862ace2daddc8b7b8051fe2abd6f5"
-                  },
-                  {
-                      "path":  "Eole/Biography/scripts/lyrics.js",
-                      "mtime":  1797593947,
-                      "md5":  "81ec2996ab7e1c8375520fe1fac5b17e",
-                      "md5lf":  "a460390e0372a89cd87460e98b70866c"
-                  },
-                  {
-                      "path":  "Eole/Biography/scripts/menu.js",
-                      "mtime":  1797593947,
-                      "md5":  "f2025490f32a18d15c2c1d36fe92a18d",
-                      "md5lf":  "251e6fde8339dad3c6e8c526c3cece6a"
-                  },
-                  {
-                      "path":  "Eole/Biography/scripts/names.js",
-                      "mtime":  1797593947,
-                      "md5":  "843e188f92199ef7915e9042f48884c1",
-                      "md5lf":  "93fb5252bbc462c31b652bfe44c14614"
-                  },
-                  {
-                      "path":  "Eole/Biography/scripts/panel.js",
-                      "mtime":  1797593947,
-                      "md5":  "92d92f37d4535f294201524ef509c48f",
-                      "md5lf":  "ab83d9e9151bd04f26614dbac68a3dbb"
-                  },
-                  {
-                      "path":  "Eole/Biography/scripts/popupbox.js",
-                      "mtime":  1797593947,
-                      "md5":  "8a3f33ddec3b9b12df8e188901aadde5",
-                      "md5lf":  "1712236c5e0e7bbf18e2af63a4fbb2d3"
-                  },
-                  {
-                      "path":  "Eole/Biography/scripts/properties.js",
-                      "mtime":  1797593947,
-                      "md5":  "afda10e596ab0e9a090bb43e7fe484e0",
-                      "md5lf":  "362e8174d82fcd99372c060423b811be"
-                  },
-                  {
-                      "path":  "Eole/Biography/scripts/resize.js",
-                      "mtime":  1797593947,
-                      "md5":  "325ebf72667f31870c024074ad2c3d62",
-                      "md5lf":  "b3d9e54b6622ab2d025f8d2d62966482"
-                  },
-                  {
-                      "path":  "Eole/Biography/scripts/scrollbar.js",
-                      "mtime":  1797593947,
-                      "md5":  "e1233346b2ecc78a18d0556b6b254832",
-                      "md5lf":  "28ff08246697cd2a244ed7e783bd4355"
-                  },
-                  {
-                      "path":  "Eole/Biography/scripts/server.js",
-                      "mtime":  1797593947,
-                      "md5":  "63091eff0125e644bd671bd7cda43ba8",
-                      "md5lf":  "dc83caaec9cbf536a98409f83382b2fa"
-                  },
-                  {
-                      "path":  "Eole/Biography/scripts/settings.js",
-                      "mtime":  1797593947,
-                      "md5":  "cfc89fd35973665f176082b078f49c1c",
-                      "md5lf":  "4a912572b39fbe162fbedb83cf0fa9ed"
-                  },
-                  {
-                      "path":  "Eole/Biography/scripts/tagger.js",
-                      "mtime":  1797593947,
-                      "md5":  "b5290e56db724b504dff0611fac7e273",
-                      "md5lf":  "36770d6a45f8a5002efcd3583d517c23"
-                  },
-                  {
-                      "path":  "Eole/Biography/scripts/text.js",
-                      "mtime":  1797593947,
-                      "md5":  "53511c3234fed29c224363b06a249e8c",
-                      "md5lf":  "8ac99abb0eff4b948390033c9090bf51"
-                  },
-                  {
-                      "path":  "Eole/Biography/scripts/timers.js",
-                      "mtime":  1797593947,
-                      "md5":  "636966c6dfc90ff98cb6919ca5e21fb4",
-                      "md5lf":  "124b7e8690a24aae9f79e13e636c4f49"
-                  },
-                  {
-                      "path":  "Eole/Biography/scripts/utils.js",
-                      "mtime":  1797593947,
-                      "md5":  "569212e2b06d2aeaf0b339e68919e10d",
-                      "md5lf":  "bcfb5bdd31200e5826e699bdb1e66d44"
-                  },
-                  {
-                      "path":  "Eole/Biography/scripts/wikipedia.js",
-                      "mtime":  1797593947,
-                      "md5":  "7fc1053d54699afc5521d007f2f0f8e3",
-                      "md5lf":  "d98e96a9293e6bd4ec28425e352831df"
-                  },
-                  {
-                      "path":  "Eole/html/ConfirmDialog.html",
-                      "mtime":  1793531880,
-                      "md5":  "194323b027ab5942df829e6476233283",
-                      "md5lf":  "e5abb618f7c2221ef0ed4734cceced5b"
-                  },
-                  {
-                      "path":  "Eole/html/InputDialog.html",
-                      "mtime":  1793531962,
-                      "md5":  "f9467eef97a089868f4fd73828911d91",
-                      "md5lf":  "221c78dfd2b16f7cdc1987d6e800201f"
-                  },
-                  {
-                      "path":  "Eole/html/MemoryDialog.html",
-                      "mtime":  1793531924,
-                      "md5":  "e0db8551c6544117ded350e9380d7197",
-                      "md5lf":  "7e1bd8b862300bce6356b49cc90b1e22"
-                  },
-                  {
-                      "path":  "Eole/html/MsgBox.html",
-                      "mtime":  1791648000,
-                      "md5":  "0e2a0bd89d4c20fac1880984db8d41c3",
-                      "md5lf":  "9d95da9386c96a0ab61d8de822e64214"
-                  },
-                  {
-                      "path":  "Eole/html/Notice.html",
-                      "mtime":  1793531880,
-                      "md5":  "bfe49f7b6a5d57db334a17a0bf491dff",
-                      "md5lf":  "9d4040297bfca43575a5e15ba47dd029"
-                  },
-                  {
-                      "path":  "Eole/html/RadioDialog.html",
-                      "mtime":  1793531880,
-                      "md5":  "0c23ff56a5a46f4f1eb23c46e507d689",
-                      "md5lf":  "0203ab0746678a59acc72c076c22964c"
-                  },
-                  {
-                      "path":  "Eole/html/styles10.css",
-                      "mtime":  1791648000,
-                      "md5":  "3583805725f219c94faca9ebb5baf405",
-                      "md5lf":  "3371e3636ad9e0373abcbb722ae67c43"
-                  },
-                  {
-                      "path":  "Eole/html/styles7.css",
-                      "mtime":  1791648000,
-                      "md5":  "b35e68163ac4e3756ebc07540a55458a",
-                      "md5lf":  "03172ce93ece6289bc9495542e9a52c6"
-                  },
-                  {
-                      "path":  "Eole/image/Background.jpg",
-                      "mtime":  1795336043,
-                      "md5":  "cbd0523f392ac140e78b538fed325317",
-                      "md5lf":  "cbd0523f392ac140e78b538fed325317"
-                  },
-                  {
-                      "path":  "Eole/js/biography.js",
-                      "mtime":  1797593930,
-                      "md5":  "93f7417a781295d16ed2a42ce26c5170",
-                      "md5lf":  "fcdbc08114d1807ab8d7435bf6a91bee"
-                  },
-                  {
-                      "path":  "Eole/js/button.js",
-                      "mtime":  1797593930,
-                      "md5":  "15a993cad6b993bba4d80a881a08d054",
-                      "md5lf":  "9174011613d5921e6c3a4064c44faec1"
-                  },
-                  {
-                      "path":  "Eole/js/controls.js",
-                      "mtime":  1797593930,
-                      "md5":  "f76b7877905dbf4f0759b554bea91815",
-                      "md5lf":  "6b35e4463f48ed3afb73278d64ed3065"
-                  },
-                  {
-                      "path":  "Eole/js/coverpanel.js",
-                      "mtime":  1797593930,
-                      "md5":  "a0e22af6a45d5695a225963ba6f3fad0",
-                      "md5lf":  "f7c4df40305c3c186afa9d169a59e49a"
-                  },
-                  {
-                      "path":  "Eole/js/Eole_layout.js",
-                      "mtime":  1797593930,
-                      "md5":  "7e959848064746844a1479422ed70637",
-                      "md5lf":  "eb6da5fb9652ccfc8d925af640cdc377"
-                  },
-                  {
-                      "path":  "Eole/js/graphicbrowser.js",
-                      "mtime":  1797593930,
-                      "md5":  "ab7dfcfc8688ee8b0dc316b8006cbf14",
-                      "md5lf":  "410911e0862197b3a9bcd766ec37f6c6"
-                  },
-                  {
-                      "path":  "Eole/js/inputbox.js",
-                      "mtime":  1797593930,
-                      "md5":  "6134ff159c04d42b4c425ecd831a54d6",
-                      "md5lf":  "18eecf43d8bb4435ea8446b4fa32c3e6"
-                  },
-                  {
-                      "path":  "Eole/js/library_tree.js",
-                      "mtime":  1797593930,
-                      "md5":  "2aa37d4826657ca453db07fe21a5d997",
-                      "md5lf":  "20396574f3206464b97776d3a475b98f"
-                  },
-                  {
-                      "path":  "Eole/js/lyrics_panel.js",
-                      "mtime":  1797593930,
-                      "md5":  "bfa8c6e7a2d47e7f3601fc14f2162482",
-                      "md5lf":  "c0e5518d03fa83bfe3f4e8421580ff0b"
-                  },
-                  {
-                      "path":  "Eole/js/milkdrop_panel.js",
-                      "mtime":  1797593930,
-                      "md5":  "6dc2fcfb76d20c09c3ad1d4c602aac5b",
-                      "md5lf":  "5c83c4907f423091a0526ba06a791997"
-                  },
-                  {
-                      "path":  "Eole/js/playlistheader.js",
-                      "mtime":  1797593930,
-                      "md5":  "612216b1b002ec53ae4c5a7164003457",
-                      "md5lf":  "ca5b9a2e45172c504bc6d940369060ab"
-                  },
-                  {
-                      "path":  "Eole/js/pss_switch.js",
-                      "mtime":  1797593930,
-                      "md5":  "f57a9395a00aeaec082d9397b06f5447",
-                      "md5lf":  "c5d6b87311e5d295fba641b9ed95cb80"
-                  },
-                  {
-                      "path":  "Eole/js/refacets.js",
-                      "mtime":  1797593930,
-                      "md5":  "933c95c16858afc983bafcc5190306a0",
-                      "md5lf":  "ca3dae6c4f7ee9c8057d4ae38e0855a3"
-                  },
-                  {
-                      "path":  "Eole/js/sidebar_rail.js",
-                      "mtime":  1797593930,
-                      "md5":  "366a0dacd8dceb069cd95c531d92e683",
-                      "md5lf":  "a5a71fb84f1b1d64f114dd7538a3be30"
-                  },
-                  {
-                      "path":  "Eole/js/smoothplaylist.js",
-                      "mtime":  1797593930,
-                      "md5":  "702d5716ea00881bb4e8545c6b806a34",
-                      "md5lf":  "d2cbc45248e0e9cba43d7c5cfd6f1dfd"
-                  },
-                  {
-                      "path":  "Eole/js/smoothplaylistmanager.js",
-                      "mtime":  1797593930,
-                      "md5":  "76a37f97d0ceabfcabdf82126eab2648",
-                      "md5lf":  "e81f0e7672b5d39b60d2bfd500b164fd"
-                  },
-                  {
-                      "path":  "Eole/js/theme_common.js",
-                      "mtime":  1797593930,
-                      "md5":  "eb3d979a2da64c314ae5a12c5c57f540",
-                      "md5lf":  "80a3ee3b11cc90d06f02ba6703a40fe4"
-                  },
-                  {
-                      "path":  "Eole/js/theme_settings.js",
-                      "mtime":  1797593930,
-                      "md5":  "efbd6ad068feb27121c9cbb93d9405ad",
-                      "md5lf":  "d52ab6c0aceb46239846f8922272c98f"
-                  },
-                  {
-                      "path":  "Eole/js/title_bar.js",
-                      "mtime":  1797593930,
-                      "md5":  "9f7ae90c0da811edbd76577918c8292c",
-                      "md5lf":  "8dc384b672e550f577c41ef4a30786ff"
-                  },
-                  {
-                      "path":  "Eole/js/TrackInfo.js",
-                      "mtime":  1797593930,
-                      "md5":  "c378a90be960977686d2640c952a6a8f",
-                      "md5lf":  "4263f76b7dd6b47dff505ee3e47c239c"
-                  },
-                  {
-                      "path":  "Lxbox/main.js",
-                      "mtime":  1797593916,
-                      "md5":  "227090611a916e477ea7c2f0914a6c66",
-                      "md5lf":  "e5d16d5fc3cf47fc7941b5460bba540f"
-                  },
-                  {
-                      "path":  "Lxbox/JavaScript/apple-tags.js",
-                      "mtime":  1797593916,
-                      "md5":  "49566aa8ce3f6ddf7eb5f12cf7c3033f",
-                      "md5lf":  "49566aa8ce3f6ddf7eb5f12cf7c3033f"
-                  },
-                  {
-                      "path":  "Lxbox/JavaScript/crypto.js",
-                      "mtime":  1797593916,
-                      "md5":  "9f2563aa9b3c90c7e2ee7b5c30e05521",
-                      "md5lf":  "9f2563aa9b3c90c7e2ee7b5c30e05521"
-                  },
-                  {
-                      "path":  "Lxbox/JavaScript/lx.js",
-                      "mtime":  1797593916,
-                      "md5":  "dc37dcf38ae1e70565535a401acb0266",
-                      "md5lf":  "dc37dcf38ae1e70565535a401acb0266"
-                  },
-                  {
-                      "path":  "Lxbox/JavaScript/lyric-codec.js",
-                      "mtime":  1797593916,
-                      "md5":  "092b5af0d4041f16fa0cc81a44921874",
-                      "md5lf":  "d9e67012ca5c4f5659fb192590dd39d8"
-                  },
-                  {
-                      "path":  "Lxbox/JavaScript/providers.js",
-                      "mtime":  1797593916,
-                      "md5":  "476f2721668c8140a0ff54eab128ba10",
-                      "md5lf":  "4783b9392d68f0be4ecbfdea0cc3801b"
-                  },
-                  {
-                      "path":  "Lxbox/JavaScript/tagwriter.js",
-                      "mtime":  1797593916,
-                      "md5":  "13d0522f5aad7a02955ebebcf973eb9b",
-                      "md5lf":  "13d0522f5aad7a02955ebebcf973eb9b"
-                  },
-                  {
-                      "path":  "Lxbox/node/install-node.ps1",
-                      "mtime":  1797221086,
-                      "md5":  "8ebacc479975f7394b567d3a5228338a",
-                      "md5lf":  "8ebacc479975f7394b567d3a5228338a"
-                  },
-                  {
-                      "path":  "Lxbox/online/bridge.js",
-                      "mtime":  1797593916,
-                      "md5":  "94855528ef62547a2341e216d5fe3296",
-                      "md5lf":  "94855528ef62547a2341e216d5fe3296"
-                  },
-                  {
-                      "path":  "Lxbox/resources/洛雪音源脚本文件夹(自动加载).txt",
-                      "mtime":  1794648128,
-                      "md5":  "d41d8cd98f00b204e9800998ecf8427e",
-                      "md5lf":  "d41d8cd98f00b204e9800998ecf8427e"
-                  },
-                  {
-                      "path":  "Lxbox/tools/logo.svg",
-                      "mtime":  1794648128,
-                      "md5":  "0c51351bc5fe88c0d4a3fc7dc9dd271e",
-                      "md5lf":  "0c51351bc5fe88c0d4a3fc7dc9dd271e"
-                  },
-                  {
-                      "path":  "Lxbox/tools/lx_tag.ps1",
-                      "mtime":  1797043055,
-                      "md5":  "af24aaf8f2ac464f19ead9f5ff5cec24",
-                      "md5lf":  "af24aaf8f2ac464f19ead9f5ff5cec24"
-                  },
-                  {
-                      "path":  "webview-ui/video/index.html",
-                      "mtime":  1797578853,
-                      "md5":  "93a33a76bd2886a9d8f6b0c2476bbe62",
-                      "md5lf":  "93a33a76bd2886a9d8f6b0c2476bbe62"
-                  }
-              ],
-    "removed":  [
-
-                ]
+  "version": "2026.12.19-1959",
+  "generated": "2026-12-19T11:59:21Z",
+  "base": [
+    "https://raw.githubusercontent.com/zjpjp/foobar2000-Eole-dui/main/",
+    "https://cdn.jsdelivr.net/gh/zjpjp/foobar2000-Eole-dui@main/"
+  ],
+  "files": [
+    {
+      "path": "Eole/Biography/LICENSE.txt",
+      "mtime": 1796542953,
+      "md5": "c6a3a44a6a373fb3674eb4cf5cf6979f",
+      "md5lf": "0e5c149a8754f18bea722d10d120f7a1"
+    },
+    {
+      "path": "Eole/Biography/main.js",
+      "mtime": 1797219640,
+      "md5": "149b2bc1f301ac80cb756b203ad712b4",
+      "md5lf": "149b2bc1f301ac80cb756b203ad712b4"
+    },
+    {
+      "path": "Eole/Biography/package.json",
+      "mtime": 1796542953,
+      "md5": "63d68db6595ffa6b02fe2c107a110d8c",
+      "md5lf": "63d68db6595ffa6b02fe2c107a110d8c"
+    },
+    {
+      "path": "Eole/Biography/assets/html/config.html",
+      "mtime": 1751330684,
+      "md5": "3f446e4f79b6781457ff9df861a63d3d",
+      "md5lf": "02473786275c88c8ceee95ff00afb963"
+    },
+    {
+      "path": "Eole/Biography/assets/html/confirm.html",
+      "mtime": 1751330684,
+      "md5": "e6ce6087e7ab02555cb613c8c29bc89b",
+      "md5lf": "642307dda2732d47f13f89199b1de6e0"
+    },
+    {
+      "path": "Eole/Biography/assets/html/input.html",
+      "mtime": 1751330684,
+      "md5": "3d37248eec4710d00bdbb176f64e4526",
+      "md5lf": "76b04d4ec15df26dd25cde7b8c5eab02"
+    },
+    {
+      "path": "Eole/Biography/assets/html/styles10.css",
+      "mtime": 1751330684,
+      "md5": "2bb0f9fdb24b1ebe0821c1607e9fe48b",
+      "md5lf": "40dfeb2611d1d2c0e9dc21ae0bc2484e"
+    },
+    {
+      "path": "Eole/Biography/assets/html/styles7.css",
+      "mtime": 1751330684,
+      "md5": "af3644dc60446b56fecb8e58cdaeac08",
+      "md5lf": "7f6e53ef25552ee96fd482eb829bacdb"
+    },
+    {
+      "path": "Eole/Biography/assets/images/Logo.png",
+      "mtime": 1751330684,
+      "md5": "bb8dd536f64de0d0a1793b15f6ccfb3a",
+      "md5lf": "bb8dd536f64de0d0a1793b15f6ccfb3a"
+    },
+    {
+      "path": "Eole/Biography/assets/licences/licences.txt",
+      "mtime": 1751330684,
+      "md5": "c4087ec6debfcea44f7f4746ac3b9c4d",
+      "md5lf": "7826d773893a41fcd2f5586cfe00cdba"
+    },
+    {
+      "path": "Eole/Biography/scripts/allmusic.js",
+      "mtime": 1797593947,
+      "md5": "45531aeb7e759936d241cd9febcc8401",
+      "md5lf": "ee250a0c8c689fea9728f74c4c0e041c"
+    },
+    {
+      "path": "Eole/Biography/scripts/buttons.js",
+      "mtime": 1797593947,
+      "md5": "6e89058e19da81e613d23dc7750d7bf9",
+      "md5lf": "bcfd898470eb8425dc3dadf35edeeb30"
+    },
+    {
+      "path": "Eole/Biography/scripts/callbacks.js",
+      "mtime": 1797593947,
+      "md5": "895546dfce448a1e2e6b5e508077a67d",
+      "md5lf": "cde1765048af18cdd57e28002f1f2734"
+    },
+    {
+      "path": "Eole/Biography/scripts/eole.js",
+      "mtime": 1797593947,
+      "md5": "4d7cae90c3392e342ed010f2d6cd59b2",
+      "md5lf": "88125b1b83d16bce33fa8e9c174b29d6"
+    },
+    {
+      "path": "Eole/Biography/scripts/filmstrip.js",
+      "mtime": 1797593947,
+      "md5": "9c8d1c6b6cce88a18ab0cbb07ab83c8f",
+      "md5lf": "a6c35a36c8e53dbec741395dabb4fce8"
+    },
+    {
+      "path": "Eole/Biography/scripts/helpers.js",
+      "mtime": 1797593947,
+      "md5": "5ded5bde8e4fdfd4e4f9c3281deee47e",
+      "md5lf": "c48eccdd1a174a897c8ec09a7401b886"
+    },
+    {
+      "path": "Eole/Biography/scripts/images.js",
+      "mtime": 1797593947,
+      "md5": "8909f9be6dd453c3f1b32a7b821dddc9",
+      "md5lf": "844704011f20f5b48856c4175fe9340f"
+    },
+    {
+      "path": "Eole/Biography/scripts/initialise.js",
+      "mtime": 1797593947,
+      "md5": "77af31983730e9e6d896b4402cadea57",
+      "md5lf": "4ef17210109c5e4f95cb3b48fa49dd7c"
+    },
+    {
+      "path": "Eole/Biography/scripts/interface.js",
+      "mtime": 1797593947,
+      "md5": "a8150dc9c3567d450c7849d3b7225fb6",
+      "md5lf": "a8150dc9c3567d450c7849d3b7225fb6"
+    },
+    {
+      "path": "Eole/Biography/scripts/language.js",
+      "mtime": 1797593947,
+      "md5": "a7ce8479c3e8c70501180c9a06b621b0",
+      "md5lf": "5143863f7a642c617a82eb1e165ef2fa"
+    },
+    {
+      "path": "Eole/Biography/scripts/lastfm.js",
+      "mtime": 1797593947,
+      "md5": "9581e7211d41dab835f3dde4023c6c23",
+      "md5lf": "eb27590c9656157be66fa08c847f7416"
+    },
+    {
+      "path": "Eole/Biography/scripts/library.js",
+      "mtime": 1797593947,
+      "md5": "6515471cb1fc7a1f6b578dffb92e7d04",
+      "md5lf": "96b862ace2daddc8b7b8051fe2abd6f5"
+    },
+    {
+      "path": "Eole/Biography/scripts/lyrics.js",
+      "mtime": 1797593947,
+      "md5": "81ec2996ab7e1c8375520fe1fac5b17e",
+      "md5lf": "a460390e0372a89cd87460e98b70866c"
+    },
+    {
+      "path": "Eole/Biography/scripts/menu.js",
+      "mtime": 1797593947,
+      "md5": "f2025490f32a18d15c2c1d36fe92a18d",
+      "md5lf": "251e6fde8339dad3c6e8c526c3cece6a"
+    },
+    {
+      "path": "Eole/Biography/scripts/names.js",
+      "mtime": 1797593947,
+      "md5": "843e188f92199ef7915e9042f48884c1",
+      "md5lf": "93fb5252bbc462c31b652bfe44c14614"
+    },
+    {
+      "path": "Eole/Biography/scripts/panel.js",
+      "mtime": 1797593947,
+      "md5": "92d92f37d4535f294201524ef509c48f",
+      "md5lf": "ab83d9e9151bd04f26614dbac68a3dbb"
+    },
+    {
+      "path": "Eole/Biography/scripts/popupbox.js",
+      "mtime": 1797593947,
+      "md5": "8a3f33ddec3b9b12df8e188901aadde5",
+      "md5lf": "1712236c5e0e7bbf18e2af63a4fbb2d3"
+    },
+    {
+      "path": "Eole/Biography/scripts/properties.js",
+      "mtime": 1797593947,
+      "md5": "afda10e596ab0e9a090bb43e7fe484e0",
+      "md5lf": "362e8174d82fcd99372c060423b811be"
+    },
+    {
+      "path": "Eole/Biography/scripts/resize.js",
+      "mtime": 1797593947,
+      "md5": "325ebf72667f31870c024074ad2c3d62",
+      "md5lf": "b3d9e54b6622ab2d025f8d2d62966482"
+    },
+    {
+      "path": "Eole/Biography/scripts/scrollbar.js",
+      "mtime": 1797593947,
+      "md5": "e1233346b2ecc78a18d0556b6b254832",
+      "md5lf": "28ff08246697cd2a244ed7e783bd4355"
+    },
+    {
+      "path": "Eole/Biography/scripts/server.js",
+      "mtime": 1797593947,
+      "md5": "63091eff0125e644bd671bd7cda43ba8",
+      "md5lf": "dc83caaec9cbf536a98409f83382b2fa"
+    },
+    {
+      "path": "Eole/Biography/scripts/settings.js",
+      "mtime": 1797593947,
+      "md5": "cfc89fd35973665f176082b078f49c1c",
+      "md5lf": "4a912572b39fbe162fbedb83cf0fa9ed"
+    },
+    {
+      "path": "Eole/Biography/scripts/tagger.js",
+      "mtime": 1797593947,
+      "md5": "b5290e56db724b504dff0611fac7e273",
+      "md5lf": "36770d6a45f8a5002efcd3583d517c23"
+    },
+    {
+      "path": "Eole/Biography/scripts/text.js",
+      "mtime": 1797593947,
+      "md5": "53511c3234fed29c224363b06a249e8c",
+      "md5lf": "8ac99abb0eff4b948390033c9090bf51"
+    },
+    {
+      "path": "Eole/Biography/scripts/timers.js",
+      "mtime": 1797593947,
+      "md5": "636966c6dfc90ff98cb6919ca5e21fb4",
+      "md5lf": "124b7e8690a24aae9f79e13e636c4f49"
+    },
+    {
+      "path": "Eole/Biography/scripts/utils.js",
+      "mtime": 1797593947,
+      "md5": "569212e2b06d2aeaf0b339e68919e10d",
+      "md5lf": "bcfb5bdd31200e5826e699bdb1e66d44"
+    },
+    {
+      "path": "Eole/Biography/scripts/wikipedia.js",
+      "mtime": 1797593947,
+      "md5": "7fc1053d54699afc5521d007f2f0f8e3",
+      "md5lf": "d98e96a9293e6bd4ec28425e352831df"
+    },
+    {
+      "path": "Eole/html/ConfirmDialog.html",
+      "mtime": 1793531880,
+      "md5": "194323b027ab5942df829e6476233283",
+      "md5lf": "e5abb618f7c2221ef0ed4734cceced5b"
+    },
+    {
+      "path": "Eole/html/InputDialog.html",
+      "mtime": 1793531962,
+      "md5": "f9467eef97a089868f4fd73828911d91",
+      "md5lf": "221c78dfd2b16f7cdc1987d6e800201f"
+    },
+    {
+      "path": "Eole/html/MemoryDialog.html",
+      "mtime": 1793531924,
+      "md5": "e0db8551c6544117ded350e9380d7197",
+      "md5lf": "7e1bd8b862300bce6356b49cc90b1e22"
+    },
+    {
+      "path": "Eole/html/MsgBox.html",
+      "mtime": 1791648000,
+      "md5": "0e2a0bd89d4c20fac1880984db8d41c3",
+      "md5lf": "9d95da9386c96a0ab61d8de822e64214"
+    },
+    {
+      "path": "Eole/html/Notice.html",
+      "mtime": 1793531880,
+      "md5": "bfe49f7b6a5d57db334a17a0bf491dff",
+      "md5lf": "9d4040297bfca43575a5e15ba47dd029"
+    },
+    {
+      "path": "Eole/html/RadioDialog.html",
+      "mtime": 1793531880,
+      "md5": "0c23ff56a5a46f4f1eb23c46e507d689",
+      "md5lf": "0203ab0746678a59acc72c076c22964c"
+    },
+    {
+      "path": "Eole/html/styles10.css",
+      "mtime": 1791648000,
+      "md5": "3583805725f219c94faca9ebb5baf405",
+      "md5lf": "3371e3636ad9e0373abcbb722ae67c43"
+    },
+    {
+      "path": "Eole/html/styles7.css",
+      "mtime": 1791648000,
+      "md5": "b35e68163ac4e3756ebc07540a55458a",
+      "md5lf": "03172ce93ece6289bc9495542e9a52c6"
+    },
+    {
+      "path": "Eole/image/Background.jpg",
+      "mtime": 1795336043,
+      "md5": "cbd0523f392ac140e78b538fed325317",
+      "md5lf": "cbd0523f392ac140e78b538fed325317"
+    },
+    {
+      "path": "Eole/js/biography.js",
+      "mtime": 1797642826,
+      "md5": "93f7417a781295d16ed2a42ce26c5170",
+      "md5lf": "fcdbc08114d1807ab8d7435bf6a91bee"
+    },
+    {
+      "path": "Eole/js/button.js",
+      "mtime": 1797642826,
+      "md5": "15a993cad6b993bba4d80a881a08d054",
+      "md5lf": "9174011613d5921e6c3a4064c44faec1"
+    },
+    {
+      "path": "Eole/js/controls.js",
+      "mtime": 1797680961,
+      "md5": "7ab8eb9379cee61a7a22b196b11342b5",
+      "md5lf": "8bfe4a84716a0105e46e3a07159b0200"
+    },
+    {
+      "path": "Eole/js/coverpanel.js",
+      "mtime": 1797642826,
+      "md5": "847e3d3839ffe5f58989b762a6fbaadc",
+      "md5lf": "cb9912f3ccea5994a750d54edceab353"
+    },
+    {
+      "path": "Eole/js/Eole_layout.js",
+      "mtime": 1797642827,
+      "md5": "7e959848064746844a1479422ed70637",
+      "md5lf": "eb6da5fb9652ccfc8d925af640cdc377"
+    },
+    {
+      "path": "Eole/js/graphicbrowser.js",
+      "mtime": 1797642826,
+      "md5": "524f4360459e28560473113ef154dc4e",
+      "md5lf": "ff9dd0df9f7c2cfca342d570a9ec661b"
+    },
+    {
+      "path": "Eole/js/inputbox.js",
+      "mtime": 1797642826,
+      "md5": "6134ff159c04d42b4c425ecd831a54d6",
+      "md5lf": "18eecf43d8bb4435ea8446b4fa32c3e6"
+    },
+    {
+      "path": "Eole/js/library_tree.js",
+      "mtime": 1797642826,
+      "md5": "2aa37d4826657ca453db07fe21a5d997",
+      "md5lf": "20396574f3206464b97776d3a475b98f"
+    },
+    {
+      "path": "Eole/js/lyrics_panel.js",
+      "mtime": 1797642826,
+      "md5": "e4c93e7fdfb4fa558483b036998c6564",
+      "md5lf": "0235928e483616d5ceae473557ed95a9"
+    },
+    {
+      "path": "Eole/js/milkdrop_panel.js",
+      "mtime": 1797642826,
+      "md5": "6dc2fcfb76d20c09c3ad1d4c602aac5b",
+      "md5lf": "5c83c4907f423091a0526ba06a791997"
+    },
+    {
+      "path": "Eole/js/playlistheader.js",
+      "mtime": 1797642826,
+      "md5": "612216b1b002ec53ae4c5a7164003457",
+      "md5lf": "ca5b9a2e45172c504bc6d940369060ab"
+    },
+    {
+      "path": "Eole/js/pss_switch.js",
+      "mtime": 1797642826,
+      "md5": "f57a9395a00aeaec082d9397b06f5447",
+      "md5lf": "c5d6b87311e5d295fba641b9ed95cb80"
+    },
+    {
+      "path": "Eole/js/refacets.js",
+      "mtime": 1797642826,
+      "md5": "933c95c16858afc983bafcc5190306a0",
+      "md5lf": "ca3dae6c4f7ee9c8057d4ae38e0855a3"
+    },
+    {
+      "path": "Eole/js/sidebar_rail.js",
+      "mtime": 1797642826,
+      "md5": "366a0dacd8dceb069cd95c531d92e683",
+      "md5lf": "a5a71fb84f1b1d64f114dd7538a3be30"
+    },
+    {
+      "path": "Eole/js/smoothplaylist.js",
+      "mtime": 1797680961,
+      "md5": "cfffb67c5eb30739b49d465fbd95fe4f",
+      "md5lf": "7fe374513f8b91c917eb1d9ea62cf961"
+    },
+    {
+      "path": "Eole/js/smoothplaylistmanager.js",
+      "mtime": 1797680961,
+      "md5": "6f22310364369e494aa28892cbd1255b",
+      "md5lf": "e269e941370e7bc806fbbdf62b4aaad4"
+    },
+    {
+      "path": "Eole/js/theme_common.js",
+      "mtime": 1797680961,
+      "md5": "01cdd4f5da5a1b66aba23a8054f01b00",
+      "md5lf": "5e565ad44657d4dc76cdaea7d79379cd"
+    },
+    {
+      "path": "Eole/js/theme_settings.js",
+      "mtime": 1797642826,
+      "md5": "efbd6ad068feb27121c9cbb93d9405ad",
+      "md5lf": "d52ab6c0aceb46239846f8922272c98f"
+    },
+    {
+      "path": "Eole/js/title_bar.js",
+      "mtime": 1797642827,
+      "md5": "9f7ae90c0da811edbd76577918c8292c",
+      "md5lf": "8dc384b672e550f577c41ef4a30786ff"
+    },
+    {
+      "path": "Eole/js/TrackInfo.js",
+      "mtime": 1797642826,
+      "md5": "7748f97cac3b83ec27ec1c3cb0fec05f",
+      "md5lf": "7b82937beae803249d6a8fdef2a73218"
+    },
+    {
+      "path": "Lxbox/main.js",
+      "mtime": 1797675282,
+      "md5": "4de88fa84e140d228b013526048b162c",
+      "md5lf": "29c43ad422a80dd82d7b63d7e8304a80"
+    },
+    {
+      "path": "Lxbox/JavaScript/apple-tags.js",
+      "mtime": 1797642946,
+      "md5": "49566aa8ce3f6ddf7eb5f12cf7c3033f",
+      "md5lf": "49566aa8ce3f6ddf7eb5f12cf7c3033f"
+    },
+    {
+      "path": "Lxbox/JavaScript/crypto.js",
+      "mtime": 1797642946,
+      "md5": "9f2563aa9b3c90c7e2ee7b5c30e05521",
+      "md5lf": "9f2563aa9b3c90c7e2ee7b5c30e05521"
+    },
+    {
+      "path": "Lxbox/JavaScript/lx.js",
+      "mtime": 1797642946,
+      "md5": "1ae1c5c56f0345f0df330c224da526da",
+      "md5lf": "1ae1c5c56f0345f0df330c224da526da"
+    },
+    {
+      "path": "Lxbox/JavaScript/lyric-codec.js",
+      "mtime": 1797642946,
+      "md5": "092b5af0d4041f16fa0cc81a44921874",
+      "md5lf": "d9e67012ca5c4f5659fb192590dd39d8"
+    },
+    {
+      "path": "Lxbox/JavaScript/providers.js",
+      "mtime": 1797645822,
+      "md5": "4a4e7a7dc79ba420e6b36b16eff0b192",
+      "md5lf": "160846b1ba8820e5e665bb4b4b9c4096"
+    },
+    {
+      "path": "Lxbox/JavaScript/tagwriter.js",
+      "mtime": 1797642946,
+      "md5": "13d0522f5aad7a02955ebebcf973eb9b",
+      "md5lf": "13d0522f5aad7a02955ebebcf973eb9b"
+    },
+    {
+      "path": "Lxbox/node/install-node.ps1",
+      "mtime": 1797221086,
+      "md5": "8ebacc479975f7394b567d3a5228338a",
+      "md5lf": "8ebacc479975f7394b567d3a5228338a"
+    },
+    {
+      "path": "Lxbox/online/bridge.js",
+      "mtime": 1797642946,
+      "md5": "30fea453c5cdb28db8e4708df2e7073d",
+      "md5lf": "30fea453c5cdb28db8e4708df2e7073d"
+    },
+    {
+      "path": "Lxbox/online/cookie-login.js",
+      "mtime": 1797642946,
+      "md5": "a9af6c9d79eaac53d7ee75d8c6f0b679",
+      "md5lf": "a9af6c9d79eaac53d7ee75d8c6f0b679"
+    },
+    {
+      "path": "Lxbox/resources/网络电台.fpl",
+      "mtime": 1797651125,
+      "md5": "4ab2c9341a9c70a05d09b3ccbec786da",
+      "md5lf": "4ab2c9341a9c70a05d09b3ccbec786da"
+    },
+    {
+      "path": "Lxbox/resources/洛雪音源脚本文件夹(自动加载).txt",
+      "mtime": 1794648128,
+      "md5": "d41d8cd98f00b204e9800998ecf8427e",
+      "md5lf": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/901.png",
+      "mtime": 1797656833,
+      "md5": "81d855e8314da5c7f68c46b8dd498e85",
+      "md5lf": "81d855e8314da5c7f68c46b8dd498e85"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/988友声有色.png",
+      "mtime": 1797656834,
+      "md5": "3eaa7e7651013cf65ab90b0de98f6da5",
+      "md5lf": "3eaa7e7651013cf65ab90b0de98f6da5"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/上海长三角之声.png",
+      "mtime": 1797656853,
+      "md5": "e5416c8fc2463be1867053a254f5b3a9",
+      "md5lf": "e5416c8fc2463be1867053a254f5b3a9"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/上海第一财经广播.jpg",
+      "mtime": 1797656853,
+      "md5": "08996090836086921ebb261aba049eeb",
+      "md5lf": "08996090836086921ebb261aba049eeb"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/大象资讯台.png",
+      "mtime": 1797656863,
+      "md5": "39e5111809d61d45d35a307bd724187b",
+      "md5lf": "39e5111809d61d45d35a307bd724187b"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/山东交通广播.png",
+      "mtime": 1797656866,
+      "md5": "c4649ea5c0a680827c785476b3cdd981",
+      "md5lf": "c4649ea5c0a680827c785476b3cdd981"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/山东体育休闲广播.jpg",
+      "mtime": 1797656867,
+      "md5": "774566d86fef0bd9c9ba2f37c9e7b77e",
+      "md5lf": "774566d86fef0bd9c9ba2f37c9e7b77e"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/山东经典音乐广播.jpg",
+      "mtime": 1797656867,
+      "md5": "fb7fad997daf236440152c0d7911b757",
+      "md5lf": "fb7fad997daf236440152c0d7911b757"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/山东音乐广播.png",
+      "mtime": 1797656867,
+      "md5": "f9e35a3eeb78d8d610b8987c0c83be65",
+      "md5lf": "f9e35a3eeb78d8d610b8987c0c83be65"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/山西音乐广播.jpg",
+      "mtime": 1797656867,
+      "md5": "6e6b479f9bc52404c7ae6fe46476995b",
+      "md5lf": "6e6b479f9bc52404c7ae6fe46476995b"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/广东音乐之声.jpg",
+      "mtime": 1797656868,
+      "md5": "6960d4e5f3da016fa5dd4204843524fe",
+      "md5lf": "6960d4e5f3da016fa5dd4204843524fe"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/广西交通广播.png",
+      "mtime": 1797656868,
+      "md5": "bb23e50d61fc1725362f68fdd2a8cba8",
+      "md5lf": "bb23e50d61fc1725362f68fdd2a8cba8"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/广西经济广播·女主播电台.jpg",
+      "mtime": 1797656869,
+      "md5": "420d378aa03eee6414296470f5d93c1c",
+      "md5lf": "420d378aa03eee6414296470f5d93c1c"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/广西音乐广播.png",
+      "mtime": 1797656869,
+      "md5": "120e6c37505d9e6daf819dfeb6c8457f",
+      "md5lf": "120e6c37505d9e6daf819dfeb6c8457f"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/广西教育广播.png",
+      "mtime": 1797656868,
+      "md5": "4f8cef941710b23580bc6e78db910c30",
+      "md5lf": "4f8cef941710b23580bc6e78db910c30"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/飞碟电台.png",
+      "mtime": 1797656898,
+      "md5": "7a02d6aca32c8f930d4927152e82f3e5",
+      "md5lf": "7a02d6aca32c8f930d4927152e82f3e5"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/中广流行网.png",
+      "mtime": 1797656854,
+      "md5": "8d927790b9a88b5ed6d1ff7575148cbe",
+      "md5lf": "8d927790b9a88b5ed6d1ff7575148cbe"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/中广音乐网.png",
+      "mtime": 1797656854,
+      "md5": "78c623715e2b121e07f042320c525bb8",
+      "md5lf": "78c623715e2b121e07f042320c525bb8"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/中广新闻网.jpg",
+      "mtime": 1797656853,
+      "md5": "d3ad289b130d0c968d648a73bf8adcce",
+      "md5lf": "d3ad289b130d0c968d648a73bf8adcce"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/云南民族广播.png",
+      "mtime": 1797656856,
+      "md5": "ea1248e72484b5afa085e69b7c94502a",
+      "md5lf": "ea1248e72484b5afa085e69b7c94502a"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/云南交通之声.png",
+      "mtime": 1797656854,
+      "md5": "fff6a9af4726003fb7b9f6870128adac",
+      "md5lf": "fff6a9af4726003fb7b9f6870128adac"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/云南国际广播.png",
+      "mtime": 1797656855,
+      "md5": "445ef80b3c5b24bd194c9776df0ed891",
+      "md5lf": "445ef80b3c5b24bd194c9776df0ed891"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/云南经济广播·私家车电台.png",
+      "mtime": 1797656856,
+      "md5": "715bcc99d2cd5269e1a518339762210c",
+      "md5lf": "715bcc99d2cd5269e1a518339762210c"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/云南音乐广播.jpg",
+      "mtime": 1797656856,
+      "md5": "688da514a1002c2148765d5fb1de1bd1",
+      "md5lf": "688da514a1002c2148765d5fb1de1bd1"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/云南旅游广播·香格里拉之声.png",
+      "mtime": 1797656856,
+      "md5": "e0e28bfaa08021e1932261132cc3e95d",
+      "md5lf": "e0e28bfaa08021e1932261132cc3e95d"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/云南教育广播·知道分子频道.png",
+      "mtime": 1797656855,
+      "md5": "71daa401309782f4196483e105cc2571",
+      "md5lf": "71daa401309782f4196483e105cc2571"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/云南新闻广播.png",
+      "mtime": 1797656855,
+      "md5": "a539771fec774b65f81d35f08b6643e1",
+      "md5lf": "a539771fec774b65f81d35f08b6643e1"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/内蒙古农村牧区广播绿野之声.jpg",
+      "mtime": 1797656857,
+      "md5": "00e014726992065010337d6664ce2098",
+      "md5lf": "00e014726992065010337d6664ce2098"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/内蒙古评书曲艺广播.jpg",
+      "mtime": 1797656858,
+      "md5": "78af000cf822df71e7beb374dca026b0",
+      "md5lf": "78af000cf822df71e7beb374dca026b0"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/内蒙古经济生活广播.jpg",
+      "mtime": 1797656857,
+      "md5": "ff57d140b882a2ffb43dca3ea7353eb9",
+      "md5lf": "ff57d140b882a2ffb43dca3ea7353eb9"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/内蒙古音乐之声.jpg",
+      "mtime": 1797656858,
+      "md5": "4b873d08a95eb18f53ec1a2c2a99d692",
+      "md5lf": "4b873d08a95eb18f53ec1a2c2a99d692"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/内蒙古新闻广播.jpg",
+      "mtime": 1797656857,
+      "md5": "bf28cb584421bd7a5aaec006d10edae4",
+      "md5lf": "bf28cb584421bd7a5aaec006d10edae4"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/太阳电台.jpg",
+      "mtime": 1797656863,
+      "md5": "2d63043d268a6f1fbdefb38a5ef7564a",
+      "md5lf": "2d63043d268a6f1fbdefb38a5ef7564a"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/开州之声.jpg",
+      "mtime": 1797656869,
+      "md5": "53f88c46c750a42219677d987c03533c",
+      "md5lf": "53f88c46c750a42219677d987c03533c"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/北京经典969.png",
+      "mtime": 1797656858,
+      "md5": "44885d206e68980ef12a7ae36594f26a",
+      "md5lf": "44885d206e68980ef12a7ae36594f26a"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/北京音乐广播.jpg",
+      "mtime": 1797656858,
+      "md5": "b713c56dfd03c706cb2d1cccf8c34ba9",
+      "md5lf": "b713c56dfd03c706cb2d1cccf8c34ba9"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/古典音乐台.png",
+      "mtime": 1797656859,
+      "md5": "48cb5b688fad2cf91b379a20fec067d4",
+      "md5lf": "48cb5b688fad2cf91b379a20fec067d4"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/台北广播电台AM1134.png",
+      "mtime": 1797656859,
+      "md5": "ce2db9d4809143f37e88e36ed8832f86",
+      "md5lf": "ce2db9d4809143f37e88e36ed8832f86"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/台北广播电台FM93.1.png",
+      "mtime": 1797656860,
+      "md5": "9fa8c29abd13072dc2dcc6686d6d3bf3",
+      "md5lf": "9fa8c29abd13072dc2dcc6686d6d3bf3"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/四川文艺广播.png",
+      "mtime": 1797656861,
+      "md5": "360579f914139643a4f086f5c5422123",
+      "md5lf": "360579f914139643a4f086f5c5422123"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/四川交通广播.png",
+      "mtime": 1797656860,
+      "md5": "709401b2ad346310f14e9a6b34c0c5e9",
+      "md5lf": "709401b2ad346310f14e9a6b34c0c5e9"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/四川交通广播FM101.7.jpg",
+      "mtime": 1797656861,
+      "md5": "3167d828bc1a4b4c3734d84696f9584b",
+      "md5lf": "3167d828bc1a4b4c3734d84696f9584b"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/四川私家车广播.jpg",
+      "mtime": 1797656862,
+      "md5": "52d788ee7766ce0f74643f334acaad64",
+      "md5lf": "52d788ee7766ce0f74643f334acaad64"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/四川岷江音乐.jpg",
+      "mtime": 1797656861,
+      "md5": "9c20f8d0aad81047bc1b1870282fbac1",
+      "md5lf": "9c20f8d0aad81047bc1b1870282fbac1"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/四川经济广播.jpg",
+      "mtime": 1797656862,
+      "md5": "1bf8c8b567a479b4e8cb7ef53fb4882f",
+      "md5lf": "1bf8c8b567a479b4e8cb7ef53fb4882f"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/四川城市之音.png",
+      "mtime": 1797656861,
+      "md5": "abbb0a3548b156bbe2512ba314ca89fb",
+      "md5lf": "abbb0a3548b156bbe2512ba314ca89fb"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/四川旅游生活广播.png",
+      "mtime": 1797656862,
+      "md5": "b595690e29bca54ebdafd28b008cb0a0",
+      "md5lf": "b595690e29bca54ebdafd28b008cb0a0"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/宁波交通广播.png",
+      "mtime": 1797656865,
+      "md5": "0b33efe1369fd1dadaa4d1851145f40d",
+      "md5lf": "0b33efe1369fd1dadaa4d1851145f40d"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/宁波音乐广播.jpg",
+      "mtime": 1797656865,
+      "md5": "3f94dac80dc863f5dab562975bc00a65",
+      "md5lf": "3f94dac80dc863f5dab562975bc00a65"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/宁夏经济广播.png",
+      "mtime": 1797656864,
+      "md5": "b08b8fe2baea46489c5eaf007a0d6585",
+      "md5lf": "b08b8fe2baea46489c5eaf007a0d6585"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/宁夏音乐广播.jpg",
+      "mtime": 1797656864,
+      "md5": "d1d6ca49742a1cab44a4b7253a492b80",
+      "md5lf": "d1d6ca49742a1cab44a4b7253a492b80"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/宁夏旅游广播.png",
+      "mtime": 1797656864,
+      "md5": "1df67f51bdbddf9574dbf449009de9ba",
+      "md5lf": "1df67f51bdbddf9574dbf449009de9ba"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/宁夏新闻广播.png",
+      "mtime": 1797656864,
+      "md5": "f841627b1ca99c57977d6ab1bcc467bf",
+      "md5lf": "f841627b1ca99c57977d6ab1bcc467bf"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/正义电台.jpg",
+      "mtime": 1797656871,
+      "md5": "1191936e9ec05c0abf8166c8f9a5ee6d",
+      "md5lf": "1191936e9ec05c0abf8166c8f9a5ee6d"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/甘肃经济广播.jpg",
+      "mtime": 1797656886,
+      "md5": "7fd99f738589eb583a2e01c6b20c6264",
+      "md5lf": "7fd99f738589eb583a2e01c6b20c6264"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/甘肃青春调频.jpg",
+      "mtime": 1797656886,
+      "md5": "4e8474e505dddbbc46234c988e4e2af1",
+      "md5lf": "4e8474e505dddbbc46234c988e4e2af1"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/甘肃都市调频.jpg",
+      "mtime": 1797656886,
+      "md5": "588f2416cedb2a88eefd95b025c74ad7",
+      "md5lf": "588f2416cedb2a88eefd95b025c74ad7"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/长沙交通广播.jpg",
+      "mtime": 1797656893,
+      "md5": "4412002863930d517631567497fd4cfa",
+      "md5lf": "4412002863930d517631567497fd4cfa"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/长沙城市之声.jpg",
+      "mtime": 1797656894,
+      "md5": "d685f4d17b14b715b45d6dd037760003",
+      "md5lf": "d685f4d17b14b715b45d6dd037760003"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/长沙音乐广播.jpg",
+      "mtime": 1797656894,
+      "md5": "045ca58a1bb862ad5b5d448dea7b0018",
+      "md5lf": "045ca58a1bb862ad5b5d448dea7b0018"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/好fm.png",
+      "mtime": 1797656863,
+      "md5": "4db5436ec4b44fc05c6d542cf318c99c",
+      "md5lf": "4db5436ec4b44fc05c6d542cf318c99c"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/安徽交通广播.jpg",
+      "mtime": 1797656865,
+      "md5": "7052eb450e9d45378d6ede80b2f02d0c",
+      "md5lf": "7052eb450e9d45378d6ede80b2f02d0c"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/安徽音乐广播.jpg",
+      "mtime": 1797656866,
+      "md5": "967dbc2e2b87444252a046ed378002ff",
+      "md5lf": "967dbc2e2b87444252a046ed378002ff"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/江西故事广播·潮台969.jpg",
+      "mtime": 1797656875,
+      "md5": "3ff6ee923de2cb48dc1f9aeb6c019558",
+      "md5lf": "3ff6ee923de2cb48dc1f9aeb6c019558"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/江西音乐广播.jpg",
+      "mtime": 1797656876,
+      "md5": "05cd9c646057c5f5aeb8429e174eb326",
+      "md5lf": "05cd9c646057c5f5aeb8429e174eb326"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/江西旅游广播iFM97.4.png",
+      "mtime": 1797656875,
+      "md5": "c9ef0200fb4b49f9833bb52e15e22d26",
+      "md5lf": "c9ef0200fb4b49f9833bb52e15e22d26"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/江西都市广播.jpg",
+      "mtime": 1797656875,
+      "md5": "67a2554703e845964be2b34a13e4d0bd",
+      "md5lf": "67a2554703e845964be2b34a13e4d0bd"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/江苏文艺广播.jpg",
+      "mtime": 1797656873,
+      "md5": "ca6bdec864e5c33c2f700b2b948f174f",
+      "md5lf": "ca6bdec864e5c33c2f700b2b948f174f"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/江苏财经广播.jpg",
+      "mtime": 1797656874,
+      "md5": "eddff4a617045f8d9c6a9228c02760ec",
+      "md5lf": "eddff4a617045f8d9c6a9228c02760ec"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/江苏经典流行音乐广播.jpg",
+      "mtime": 1797656874,
+      "md5": "b40be98e91c93ec751af04a2a6fb82c4",
+      "md5lf": "b40be98e91c93ec751af04a2a6fb82c4"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/江苏故事广播.jpg",
+      "mtime": 1797656873,
+      "md5": "5c684ba5794b010f4852c40249d22557",
+      "md5lf": "5c684ba5794b010f4852c40249d22557"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/江苏音乐广播.png",
+      "mtime": 1797656874,
+      "md5": "f9f3533a7041a3227bc6fbd5c0b794ce",
+      "md5lf": "f9f3533a7041a3227bc6fbd5c0b794ce"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/江苏新闻综合广播.jpg",
+      "mtime": 1797656874,
+      "md5": "ebddb1a166f7c1be94561c300001e81a",
+      "md5lf": "ebddb1a166f7c1be94561c300001e81a"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/自由亚洲电台.png",
+      "mtime": 1797656889,
+      "md5": "12ab4adb7fb35afed6b75eed9e2f5c28",
+      "md5lf": "12ab4adb7fb35afed6b75eed9e2f5c28"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/辽宁乡村广播.jpg",
+      "mtime": 1797656892,
+      "md5": "d4699fcf717dac1bc5b8f2aeeb991f28",
+      "md5lf": "d4699fcf717dac1bc5b8f2aeeb991f28"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/辽宁之声.jpg",
+      "mtime": 1797656892,
+      "md5": "a8ce561435592afcbfac11acbdf3c6c0",
+      "md5lf": "a8ce561435592afcbfac11acbdf3c6c0"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/辽宁交通广播.jpg",
+      "mtime": 1797656892,
+      "md5": "5962f83744d6276da0a505cb636bdf64",
+      "md5lf": "5962f83744d6276da0a505cb636bdf64"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/辽宁经典音乐广播.jpg",
+      "mtime": 1797656892,
+      "md5": "b47a3dd57fcbf162c7c518979d50b93e",
+      "md5lf": "b47a3dd57fcbf162c7c518979d50b93e"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/辽宁经济广播.png",
+      "mtime": 1797656893,
+      "md5": "7d29f85c329a6b618be071fc4a4e686a",
+      "md5lf": "7d29f85c329a6b618be071fc4a4e686a"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/私家车999.jpg",
+      "mtime": 1797656888,
+      "md5": "ed9ccae9176047da877e321e265132e5",
+      "md5lf": "ed9ccae9176047da877e321e265132e5"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/宜昌音乐生活广播.jpg",
+      "mtime": 1797656866,
+      "md5": "ade5dda8c2de8a742c1872b6252dbdc5",
+      "md5lf": "ade5dda8c2de8a742c1872b6252dbdc5"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/延边文艺生活广播.jpg",
+      "mtime": 1797656869,
+      "md5": "27fa8b788786fd2fd99a1e550c2896ed",
+      "md5lf": "27fa8b788786fd2fd99a1e550c2896ed"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/武汉交通广播.jpg",
+      "mtime": 1797656872,
+      "md5": "e56c70e406b16e8b4f224732e58518d4",
+      "md5lf": "e56c70e406b16e8b4f224732e58518d4"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/武汉经济广播.jpg",
+      "mtime": 1797656872,
+      "md5": "8d7fe86dd70883429ef2da68b68016b4",
+      "md5lf": "8d7fe86dd70883429ef2da68b68016b4"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/武汉青少广播·M-radio.png",
+      "mtime": 1797656872,
+      "md5": "c0413644c286097bb366effeb910a802",
+      "md5lf": "c0413644c286097bb366effeb910a802"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/武汉音乐广播.jpg",
+      "mtime": 1797656873,
+      "md5": "ed27d4e9e8018ea0cc6fa5d7c15d0355",
+      "md5lf": "ed27d4e9e8018ea0cc6fa5d7c15d0355"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/武汉新闻广播.jpg",
+      "mtime": 1797656872,
+      "md5": "393884fc678b4bb7b08997278aea9f9f",
+      "md5lf": "393884fc678b4bb7b08997278aea9f9f"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/河北文艺广播.jpg",
+      "mtime": 1797656876,
+      "md5": "a0ef836e291aeae35897f2fc7dc4ec69",
+      "md5lf": "a0ef836e291aeae35897f2fc7dc4ec69"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/河北生活广播.jpg",
+      "mtime": 1797656877,
+      "md5": "fac0f763a602b29c145a80ca883cbe51",
+      "md5lf": "fac0f763a602b29c145a80ca883cbe51"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/河北交通广播.jpg",
+      "mtime": 1797656876,
+      "md5": "917592b8826c3cef1752af210415aa58",
+      "md5lf": "917592b8826c3cef1752af210415aa58"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/河北经济广播.jpg",
+      "mtime": 1797656877,
+      "md5": "76fef3f033c153083e7dab65159e362c",
+      "md5lf": "76fef3f033c153083e7dab65159e362c"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/河北音乐广播.jpg",
+      "mtime": 1797656878,
+      "md5": "d45bd9d397123abc446888760080f1c4",
+      "md5lf": "d45bd9d397123abc446888760080f1c4"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/河北综合广播.png",
+      "mtime": 1797656877,
+      "md5": "e71365b2833a632ecdbe4c0c33173f65",
+      "md5lf": "e71365b2833a632ecdbe4c0c33173f65"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/河南交通广播.png",
+      "mtime": 1797656878,
+      "md5": "fcd72bd3d1499474df163e8dacb8f906",
+      "md5lf": "fcd72bd3d1499474df163e8dacb8f906"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/河南戏曲广播.jpg",
+      "mtime": 1797656878,
+      "md5": "73148a1a75bca7349bc38ace8f489170",
+      "md5lf": "73148a1a75bca7349bc38ace8f489170"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/河南经济广播.png",
+      "mtime": 1797656879,
+      "md5": "ed881e1eae1b7a7fc56cab74859a019b",
+      "md5lf": "ed881e1eae1b7a7fc56cab74859a019b"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/河南信息广播.jpg",
+      "mtime": 1797656878,
+      "md5": "d73806cb332649d2412e302f2990ff6b",
+      "md5lf": "d73806cb332649d2412e302f2990ff6b"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/河南音乐广播.jpg",
+      "mtime": 1797656880,
+      "md5": "0800aca81bac0a96a216563d1b3f811e",
+      "md5lf": "0800aca81bac0a96a216563d1b3f811e"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/河南音乐广播.png",
+      "mtime": 1797656880,
+      "md5": "70e74ca0b888489d6ee656b76cbbb613",
+      "md5lf": "70e74ca0b888489d6ee656b76cbbb613"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/河南教育广播.jpg",
+      "mtime": 1797656879,
+      "md5": "32dc34127f7eb77b0053ff75e6ee4ac4",
+      "md5lf": "32dc34127f7eb77b0053ff75e6ee4ac4"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/河南新闻广播.png",
+      "mtime": 1797656879,
+      "md5": "f4274f8b6d5e0d5cbba71af31e8fc3ed",
+      "md5lf": "f4274f8b6d5e0d5cbba71af31e8fc3ed"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/苏州都市音乐广播.jpg",
+      "mtime": 1797656890,
+      "md5": "0688cbc318933ba44dd3126a0c2c53cc",
+      "md5lf": "0688cbc318933ba44dd3126a0c2c53cc"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/青岛音体广播.jpg",
+      "mtime": 1797656897,
+      "md5": "cf5c4d0a40089076ea6cfc704982b537",
+      "md5lf": "cf5c4d0a40089076ea6cfc704982b537"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/青岛摩登音乐调频.png",
+      "mtime": 1797656897,
+      "md5": "7b95af43f317963645650412a0497995",
+      "md5lf": "7b95af43f317963645650412a0497995"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/青海交通音乐广播.jpg",
+      "mtime": 1797656897,
+      "md5": "bdef6ecd561c545151b3fecc2b0468c9",
+      "md5lf": "bdef6ecd561c545151b3fecc2b0468c9"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/青海经济广播.jpg",
+      "mtime": 1797656897,
+      "md5": "16ce87f0e0674920d119e2a6cd9ff00f",
+      "md5lf": "16ce87f0e0674920d119e2a6cd9ff00f"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/哈尔滨古典音乐广播.jpg",
+      "mtime": 1797656860,
+      "md5": "a689d6b4f0d260c7d8771716820359be",
+      "md5lf": "a689d6b4f0d260c7d8771716820359be"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/美国之音.jpg",
+      "mtime": 1797656889,
+      "md5": "91c39bed24d5fb3c4b610817b417ac84",
+      "md5lf": "91c39bed24d5fb3c4b610817b417ac84"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/贵州故事广播.png",
+      "mtime": 1797656890,
+      "md5": "78318315da9adda5ab5de5d228a159f6",
+      "md5lf": "78318315da9adda5ab5de5d228a159f6"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/贵州音乐广播.jpg",
+      "mtime": 1797656891,
+      "md5": "bd46cfb6ab269150562881bc02d04d1c",
+      "md5lf": "bd46cfb6ab269150562881bc02d04d1c"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/贵州旅游广播.jpg",
+      "mtime": 1797656890,
+      "md5": "e14664445aab2516eb78119a3e52aacb",
+      "md5lf": "e14664445aab2516eb78119a3e52aacb"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/贵州综合广播.jpg",
+      "mtime": 1797656891,
+      "md5": "bfedaec045973d88003dc9d4f9c84d3b",
+      "md5lf": "bfedaec045973d88003dc9d4f9c84d3b"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/贵州都市广播.png",
+      "mtime": 1797656891,
+      "md5": "33d56ab468ea6790695b554302331576",
+      "md5lf": "33d56ab468ea6790695b554302331576"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/重庆音乐广播.jpg",
+      "mtime": 1797656893,
+      "md5": "1e05036bcca3fc636d8d7d6e06eb232b",
+      "md5lf": "1e05036bcca3fc636d8d7d6e06eb232b"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/陕西交通广播.png",
+      "mtime": 1797656894,
+      "md5": "1f6d9c728664ae85017f1c6f9be4e4c4",
+      "md5lf": "1f6d9c728664ae85017f1c6f9be4e4c4"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/陕西农村广播.jpg",
+      "mtime": 1797656894,
+      "md5": "5ed8e8644a99b91a6aca4bebe662cfc2",
+      "md5lf": "5ed8e8644a99b91a6aca4bebe662cfc2"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/陕西戏曲广播.jpg",
+      "mtime": 1797656895,
+      "md5": "1fa82c0f27b3372c2ace8aab4a3ed40e",
+      "md5lf": "1fa82c0f27b3372c2ace8aab4a3ed40e"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/陕西经济广播·896汽车调频.png",
+      "mtime": 1797656895,
+      "md5": "370098df1fe1c66bef944b464358146f",
+      "md5lf": "370098df1fe1c66bef944b464358146f"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/陕西青少广播·好听1055.jpg",
+      "mtime": 1797656896,
+      "md5": "7a0b11b058b5b3de2a528174b0a9d6c3",
+      "md5lf": "7a0b11b058b5b3de2a528174b0a9d6c3"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/陕西音乐广播.jpg",
+      "mtime": 1797656896,
+      "md5": "b9933309b555f13a05550c3da67db2d9",
+      "md5lf": "b9933309b555f13a05550c3da67db2d9"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/陕西都市广播·陕广新闻.jpg",
+      "mtime": 1797656896,
+      "md5": "77be0ac66e923b8fd66ca94ffbb5d105",
+      "md5lf": "77be0ac66e923b8fd66ca94ffbb5d105"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/陕西新闻广播.jpg",
+      "mtime": 1797656895,
+      "md5": "59243bcf1222ed246a9efff8321214ae",
+      "md5lf": "59243bcf1222ed246a9efff8321214ae"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/浙江之声.jpg",
+      "mtime": 1797656880,
+      "md5": "72b1ad37657c2fe0d08acf0437bab2f8",
+      "md5lf": "72b1ad37657c2fe0d08acf0437bab2f8"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/浙江民生资讯广播.png",
+      "mtime": 1797656881,
+      "md5": "db0bbe63a3e8f15e933d859208c47bdc",
+      "md5lf": "db0bbe63a3e8f15e933d859208c47bdc"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/浙江交通之声.jpg",
+      "mtime": 1797656880,
+      "md5": "808bbe3817212a7165f42ae1d2c5346e",
+      "md5lf": "808bbe3817212a7165f42ae1d2c5346e"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/浙江经济广播.png",
+      "mtime": 1797656882,
+      "md5": "4695a032561fdfc0a010d61796175599",
+      "md5lf": "4695a032561fdfc0a010d61796175599"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/浙江城市之声.png",
+      "mtime": 1797656881,
+      "md5": "d70aa579117bba463f04d40eb932fd0d",
+      "md5lf": "d70aa579117bba463f04d40eb932fd0d"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/浙江音乐调频·动听968.jpg",
+      "mtime": 1797656882,
+      "md5": "04f17b44e42d74eb90579e7845d9f629",
+      "md5lf": "04f17b44e42d74eb90579e7845d9f629"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/浙江旅游之声.png",
+      "mtime": 1797656881,
+      "md5": "0cabecc38fc085770439443d103c5ae1",
+      "md5lf": "0cabecc38fc085770439443d103c5ae1"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/海南音乐广播.png",
+      "mtime": 1797656882,
+      "md5": "fb40af26b6f65309ebea07fb0eecabc7",
+      "md5lf": "fb40af26b6f65309ebea07fb0eecabc7"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/深圳飞扬971.png",
+      "mtime": 1797656883,
+      "md5": "06597664846d14701bc22853fe5b67a2",
+      "md5lf": "06597664846d14701bc22853fe5b67a2"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/深圳生活942.jpg",
+      "mtime": 1797656883,
+      "md5": "aa3ab3bd778cba3048d7e708a516bc24",
+      "md5lf": "aa3ab3bd778cba3048d7e708a516bc24"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/维吾尔语广播.png",
+      "mtime": 1797656889,
+      "md5": "fdac1aa3bcc847f98b9b83884be53277",
+      "md5lf": "fdac1aa3bcc847f98b9b83884be53277"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/厦门音乐广播.png",
+      "mtime": 1797656859,
+      "md5": "8bd744c47f823558b7f5ec2a84356946",
+      "md5lf": "8bd744c47f823558b7f5ec2a84356946"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/惠州音乐广播.jpg",
+      "mtime": 1797656870,
+      "md5": "6cffb37af63105bf7dd47fe7d767d2d4",
+      "md5lf": "6cffb37af63105bf7dd47fe7d767d2d4"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/惠州综合广播.jpg",
+      "mtime": 1797656870,
+      "md5": "5961b7733cf3b2589be3c8d570b3b4d4",
+      "md5lf": "5961b7733cf3b2589be3c8d570b3b4d4"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/湖北之声.jpg",
+      "mtime": 1797656883,
+      "md5": "f8df1a1a0bd0b08a59ba6605e8c18dcf",
+      "md5lf": "f8df1a1a0bd0b08a59ba6605e8c18dcf"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/湖北生活广播.png",
+      "mtime": 1797656884,
+      "md5": "5baf5dca4f2ca876090c4079c30b8c08",
+      "md5lf": "5baf5dca4f2ca876090c4079c30b8c08"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/湖北经典音乐广播.jpg",
+      "mtime": 1797656884,
+      "md5": "d956bcb4dbd3502c29dd9144fbac4771",
+      "md5lf": "d956bcb4dbd3502c29dd9144fbac4771"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/湖北亲子广播.jpg",
+      "mtime": 1797656883,
+      "md5": "256bc3b12e8683a41ca28cf6404e9cd8",
+      "md5lf": "256bc3b12e8683a41ca28cf6404e9cd8"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/湖北城市之声.png",
+      "mtime": 1797656884,
+      "md5": "9de265384e4ce7795603d17a4c3445cc",
+      "md5lf": "9de265384e4ce7795603d17a4c3445cc"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/湖北资讯广播.png",
+      "mtime": 1797656885,
+      "md5": "23a71a4997ad13dff8bdd6aa90744f7c",
+      "md5lf": "23a71a4997ad13dff8bdd6aa90744f7c"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/湖南文艺广播·摩登音乐台.jpg",
+      "mtime": 1797656885,
+      "md5": "ef16472dfadeff2f56d304ab1a603530",
+      "md5lf": "ef16472dfadeff2f56d304ab1a603530"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/湖南音乐之声·芒果音乐台.png",
+      "mtime": 1797656885,
+      "md5": "0600529b095b5b3987ddefced723ebd7",
+      "md5lf": "0600529b095b5b3987ddefced723ebd7"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/湖南旅游广播·PoPoPod播客电台.jpg",
+      "mtime": 1797656885,
+      "md5": "62d1aa48daf794fbeadd2bbc945b4a36",
+      "md5lf": "62d1aa48daf794fbeadd2bbc945b4a36"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/黑龙江音乐广播.jpg",
+      "mtime": 1797656899,
+      "md5": "3d911aa4543430a73e975691dd31e739",
+      "md5lf": "3d911aa4543430a73e975691dd31e739"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/黑龙江高校广播.jpg",
+      "mtime": 1797656899,
+      "md5": "9e99b4ac123d78da2d01aff0fb6e0d43",
+      "md5lf": "9e99b4ac123d78da2d01aff0fb6e0d43"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/黑龙江都市女性广播.jpg",
+      "mtime": 1797656899,
+      "md5": "6c80a90cb2b60a4254666b44c75b751e",
+      "md5lf": "6c80a90cb2b60a4254666b44c75b751e"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/新疆私家车广播.png",
+      "mtime": 1797656870,
+      "md5": "1e6f3310738219ee1170591af472a8a2",
+      "md5lf": "1e6f3310738219ee1170591af472a8a2"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/楚天交通广播.png",
+      "mtime": 1797656871,
+      "md5": "ac335540ff5a82745d1b8cfd98223f25",
+      "md5lf": "ac335540ff5a82745d1b8cfd98223f25"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/楚天音乐广播.png",
+      "mtime": 1797656871,
+      "md5": "49db7e302d4dc66b0d06f2594da74fb7",
+      "md5lf": "49db7e302d4dc66b0d06f2594da74fb7"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/福州左海之声.jpg",
+      "mtime": 1797656887,
+      "md5": "ca25dee9395ce7660d06d3ab690df838",
+      "md5lf": "ca25dee9395ce7660d06d3ab690df838"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/福州交通之声.png",
+      "mtime": 1797656887,
+      "md5": "3a3eec0bb0964b63d87762885e759e50",
+      "md5lf": "3a3eec0bb0964b63d87762885e759e50"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/福州音乐广播.jpg",
+      "mtime": 1797656888,
+      "md5": "be5c8e018b7fb568cc68a86e06b69cf5",
+      "md5lf": "be5c8e018b7fb568cc68a86e06b69cf5"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/福州新闻广播.jpg",
+      "mtime": 1797656887,
+      "md5": "3a211fd42a58cf36d412b981a24b827e",
+      "md5lf": "3a211fd42a58cf36d412b981a24b827e"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/福建汽车音乐广播.png",
+      "mtime": 1797656888,
+      "md5": "8a5619ca74b2ebc70e5a679e87946059",
+      "md5lf": "8a5619ca74b2ebc70e5a679e87946059"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/福建都市广播·私家车987.png",
+      "mtime": 1797656888,
+      "md5": "521cf22960924fae9660f054c7450508",
+      "md5lf": "521cf22960924fae9660f054c7450508"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/Al Jazeera.png",
+      "mtime": 1797656834,
+      "md5": "2b433e97d9d41e4d6b260b787ad94a04",
+      "md5lf": "2b433e97d9d41e4d6b260b787ad94a04"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/Alternative Hits.jpg",
+      "mtime": 1797656835,
+      "md5": "eaab637fe526f12d5aebf814c5e8ab28",
+      "md5lf": "eaab637fe526f12d5aebf814c5e8ab28"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/BBC Radio 1 Dance.jpg",
+      "mtime": 1797656835,
+      "md5": "e2d50496acf3c9714d627c4629fd1a96",
+      "md5lf": "e2d50496acf3c9714d627c4629fd1a96"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/BBC Radio 1 Relax.png",
+      "mtime": 1797656835,
+      "md5": "5d47d0dd0ef0c3e41ad014d668b458ec",
+      "md5lf": "5d47d0dd0ef0c3e41ad014d668b458ec"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/BBC Radio 1.png",
+      "mtime": 1797656835,
+      "md5": "ad90861b7d7cd51d13987a892029fecb",
+      "md5lf": "ad90861b7d7cd51d13987a892029fecb"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/BBC Radio 1Xtra.jpg",
+      "mtime": 1797656836,
+      "md5": "a963dfc43c31fc7599ba6cca2c54fab7",
+      "md5lf": "a963dfc43c31fc7599ba6cca2c54fab7"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/BBC Radio 2.jpg",
+      "mtime": 1797656836,
+      "md5": "c782703d6a941651f7596ff3b4f05668",
+      "md5lf": "c782703d6a941651f7596ff3b4f05668"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/BBC Radio 3.png",
+      "mtime": 1797656836,
+      "md5": "058772e5b95e1e55b71c02f75f07247a",
+      "md5lf": "058772e5b95e1e55b71c02f75f07247a"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/BBC Radio 4 Extra.png",
+      "mtime": 1797656837,
+      "md5": "63c3f559f5a3847eee3a5e4486c76efb",
+      "md5lf": "63c3f559f5a3847eee3a5e4486c76efb"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/BBC Radio 4.png",
+      "mtime": 1797656837,
+      "md5": "5b3404e131e40100f4faf4f2aa04f3f5",
+      "md5lf": "5b3404e131e40100f4faf4f2aa04f3f5"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/BBC Radio 5 live.png",
+      "mtime": 1797656837,
+      "md5": "7a68609ae73f4b18be15ca8687e449f6",
+      "md5lf": "7a68609ae73f4b18be15ca8687e449f6"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/BBC Radio 6.jpg",
+      "mtime": 1797656837,
+      "md5": "4f68b01db7747ee92cd094de5a27e2b3",
+      "md5lf": "4f68b01db7747ee92cd094de5a27e2b3"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/BBC World Service.png",
+      "mtime": 1797656838,
+      "md5": "74da9b542da3605fa9dbf0c9da6f377a",
+      "md5lf": "74da9b542da3605fa9dbf0c9da6f377a"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/Big B Radio #AsianPop.jpg",
+      "mtime": 1797656838,
+      "md5": "190eb48fd4defcf03e0e7e46d5521332",
+      "md5lf": "190eb48fd4defcf03e0e7e46d5521332"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/Big B Radio #CPOP.jpg",
+      "mtime": 1797656838,
+      "md5": "358ce6f9fed5a45b816b3537c644cd16",
+      "md5lf": "358ce6f9fed5a45b816b3537c644cd16"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/Big B Radio #JPOP.jpg",
+      "mtime": 1797656839,
+      "md5": "97259c7bfc94ee1f3c789d57347558d0",
+      "md5lf": "97259c7bfc94ee1f3c789d57347558d0"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/Big B Radio #KPOP.jpg",
+      "mtime": 1797656839,
+      "md5": "1d926fe41ea3f764cc9fdb4168e70f69",
+      "md5lf": "1d926fe41ea3f764cc9fdb4168e70f69"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/Big Radio.png",
+      "mtime": 1797656839,
+      "md5": "b714b6a2d1065235fa4f1fc219b604a8",
+      "md5lf": "b714b6a2d1065235fa4f1fc219b604a8"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/CAPITAL 968.png",
+      "mtime": 1797656840,
+      "md5": "7a15e7c1139941fd550a689896f5d986",
+      "md5lf": "7a15e7c1139941fd550a689896f5d986"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/CityFM983.jpg",
+      "mtime": 1797656847,
+      "md5": "11f4a56178bc30b2186c2a313771b151",
+      "md5lf": "11f4a56178bc30b2186c2a313771b151"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/ClassicalFM977.jpg",
+      "mtime": 1797656847,
+      "md5": "0e18d09e9e9ffd8ae3c164ec348b7051",
+      "md5lf": "0e18d09e9e9ffd8ae3c164ec348b7051"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/CNBC.png",
+      "mtime": 1797656840,
+      "md5": "81e3af43047938e8aaa345a8a5fa3417",
+      "md5lf": "81e3af43047938e8aaa345a8a5fa3417"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/CNR大湾区之声.jpg",
+      "mtime": 1797656841,
+      "md5": "ccb8f96de3b7726be07da53b9b0598db",
+      "md5lf": "ccb8f96de3b7726be07da53b9b0598db"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/CNR乡村之声.png",
+      "mtime": 1797656841,
+      "md5": "5f4a46e60c86fc59a8db7688b4c9eb0b",
+      "md5lf": "5f4a46e60c86fc59a8db7688b4c9eb0b"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/CNR中国之声.png",
+      "mtime": 1797656840,
+      "md5": "dc70229441f1237728ec01375c598470",
+      "md5lf": "dc70229441f1237728ec01375c598470"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/CNR中国交通广播.png",
+      "mtime": 1797656841,
+      "md5": "6508bbb2e9b8b297c86c584c0de655c1",
+      "md5lf": "6508bbb2e9b8b297c86c584c0de655c1"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/CNR文艺之声.jpg",
+      "mtime": 1797656842,
+      "md5": "7ff1479c1761aa8d99564d10ef7063d2",
+      "md5lf": "7ff1479c1761aa8d99564d10ef7063d2"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/cnr台海之声.jpg",
+      "mtime": 1797656852,
+      "md5": "6459411fc03438366e63ea492ca3c90b",
+      "md5lf": "6459411fc03438366e63ea492ca3c90b"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/CNR民族之声.jpg",
+      "mtime": 1797656842,
+      "md5": "125922821f35ff11f9c9c443f650dd41",
+      "md5lf": "125922821f35ff11f9c9c443f650dd41"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/CNR老年之声.jpg",
+      "mtime": 1797656843,
+      "md5": "5603fdba7d624788da90d2c2607f45a0",
+      "md5lf": "5603fdba7d624788da90d2c2607f45a0"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/CNR经典音乐广播.jpg",
+      "mtime": 1797656842,
+      "md5": "0b70ea1c7c785e4e44fd3732dcd3cec0",
+      "md5lf": "0b70ea1c7c785e4e44fd3732dcd3cec0"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/CNR经济之声.jpg",
+      "mtime": 1797656843,
+      "md5": "4e1bbfc1c3432d5650b99a5d9e1a478e",
+      "md5lf": "4e1bbfc1c3432d5650b99a5d9e1a478e"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/CNR音乐之声.jpg",
+      "mtime": 1797656844,
+      "md5": "c97836ccb8ac6e3c51b4c14b2a3a5dd9",
+      "md5lf": "c97836ccb8ac6e3c51b4c14b2a3a5dd9"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/CNR香港之声.png",
+      "mtime": 1797656844,
+      "md5": "c1859e073b6f7f4eb77b06d8e3edae66",
+      "md5lf": "c1859e073b6f7f4eb77b06d8e3edae66"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/CNR神州之声.jpg",
+      "mtime": 1797656842,
+      "md5": "fc209905ebfb19ae3f8847e10ed4b036",
+      "md5lf": "fc209905ebfb19ae3f8847e10ed4b036"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/CNR阅读之声.png",
+      "mtime": 1797656843,
+      "md5": "be2a953c4720682e63af4c5ecaf97a3c",
+      "md5lf": "be2a953c4720682e63af4c5ecaf97a3c"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/Coffeehouse.png",
+      "mtime": 1797656847,
+      "md5": "dd00a63d3ce4260f1cde3766deeca10a",
+      "md5lf": "dd00a63d3ce4260f1cde3766deeca10a"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/Country Hits.jpg",
+      "mtime": 1797656848,
+      "md5": "1ddf398ccf4b7fd1c0bbb6ca27c74a1e",
+      "md5lf": "1ddf398ccf4b7fd1c0bbb6ca27c74a1e"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/Country Roads.jpg",
+      "mtime": 1797656848,
+      "md5": "ad57eb5e50cf69e0e39f4a267ac43088",
+      "md5lf": "ad57eb5e50cf69e0e39f4a267ac43088"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/CRI HIT FM (广州).jpg",
+      "mtime": 1797656845,
+      "md5": "92f19e01979d4c4b03b46d53f0568376",
+      "md5lf": "92f19e01979d4c4b03b46d53f0568376"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/CRI HIT FM (北京).jpg",
+      "mtime": 1797656844,
+      "md5": "92f19e01979d4c4b03b46d53f0568376",
+      "md5lf": "92f19e01979d4c4b03b46d53f0568376"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/CRI外语教学广播 China Plus Radio .png",
+      "mtime": 1797656845,
+      "md5": "96f7331172b3d6ddaf6adc122b9c9951",
+      "md5lf": "96f7331172b3d6ddaf6adc122b9c9951"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/CRI环球资讯广播.jpg",
+      "mtime": 1797656845,
+      "md5": "564ee22a1f23ce742d16f42044d277d9",
+      "md5lf": "564ee22a1f23ce742d16f42044d277d9"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/CRI南海之声.png",
+      "mtime": 1797656845,
+      "md5": "51b5a34993d0cb709c1d41a9ec94bdd3",
+      "md5lf": "51b5a34993d0cb709c1d41a9ec94bdd3"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/CRI英语环球广播 China Plus Radio .png",
+      "mtime": 1797656846,
+      "md5": "96f7331172b3d6ddaf6adc122b9c9951",
+      "md5lf": "96f7331172b3d6ddaf6adc122b9c9951"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/CRI轻松调频.png",
+      "mtime": 1797656846,
+      "md5": "9394448c953e23e5b4d74a586c7fd995",
+      "md5lf": "9394448c953e23e5b4d74a586c7fd995"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/CRI粤语国际.jpg",
+      "mtime": 1797656846,
+      "md5": "55545e8101b257cf33b92fcd872cc80f",
+      "md5lf": "55545e8101b257cf33b92fcd872cc80f"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/Crossport Feed.jpg",
+      "mtime": 1797656848,
+      "md5": "e03a387b0b5b918d8c43edb67f5f5bee",
+      "md5lf": "e03a387b0b5b918d8c43edb67f5f5bee"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/HUANLETIAOPIN.png",
+      "mtime": 1797656849,
+      "md5": "04347377100bfaf7888fe3cce58a247d",
+      "md5lf": "04347377100bfaf7888fe3cce58a247d"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/M-Radio全国广播.png",
+      "mtime": 1797656849,
+      "md5": "fb283d9970cb224fb38207ff68d82473",
+      "md5lf": "fb283d9970cb224fb38207ff68d82473"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/Minnesota Public Radio News.jpg",
+      "mtime": 1797656849,
+      "md5": "31b1ac176ec446c7c990aefba869bb74",
+      "md5lf": "31b1ac176ec446c7c990aefba869bb74"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/Modern Radio.jpg",
+      "mtime": 1797656850,
+      "md5": "ef16472dfadeff2f56d304ab1a603530",
+      "md5lf": "ef16472dfadeff2f56d304ab1a603530"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/MY.png",
+      "mtime": 1797656849,
+      "md5": "6601bc9793b0eba706f0a03e4c5c7c3d",
+      "md5lf": "6601bc9793b0eba706f0a03e4c5c7c3d"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/New Pop.jpg",
+      "mtime": 1797656850,
+      "md5": "b741366421bbece0d92bb5c48916adc7",
+      "md5lf": "b741366421bbece0d92bb5c48916adc7"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/POP Radio 台北流行广播电台.png",
+      "mtime": 1797656850,
+      "md5": "e135a0f54baf96191765157a4d745ef0",
+      "md5lf": "e135a0f54baf96191765157a4d745ef0"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/Relax & Unwind.jpg",
+      "mtime": 1797656851,
+      "md5": "34a5b7a21fa428bd7795b7e887ee900b",
+      "md5lf": "34a5b7a21fa428bd7795b7e887ee900b"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/RFI chinois64.jpg",
+      "mtime": 1797656851,
+      "md5": "af790d0278735990a33bed2e0b182425",
+      "md5lf": "af790d0278735990a33bed2e0b182425"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/SR Today's Country Hits.png",
+      "mtime": 1797656851,
+      "md5": "fc1655a95e5e9ead7a4ee2974bd586b6",
+      "md5lf": "fc1655a95e5e9ead7a4ee2974bd586b6"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/The Hit List.jpg",
+      "mtime": 1797656852,
+      "md5": "362debacf9acafe363a458ef9341e9da",
+      "md5lf": "362debacf9acafe363a458ef9341e9da"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/Today's Hits.jpg",
+      "mtime": 1797656852,
+      "md5": "c8f3de7949badbbf0c13bcf2783300d0",
+      "md5lf": "c8f3de7949badbbf0c13bcf2783300d0"
+    },
+    {
+      "path": "Lxbox/resources/radio-logos/YES 933.png",
+      "mtime": 1797656852,
+      "md5": "853dd197287aec762efcbad5881237cd",
+      "md5lf": "853dd197287aec762efcbad5881237cd"
+    },
+    {
+      "path": "Lxbox/tools/logo.svg",
+      "mtime": 1794648128,
+      "md5": "0c51351bc5fe88c0d4a3fc7dc9dd271e",
+      "md5lf": "0c51351bc5fe88c0d4a3fc7dc9dd271e"
+    },
+    {
+      "path": "Lxbox/tools/lx_tag.ps1",
+      "mtime": 1797043055,
+      "md5": "af24aaf8f2ac464f19ead9f5ff5cec24",
+      "md5lf": "af24aaf8f2ac464f19ead9f5ff5cec24"
+    },
+    {
+      "path": "webview-ui/video/index.html",
+      "mtime": 1797680622,
+      "md5": "d2535c35aef558c82943d0b02393eefd",
+      "md5lf": "f9b4ad6bb06b6ce277259763d3f32b81"
+    }
+  ],
+  "removed": []
 }

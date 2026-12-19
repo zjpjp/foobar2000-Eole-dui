@@ -7,126 +7,150 @@
 <style>
   :root{
     --accent:#b05b24;
-    --text:#d8d8d8;
-    --dim:#8a8a8a;
+    --text:#e8e8e8;
+    --dim:#9a9a9a;
+    --base:#1e1e1e;
+    --mask:rgba(25,25,25,.7059);
+    --line:rgba(255,255,255,.09);
+    --card:rgba(255,255,255,.045);
+    --btn:rgba(255,255,255,.06);
+    --scroll:rgba(255,255,255,.18);
     --u:1;
     --fa:0px;
-    --c-bg1:#161616;
-    --c-bg2:#0d0d0d;
-    --c-bg3:#050505;
-    --c-text:#e8e8e8;
-    --c-comment-text:#c8c8c8;
-    --c-dim:#9a9a9a;
-    --c-hover:rgba(255,255,255,.05);
-    --c-line:rgba(255,255,255,.08);
-    --c-scroll:rgba(255,255,255,.18);
   }
   body.light{
-    --c-bg1:#fafafa;
-    --c-bg2:#f2f2f2;
-    --c-bg3:#ebebeb;
-    --c-text:#1c1c1c;
-    --c-comment-text:#1c1c1c;
-    --c-dim:#666;
-    --c-hover:rgba(0,0,0,.04);
-    --c-line:rgba(0,0,0,.08);
-    --c-scroll:rgba(0,0,0,.20);
+    --text:#1c1c1c;
+    --dim:#666666;
+    --base:#ffffff;
+    --mask:rgba(255,255,255,.6275);
+    --line:rgba(0,0,0,.09);
+    --card:rgba(0,0,0,.035);
+    --btn:rgba(0,0,0,.05);
+    --scroll:rgba(0,0,0,.18);
   }
   *{box-sizing:border-box}
-  html,body{margin:0;height:100%;background:#000;color:var(--text);overflow:hidden;
+  html,body{margin:0;height:100%;background:var(--base);color:var(--text);overflow:hidden;
     font:12px/1.4 "Segoe UI","Microsoft YaHei UI",sans-serif;-webkit-user-select:none;user-select:none}
   #stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#000}
+  body.net-mode #stage{display:none}
   #v{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;background:#000;
     outline:none;display:block}
 
   /* 空状态：没有视频曲目 / 正在加载 / 出错 */
   #empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
-    justify-content:center;gap:12px;color:var(--dim);pointer-events:none;transition:opacity .25s;z-index:2}
+    justify-content:center;gap:12px;color:var(--dim);pointer-events:none;transition:opacity .25s}
   #empty.hide{opacity:0}
   #spin{width:22px;height:22px;border:2px solid #333;border-top-color:var(--accent);
     border-radius:50%;animation:sp 1s linear infinite;display:none}
   @keyframes sp{to{transform:rotate(360deg)}}
-  #empty b{font-weight:600;color:#e8e8e8;letter-spacing:1.5px;font-size:calc(13px + var(--fa,0px))}
-  #msg{font-size:calc(11.5px + var(--fa,0px));text-align:center;padding:0 24px;line-height:1.6}
-
-  /* 网易云评论空状态页：无视频曲目时显示当前播放曲目的评论 */
-  #comments{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;isolation:isolate;
-    --mica-tint:rgba(20,20,20,.705);
-    padding:calc(14px * var(--u)) calc(34px * var(--u));
-    background:linear-gradient(150deg,var(--c-bg1) 0%,var(--c-bg2) 55%,var(--c-bg3) 100%);
-    color:var(--c-comment-text);overflow:hidden;transition:opacity .2s;-webkit-user-select:text;user-select:text}
-  #comments.hide{display:none}
-  /* 云母：按 Eole D2D 管线在画布完成裁切、模糊、饱和度矩阵，再叠蒙版 */
-  #cBg{position:absolute;inset:0;width:100%;height:100%;z-index:0;display:block;
-    opacity:0;transition:opacity .35s ease;pointer-events:none}
-  #cBg.on{opacity:1}
-  #cShade{position:absolute;inset:0;z-index:1;pointer-events:none;background:var(--mica-tint)}
-  #cFade{position:absolute;left:0;right:0;bottom:0;height:calc(39px * var(--u));z-index:3;pointer-events:none;
-    background:linear-gradient(to bottom,rgba(0,0,0,0),rgba(0,0,0,.275))}
-  body.light #cFade{background:linear-gradient(to bottom,rgba(0,0,0,0),rgba(0,0,0,.04))}
-  #cHead,#cRule,#cList{position:relative;z-index:2}
-  #cHead{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;
-    gap:calc(12px * var(--u))}
-  #cHeadMain{flex:1 1 auto;min-width:0;padding-left:calc(10px * var(--u));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #cKicker{flex:0 0 auto;font-size:calc((14px + var(--fa,0px)) * var(--u));line-height:1.4;
-    color:rgb(86,156,214);font-weight:600;white-space:nowrap}
-  #cTitle{display:inline;font-size:calc((14px + var(--fa,0px)) * var(--u));line-height:1.4;font-weight:600;color:rgb(86,156,214);
-    white-space:nowrap}
-  #cMeta{display:inline;margin-left:calc(8px * var(--u));font-size:calc((12px + var(--fa,0px)) * var(--u));line-height:1.4;
-    color:rgb(86,156,214);white-space:nowrap}
-  #cMeta:empty{display:none}
-  #cTabs{flex:0 0 auto;display:flex;align-items:center;gap:calc(16px * var(--u))}
-  #cTabs button{display:inline-flex;align-items:center;gap:calc(4px * var(--u));
-    appearance:none;border:0;background:transparent;color:var(--c-text);
-    font:inherit;font-size:calc((11px + var(--fa,0px)) * var(--u));line-height:1.2;font-weight:600;
-    padding:calc(2px * var(--u)) 0;cursor:pointer}
-  #cTabs button:hover,#cTabs button.on{color:rgb(86,156,214)}
-  #cTabs .cIco{font-family:"Segoe Fluent Icons","Segoe MDL2 Assets",sans-serif;
-    font-size:calc((14px + var(--fa,0px)) * var(--u));line-height:1;font-weight:400}
-  #cRule{flex:0 0 auto;height:1px;background:var(--c-line);
-    margin:calc(8px * var(--u)) 0 calc(8px * var(--u))}
-  #cList{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;
-    padding-right:calc(8px * var(--u));scrollbar-width:thin;scrollbar-color:var(--c-scroll) transparent}
-  #cList::-webkit-scrollbar{width:calc(6px * var(--u))}
-  #cList::-webkit-scrollbar-thumb{background:var(--c-scroll);border-radius:calc(3px * var(--u))}
-  #cList::-webkit-scrollbar-track{background:transparent}
-  .cItem{padding:calc(11px * var(--u)) calc(12px * var(--u));border-radius:calc(8px * var(--u));
-    transition:background .12s}
-  .cItem + .cItem{margin-top:calc(2px * var(--u))}
-  .cItem:hover{background:var(--c-hover)}
-  .cText{font-size:calc((12px + var(--fa,0px)) * var(--u));line-height:1.65;color:var(--c-comment-text);white-space:pre-wrap;word-break:break-word}
-  .cFoot{margin-top:calc(6px * var(--u));display:flex;justify-content:space-between;
-    gap:calc(12px * var(--u));font-size:calc((11px + var(--fa,0px)) * var(--u));line-height:1.3;color:var(--c-dim)}
-  .cUser{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-    font-size:calc((12px + var(--fa,0px)) * var(--u));color:rgb(86,156,214)}
-  .cLikes{flex:0 0 auto;font-size:calc((12px + var(--fa,0px)) * var(--u));color:rgb(86,156,214);font-variant-numeric:tabular-nums}
-  .cBio{padding:calc(11px * var(--u)) calc(12px * var(--u));color:var(--c-comment-text)}
-  #cStatus{padding:calc(26px * var(--u)) calc(8px * var(--u));font-size:calc((12.5px + var(--fa,0px)) * var(--u));
-    line-height:1.7;color:var(--c-dim)}
+  #empty b{font-weight:600;color:var(--text);letter-spacing:1.5px;font-size:13px}
+  #msg{font-size:11.5px;text-align:center;padding:0 24px;line-height:1.6}
 
   /* 底部信息条：鼠标动一下才出现，3 秒后自己淡出 */
-  #hud{position:absolute;left:0;right:0;bottom:0;padding:10px 16px 12px;z-index:3;
+  #hud{position:absolute;left:0;right:0;bottom:0;padding:10px 16px 12px;
     background:linear-gradient(to top,rgba(0,0,0,.78),rgba(0,0,0,0));
     opacity:0;transition:opacity .2s;pointer-events:none}
   #hud.show{opacity:1}
-  #title{font-size:calc(11.5px + var(--fa,0px));color:#cfcfcf;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #meta{font-size:calc(10.5px + var(--fa,0px));color:var(--dim);margin-top:2px}
+  #title{font-size:11.5px;color:#cfcfcf;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #meta{font-size:10.5px;color:var(--dim);margin-top:2px}
   #bar{height:2px;background:rgba(255,255,255,.14);margin-top:7px;position:relative;overflow:hidden}
   #fill{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--accent)}
 
-  /* 右上角全屏按钮（Segoe Fluent Icons 字符图标，跟随底部信息条自动显隐） */
-  #fsbtn{position:absolute;top:calc(12px * var(--u));right:calc(12px * var(--u));
-    width:calc(32px * var(--u));height:calc(32px * var(--u));padding:0;border:0;
-    border-radius:calc(6px * var(--u));background:rgba(0,0,0,.45);color:#e8e8e8;cursor:pointer;z-index:5;
-    font-family:"Segoe Fluent Icons","Segoe MDL2 Assets",sans-serif;
-    font-size:calc((16px + var(--fa,0px)) * var(--u));line-height:1;
-    display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;
-    transition:opacity .2s,background .15s,color .15s}
-  #fsbtn.show{opacity:.72;pointer-events:auto}
-  #fsbtn.show:hover{opacity:1;background:rgba(0,0,0,.72);color:#fff}
-  #fsbtn:focus{outline:none}
-  body.comments-open #hud,
-  body.comments-open #fsbtn{opacity:0 !important;pointer-events:none !important}
+  /* 非视频曲目：网易云 MV / 热门歌手
+     背景 = 当前封面模糊图 + Eole 半透明纯色遮罩（alpha 取 video-theme.json 的 mask） */
+  #net{position:fixed;inset:0;z-index:4;display:none;flex-direction:column;overflow:hidden;
+    background:var(--base);color:var(--text)}
+  #netBg{position:absolute;inset:-44px;z-index:0;background-position:center;background-size:cover;
+    background-repeat:no-repeat;filter:blur(38px) saturate(1.25);transform:scale(1.08);
+    opacity:0;transition:opacity .35s ease;pointer-events:none}
+  #netBg.on{opacity:1}
+  #netShade{position:absolute;inset:0;z-index:1;background:var(--mask);pointer-events:none}
+  body.net-mode #net{display:flex}
+  #netHead{position:relative;z-index:2;flex:0 0 auto;display:flex;align-items:center;gap:calc(14px * var(--u));
+    padding:calc(8px * var(--u)) calc(28px * var(--u)) calc(4px * var(--u));
+    border-bottom:1px solid var(--line)}
+  #netBrand{flex:0 0 auto;font-size:calc((16px + var(--fa)) * var(--u));font-weight:700;letter-spacing:.5px}
+  #netTabs{flex:0 0 auto;display:flex;align-items:center;gap:calc(14px * var(--u))}
+  #netTabs button{appearance:none;border:0;border-bottom:2px solid transparent;background:transparent;
+    color:var(--dim);cursor:pointer;font:inherit;font-size:calc((12px + var(--fa)) * var(--u));
+    font-weight:600;padding:calc(4px * var(--u)) calc(4px * var(--u)) calc(5px * var(--u));
+    border-radius:0;transition:color .15s,border-color .15s}
+  #netTabs button:hover{color:var(--text);background:transparent}
+  #netTabs button.on{color:var(--accent);border-bottom-color:var(--accent);background:transparent}
+  #netNow{flex:1 1 auto;min-width:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    color:var(--dim);font-size:calc((11.5px + var(--fa)) * var(--u))}
+  #netBody{position:relative;z-index:2;flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;
+    padding:calc(20px * var(--u)) calc(28px * var(--u)) calc(28px * var(--u));
+    scrollbar-width:thin;scrollbar-color:var(--scroll) transparent}
+  #netBody::-webkit-scrollbar{width:calc(7px * var(--u))}
+  #netBody::-webkit-scrollbar-thumb{background:var(--scroll);border-radius:999px}
+  #netBody::-webkit-scrollbar-track{background:transparent}
+  #netStatus{display:flex;align-items:center;gap:10px;padding:calc(8px * var(--u)) 0 calc(16px * var(--u));
+    color:var(--dim);font-size:calc((12px + var(--fa)) * var(--u))}
+  #netStatus.hide{display:none}
+  .netRetry{appearance:none;border:1px solid var(--line);background:var(--btn);color:var(--text);
+    border-radius:999px;padding:4px 12px;cursor:pointer;font:inherit}
+  .netRetry:hover{border-color:var(--accent);color:var(--accent)}
+  #mvView,#arView,#artistMvView{display:none}
+  #net.view-mv #mvView{display:block}
+  #net.view-ar #arView{display:block}
+  #net.view-amv #artistMvView{display:block}
+  #mvGrid,#amvGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(200px * var(--u)),1fr));
+    gap:calc(20px * var(--u)) calc(18px * var(--u))}
+  .mvCard{cursor:pointer;min-width:0}
+  .mvThumb{position:relative;aspect-ratio:16/9;border-radius:calc(10px * var(--u));overflow:hidden;
+    background:var(--card);border:1px solid var(--line)}
+  .mvThumb.noimg::after{content:'MV';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    color:var(--dim);font-weight:700;letter-spacing:2px}
+  .mvThumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .25s,opacity .2s}
+  .mvCard:hover .mvThumb img{transform:scale(1.04);opacity:.9}
+  .mvPlay{position:absolute;right:8px;bottom:8px;width:24px;height:24px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.62);color:#fff;
+    font-size:11px;line-height:1;padding-left:2px}
+  .mvName{margin-top:calc(8px * var(--u));font-size:calc((13px + var(--fa)) * var(--u));font-weight:600;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mvSub{margin-top:calc(3px * var(--u));color:var(--dim);font-size:calc((11.5px + var(--fa)) * var(--u));
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .arList{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(170px * var(--u)),1fr));
+    gap:calc(2px * var(--u)) calc(22px * var(--u))}
+  .arRow{display:flex;align-items:center;justify-content:space-between;gap:8px;
+    padding:calc(6px * var(--u)) calc(8px * var(--u));border-radius:calc(6px * var(--u));
+    font-size:calc((12.5px + var(--fa)) * var(--u));min-width:0;transition:background .12s}
+  .arRow:hover{background:var(--btn)}
+  .arLink{appearance:none;border:0;background:transparent;padding:0;margin:0;min-width:0;
+    font:inherit;font-weight:600;color:var(--text);cursor:pointer;text-align:left;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .arLink:hover,.arLink:focus{color:var(--accent);text-decoration:underline}
+  .arLink:focus{outline:none}
+  .arRowSub{flex:0 0 auto;color:var(--dim);font-size:calc((11px + var(--fa)) * var(--u))}
+  #arFoot{padding:calc(18px * var(--u)) 0 calc(6px * var(--u));text-align:center;
+    color:var(--dim);font-size:calc((11px + var(--fa)) * var(--u));min-height:calc(24px * var(--u))}
+  #arFoot:empty{display:none}
+  #amvHead{display:flex;align-items:center;gap:calc(12px * var(--u));
+    margin-bottom:calc(14px * var(--u));min-width:0}
+  #amvBack{flex:0 0 auto;appearance:none;border:1px solid var(--line);background:var(--btn);
+    color:var(--text);border-radius:999px;padding:calc(5px * var(--u)) calc(12px * var(--u));
+    font:inherit;font-size:calc((11.5px + var(--fa)) * var(--u));cursor:pointer;transition:color .15s,border-color .15s}
+  #amvBack:hover{color:var(--accent);border-color:var(--accent)}
+  #amvTitle{flex:1 1 auto;min-width:0;font-size:calc((14px + var(--fa)) * var(--u));font-weight:600;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* MV 播放浮层 */
+  #mvWrap{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;
+    padding:24px;background:rgba(0,0,0,.78)}
+  #mvWrap.hide{display:none}
+  #mvBox{width:min(1040px,96vw);max-height:96vh;display:flex;flex-direction:column;overflow:hidden;
+    background:#111;color:#e8e8e8;border:1px solid rgba(255,255,255,.12);border-radius:12px;
+    box-shadow:0 18px 60px rgba(0,0,0,.55)}
+  #mvHead{flex:0 0 auto;display:flex;align-items:center;gap:12px;padding:12px 16px;background:#161616;
+    font-size:13px}
+  #mvTitle{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+  #mvClose{appearance:none;border:0;background:rgba(255,255,255,.1);color:#eee;border-radius:6px;
+    padding:6px 12px;cursor:pointer;font:inherit}
+  #mvClose:hover{background:rgba(255,255,255,.18)}
+  #mvV{width:100%;max-height:78vh;background:#000;display:block;outline:none}
+  #mvMsg{padding:8px 16px;color:#bbb;font-size:12px;line-height:1.5}
+  #mvMsg:empty{display:none}
 </style>
 </head>
 <body>
@@ -142,25 +166,39 @@
     <div id="meta"></div>
     <div id="bar"><div id="fill"></div></div>
   </div>
-  <section id="comments" class="hide" aria-hidden="true">
-    <canvas id="cBg" aria-hidden="true"></canvas>
-    <div id="cShade"></div>
-    <div id="cFade"></div>
-    <div id="cHead">
-      <div id="cHeadMain">
-        <div id="cTitle">—</div>
-        <div id="cMeta"></div>
-      </div>
-      <div id="cTabs">
-        <button id="cTabBio" type="button" aria-label="简介" aria-pressed="false"><span class="cIco">&#xE77B;</span></button>
-        <button id="cTabReview" type="button" aria-label="评论" class="on" aria-pressed="true"><span class="cIco">&#xE8BD;</span></button>
-      </div>
-      <div id="cKicker">网易云</div>
+</div>
+
+<div id="net" class="view-mv" aria-hidden="true">
+  <div id="netBg" aria-hidden="true"></div>
+  <div id="netShade" aria-hidden="true"></div>
+  <header id="netHead">
+    <div id="netBrand">网易云</div>
+    <div id="netTabs">
+      <button id="tabMv" type="button" class="on">MV</button>
+      <button id="tabAr" type="button">热门歌手</button>
     </div>
-    <div id="cRule"></div>
-    <div id="cList"></div>
-  </section>
-  <button id="fsbtn" type="button" title="全屏" aria-label="全屏">&#xE9E3;</button>
+    <div id="netNow"></div>
+  </header>
+  <main id="netBody">
+    <div id="netStatus" class="hide"></div>
+    <section id="mvView"><div id="mvGrid"></div></section>
+    <section id="arView"><div id="arList" class="arList"></div><div id="arFoot"></div></section>
+    <section id="artistMvView">
+      <div id="amvHead">
+        <button id="amvBack" type="button">← 返回热门歌手</button>
+        <div id="amvTitle"></div>
+      </div>
+      <div id="amvGrid"></div>
+    </section>
+  </main>
+</div>
+
+<div id="mvWrap" class="hide" aria-hidden="true">
+  <div id="mvBox">
+    <div id="mvHead"><div id="mvTitle">MV</div><button id="mvClose" type="button">关闭</button></div>
+    <video id="mvV" controls playsinline preload="metadata"></video>
+    <div id="mvMsg"></div>
+  </div>
 </div>
 
 <script>
@@ -176,15 +214,6 @@
   var titleEl = document.getElementById('title');
   var metaEl = document.getElementById('meta');
   var fillEl = document.getElementById('fill');
-  var fsBtn = document.getElementById('fsbtn');
-  var commentsEl = document.getElementById('comments');
-    var cTitleEl = document.getElementById('cTitle');
-  var cMetaEl = document.getElementById('cMeta');
-  var cListEl = document.getElementById('cList');
-  var cBgEl = document.getElementById('cBg');
-  var cBgCtx = (cBgEl && cBgEl.getContext) ? cBgEl.getContext('2d') : null;
-  var cTabBioEl = document.getElementById('cTabBio');
-  var cTabReviewEl = document.getElementById('cTabReview');
 
   /* 只认 Chromium 能解的容器，其余交给 foobar2000 照常播放 */
   var VIDEO_RE = /\.(mp4|m4v|mov|webm|ogv)$/i;
@@ -196,7 +225,7 @@
   var S = {
     path: '', subsong: 0, duration: 0, ready: false, loading: false,
     wantPlay: false, tick: 0, hudTimer: 0, seekLockUntil: 0, lastSrc: '',
-    frameDone: false, size: 0, mode: '', track: null, commentsKey: '', waitingNp: false
+    frameDone: false, size: 0, mode: '', track: null
   };
 
   /* ---------------------------------------------------------- 基础设施 */
@@ -205,6 +234,50 @@
     return Promise.resolve(bridge.invoke(name, params || {})).then(function (r) {
       if (r && r.success === false) { throw new Error(name + ' 失败：' + (r.error || r.code || 'unknown')); }
       return r;
+    });
+  }
+
+  function stripBom(s) { return String(s || '').replace(/^\uFEFF/, ''); }
+
+  function b64Text(b64) {
+    try {
+      var bin = atob(String(b64 || '').replace(/\s+/g, ''));
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) { bytes[i] = bin.charCodeAt(i); }
+      if (typeof TextDecoder !== 'undefined') { return new TextDecoder('utf-8').decode(bytes); }
+      var s = '';
+      for (var j = 0; j < bytes.length; j++) { s += String.fromCharCode(bytes[j]); }
+      return decodeURIComponent(escape(s));
+    } catch (e) { return ''; }
+  }
+
+  function extractText(r) {
+    if (typeof r === 'string') { return r; }
+    if (!r) { return ''; }
+    if (typeof r.bodyBase64 === 'string') { return b64Text(r.bodyBase64); }
+    if (typeof r.contentBase64 === 'string') { return b64Text(r.contentBase64); }
+    if (typeof r.base64 === 'string') { return b64Text(r.base64); }
+    if (typeof r.body === 'string') { return r.body; }
+    if (r.body && typeof r.body === 'object') { return JSON.stringify(r.body); }
+    if (typeof r.content === 'string') { return r.content; }
+    if (typeof r.text === 'string') { return r.text; }
+    if (typeof r.data === 'string') { return r.data; }
+    if (r.data && typeof r.data === 'object') {
+      var dt = extractText(r.data);
+      if (dt) { return dt; }
+    }
+    if (r.result && typeof r.result === 'object') {
+      var rt = extractText(r.result);
+      if (rt) { return rt; }
+    }
+    return '';
+  }
+
+  function readBridgeText(path) {
+    return invoke('file.read', { path: path }).then(function (r) {
+      var s = extractText(r);
+      if (!s) { throw new Error('空文件'); }
+      return s;
     });
   }
 
@@ -244,16 +317,11 @@
   }
 
   function showHud(text, meta) {
-    if (document.body.classList.contains('comments-open')) { return; }
     if (text) { titleEl.textContent = text; }
     if (meta !== undefined) { metaEl.textContent = meta; }
     hud.classList.add('show');
-    if (fsBtn) { fsBtn.classList.add('show'); }
     if (S.hudTimer) { clearTimeout(S.hudTimer); }
-    S.hudTimer = setTimeout(function () {
-      hud.classList.remove('show');
-      if (fsBtn) { fsBtn.classList.remove('show'); }
-    }, 3000);
+    S.hudTimer = setTimeout(function () { hud.classList.remove('show'); }, 3000);
   }
 
   function baseName(p) {
@@ -269,1222 +337,45 @@
     return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
   }
 
-  /* ---------------------------------------------------------- 主题 / eolepx 缩放 */
-  var UI = { dark: true, factor: 1, fontAdj: 0, busy: false, micaSig: '', micaBlur: 20,
-    micaSat: 55, micaMask: 180, micaDark: true, micaImg: null, micaImgUrl: '',
-    micaToken: 0, micaTimer: 0,
-    np: { title: '', artist: '', album: '', path: '', stream: false, key: '' } };
-
-  function stripBom(s) {
-    return String(s == null ? '' : s).replace(/^\uFEFF/, '');
-  }
-
-  function b64Text(s) {
-    try {
-      var bin = atob(String(s || '').replace(/\s+/g, ''));
-      var bytes = new Uint8Array(bin.length);
-      for (var i = 0; i < bin.length; i++) { bytes[i] = bin.charCodeAt(i); }
-      if (typeof TextDecoder !== 'undefined') { return new TextDecoder('utf-8').decode(bytes); }
-      return decodeURIComponent(escape(bin));
-    } catch (e) { return ''; }
-  }
-
-  function extractText(r) {
-    if (typeof r === 'string') { return r; }
-    if (!r || typeof r !== 'object') { return ''; }
-    if (typeof r.bodyBase64 === 'string') { return b64Text(r.bodyBase64); }
-    if (typeof r.contentBase64 === 'string') { return b64Text(r.contentBase64); }
-    if (typeof r.base64 === 'string') { return b64Text(r.base64); }
-    if (typeof r.body === 'string') { return r.body; }
-    if (r.body && typeof r.body === 'object') { return JSON.stringify(r.body); }
-    if (typeof r.content === 'string') { return r.content; }
-    if (typeof r.text === 'string') { return r.text; }
-    if (typeof r.data === 'string') { return r.data; }
-    if (r.data && typeof r.data === 'object') {
-      var dt = extractText(r.data);
-      if (dt) { return dt; }
-    }
-    if (r.result && typeof r.result === 'object') {
-      var rt = extractText(r.result);
-      if (rt) { return rt; }
-    }
-    return '';
-  }
-
-  function readBridgeText(path) {
-    return invoke('file.read', { path: path }).then(function (r) {
-      var s = extractText(r);
-      if (!s) { throw new Error('空文件'); }
-      return s;
-    });
-  }
-
-  function quantScale(f) {
-    var steps = [1, 1.25, 1.5, 1.75, 2];
-    var v = Number(f);
-    if (!(v > 1)) { return 1; }
-    var best = 1, d = 1e9;
-    for (var i = 0; i < steps.length; i++) {
-      var dd = Math.abs(v - steps[i]);
-      if (dd < d) { d = dd; best = steps[i]; }
-    }
-    return best;
-  }
-
-  function factorFromMode(mode) {
-    var m = Number(mode);
-    if (!isFinite(m) || m < 0) { m = 0; }
-    var arr = [0, 1, 1.25, 1.5, 1.75, 2];
-    if (m === 0) { return quantScale(window.devicePixelRatio || 1); }
-    return arr[m] || 1;
-  }
-
-  function applyUiTheme(dark, factor) {
-    var d = !!dark;
-    var f = Number(factor);
-    if (!(f > 0)) { f = 1; }
-    if (f < 0.5) { f = 1; }
-    if (UI.dark === d && Math.abs(UI.factor - f) < 0.001) { return; }
-    UI.dark = d;
-    UI.factor = f;
-    document.documentElement.style.setProperty('--u', String(f));
-    document.body.classList.toggle('light', !d);
-  }
-
-  function applyFontAdjust(st) {
-    var a = 0;
-    if (st && st.fontAdj !== undefined && st.fontAdj !== null) { a = Number(st.fontAdj); }
-    if (!isFinite(a)) { a = 0; }
-    a = Math.max(-5, Math.min(20, Math.round(a)));
-    if (UI.fontAdj === a) { return; }
-    UI.fontAdj = a;
-    document.documentElement.style.setProperty('--fa', a + 'px');
-  }
-
-  var FONT_ZOOM = { acc: 0, accAt: 0, sentAt: 0 };
-  function sendGlobalFontZoom(dir) {
-    return invoke('file.write', {
-      path: '%profile%\\webview-ui\\.video_font_zoom',
-      content: (dir > 0 ? '1' : '-1') + ':' + Date.now(),
-      atomic: true
-    }).then(function () {
-      setTimeout(refreshThemeState, 200);
-      setTimeout(refreshThemeState, 450);
-      setTimeout(refreshThemeState, 800);
-    }).catch(function (e) {
-      try { console.log('[EoleVideo] 字体缩放请求失败：' + e.message); } catch (e2) {}
-    });
-  }
-
-  function micaNum(v, def, lo, hi) {
-    var n = Number(v);
-    if (!isFinite(n)) { n = def; }
-    return Math.max(lo, Math.min(hi, n));
-  }
-
-  function applyMicaParams(st, dark) {
-    if (!commentsEl) { return; }
-    var blur = dark ? 20 : 30, sat = 55, mask = dark ? 180 : 150;
-    if (st) {
-      blur = micaNum(st.blur, blur, 0, 90);
-      sat = micaNum(st.sat, sat, 30, 150);
-      mask = micaNum(st.mask, mask, 0, 255);
-    }
-    var sig = blur + '|' + sat + '|' + mask + '|' + (dark ? 1 : 0);
-    if (sig === UI.micaSig) { return; }
-    UI.micaSig = sig;
-    UI.micaBlur = blur;
-    UI.micaSat = sat;
-    UI.micaMask = mask;
-    UI.micaDark = !!dark;
-    var ta = mask / 255;
-    var s = commentsEl.style;
-    s.setProperty('--mica-tint', 'rgba(' + (dark ? '20,20,20' : '255,255,255') + ',' + ta.toFixed(4) + ')');
-    scheduleMicaRedraw(30);
-  }
-
-  function refreshThemeState() {
-    if (UI.busy) { return; }
-    UI.busy = true;
-    var pState = readBridgeText('%profile%\\webview-ui\\video-theme.json')
-      .then(function (s) { return JSON.parse(stripBom(s)); })
-      .catch(function () { return null; });
-    var pCols = invoke('panel.getColours').catch(function () { return null; });
-    var pShell = readBridgeText('%profile%\\Eole\\eole-settings\\shell.cfg')
-      .then(function (s) { return JSON.parse(stripBom(s)); })
-      .catch(function () { return null; });
-    Promise.all([pState, pCols, pShell]).then(function (arr) {
-      UI.busy = false;
-      var st = arr[0], cols = arr[1], shell = arr[2];
-      var dark = true;
-      if (st && st.dark !== undefined && st.dark !== null) { dark = !!Number(st.dark); }
-      else if (cols && cols.isDark !== undefined) { dark = !!cols.isDark; }
-      var factor = 0;
-      if (st && st.factor && Number(st.factor) > 0) { factor = Number(st.factor); }
-      else if (shell && shell.INTERFACESCALING !== undefined) { factor = factorFromMode(shell.INTERFACESCALING); }
-      else { factor = quantScale(window.devicePixelRatio || 1); }
-      applyUiTheme(dark, factor);
-      applyFontAdjust(st);
-      applyMicaParams(st, dark);
-      if (st) { UI.np = npFromState(st); }
-      syncNowPlayingFromState();
-    }, function () { UI.busy = false; });
-  }
-
-  /* ---------------------------------------------------------- 网易云评论 */
-  var COMMENT_TTL = 7 * 24 * 3600 * 1000;
-  var COMMENT_WAIT_MS = 5000;
-  var COMMENT_POLL_MS = 400;
-  var BIO_TTL = 30 * 24 * 3600 * 1000;
-  var BIO_WAIT_MS = 5000;
-  var BIO_POLL_MS = 400;
-  var WY_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
-            + '(KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36';
-  var C = {
-    token: 0, base: '', info: null, tab: 'review',
-    reviewItems: [], reviewStatus: '', reviewStarted: false,
-    bioText: '', bioStatus: '', bioStarted: false
-  };
-  var PANEL_CONFIG_KEYS = ['panelName', 'templateName', 'edgeStyle', 'urlOverride',
-    'transparentBackground', 'grabFocus', 'enableDragDrop', 'enableDevTools'];
-
-  function panelConfigObject(r) {
-    if (!r || typeof r !== 'object') { return {}; }
-    var cand = r.config || r.data || r.result;
-    if (cand && typeof cand === 'object' && !Array.isArray(cand)) { return cand; }
-    return r;
-  }
-
-  /* 确保面板不是透明态，避免残留配置让模糊背景后面漏出旧的父层画面 */
-  function disablePanelTransparency() {
-    if (!bridge) { return; }
-    function send(cfg) {
-      return invoke('panel.setConfig', cfg).catch(function () {
-        return invoke('panel.setConfig', { config: cfg });
-      });
-    }
-    invoke('panel.getConfig').then(function (r) {
-      var cur = panelConfigObject(r);
-      var known = false;
-      var cfg = {};
-      for (var i = 0; i < PANEL_CONFIG_KEYS.length; i++) {
-        var k = PANEL_CONFIG_KEYS[i];
-        if (cur && cur[k] !== undefined) { cfg[k] = cur[k]; known = true; }
-      }
-      if (!known || cur.transparentBackground !== true) { return; }
-      cfg.transparentBackground = false;
-      return send(cfg);
-    }).catch(function () {
-      return invoke('window.setBackgroundTransparency', { transparent: false }).catch(function () {});
-    });
-  }
-
-  function cleanName(s, max) {
-    var t = String(s == null ? '' : s)
-      .replace(/[\\\/:*?"<>|]/g, ' ')
-      .replace(/[\x00-\x1F]/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim()
-      .replace(/[. ]+$/, '');
-    max = max || 60;
-    if (t.length > max) { t = t.slice(0, max).replace(/[. ]+$/, ''); }
-    if (/^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(t)) { t = '_' + t; }
-    return t;
-  }
-
-  function npFromState(st) {
-    var out = { title: '', artist: '', album: '', path: '', stream: false, key: '' };
-    if (!st) { return out; }
-    out.title = String(st.npTitle || '').trim();
-    out.artist = String(st.npArtist || '').trim();
-    out.album = String(st.npAlbum || '').trim();
-    out.path = String(st.npPath || '').trim();
-    out.stream = !!Number(st.npStream || 0);
-    out.key = String(st.npKey || '').trim();
-    if (!out.key && (out.title || out.artist)) {
-      out.key = out.path + '|' + (out.stream ? 1 : 0) + '|' + out.title + '|' + out.artist + '|' + out.album;
-    }
-    return out;
-  }
-
-  function isUrlLike(s) {
-    return /^(https?|rtsp|mms):\/\//i.test(String(s || '').trim());
-  }
-
-  function trackInfo(track) {
-    var t = track;
-    if (t && !t.title && !t.artist && t.track) { t = t.track; }
-    if (!t) { return null; }
-    var title = String(t.title || t.name || '').trim();
-    var artist = String(t.artist || t.artistName || '').trim();
-    if (!artist && Array.isArray(t.artists)) {
-      artist = t.artists.map(function (a) {
-        return typeof a === 'string' ? a : String((a && (a.name || a.artistName)) || '');
-      }).filter(Boolean).join(' / ');
-    }
-    var album = String(t.album || '').trim();
-    var p = nativePath(t);
-    var np = UI.np || null;
-    if (np && (np.title || np.artist)) {
-      var hp = String(np.path || '');
-      var pathMatches = !!(hp && p && hp === p);
-      var pathConflict = !!(p && hp && p.toLowerCase() !== hp.toLowerCase());
-      var allowNp = false;
-      if (!pathConflict) {
-        if (np.stream) {
-          allowNp = true;
-        } else {
-          allowNp = (!title || isUrlLike(title) || !artist || !album);
-        }
-      }
-      if (allowNp) {
-        if (np.title) { title = np.title; }
-        if (np.artist) { artist = np.artist; }
-        if (np.album) { album = np.album; }
-        if (!p && np.path) { p = np.path; }
-      }
-    }
-    var bn = baseName(p).replace(/\.[^.]+$/, '').trim();
-    if ((!title || !artist) && bn) {
-      var m = bn.match(/^(.+?)\s+-\s+(.+)$/);
-      if (m) {
-        if (!artist && !/^\d+$/.test(m[1].trim())) { artist = m[1].trim(); }
-        if (!title) { title = m[2].trim(); }
-      } else if (!title) {
-        title = bn;
-      }
-    }
-    if (!title && !artist) { return null; }
-    return {
-      title: title || '未知曲目',
-      artistRaw: artist,
-      artist: artist || '未知歌手',
-      album: album
-    };
-  }
-
-  function commentDocBase(info) {
-    var raw = String(info.artistRaw || '').trim() || '未知歌手';
-    raw = raw.replace(/\s*[\/]\s*/g, '、').replace(/\s*、\s*/g, '、');
-    var a = cleanName(raw, 40) || '未知歌手';
-    var t = cleanName(info.title || '', 60) || '未知曲目';
-    return a + ' - ' + t;
-  }
-
-  function httpJson(method, url, headers, body) {
-    var params = {
-      url: url,
-      headers: headers || {},
-      connectTimeout: 8000,
-      totalTimeout: 15000,
-      maxBytes: 8 * 1024 * 1024
-    };
-    if (body !== undefined) { params.body = body; }
-    return invoke(method, params).then(function (r) {
-      var status = r && (r.status !== undefined ? r.status : r.statusCode);
-      if (status !== undefined && status !== null && (Number(status) < 200 || Number(status) >= 300)) {
-        throw new Error('HTTP ' + status);
-      }
-      var txt = extractText(r);
-      if (!txt) { throw new Error('空响应'); }
-      return JSON.parse(stripBom(txt));
-    });
-  }
-
-  function wyTrackFromRaw(it) {
-    if (!it || !it.id) { return null; }
-    var ar = it.ar || it.artists || [];
-    var names = [];
-    if (Array.isArray(ar)) {
-      ar.forEach(function (a) {
-        if (a && (a.name || a.artistName)) { names.push(String(a.name || a.artistName)); }
-      });
-    }
-    return {
-      id: it.id,
-      title: String(it.name || it.title || '').replace(/<[^>]+>/g, '').trim(),
-      artist: names.join(' / '),
-      pop: Number(it.pop != null ? it.pop : (it.popularity || 0)) || 0
-    };
-  }
-
-  function searchWy(q, size) {
-    var n = size || 10;
-    var body = 's=' + encodeURIComponent(q) + '&type=1&offset=0&limit=' + n + '&total=true';
-    var headers = {
-      'User-Agent': WY_UA,
-      'Referer': 'https://music.163.com/',
-      'Content-Type': 'application/x-www-form-urlencoded',
-      'Cookie': 'appver=2.0.2; os=pc; NMTID=00O'
-    };
-    function parse(j) {
-      var list = j && j.result && j.result.songs;
-      if (!Array.isArray(list)) { return []; }
-      return list.map(wyTrackFromRaw).filter(Boolean);
-    }
-    return httpJson('http.post', 'https://music.163.com/api/cloudsearch/pc', headers, body)
-      .then(function (j) {
-        if (j && j.code !== undefined && Number(j.code) !== 200) { throw new Error('code=' + j.code); }
-        return parse(j);
-      })
-      .catch(function () {
-        var qs = 's=' + encodeURIComponent(q) + '&type=1&offset=0&limit=' + n;
-        return httpJson('http.get', 'https://music.163.com/api/search/get/web?' + qs,
-          { 'User-Agent': WY_UA, 'Referer': 'https://music.163.com/' }).then(parse);
-      });
-  }
-
-  function titleNorm(s) {
-    return String(s == null ? '' : s).toLowerCase()
-      .replace(/[（(\[【][^）)\]】]*[）)\]】]/g, '')
-      .replace(/[\s·・.\-_'’"“”,，、;；\/&＋+!！?？]/g, '');
-  }
-
-  function rankWyCandidates(info, list) {
-    var want = titleNorm(info.title);
-    if (!want) { return []; }
-    var artists = String(info.artistRaw || '').toLowerCase()
-      .split(/[、,，;；\/&＋+~]|\s+(?:feat\.?|ft\.?|vs\.?|with)\s+/i)
-      .map(function (s) { return s.trim(); })
-      .filter(Boolean);
-    var scored = [];
-    (list || []).forEach(function (t) {
-      var tn = titleNorm(t.title);
-      if (!tn) { return; }
-      var titleHit = tn === want ? 3 : (tn.indexOf(want) >= 0 ? 2 : (want.indexOf(tn) >= 0 ? 1 : 0));
-      if (!titleHit) { return; }
-      var ta = String(t.artist || '').toLowerCase();
-      var artistHit = 0;
-      artists.forEach(function (a) { if (a && ta.indexOf(a) >= 0) { artistHit = 2; } });
-      scored.push({ t: t, score: titleHit + artistHit, pop: Number(t.pop || 0) });
-    });
-    scored.sort(function (x, y) {
-      if (y.score !== x.score) { return y.score - x.score; }
-      return y.pop - x.pop;
-    });
-    return scored.map(function (s) { return s.t; });
-  }
-
-  function wyComments(id) {
-    var url = 'https://music.163.com/api/v1/resource/comments/R_SO_4_'
-      + encodeURIComponent(id) + '?limit=30&offset=0';
-    var headers = {
-      'User-Agent': WY_UA,
-      'Referer': 'https://music.163.com/',
-      'Cookie': 'appver=2.0.2'
-    };
-    function once() {
-      return httpJson('http.get', url, headers).then(function (j) {
-        if (j && j.code !== undefined && Number(j.code) !== 200) {
-          throw new Error('code=' + j.code);
-        }
-        var list = (j.hotComments || []).concat(j.comments || []);
-        var seen = {};
-        return list.map(function (c) {
-          return {
-            user: (c.user && c.user.nickname) || '匿名',
-            text: c.content || '',
-            likes: c.likedCount || 0,
-            time: c.time || 0
-          };
-        }).filter(function (c) {
-          if (!c.text) { return false; }
-          var k = c.user + '|' + c.text.slice(0, 60);
-          if (seen[k]) { return false; }
-          seen[k] = 1;
-          return true;
-        });
-      });
-    }
-    return once().catch(function () { return once(); });
-  }
-
-  function fetchWyComments(info) {
-    var q = [info.title, info.artistRaw].filter(Boolean).join(' ').trim();
-    if (!q) { return Promise.reject(new Error('无曲目信息')); }
-    return searchWy(q, 10).then(function (list) {
-      var cands = rankWyCandidates(info, list);
-      var i = 0;
-      function next() {
-        if (i >= cands.length) { throw new Error('网易云没有匹配到这首歌的评论'); }
-        var hit = cands[i++];
-        if (!hit || !hit.id) { return next(); }
-        return wyComments(hit.id).then(function (items) {
-          return (items && items.length) ? items : next();
-        }, function () { return next(); });
-      }
-      return next();
-    });
-  }
-
-  function commentCachePath(base) {
-    return '%profile%\\Lxbox\\cache\\review\\' + base + '.json';
-  }
-
-  function readCommentCache(base) {
-    return readBridgeText(commentCachePath(base)).then(function (s) {
-      var j = JSON.parse(stripBom(s));
-      if (!j || !Array.isArray(j.items)) { throw new Error('缓存格式不对'); }
-      var items = [];
-      j.items.forEach(function (it) {
-        if (!it || typeof it.text !== 'string') { return; }
-        var text = it.text.trim();
-        if (!text) { return; }
-        items.push({
-          user: String(it.user || '匿名'),
-          text: text,
-          likes: Number(it.likes) || 0,
-          time: Number(it.time) || 0
-        });
-      });
-      return { at: Number(j.at) || 0, items: items };
-    }).catch(function () { return null; });
-  }
-
-  function writeCommentCache(base, items) {
-    return invoke('file.write', {
-      path: commentCachePath(base),
-      content: JSON.stringify({ at: Date.now(), items: items }),
-      atomic: true
-    }).catch(function () {});
-  }
-
-  /* ---------------------------------------------------------- 歌手简介 */
-  function bioCachePath(info) {
-    var raw = String((info && info.artistRaw) || '').trim() || '未知歌手';
-    var safe = cleanName(raw, 40) || '未知歌手';
-    return '%profile%\\Lxbox\\cache\\bio\\' + safe + '.txt';
-  }
-
-  function readBioCache(info) {
-    return readBridgeText(bioCachePath(info)).then(function (s) {
-      s = stripBom(s);
-      var at = 0;
-      var m = /^#lx-at:(\d+)\r?\n/.exec(s);
-      if (m) {
-        at = Number(m[1]) || 0;
-        s = s.replace(/^#lx-at:\d+\r?\n/, '');
-      }
-      s = String(s || '').replace(/^\s+|\s+$/g, '');
-      if (!s) { throw new Error('空简介'); }
-      return { at: at, text: s, fresh: !at || (Date.now() - at) < BIO_TTL };
-    }).catch(function () { return null; });
-  }
-
-  function writeBioCache(info, text) {
-    return invoke('file.write', {
-      path: bioCachePath(info),
-      content: '#lx-at:' + Date.now() + '\n' + String(text || ''),
-      atomic: true
-    }).catch(function () {});
-  }
-
-  function normArtistBioName(s) {
-    return String(s == null ? '' : s).toLowerCase()
-      .replace(/[\s·・.\-_'’"“”()（）\[\]【】]/g, '');
-  }
-
-  function bioArtistCandidates(name) {
-    var out = [];
-    function add(s) {
-      s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
-      if (s && out.indexOf(s) < 0) { out.push(s); }
-    }
-    add(name);
-    add(String(name).replace(/[（(\[【][^）)\]】]*[）)\]】]/g, ''));
-    String(name).split(/[、,，;；\/&＋+~]|\s+(?:feat\.?|ft\.?|vs\.?|with)\s+/i).forEach(add);
-    String(name).split(/\s+/).forEach(function (tok) {
-      if (tok.length >= 2) { add(tok); }
-    });
-    return out.slice(0, 6);
-  }
-
-  function formatBio(info) {
-    if (!info) { return ''; }
-    var out = [];
-    var meta = [];
-    if (info.songs) { meta.push('单曲 ' + info.songs); }
-    if (info.albums) { meta.push('专辑 ' + info.albums); }
-    if (meta.length) { out.push(meta.join(' · ')); }
-    out.push('');
-    if (info.brief) { out.push(String(info.brief)); out.push(''); }
-    (info.sections || []).forEach(function (s) {
-      if (s && s.text) {
-        if (s.title) { out.push('【' + s.title + '】'); }
-        out.push(String(s.text));
-        out.push('');
-      }
-    });
-    return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
-  }
-
-  function fetchArtistBio(name) {
-    name = String(name || '').trim();
-    if (!name) { return Promise.reject(new Error('不知道歌手是谁')); }
-    var h = { 'User-Agent': WY_UA, 'Referer': 'https://music.163.com/', 'Cookie': 'appver=2.0.2' };
-    function tryGet(url) {
-      return httpJson('http.get', url, h).catch(function () { return null; });
-    }
-    function searchArtist(q) {
-      return tryGet('https://music.163.com/api/search/get?type=100&limit=10&s=' + encodeURIComponent(q))
-        .then(function (j) {
-          var arr = j && j.result && j.result.artists;
-          if (!Array.isArray(arr) || !arr.length) { return null; }
-          var want = normArtistBioName(q);
-          var hits = arr.filter(function (a) {
-            if (!a || !a.id) { return false; }
-            if (normArtistBioName(a.name) === want) { return true; }
-            return Array.isArray(a.alias) && a.alias.some(function (x) {
-              return normArtistBioName(x) === want;
-            });
-          });
-          if (!hits.length) { return arr[0]; }
-          hits.sort(function (x, y) {
-            return (Number(y.musicSize) || 0) - (Number(x.musicSize) || 0);
-          });
-          return hits[0];
-        });
-    }
-    function findArtist() {
-      var cands = bioArtistCandidates(name);
-      var i = 0;
-      function next() {
-        if (i >= cands.length) { return Promise.resolve(null); }
-        var q = cands[i++];
-        return searchArtist(q).then(function (a) { return a || next(); });
-      }
-      return next().then(function (a) {
-        if (a && a.id) { return a; }
-        return httpJson('http.post', 'https://music.163.com/api/search/get', {
-          'User-Agent': WY_UA,
-          'Referer': 'https://music.163.com/',
-          'Cookie': 'appver=2.0.2',
-          'Content-Type': 'application/x-www-form-urlencoded'
-        }, 's=' + encodeURIComponent(name) + '&type=100&limit=10&offset=0').then(function (j2) {
-          var b = j2 && j2.result && j2.result.artists && j2.result.artists[0];
-          return b && b.id ? b : null;
-        }, function () { return null; });
-      });
-    }
-    function intro(id) {
-      return tryGet('https://music.163.com/api/artist/introduction?id=' + encodeURIComponent(id)).then(function (d) {
-        var list = (d && d.introduction) || [];
-        if (!Array.isArray(list)) { return []; }
-        return list.map(function (it) {
-          return { title: (it && it.ti) || '', text: (it && it.txt) || '' };
-        }).filter(function (it) { return !!it.text; });
-      });
-    }
-    function detail(id) {
-      return tryGet('https://music.163.com/api/v1/artist/' + encodeURIComponent(id)).then(function (d) {
-        var ar = d && d.artist;
-        if (ar && (ar.briefDesc || ar.name)) { return ar; }
-        return tryGet('https://music.163.com/api/artist/' + encodeURIComponent(id)).then(function (d2) {
-          return (d2 && d2.artist) || null;
-        });
-      });
-    }
-    return findArtist().then(function (a) {
-      if (!a) { throw new Error('没在网易云找到这位歌手'); }
-      return Promise.all([detail(a.id), intro(a.id)]).then(function (res) {
-        var ar = res[0] || a || {};
-        var base = a || {};
-        return formatBio({
-          name: ar.name || base.name || name,
-          brief: ar.briefDesc || base.briefDesc || '',
-          sections: res[1] || [],
-          albums: ar.albumSize || base.albumSize || 0,
-          songs: ar.musicSize || base.musicSize || 0
-        });
-      });
-    });
-  }
-
-  function pickArtworkUrl(r) {
-    if (!r) { return ''; }
-    if (typeof r === 'string') {
-      return (/^(data:image\/|https?:\/\/|file:\/\/)/i.test(r)) ? r : '';
-    }
-    if (typeof r !== 'object') { return ''; }
-    var keys = ['dataUrl', 'dataURL', 'imageUrl', 'image', 'url', 'src'];
-    for (var i = 0; i < keys.length; i++) {
-      var v = r[keys[i]];
-      if (typeof v === 'string' && /^(data:image\/|https?:\/\/|file:\/\/)/i.test(v)) { return v; }
-    }
-    if (typeof r.base64 === 'string' && r.base64) {
-      return 'data:image/jpeg;base64,' + r.base64;
-    }
-    var subs = ['artwork', 'data', 'result'];
-    for (var j = 0; j < subs.length; j++) {
-      var u = pickArtworkUrl(r[subs[j]]);
-      if (u) { return u; }
-    }
-    return '';
-  }
-
-  function applySaturationMatrix(data, s) {
-    var lr = 0.2126, lg = 0.7152, lb = 0.0722;
-    var ir = lr * (1 - s), ig = lg * (1 - s), ib = lb * (1 - s);
-    var m00 = ir + s, m01 = ig, m02 = ib;
-    var m10 = ir, m11 = ig + s, m12 = ib;
-    var m20 = ir, m21 = ig, m22 = ib + s;
-    var d = data.data;
-    for (var i = 0; i < d.length; i += 4) {
-      var r = d[i], g = d[i + 1], b = d[i + 2];
-      d[i] = m00 * r + m01 * g + m02 * b;
-      d[i + 1] = m10 * r + m11 * g + m12 * b;
-      d[i + 2] = m20 * r + m21 * g + m22 * b;
-    }
-  }
-
-  function redrawMicaBg() {
-    if (!cBgEl || !cBgCtx || !UI.micaImg) { return false; }
-    var w = commentsEl ? (commentsEl.clientWidth || 0) : 0;
-    var h = commentsEl ? (commentsEl.clientHeight || 0) : 0;
-    if (w < 2 || h < 2) { return false; }
-    var img = UI.micaImg;
-    var iw = img.naturalWidth || img.width || 0;
-    var ih = img.naturalHeight || img.height || 0;
-    if (iw < 2 || ih < 2) { return false; }
-
-    var dpr = Number(window.devicePixelRatio) || 1;
-    if (dpr < 1) { dpr = 1; }
-    if (dpr > 2) { dpr = 2; }
-    var cw = Math.max(2, Math.round(w * dpr));
-    var ch = Math.max(2, Math.round(h * dpr));
-    if (cBgEl.width !== cw || cBgEl.height !== ch) {
-      cBgEl.width = cw;
-      cBgEl.height = ch;
-    }
-
-    var dstRatio = w / h, srcRatio = iw / ih;
-    var cx = 0, cy = 0, scw = iw, sch = ih;
-    if (srcRatio > dstRatio) {
-      scw = Math.max(1, Math.round(ih * dstRatio));
-      cx = Math.round((iw - scw) / 2);
-    } else if (srcRatio < dstRatio) {
-      sch = Math.max(1, Math.round(iw / dstRatio));
-      cy = Math.round((ih - sch) / 2);
-    }
-
-    var tmp = document.createElement('canvas');
-    tmp.width = cw;
-    tmp.height = ch;
-    var tg = tmp.getContext('2d');
-    if (!tg) { return false; }
-    tg.imageSmoothingEnabled = true;
-    tg.imageSmoothingQuality = 'high';
-    tg.drawImage(img, cx, cy, scw, sch, 0, 0, cw, ch);
-
-    var blurVal = micaNum(UI.micaBlur, 20, 0, 90);
-    var sigmaCss = blurVal * 0.85 * h / 1080;
-    if (!(sigmaCss > 0)) { sigmaCss = 0; }
-    sigmaCss = Math.min(90, sigmaCss);
-    var sigma = sigmaCss * dpr;
-
-    var ctx = cBgCtx;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.globalAlpha = 1;
-    ctx.filter = 'none';
-    ctx.clearRect(0, 0, cw, ch);
-    if (sigma > 0.35) {
-      var pad = Math.max(2, Math.ceil(sigma * 3) + 2);
-      var pw = cw + pad * 2, ph = ch + pad * 2;
-      var padded = document.createElement('canvas');
-      padded.width = pw;
-      padded.height = ph;
-      var pg = padded.getContext('2d');
-      if (!pg) { return false; }
-      pg.imageSmoothingEnabled = false;
-      pg.drawImage(tmp, pad, pad);
-      pg.drawImage(tmp, 0, 0, cw, 1, pad, 0, cw, pad);
-      pg.drawImage(tmp, 0, ch - 1, cw, 1, pad, pad + ch, cw, pad);
-      pg.drawImage(tmp, 0, 0, 1, ch, 0, pad, pad, ch);
-      pg.drawImage(tmp, cw - 1, 0, 1, ch, pad + cw, pad, pad, ch);
-      pg.drawImage(tmp, 0, 0, 1, 1, 0, 0, pad, pad);
-      pg.drawImage(tmp, cw - 1, 0, 1, 1, pad + cw, 0, pad, pad);
-      pg.drawImage(tmp, 0, ch - 1, 1, 1, 0, pad + ch, pad, pad);
-      pg.drawImage(tmp, cw - 1, ch - 1, 1, 1, pad + cw, pad + ch, pad, pad);
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
-      ctx.filter = 'blur(' + sigma.toFixed(2) + 'px)';
-      ctx.drawImage(padded, -pad, -pad);
-      ctx.filter = 'none';
-    } else {
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(tmp, 0, 0);
-    }
-
-    var sat = micaNum(UI.micaSat, 55, 30, 150) / 100;
-    if (Math.abs(sat - 1) > 0.005) {
-      try {
-        var idata = ctx.getImageData(0, 0, cw, ch);
-        applySaturationMatrix(idata, sat);
-        ctx.putImageData(idata, 0, 0);
-        cBgEl.style.filter = 'none';
-      } catch (eSat) {
-        cBgEl.style.filter = 'saturate(' + sat.toFixed(4) + ')';
-      }
-    } else {
-      cBgEl.style.filter = 'none';
-    }
-    return true;
-  }
-
-  function scheduleMicaRedraw(ms) {
-    if (UI.micaTimer) { clearTimeout(UI.micaTimer); UI.micaTimer = 0; }
-    var d = (typeof ms === 'number' && ms >= 0) ? ms : 30;
-    UI.micaTimer = setTimeout(function () {
-      UI.micaTimer = 0;
-      redrawMicaBg();
-    }, d);
-  }
-
-  function clearCommentBg() {
-    UI.micaToken++;
-    if (UI.micaTimer) { clearTimeout(UI.micaTimer); UI.micaTimer = 0; }
-    UI.micaImg = null;
-    UI.micaImgUrl = '';
-    if (!cBgEl) { return; }
-    cBgEl.classList.remove('on');
-    cBgEl.style.filter = 'none';
-    if (cBgCtx) {
-      cBgCtx.setTransform(1, 0, 0, 1, 0, 0);
-      cBgCtx.filter = 'none';
-      cBgCtx.clearRect(0, 0, cBgEl.width, cBgEl.height);
-    }
-  }
-
-  function loadCommentBg(token) {
-    if (!cBgEl) { return; }
-    clearCommentBg();
-    if (!bridge) { return; }
-    var myTok = UI.micaToken;
-    var attempts = [{}, { type: 'cover_front' }, { type: 'front' }];
-    function tryAt(i) {
-      if (i >= attempts.length) { return Promise.resolve(''); }
-      return invoke('artwork.getCurrent', attempts[i]).then(function (r) {
-        return pickArtworkUrl(r) || tryAt(i + 1);
-      }, function () { return tryAt(i + 1); });
-    }
-    tryAt(0).then(function (u) {
-      if (!u || token !== C.token || myTok !== UI.micaToken) { return; }
-      var im = new Image();
-      im.onload = function () {
-        if (token !== C.token || myTok !== UI.micaToken) { return; }
-        UI.micaImg = im;
-        UI.micaImgUrl = u;
-        if (redrawMicaBg()) { cBgEl.classList.add('on'); }
-      };
-      im.onerror = function () {
-        if (myTok === UI.micaToken) { cBgEl.classList.remove('on'); }
-      };
-      im.src = u;
-    }).catch(function () {});
-  }
-
-  function drawStatus(text) {
-    cListEl.innerHTML = '';
-    var d = document.createElement('div');
-    d.id = 'cStatus';
-    d.textContent = text;
-    cListEl.appendChild(d);
-  }
-
-  function setCommentStatus(text) {
-    C.reviewItems = [];
-    C.reviewStatus = text;
-    if (C.tab === 'review') { drawStatus(text); }
-  }
-
-  function drawCommentItems(items) {
-    cListEl.innerHTML = '';
-    if (!items || !items.length) {
-      drawStatus('暂无网易云评论');
-      return;
-    }
-    var frag = document.createDocumentFragment();
-    items.forEach(function (it) {
-      var row = document.createElement('div');
-      row.className = 'cItem';
-      var text = document.createElement('div');
-      text.className = 'cText';
-      text.textContent = it.text || '';
-      var foot = document.createElement('div');
-      foot.className = 'cFoot';
-      var user = document.createElement('div');
-      user.className = 'cUser';
-      user.textContent = it.user || '匿名';
-      var likes = document.createElement('div');
-      likes.className = 'cLikes';
-      var likeN = Number(it.likes) || 0;
-      likes.textContent = likeN > 0 ? ('赞 ' + likeN) : '';
-      foot.appendChild(user);
-      foot.appendChild(likes);
-      row.appendChild(text);
-      row.appendChild(foot);
-      frag.appendChild(row);
-    });
-    cListEl.appendChild(frag);
-    cListEl.scrollTop = 0;
-  }
-
-  function renderCommentItems(items) {
-    C.reviewItems = items || [];
-    C.reviewStatus = C.reviewItems.length ? '' : '暂无网易云评论';
-    if (C.tab === 'review') {
-      if (C.reviewItems.length) { drawCommentItems(C.reviewItems); }
-      else { drawStatus(C.reviewStatus); }
-    }
-  }
-
-  function renderReviewView() {
-    if (C.reviewItems.length) { drawCommentItems(C.reviewItems); return; }
-    drawStatus(C.reviewStatus || '正在加载网易云评论…');
-  }
-
-  function renderBioView() {
-    if (C.bioText) {
-      cListEl.innerHTML = '';
-      var d = document.createElement('div');
-      d.className = 'cBio cText';
-      d.textContent = C.bioText;
-      cListEl.appendChild(d);
-      cListEl.scrollTop = 0;
-      return;
-    }
-    drawStatus(C.bioStatus || '正在加载歌手简介…');
-  }
-
-  function updateTabButtons() {
-    var isBio = C.tab === 'bio';
-    if (cTabBioEl) {
-      cTabBioEl.classList.toggle('on', isBio);
-      cTabBioEl.setAttribute('aria-pressed', isBio ? 'true' : 'false');
-    }
-    if (cTabReviewEl) {
-      cTabReviewEl.classList.toggle('on', !isBio);
-      cTabReviewEl.setAttribute('aria-pressed', isBio ? 'false' : 'true');
-    }
-  }
-
-  function hideComments() {
-    C.token++;
-    clearCommentBg();
-    if (commentsEl) { commentsEl.classList.add('hide'); }
-    document.body.classList.remove('comments-open');
-    document.documentElement.classList.remove('comments-open');
-  }
-
-  function commentCacheHasItems(cache) {
-    return !!(cache && cache.items && cache.items.length);
-  }
-
-  function commentCacheFresh(cache) {
-    return !!(cache && cache.at && (Date.now() - cache.at) < COMMENT_TTL);
-  }
-
-  function fetchAndStoreComments(token, base, info) {
-    return fetchWyComments(info).then(function (items) {
-      if (token !== C.token || !items || !items.length) { return false; }
-      return readCommentCache(base).then(function (latest) {
-        if (token !== C.token) { return false; }
-        if (commentCacheFresh(latest) && commentCacheHasItems(latest)) {
-          renderCommentItems(latest.items);
-          return true;
-        }
-        renderCommentItems(items);
-        writeCommentCache(base, items);
-        return true;
-      });
-    }, function () {
-      return false;
-    });
-  }
-
-  function waitForLxboxComments(token, base, info, deadline, keepShown) {
-    var fallbackStarted = false;
-    var done = false;
-    function step() {
-      if (done || token !== C.token) { return; }
-      readCommentCache(base).then(function (cache) {
-        if (done || token !== C.token) { return; }
-        if (commentCacheFresh(cache) && commentCacheHasItems(cache)) {
-          renderCommentItems(cache.items);
-          done = true;
-          return;
-        }
-        if (commentCacheFresh(cache)) {
-          setCommentStatus('暂无网易云评论');
-          done = true;
-          return;
-        }
-        if (commentCacheHasItems(cache) && !keepShown) {
-          renderCommentItems(cache.items);
-          keepShown = true;
-        }
-        var now = Date.now();
-        if (!fallbackStarted && now >= deadline) {
-          fallbackStarted = true;
-          fetchAndStoreComments(token, base, info).then(function (ok) {
-            if (ok && token === C.token) { done = true; }
-          });
-        }
-        if (done) { return; }
-        setTimeout(step, now >= deadline ? 1000 : COMMENT_POLL_MS);
-      });
-    }
-    step();
-  }
-
-  function startReviewLoad(token, base, info) {
-    C.reviewStarted = true;
-    readCommentCache(base).then(function (cache) {
-      if (token !== C.token) { return; }
-      var hasCache = commentCacheHasItems(cache);
-      if (hasCache) {
-        renderCommentItems(cache.items);
-        if (commentCacheFresh(cache)) { return; }
-      } else if (commentCacheFresh(cache)) {
-        setCommentStatus('暂无网易云评论');
-        return;
-      } else {
-        setCommentStatus('正在加载网易云评论…');
-      }
-      waitForLxboxComments(token, base, info, Date.now() + COMMENT_WAIT_MS, hasCache);
-    });
-  }
-
-  function waitForLxboxBio(token, info, deadline, keepShown) {
-    var fallbackStarted = false;
-    var done = false;
-    function step() {
-      if (done || token !== C.token) { return; }
-      readBioCache(info).then(function (cache) {
-        if (done || token !== C.token) { return; }
-        if (cache && cache.text && cache.fresh) {
-          C.bioText = cache.text;
-          C.bioStatus = '';
-          if (C.tab === 'bio') { renderBioView(); }
-          done = true;
-          return;
-        }
-        if (cache && cache.text && !keepShown) {
-          C.bioText = cache.text;
-          C.bioStatus = '';
-          if (C.tab === 'bio') { renderBioView(); }
-          keepShown = true;
-        }
-        var now = Date.now();
-        if (!fallbackStarted && now >= deadline) {
-          fallbackStarted = true;
-          fetchAndStoreBio(token, info).then(function (ok) {
-            if (ok && token === C.token) { done = true; }
-          });
-        }
-        if (done) { return; }
-        setTimeout(step, now >= deadline ? 1000 : BIO_POLL_MS);
-      });
-    }
-    step();
-  }
-
-  function fetchAndStoreBio(token, info) {
-    var artist = String(info.artistRaw || '').trim() || '未知歌手';
-    return fetchArtistBio(artist).then(function (text) {
-      if (token !== C.token || !text) { return false; }
-      return readBioCache(info).then(function (latest) {
-        if (token !== C.token) { return false; }
-        if (latest && latest.fresh && latest.text) {
-          C.bioText = latest.text;
-          C.bioStatus = '';
-          if (C.tab === 'bio') { renderBioView(); }
-          return true;
-        }
-        C.bioText = text;
-        C.bioStatus = '';
-        if (C.tab === 'bio') { renderBioView(); }
-        writeBioCache(info, text);
-        return true;
-      });
-    }, function () {
-      return false;
-    });
-  }
-
-  function startBioLoad(token, info) {
-    C.bioStarted = true;
-    C.bioText = '';
-    C.bioStatus = '正在加载歌手简介…';
-    if (C.tab === 'bio') { renderBioView(); }
-    readBioCache(info).then(function (cache) {
-      if (token !== C.token) { return; }
-      if (cache && cache.text) {
-        C.bioText = cache.text;
-        C.bioStatus = '';
-        if (C.tab === 'bio') { renderBioView(); }
-        if (cache.fresh) { return; }
-        waitForLxboxBio(token, info, Date.now() + BIO_WAIT_MS, true);
-      } else {
-        waitForLxboxBio(token, info, Date.now() + BIO_WAIT_MS, false);
-      }
-    });
-  }
-
-  function switchTab(tab) {
-    tab = tab === 'bio' ? 'bio' : 'review';
-    if (C.tab === tab) { return; }
-    C.tab = tab;
-    updateTabButtons();
-    if (C.tab === 'bio') {
-      renderBioView();
-      if (C.info && !C.bioStarted) { startBioLoad(C.token, C.info); }
-    } else {
-      renderReviewView();
-      if (C.info && !C.reviewStarted) { startReviewLoad(C.token, C.base, C.info); }
-    }
-  }
-
-  function showCommentsForTrack(track) {
-    if (track && typeof track === 'object') { S.track = track; }
-    var info = trackInfo(S.track || track || {});
-    if (!info) {
-      S.commentsKey = '';
-      S.waitingNp = true;
-      clearVideo('等待视频曲目');
-      return;
-    }
-    var key = info.title + '\n' + info.artistRaw + '\n' + info.album;
-    var visible = !!(commentsEl && !commentsEl.classList.contains('hide'));
-    if (S.commentsKey === key && visible) { S.waitingNp = false; return; }
-    S.waitingNp = false;
-    S.commentsKey = key;
-    S.mode = 'comments';
-    var token = ++C.token;
-    var base = commentDocBase(info);
-    C.base = base;
-    C.info = info;
-    C.reviewItems = [];
-    C.reviewStatus = '正在加载网易云评论…';
-    C.reviewStarted = false;
-    C.bioText = '';
-    C.bioStatus = '正在加载歌手简介…';
-    C.bioStarted = false;
-    if (commentsEl) { commentsEl.classList.remove('hide'); }
-    scheduleMicaRedraw(0);
-    document.body.classList.add('comments-open');
-    document.documentElement.classList.add('comments-open');
-    hud.classList.remove('show');
-    if (fsBtn) { fsBtn.classList.remove('show'); }
-    if (S.hudTimer) { clearTimeout(S.hudTimer); S.hudTimer = 0; }
-    setEmpty(null);
-    loadCommentBg(token);
-    cTitleEl.textContent = info.title;
-    var bits = [];
-    if (info.artistRaw) { bits.push(info.artistRaw); }
-    if (info.album) { bits.push(info.album); }
-    cMetaEl.textContent = bits.join(' · ');
-    updateTabButtons();
-    if (C.tab === 'bio') {
-      renderBioView();
-      startBioLoad(token, info);
-    } else {
-      renderReviewView();
-      startReviewLoad(token, base, info);
-    }
-  }
-
-  function syncNowPlayingFromState() {
-    var np = UI.np;
-    if (!np || (!np.title && !np.artist)) { return; }
-    var npPath = String(np.path || '');
-    if (!np.stream && npPath && VIDEO_RE.test(npPath)) { return; }
-    if (S.mode === 'video') { return; }
-    if (S.mode === 'comments') {
-      var info = trackInfo(S.track || {});
-      if (!info) {
-        if (!S.waitingNp) {
-          S.waitingNp = true;
-          S.commentsKey = '';
-          clearVideo('等待视频曲目');
-        }
-        return;
-      }
-      var k = info.title + '\n' + info.artistRaw + '\n' + info.album;
-      if (k !== S.commentsKey || S.waitingNp) {
-        showCommentsForTrack(S.track || {});
-      }
-      return;
-    }
-    /* 桥没有推送曲目时可从宿主写入的实时曲目信息启动评论区 */
-    S.mode = 'comments';
-    if (!S.track) { S.track = {}; }
-    S.commentsKey = '';
-    clearVideo(null);
-    showCommentsForTrack(S.track);
-  }
-
-  if (cTabBioEl) {
-    cTabBioEl.addEventListener('click', function () { switchTab('bio'); });
-  }
-  if (cTabReviewEl) {
-    cTabReviewEl.addEventListener('click', function () { switchTab('review'); });
-  }
-
-  window.addEventListener('resize', function () { scheduleMicaRedraw(80); });
-  document.addEventListener('wheel', function (e) {
-    if (!e.ctrlKey) { return; }
-    e.preventDefault();
-    var d = e.deltaY || e.deltaX || 0;
-    if (!d) { return; }
-    if (e.deltaMode === 1) { d *= 33; }
-    else if (e.deltaMode === 2) { d *= 330; }
-    var now = Date.now();
-    if (now - FONT_ZOOM.accAt > 260) { FONT_ZOOM.acc = 0; }
-    FONT_ZOOM.acc += d;
-    FONT_ZOOM.accAt = now;
-    if (Math.abs(FONT_ZOOM.acc) < 40) { return; }
-    if (now - FONT_ZOOM.sentAt < 160) { return; }
-    var dir = FONT_ZOOM.acc < 0 ? 1 : -1;
-    FONT_ZOOM.acc = 0;
-    FONT_ZOOM.sentAt = now;
-    sendGlobalFontZoom(dir);
-  }, { passive: false });
-
   /* ---------------------------------------------------------- 载入视频 */
   function clearVideo(reason) {
-    hideComments();
     S.path = ''; S.ready = false; S.wantPlay = false; S.lastSrc = '';
     try { v.pause(); } catch (e) {}
     v.removeAttribute('src');
     try { v.load(); } catch (e) {}
-    if (reason) { setEmpty(reason, false); }
-    else { setEmpty(null); }
+    if (reason === null) { setEmpty(null); }
+    else { setEmpty(reason || '等待视频曲目', false); }
   }
 
   function loadTrack(track) {
     var t = track;
-    if (t && !t.path && !t.absolutePath && t.track) { t = t.track; }   /* 兼容包一层 track 的格式 */
-    if (!t || typeof t !== 'object') {
-      S.mode = ''; S.track = null; S.commentsKey = ''; S.waitingNp = false;
+    if (t && !t.path && t.track) { t = t.track; }   /* 兼容包一层 track 的格式 */
+    S.track = t || null;
+    updateNetNow();
+    if (!t || !(t.path || t.absolutePath)) {
+      S.mode = '';
+      document.body.classList.remove('net-mode');
+      closeMv();
       clearVideo('等待视频曲目');
       return;
     }
+
     var p = nativePath(t);
     if (!p || !VIDEO_RE.test(p)) {
-      S.mode = 'comments';
-      S.track = t;
-      S.commentsKey = '';
+      /* 非视频曲目：切到网易云 MV / 热门歌手界面 */
+      S.mode = 'net';
+      if (FS.on) { try { exitFullscreen(); } catch (eFs) {} }
+      document.body.classList.add('net-mode');
       clearVideo(null);
-      showCommentsForTrack(t);
+      setEmpty(null);
+      updateNetNow();
+      switchNetView(N.view || 'mv');
       return;
     }
 
-    hideComments();
     S.mode = 'video';
-    S.track = t;
-    S.commentsKey = '';
-    S.waitingNp = false;
+    closeMv();
+    document.body.classList.remove('net-mode');
     S.path = p;
     S.subsong = t.subsong || 0;
     S.duration = t.duration || 0;
@@ -1893,12 +784,8 @@
   /* 单击画面 = 切换 FB 的播放/暂停（声音在 FB 那边，必须一起动）。
      双击 = 主区铺满显示器，所以要等 260ms 确认不是双击再执行单击。 */
   var clickTimer = 0;
-  function inComments(e) {
-    var t = e && e.target;
-    return !!(t && t.closest && t.closest('#comments'));
-  }
-  document.getElementById('stage').addEventListener('click', function (e) {
-    if (inComments(e)) { return; }
+  document.getElementById('stage').addEventListener('click', function () {
+    if (S.mode !== 'video') { return; }
     if (clickTimer) { clearTimeout(clickTimer); }
     clickTimer = setTimeout(function () {
       clickTimer = 0;
@@ -1907,13 +794,14 @@
   });
 
   document.getElementById('stage').addEventListener('mousemove', function () {
+    if (S.mode !== 'video') { return; }
     showHud();
   });
 
   /* ---------------------------------------------------------- 双击全屏 */
-  /* 页面自身无法把 foobar2000 主窗口切到系统全屏，统一交给 Eole_layout.js 处理：
-     通过标记文件请求，Eole_layout 负责切换系统全屏并调整布局。 */
-  var FS = { on: false, busy: false };
+  /* 页面自己在 WebView2 里最多只能让元素填满控件区域，扩不到显示器，
+     所以先让宿主把主窗口切全屏，三条通道按可靠性依次尝试。 */
+  var FS = { on: false, how: '', busy: false };
 
   var fsLogTimer = 0;
   function fsLog(text) {
@@ -1925,9 +813,42 @@
     fsLogTimer = setTimeout(function () { metaEl.textContent = old; }, 3000);
   }
 
-  /* 主题侧（Eole_layout.js）靠这个文件知道该不该进系统全屏、藏标题栏/控制栏/侧栏：
+  /* 在主菜单树里找“全屏 / Fullscreen”命令，返回 { guid, path } */
+  function findFullscreenCmd(items, depth) {
+    if (!items || depth > 6) { return null; }
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i];
+      if (!it) { continue; }
+      var label = String(it.displayLabel || it.label || '');
+      var path = String(it.displayPath || it.path || '');
+      if (it.type === 'command' && (/fullscreen|全屏/i.test(label) || /fullscreen|全屏/i.test(path))) {
+        return { guid: it.guid || '', path: path || label, label: label };
+      }
+      if (it.children) {
+        var got = findFullscreenCmd(it.children, depth + 1);
+        if (got) { return got; }
+      }
+    }
+    return null;
+  }
+
+  function runFullscreenCmd() {
+    return invoke('menu.getMainMenu', {}).then(function (m) {
+      var cmd = findFullscreenCmd(m && m.items, 0);
+      if (!cmd) { throw new Error('主菜单里没有全屏命令'); }
+      var arg = cmd.guid ? { command: cmd.guid } : { command: cmd.path };
+      return invoke('menu.runMainMenuCommand', arg).then(function () { return 'menu'; });
+    });
+  }
+
+  function hostFullscreen(on) {
+    return invoke('window.setFullscreen', { windowId: 'main', enabled: !!on })
+      .then(function () { return 'window'; });
+  }
+
+  /* 主题侧（Eole_layout.js）靠这个文件知道该不该藏标题栏/控制栏/侧栏：
      WebView2 页面进不了 JSplitter 的 NotifyOthers 通道，只能落一个标记文件，
-     布局面板每 500ms 读一次，内容 "1" 进 / "0" 出。 */
+     布局面板每 250ms 读一次，内容 "1" 进 / "0" 出。 */
   function fsNotifyLayout(on) {
     return invoke('file.write', {
       path: '%profile%\\Eole\\eole-settings\\.video_fs_request',
@@ -1938,62 +859,696 @@
     });
   }
 
-  function syncFsButton() {
-    if (!fsBtn) { return; }
-    fsBtn.textContent = FS.on ? '\uE73F' : '\uE9E3';
-    var tip = FS.on ? '退出全屏' : '全屏';
-    fsBtn.title = tip;
-    fsBtn.setAttribute('aria-label', tip);
-  }
-
   function enterFullscreen() {
     if (FS.busy || FS.on) { return; }
     FS.busy = true;
     fsLog('切全屏…');
-    FS.on = true;
-    FS.busy = false;
-    syncFsButton();
-    fsNotifyLayout(true);
-    fsLog('已请求系统全屏');
-    setTimeout(function () { align(); }, 700);
+    runFullscreenCmd().then(function (how) { return how; }).catch(function (e1) {
+      fsLog('主菜单全屏不可用（' + e1.message + '），改走窗口命令');
+      return hostFullscreen(true).catch(function (e2) {
+        fsLog('窗口全屏不可用（' + e2.message + '），退到元素全屏（只能铺满面板）');
+        var el = document.getElementById('stage');
+        if (el.requestFullscreen) { return el.requestFullscreen().then(function () { return 'element'; }); }
+        throw new Error('三条通道都不可用');
+      });
+    }).then(function (how) {
+      FS.on = true;
+      FS.how = how || '';
+      FS.busy = false;
+      fsNotifyLayout(true);                   /* 让主题把标题栏/控制栏/侧栏收起来 */
+      fsLog('已全屏（' + FS.how + '）');
+      setTimeout(function () { align(); }, 400);
+    }).catch(function (e) {
+      FS.busy = false;
+      fsLog('全屏失败：' + e.message);
+    });
   }
 
   function exitFullscreen() {
     if (FS.busy || !FS.on) { return; }
     FS.busy = true;
-    FS.on = false;
-    FS.busy = false;
-    syncFsButton();
-    fsNotifyLayout(false);
-    setTimeout(function () { align(); }, 700);
+    var p;
+    if (FS.how === 'element') {
+      p = (document.exitFullscreen && document.fullscreenElement)
+        ? document.exitFullscreen() : Promise.resolve();
+    } else if (FS.how === 'window') {
+      p = hostFullscreen(false);
+    } else {
+      p = runFullscreenCmd();   /* 主菜单的全屏命令本身是开关 */
+    }
+    Promise.resolve(p).catch(function (e) {
+      fsLog('退出全屏失败：' + e.message);
+    }).then(function () {
+      FS.on = false;
+      FS.how = '';
+      FS.busy = false;
+      fsNotifyLayout(false);                  /* 主题把标题栏/控制栏/侧栏摆回来 */
+      setTimeout(function () { align(); }, 400);
+    });
   }
-
 
   function toggleFullscreen() { if (FS.on) { exitFullscreen(); } else { enterFullscreen(); } }
 
-  if (fsBtn) {
-    fsBtn.addEventListener('click', function (e) {
-      e.stopPropagation();
-      if (clickTimer) { clearTimeout(clickTimer); clickTimer = 0; }
-      toggleFullscreen();
-      showHud();
-    });
-    fsBtn.addEventListener('dblclick', function (e) { e.stopPropagation(); });
-    fsBtn.addEventListener('mousedown', function (e) { e.stopPropagation(); });
-  }
-  syncFsButton();
-
-  document.getElementById('stage').addEventListener('dblclick', function (e) {
-    if (inComments(e)) { return; }
+  document.getElementById('stage').addEventListener('dblclick', function () {
+    if (S.mode !== 'video') { return; }
     if (clickTimer) { clearTimeout(clickTimer); clickTimer = 0; }   /* 取消待执行的单击 */
     toggleFullscreen();
-    showHud();
   });
 
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && FS.on) { exitFullscreen(); }
   });
 
+  /* 元素全屏被浏览器/组件自己结束（例如 Esc）时同步状态 */
+  document.addEventListener('fullscreenchange', function () {
+    if (!document.fullscreenElement && FS.how === 'element') {
+      FS.on = false; FS.how = ''; fsNotifyLayout(false); align();
+    }
+  });
+
+
+  /* ---------------------------------------------------------- 网易云 MV / 热门歌手（非视频曲目） */
+  var WY_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36';
+  var T = { sig: '', dark: true, factor: 1, fontAdj: 0, mask: 180, np: null, busy: false,
+    bgKey: '', bgToken: 0, bgTries: 0, bgNext: 0 };
+  var N = {
+    view: 'mv', mvLoading: false, mvLoaded: false, arLoading: false, arLoaded: false, arMoreLoading: false, arHasMore: true,
+    mv: [], ar: [], cookie: '', mvToken: 0, arToken: 0, mvLoadToken: 0,
+    amvArtist: null, amvList: [], amvLoading: false, amvLoaded: false, amvToken: 0
+  };
+
+  function upgradeHttp(u) { return String(u || '').replace(/^http:\/\//i, 'https://'); }
+
+  function fmtCount(n) {
+    n = Number(n) || 0;
+    if (n >= 100000000) { return (n / 100000000).toFixed(1).replace(/\.0$/, '') + '亿'; }
+    if (n >= 10000) { return (n / 10000).toFixed(1).replace(/\.0$/, '') + '万'; }
+    return String(n);
+  }
+
+  /* foo_ui_webview2 的 http.get 默认走异步：invoke 返回 requestId，
+     正文通过 http:response 事件送回；兼容直接内联返回 response 的旧版本。 */
+  var HTTP_EV = { wired: false, wait: {}, early: {} };
+
+  function wireHttpEvents() {
+    if (HTTP_EV.wired || !bridge || typeof bridge.on !== 'function') { return; }
+    HTTP_EV.wired = true;
+    bridge.on('http:response', function (d) {
+      if (!d || !d.requestId) { return; }
+      var w = HTTP_EV.wait[d.requestId];
+      if (w) {
+        delete HTTP_EV.wait[d.requestId];
+        clearTimeout(w.t);
+        w.resolve(d);
+      } else {
+        HTTP_EV.early[d.requestId] = d;
+        setTimeout(function () { delete HTTP_EV.early[d.requestId]; }, 60000);
+      }
+    });
+  }
+
+  function httpInline(r) {
+    return !(r && r.requestId && r.body === undefined && r.status === undefined && r.bodyBase64 === undefined);
+  }
+
+  function httpJson(url, headers) {
+    wireHttpEvents();
+    return invoke('http.get', {
+      url: url,
+      headers: headers || {},
+      async: true
+    }).then(function (r) {
+      if (httpInline(r)) { return r; }
+      var early = HTTP_EV.early[r.requestId];
+      if (early) { delete HTTP_EV.early[r.requestId]; return early; }
+      return new Promise(function (resolve, reject) {
+        var t = setTimeout(function () {
+          delete HTTP_EV.wait[r.requestId];
+          invoke('http.abort', { requestId: r.requestId }).catch(function () {});
+          reject(new Error('请求超时'));
+        }, 20000);
+        HTTP_EV.wait[r.requestId] = { resolve: resolve, reject: reject, t: t };
+      });
+    }).then(function (r) {
+      if (r && r.success === false) {
+        throw new Error(r.error || r.code || '请求失败');
+      }
+      var status = r && (r.status !== undefined ? r.status : r.statusCode);
+      if (status !== undefined && status !== null && (Number(status) < 200 || Number(status) >= 300)) {
+        throw new Error('HTTP ' + status);
+      }
+      var s = extractText(r);
+      if (!s) { throw new Error('空响应'); }
+      try { return JSON.parse(stripBom(s)); }
+      catch (e) { throw new Error('返回内容不是 JSON'); }
+    });
+  }
+
+  function loadWyCookie() {
+    if (N.cookie) { return Promise.resolve(N.cookie); }
+    return readBridgeText('%profile%\\Lxbox\\online\\data\\cookies.json').then(function (s) {
+      var j = JSON.parse(stripBom(s));
+      var ck = String((j && j.wy) || '').replace(/[\r\n]+/g, ' ').trim();
+      if (ck) { N.cookie = ck; }
+      return ck;
+    }).catch(function () { return ''; });
+  }
+
+  function wyGetJson(url) {
+    return loadWyCookie().then(function (ck) {
+      var headers = { 'User-Agent': WY_UA, 'Referer': 'https://music.163.com/' };
+      headers.Cookie = (ck ? ck + '; ' : '') + 'appver=2.0.2; os=pc';
+      return httpJson(url, headers);
+    });
+  }
+
+  /* 背景色取 Eole 的“纯色遮罩”：底色（暗 30 / 亮 255）+ 遮罩色（暗 25 / 亮 255，alpha 来自 mask） */
+  function applyEoleTheme(st, cols) {
+    var dark = true;
+    if (st && st.dark !== undefined && st.dark !== null) { dark = !!Number(st.dark); }
+    else if (cols && cols.isDark !== undefined) { dark = !!cols.isDark; }
+    var factor = 1;
+    if (st && st.factor && Number(st.factor) > 0) { factor = Number(st.factor); }
+    if (!(factor > 0)) { factor = 1; }
+    var fa = 0;
+    if (st && st.fontAdj !== undefined && st.fontAdj !== null) { fa = Number(st.fontAdj); }
+    if (!isFinite(fa)) { fa = 0; }
+    fa = Math.max(-5, Math.min(20, Math.round(fa)));
+    var mask = dark ? 180 : 150;
+    if (st && st.mask !== undefined && st.mask !== null) { mask = Number(st.mask); }
+    if (!isFinite(mask)) { mask = dark ? 180 : 150; }
+    mask = Math.max(0, Math.min(255, Math.round(mask)));
+    var sig = (dark ? 1 : 0) + '|' + factor + '|' + fa + '|' + mask;
+    if (sig === T.sig) { return; }
+    T.sig = sig; T.dark = dark; T.factor = factor; T.fontAdj = fa; T.mask = mask;
+    var root = document.body.style;
+    root.setProperty('--u', String(factor));
+    root.setProperty('--fa', fa + 'px');
+    root.setProperty('--base', dark ? '#1e1e1e' : '#ffffff');
+    root.setProperty('--mask', (dark ? 'rgba(25,25,25,' : 'rgba(255,255,255,') + (mask / 255).toFixed(4) + ')');
+    root.setProperty('--text', dark ? '#e8e8e8' : '#1c1c1c');
+    root.setProperty('--dim', dark ? '#9a9a9a' : '#666666');
+    root.setProperty('--line', dark ? 'rgba(255,255,255,.09)' : 'rgba(0,0,0,.09)');
+    root.setProperty('--card', dark ? 'rgba(255,255,255,.045)' : 'rgba(0,0,0,.035)');
+    root.setProperty('--btn', dark ? 'rgba(255,255,255,.06)' : 'rgba(0,0,0,.05)');
+    root.setProperty('--scroll', dark ? 'rgba(255,255,255,.18)' : 'rgba(0,0,0,.18)');
+    document.body.classList.toggle('light', !dark);
+  }
+
+  function refreshTheme() {
+    if (!bridge || T.busy) { return; }
+    T.busy = true;
+    Promise.all([
+      readBridgeText('%profile%\\webview-ui\\video-theme.json')
+        .then(function (s) { return JSON.parse(stripBom(s)); })
+        .catch(function () { return null; }),
+      invoke('panel.getColours').catch(function () { return null; })
+    ]).then(function (arr) {
+      T.busy = false;
+      applyEoleTheme(arr[0], arr[1]);
+      if (arr[0]) { T.np = arr[0]; }
+      updateNetNow();
+    }, function () { T.busy = false; });
+  }
+
+  function updateNetNow() {
+    var el = document.getElementById('netNow');
+    if (!el) { return; }
+    var t = S.track || {};
+    var title = String(t.title || t.name || '').trim();
+    var artist = String(t.artist || t.artistName || '').trim();
+    if (!artist && Array.isArray(t.artists)) {
+      artist = t.artists.map(function (a) { return a && (a.name || a.artistName) || ''; })
+        .filter(Boolean).join(' / ');
+    }
+    var np = T.np || {};
+    if (!title) { title = String(np.npTitle || '').trim(); }
+    if (!artist) { artist = String(np.npArtist || '').trim(); }
+    if (artist === '?') { artist = ''; }
+    if (title === '?') { title = ''; }
+    if (!title && np.npPath) { title = baseName(String(np.npPath)); }
+    el.textContent = title ? ('正在播放：' + title + (artist ? ' — ' + artist : '')) : '';
+    ensureNetBg();
+  }
+
+  function pickArtworkUrl(r) {
+    if (!r) { return ''; }
+    if (typeof r === 'string') {
+      return (/^(data:image\/|https?:\/\/|file:\/\/)/i.test(r)) ? r : '';
+    }
+    if (typeof r !== 'object') { return ''; }
+    var keys = ['dataUrl', 'dataURL', 'imageUrl', 'image', 'url', 'src'];
+    for (var i = 0; i < keys.length; i++) {
+      var v = r[keys[i]];
+      if (typeof v === 'string' && /^(data:image\/|https?:\/\/|file:\/\/)/i.test(v)) { return v; }
+    }
+    if (typeof r.base64 === 'string' && r.base64) {
+      return 'data:image/jpeg;base64,' + r.base64;
+    }
+    var subs = ['artwork', 'data', 'result'];
+    for (var j = 0; j < subs.length; j++) {
+      var u = pickArtworkUrl(r[subs[j]]);
+      if (u) { return u; }
+    }
+    return '';
+  }
+
+  function setNetBgUrl(url) {
+    var el = document.getElementById('netBg');
+    if (!el) { return; }
+    if (url) {
+      el.style.backgroundImage = 'url("' + String(url).replace(/"/g, '%22') + '")';
+      el.classList.add('on');
+    } else {
+      el.classList.remove('on');
+      el.style.backgroundImage = 'none';
+    }
+  }
+
+  function ensureNetBg() {
+    if (!bridge) { return; }
+    var t = S.track || {};
+    var np = T.np || {};
+    var key = [t.path || np.npPath || '', t.title || np.npTitle || '', t.artist || np.npArtist || ''].join('\n');
+    if (key === T.bgKey) {
+      if (T.bgTries >= 4 || Date.now() < T.bgNext) { return; }
+    } else {
+      T.bgKey = key;
+      T.bgTries = 0;
+      T.bgNext = 0;
+    }
+    T.bgTries++;
+    T.bgNext = Date.now() + 5000;
+    var token = ++T.bgToken;
+    if (!key.replace(/\n/g, '').trim()) { setNetBgUrl(''); return; }
+    var attempts = [{}, { type: 'cover_front' }, { type: 'front' }];
+    function tryAt(i) {
+      if (i >= attempts.length) { return Promise.resolve(''); }
+      return invoke('artwork.getCurrent', attempts[i]).then(function (r) {
+        return pickArtworkUrl(r) || tryAt(i + 1);
+      }, function () { return tryAt(i + 1); });
+    }
+    tryAt(0).then(function (u) {
+      if (token !== T.bgToken) { return; }
+      setNetBgUrl(u);
+    }).catch(function () {
+      if (token === T.bgToken) { setNetBgUrl(''); }
+    });
+  }
+
+  function setNetStatus(text, retry) {
+    var el = document.getElementById('netStatus');
+    if (!el) { return; }
+    el.textContent = '';
+    if (!text) { el.classList.add('hide'); return; }
+    el.classList.remove('hide');
+    var sp = document.createElement('span');
+    sp.textContent = text;
+    el.appendChild(sp);
+    if (retry) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'netRetry';
+      b.textContent = '重试';
+      b.addEventListener('click', retry);
+      el.appendChild(b);
+    }
+  }
+
+  function setImg(img, url) {
+    img.alt = '';
+    img.loading = 'lazy';
+    img.referrerPolicy = 'no-referrer';
+    img.onerror = function () {
+      img.style.display = 'none';
+      if (img.parentNode) { img.parentNode.classList.add('noimg'); }
+    };
+    if (url) { img.src = url; }
+    else {
+      img.style.display = 'none';
+      if (img.parentNode) { img.parentNode.classList.add('noimg'); }
+    }
+  }
+
+  function switchNetView(view) {
+    view = (view === 'ar' || view === 'amv') ? view : 'mv';
+    N.view = view;
+    var net = document.getElementById('net');
+    if (!net) { return; }
+    net.classList.toggle('view-mv', view === 'mv');
+    net.classList.toggle('view-ar', view === 'ar');
+    net.classList.toggle('view-amv', view === 'amv');
+    var tabMv = document.getElementById('tabMv'), tabAr = document.getElementById('tabAr');
+    if (tabMv) { tabMv.classList.toggle('on', view === 'mv'); }
+    if (tabAr) { tabAr.classList.toggle('on', view === 'ar' || view === 'amv'); }
+    if (view === 'mv') {
+      if (N.mvLoaded) { renderMv(); setNetStatus(''); }
+      else { loadMvList(false); }
+    } else if (view === 'ar') {
+      if (N.arLoaded) { renderArtists(); setNetStatus(''); }
+      else { loadArtistList(false); }
+    } else {
+      if (!N.amvArtist) { switchNetView('ar'); return; }
+      var title = document.getElementById('amvTitle');
+      if (title) { title.textContent = N.amvArtist.name + ' 的 MV'; }
+      if (N.amvLoaded) { renderAmv(); setNetStatus(''); }
+      else { loadArtistMvs(N.amvArtist, false); }
+    }
+  }
+
+  function mapMvItem(x) {
+    return {
+      id: x && x.id,
+      name: String((x && x.name) || ''),
+      artistName: String((x && (x.artistName || (x.artist && x.artist.name))) || ''),
+      cover: upgradeHttp(String((x && (x.imgurl16v9 || x.imgurl || x.cover)) || '')),
+      playCount: Number(x && x.playCount) || 0
+    };
+  }
+
+  function renderMvInto(grid, list) {
+    if (!grid) { return; }
+    grid.textContent = '';
+    (list || []).forEach(function (it) {
+      var card = document.createElement('div');
+      card.className = 'mvCard';
+      card.title = it.name;
+      var th = document.createElement('div');
+      th.className = 'mvThumb';
+      var im = document.createElement('img');
+      setImg(im, it.cover);
+      th.appendChild(im);
+      var pl = document.createElement('span');
+      pl.className = 'mvPlay';
+      pl.textContent = '▶';
+      th.appendChild(pl);
+      var nm = document.createElement('div');
+      nm.className = 'mvName';
+      nm.textContent = it.name;
+      var sub = document.createElement('div');
+      sub.className = 'mvSub';
+      sub.textContent = (it.artistName || '网易云 MV') + (it.playCount ? ' · ' + fmtCount(it.playCount) + ' 播放' : '');
+      card.appendChild(th);
+      card.appendChild(nm);
+      card.appendChild(sub);
+      card.addEventListener('click', function () { openMv(it); });
+      grid.appendChild(card);
+    });
+  }
+
+  function renderMv() {
+    renderMvInto(document.getElementById('mvGrid'), N.mv);
+  }
+
+  function loadMvList(force) {
+    if (N.mvLoading) { return; }
+    if (N.mvLoaded && !force) { renderMv(); setNetStatus(''); return; }
+    N.mvLoading = true;
+    N.mvLoaded = false;
+    var token = ++N.mvToken;
+    setNetStatus('正在加载网易云 MV…');
+    var grid = document.getElementById('mvGrid');
+    if (grid) { grid.textContent = ''; }
+    wyGetJson('https://music.163.com/api/mv/toplist?limit=24').then(function (j) {
+      if (token !== N.mvToken) { return; }
+      N.mvLoading = false;
+      var list = j && j.data;
+      if (list && !Array.isArray(list) && Array.isArray(list.data)) { list = list.data; }
+      if (!Array.isArray(list) || !list.length) { throw new Error('没有 MV 数据'); }
+      N.mv = list.map(mapMvItem).filter(function (x) { return x.id && x.name; });
+      if (!N.mv.length) { throw new Error('没有 MV 数据'); }
+      N.mvLoaded = true;
+      if (N.view === 'mv') { setNetStatus(''); renderMv(); }
+    }).catch(function (e) {
+      if (token !== N.mvToken) { return; }
+      N.mvLoading = false;
+      if (N.view === 'mv') {
+        setNetStatus('MV 加载失败：' + (e && e.message ? e.message : e));
+        switchNetView('ar');
+      }
+    });
+  }
+
+  function renderArtists() {
+    var listEl = document.getElementById('arList');
+    if (!listEl) { return; }
+    listEl.textContent = '';
+    N.ar.forEach(function (it) {
+      var row = document.createElement('div');
+      row.className = 'arRow';
+      var name = document.createElement('button');
+      name.type = 'button';
+      name.className = 'arLink';
+      name.textContent = it.name;
+      name.title = '查看 ' + it.name + ' 的 MV';
+      name.addEventListener('click', function () { openArtistMvs(it); });
+      var sub = document.createElement('span');
+      sub.className = 'arRowSub';
+      sub.textContent = it.musicSize ? it.musicSize + ' 首' : '';
+      row.appendChild(name);
+      row.appendChild(sub);
+      listEl.appendChild(row);
+    });
+    listEl.style.display = N.ar.length ? '' : 'none';
+    updateArFoot();
+  }
+
+  function updateArFoot(text) {
+    var el = document.getElementById('arFoot');
+    if (!el) { return; }
+    if (text !== undefined) { el.textContent = text; return; }
+    if (N.arMoreLoading) { el.textContent = '正在加载更多歌手…'; }
+    else if (!N.arLoaded) { el.textContent = ''; }
+    else if (!N.arHasMore) { el.textContent = '已加载全部歌手'; }
+    else { el.textContent = '向下滚动加载更多'; }
+  }
+
+  function mapArtist(x) {
+    return {
+      id: x && x.id,
+      name: String((x && x.name) || ''),
+      musicSize: Number(x && x.musicSize) || 0,
+      albumSize: Number(x && x.albumSize) || 0
+    };
+  }
+
+  function openArtistMvs(artist) {
+    if (!artist || !artist.id) { return; }
+    N.amvArtist = artist;
+    N.amvList = [];
+    N.amvLoaded = false;
+    N.amvLoading = false;
+    N.amvToken++;
+    switchNetView('amv');
+  }
+
+  function renderAmv() {
+    var title = document.getElementById('amvTitle');
+    if (title && N.amvArtist) { title.textContent = N.amvArtist.name + ' 的 MV'; }
+    renderMvInto(document.getElementById('amvGrid'), N.amvList);
+  }
+
+  function loadArtistMvs(artist, force) {
+    if (!artist || !artist.id) { return; }
+    if (N.amvLoading) { return; }
+    if (N.amvLoaded && !force) { renderAmv(); setNetStatus(''); return; }
+    N.amvLoading = true;
+    N.amvLoaded = false;
+    var token = ++N.amvToken;
+    setNetStatus('正在加载 ' + artist.name + ' 的 MV…');
+    var grid = document.getElementById('amvGrid');
+    if (grid) { grid.textContent = ''; }
+    wyGetJson('https://music.163.com/api/artist/mvs?artistId=' + encodeURIComponent(String(artist.id)) +
+      '&limit=30&offset=0').then(function (j) {
+      if (token !== N.amvToken) { return; }
+      N.amvLoading = false;
+      var list = j && j.mvs;
+      if (!Array.isArray(list)) { throw new Error('没有返回 MV 列表'); }
+      N.amvList = list.map(mapMvItem).filter(function (x) { return x.id && x.name; });
+      N.amvLoaded = true;
+      if (N.view === 'amv') {
+        if (!N.amvList.length) { setNetStatus('这位歌手暂时没有 MV'); }
+        else { setNetStatus(''); renderAmv(); }
+      }
+    }).catch(function (e) {
+      if (token !== N.amvToken) { return; }
+      N.amvLoading = false;
+      if (N.view === 'amv') {
+        setNetStatus('加载 ' + artist.name + ' 的 MV 失败：' + (e && e.message ? e.message : e),
+          function () { loadArtistMvs(artist, true); });
+      }
+    });
+  }
+
+  function loadArtistList(force) {
+    if (N.arLoading) { return; }
+    if (N.arLoaded && !force) { renderArtists(); setNetStatus(''); return; }
+    N.arLoading = true;
+    N.arLoaded = false;
+    N.arMoreLoading = false;
+    N.arHasMore = true;
+    N.ar = [];
+    var token = ++N.arToken;
+    setNetStatus('正在加载网易云热门歌手…');
+    updateArFoot('');
+    var listEl = document.getElementById('arList');
+    if (listEl) { listEl.textContent = ''; }
+    wyGetJson('https://music.163.com/api/artist/list?limit=30&offset=0').then(function (j) {
+      if (token !== N.arToken) { return; }
+      N.arLoading = false;
+      var list = j && j.artists;
+      if (!Array.isArray(list) || !list.length) { throw new Error('没有歌手数据'); }
+      N.ar = list.map(mapArtist).filter(function (x) { return x.id && x.name; });
+      if (!N.ar.length) { throw new Error('没有歌手数据'); }
+      N.arHasMore = (list.length >= 30) && j.more !== false;
+      N.arLoaded = true;
+      if (N.view === 'ar') { setNetStatus(''); renderArtists(); }
+    }).catch(function (e) {
+      if (token !== N.arToken) { return; }
+      N.arLoading = false;
+      if (N.view === 'ar') {
+        updateArFoot('');
+        setNetStatus('网易云热门歌手加载失败：' + (e && e.message ? e.message : e),
+          function () { loadArtistList(true); });
+      }
+    });
+  }
+
+  function loadArtistListMore() {
+    if (N.view !== 'ar' || !N.arLoaded || N.arLoading || N.arMoreLoading || !N.arHasMore) { return; }
+    N.arMoreLoading = true;
+    var token = N.arToken;
+    updateArFoot('正在加载更多歌手…');
+    wyGetJson('https://music.163.com/api/artist/list?limit=30&offset=' + encodeURIComponent(String(N.ar.length)))
+      .then(function (j) {
+        if (token !== N.arToken) { return; }
+        N.arMoreLoading = false;
+        var list = j && j.artists;
+        if (!Array.isArray(list)) { throw new Error('没有返回歌手列表'); }
+        var added = 0;
+        list.map(mapArtist).forEach(function (it) {
+          if (!it.id || !it.name) { return; }
+          var dup = N.ar.some(function (a) { return Number(a.id) === Number(it.id); });
+          if (!dup) { N.ar.push(it); added++; }
+        });
+        N.arHasMore = (list.length >= 30) && j.more !== false && added > 0;
+        renderArtists();
+        setNetStatus('');
+      }).catch(function (e) {
+        if (token !== N.arToken) { return; }
+        N.arMoreLoading = false;
+        updateArFoot('向下滚动加载更多');
+        setNetStatus('加载更多歌手失败：' + (e && e.message ? e.message : e),
+          function () { setNetStatus(''); loadArtistListMore(); });
+      });
+  }
+
+  function getMvUrlFromDetail(j) {
+    var d = j && j.data;
+    var brs = d && d.brs;
+    if (brs && typeof brs === 'object') {
+      var order = ['1080', '720', '480', '240'];
+      for (var i = 0; i < order.length; i++) {
+        if (brs[order[i]]) { return upgradeHttp(String(brs[order[i]])); }
+      }
+      var keys = Object.keys(brs);
+      if (keys.length) { return upgradeHttp(String(brs[keys[0]])); }
+    }
+    return '';
+  }
+
+  function openMv(item) {
+    var wrap = document.getElementById('mvWrap');
+    var mv = document.getElementById('mvV');
+    var title = document.getElementById('mvTitle');
+    var msgBox = document.getElementById('mvMsg');
+    if (!wrap || !mv) { return; }
+    if (title) { title.textContent = item.name + (item.artistName ? ' · ' + item.artistName : ''); }
+    if (msgBox) { msgBox.textContent = '正在获取 MV 播放地址…'; }
+    wrap.classList.remove('hide');
+    wrap.setAttribute('aria-hidden', 'false');
+    try { mv.pause(); } catch (e) {}
+    mv.removeAttribute('src');
+    try { mv.load(); } catch (e) {}
+    var token = ++N.mvLoadToken;
+    wyGetJson('https://music.163.com/api/mv/detail?id=' + encodeURIComponent(String(item.id))).then(function (j) {
+      if (token !== N.mvLoadToken) { return; }
+      var url = getMvUrlFromDetail(j);
+      if (!url) { throw new Error('网易云没有返回可播放地址'); }
+      mv.src = url;
+      try { mv.load(); } catch (e) {}
+      if (msgBox) { msgBox.textContent = ''; }
+      var p;
+      try { p = mv.play(); } catch (e) {}
+      if (p && p.catch) {
+        p.catch(function () {
+          if (token === N.mvLoadToken && msgBox) {
+            msgBox.textContent = 'MV 已就绪，点击播放按钮开始播放';
+          }
+        });
+      }
+    }).catch(function (e) {
+      if (token !== N.mvLoadToken) { return; }
+      if (msgBox) { msgBox.textContent = 'MV 无法播放：' + (e && e.message ? e.message : e); }
+    });
+  }
+
+  function closeMv() {
+    N.mvLoadToken++;
+    var wrap = document.getElementById('mvWrap');
+    var mv = document.getElementById('mvV');
+    if (!wrap || !mv) { return; }
+    try { mv.pause(); } catch (e) {}
+    mv.removeAttribute('src');
+    try { mv.load(); } catch (e) {}
+    wrap.classList.add('hide');
+    wrap.setAttribute('aria-hidden', 'true');
+  }
+
+  function bindNetUi() {
+    var tabMv = document.getElementById('tabMv');
+    var tabAr = document.getElementById('tabAr');
+    if (tabMv) { tabMv.addEventListener('click', function () { switchNetView('mv'); }); }
+    if (tabAr) { tabAr.addEventListener('click', function () { switchNetView('ar'); }); }
+    var amvBack = document.getElementById('amvBack');
+    if (amvBack) { amvBack.addEventListener('click', function () { switchNetView('ar'); }); }
+    var netBody = document.getElementById('netBody');
+    if (netBody) {
+      var maybeLoadMore = function () {
+        if (N.view !== 'ar' || N.arLoading || N.arMoreLoading || !N.arHasMore) { return; }
+        if (netBody.scrollTop + netBody.clientHeight >= netBody.scrollHeight - 120) {
+          loadArtistListMore();
+        }
+      };
+      netBody.addEventListener('scroll', maybeLoadMore, { passive: true });
+      netBody.addEventListener('wheel', function (e) {
+        if (e.deltaY <= 0) { return; }
+        maybeLoadMore();
+      }, { passive: true });
+    }
+    var close = document.getElementById('mvClose');
+    if (close) { close.addEventListener('click', closeMv); }
+    var wrap = document.getElementById('mvWrap');
+    if (wrap) {
+      wrap.addEventListener('click', function (e) {
+        if (e.target === wrap) { closeMv(); }
+      });
+    }
+    var mv = document.getElementById('mvV');
+    if (mv) {
+      mv.addEventListener('error', function () {
+        if (!mv.getAttribute('src')) { return; }
+        var box = document.getElementById('mvMsg');
+        if (box) { box.textContent = 'MV 播放失败：视频源不可用或格式不支持'; }
+      });
+    }
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') { return; }
+      var w = document.getElementById('mvWrap');
+      if (w && !w.classList.contains('hide')) { closeMv(); return; }
+      if (FS.on) { exitFullscreen(); }
+    });
+  }
 
   /* ---------------------------------------------------------- 桥事件 */
   function stateIsPlaying(r) {
@@ -2018,30 +1573,34 @@
         if (payload && payload.state !== undefined) { r = payload.state; }
         setPlaying(stateIsPlaying(r));
       });
-      bridge.on('ui:coloursChanged', function () { refreshThemeState(); });
-      bridge.on('system:themeChanged', function () { refreshThemeState(); });
     }
   }
 
   /* 面板被切回来时补一次对时（隐藏期间 WebView 可能被挂起） */
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden) { align().then(function () { playIfNeeded(); }); }
+    if (!document.hidden) {
+      if (S.mode === 'video') { align().then(function () { playIfNeeded(); }); }
+      else { refreshTheme(); }
+    }
   });
 
   /* ---------------------------------------------------------- 启动 */
   function boot() {
     if (!bridge) { setEmpty('未注入 fb2k 桥：请确认这是 foo_ui_webview2 的模板页面', false); return; }
+    bindNetUi();
+    refreshTheme();
+    setInterval(refreshTheme, 1000);
     fsNotifyLayout(false);        /* 页面重载时把主题的「藏栏」状态清零，别留成僵局 */
-    refreshThemeState();
-    setInterval(refreshThemeState, 1500);
-    S.tick = setInterval(tick, TICK_MS);
-    disablePanelTransparency();
-    invoke('playback.getCurrentTrack')
-    .then(function (cur) {
+    invoke('playback.getCurrentTrack').then(function (cur) {
       if (cur && cur.found && cur.track) { loadTrack(cur.track); }
-      else if (!S.mode) { clearVideo('等待视频曲目'); }
+      else {
+        S.mode = '';
+        document.body.classList.remove('net-mode');
+        clearVideo('等待视频曲目');
+      }
       return invoke('playback.getState');
     }).then(function (r) { setPlaying(stateIsPlaying(r)); }).catch(function () {});
+    S.tick = setInterval(tick, TICK_MS);
   }
 
   boot();

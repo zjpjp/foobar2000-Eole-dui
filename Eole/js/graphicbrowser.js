@@ -1042,7 +1042,9 @@ oRow = function(metadb,itemIndex) {
         if(isPlaying && properties.AlbumArtProgressbar && properties.drawProgressBar && (cNowPlaying.flashescounter<5 || !cNowPlaying.flashEnable)) {
 				if(!g_showlist.pbOverlay) {
 					try {
-						var pbCol = coverSchemeTop(g_showlist.showlist_img, !g_showlist.light_bg);
+						var pbCol = 0;
+						try { if (typeof fw_accentColor === 'function') pbCol = fw_accentColor(!g_showlist.light_bg) >>> 0; } catch (ePBAc) { pbCol = 0; }
+						if (!pbCol) { try { pbCol = coverSchemeTop(g_showlist.showlist_img, !g_showlist.light_bg) >>> 0; } catch (ePBImg) { pbCol = 0; } }
 						if(pbCol) {
 							g_showlist.pbOverlay = setAlpha(pbCol, g_showlist.light_bg ? 70 : 95);
 							g_showlist.pbRectline = setAlpha(pbCol, 160);
@@ -6949,6 +6951,7 @@ function on_playback_stop(reason) {
 
 function on_playback_new_track(metadb) {
 	g_showlist.CheckIfPlaying();
+	try { g_showlist.pbOverlay = 0; g_showlist.pbRectline = 0; } catch (ePBNew) {   }
 	g_seconds = 0;
 	try{
 		playing_track_playcount = TF.play_count.Eval();
@@ -7218,6 +7221,19 @@ function on_notify_data(name, info) {
 		try { window.Repaint(); } catch (eSyncRp) {   }
 	}
 	if (lxNotify(name, info)) return;
+	if (name === 'lx_cover_ready' || name === 'lx_cover_path') {
+		try { if (typeof fw_coverNotify === 'function') fw_coverNotify(info); } catch (esCv) {   }
+		try { g_showlist.pbOverlay = 0; g_showlist.pbRectline = 0; } catch (esPb) {   }
+		try { window.Repaint(); } catch (esRp) {   }
+	}
+	if (name === 'fw_accent') {
+		var _gbAccChanged = false;
+		try { if (typeof fw_accentIngest === 'function') _gbAccChanged = fw_accentIngest(info); } catch (esAi) { _gbAccChanged = false; }
+		if (_gbAccChanged) {
+			try { g_showlist.pbOverlay = 0; g_showlist.pbRectline = 0; } catch (esPb2) {   }
+			try { window.Repaint(); } catch (esRp2) {   }
+		}
+	}
     switch(name) {
 		case "fw_values": try { fw_adopt(info); } catch (eFV) {   } try { g_showlist.reset(); } catch (eFW2) {   } window.Repaint(); break;
 		case "fullscreenWallpaper":

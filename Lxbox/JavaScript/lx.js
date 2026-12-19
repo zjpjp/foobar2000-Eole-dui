@@ -364,7 +364,7 @@
     return hostRequest({
       url: url,
       method: opt.method || 'GET',
-      headers: opt.headers,
+      headers: attachCookieHeaders(url, opt.headers),
       body: opt.body,
       timeout: opt.timeout || 15000
     }).then(function (r) {
@@ -466,6 +466,56 @@
     }).join('&');
   }
 
+  function cookieSourceForUrl(url) {
+    try {
+      var m = /^https?:\/\/([^\/:?#]+)/i.exec(String(url || ''));
+      if (!m) return '';
+      var host = m[1].toLowerCase().replace(/\.$/, '');
+      var defs = [
+        ['wy', ['163.com']],
+        ['tx', ['qq.com']],
+        ['kg', ['kugou.com']],
+        ['kw', ['kuwo.cn']],
+        ['mg', ['migu.cn']],
+        ['qs', ['qishui.com', 'douyin.com']]
+      ];
+      for (var i = 0; i < defs.length; i++) {
+        var src = defs[i][0], roots = defs[i][1];
+        for (var j = 0; j < roots.length; j++) {
+          var r = roots[j];
+          if (host === r || (host.length > r.length && host.slice(-r.length - 1) === '.' + r)) return src;
+        }
+      }
+    } catch (e) {}
+    return '';
+  }
+
+  function attachCookieHeaders(url, headers) {
+    var out = {};
+    var k;
+    for (k in (headers || {})) {
+      if (Object.prototype.hasOwnProperty.call(headers, k) && headers[k] != null) out[k] = String(headers[k]);
+    }
+    var src = cookieSourceForUrl(url);
+    if (!src) return out;
+    var ck = '';
+    try {
+      if (typeof window !== 'undefined' && typeof window.lxCookieOf === 'function') {
+        ck = String(window.lxCookieOf(src) || '').replace(/[\r\n]+/g, ' ').trim();
+      }
+    } catch (e) {}
+    if (!ck) return out;
+    var hk = '';
+    for (k in out) {
+      if (Object.prototype.hasOwnProperty.call(out, k) && k.toLowerCase() === 'cookie') { hk = k; break; }
+    }
+    if (hk) {
+      var cur = String(out[hk] || '');
+      if (cur.indexOf(ck) < 0) out[hk] = cur ? (cur.replace(/;\s*$/, '') + '; ' + ck) : ck;
+    } else out['Cookie'] = ck;
+    return out;
+  }
+
   function lxRequest(url, options, callback) {
     var cb = null;
     var opt = {};
@@ -474,7 +524,7 @@
     if (typeof callback === 'function') cb = callback;
 
     var method = String(opt.method || 'GET').toUpperCase();
-    var headers = normalizeHeaders(opt.headers);
+    var headers = attachCookieHeaders(url, normalizeHeaders(opt.headers));
     var body = opt.body;
 
     if (opt.form && typeof opt.form === 'object') {
@@ -530,7 +580,24 @@
     return p;
   }
 
+  function injectScriptCookies(code) {
+    var s = String(code || '');
+    try {
+      if (typeof window !== 'undefined' && typeof window.lxCookieOf === 'function') {
+        var hm = /^\uFEFF?\s*\/\*[\s\S]*?\*\//.exec(s);
+        if (!hm) return s;
+        var head = hm[0].replace(/(@(tx|wy|kg|kw|mg|qs)_cookie[ \t]+)([^\r\n]*)/gi, function (mt, pre, src, val) {
+          var ck = String(window.lxCookieOf(String(src).toLowerCase()) || '').replace(/\*\//g, '').trim();
+          return ck ? pre + ck : mt;
+        });
+        s = head + s.slice(hm[0].length);
+      }
+    } catch (e) {}
+    return s;
+  }
+
   function createRuntime(file, code) {
+    code = injectScriptCookies(code);
     var head = parseHeader(code);
     var handlers = Object.create(null);
     var runtime = {
@@ -1235,6 +1302,38 @@
     return next(0);
   }
 
+  function invokeAction(source, action, params, opt) {
+    opt = opt || {};
+    var perTry = opt.timeout > 0 ? opt.timeout : 20000;
+    var list = orderedRuntimes(source).filter(function (r) {
+      return r.sources && r.sources[source] &&
+        (r.sources[source].actions || ['musicUrl']).indexOf(action) >= 0;
+    });
+    if (!list.length) {
+      return Promise.reject(new Error('没有脚本声明支持 ' + source + ' 的 ' + action));
+    }
+    var tried = [];
+    function next(i) {
+      if (i >= list.length) {
+        return Promise.reject(new Error('所有脚本都执行不到 ' + action + '（' + tried.join('；') + '）'));
+      }
+      var rt = list[i];
+      var payload = {
+        source: source,
+        action: action,
+        info: JSON.parse(JSON.stringify(params || {}))
+      };
+      return withTimeout(rt.invoke(payload), perTry, rt.name + ' ' + action).then(function (res) {
+        if (res == null) throw new Error('空结果');
+        return res;
+      }).catch(function (e) {
+        tried.push(rt.name + '：' + ((e && e.message) || e));
+        return next(i + 1);
+      });
+    }
+    return next(0);
+  }
+
   function scriptLyric(source, musicInfo) {
     return requestAction(source, 'lyric', musicInfo).then(function (res) {
       var text = typeof res === 'string' ? res : (res.lyric || res.lrc || '');
@@ -1260,6 +1359,7 @@
     clearResolveCache: clearResolveCache,
     scriptPrefFor: scriptPrefFor,
     requestAction: requestAction,
+    invokeAction: invokeAction,
     lyric: scriptLyric,
     onChange: onChange,
     notifyChange: notifyChange,
