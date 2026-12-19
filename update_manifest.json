@@ -1,6 +1,6 @@
 {
-  "version": "2026.12.19-1959",
-  "generated": "2026-12-19T11:59:21Z",
+  "version": "2026.12.19-2011",
+  "generated": "2026-12-19T12:11:12Z",
   "base": [
     "https://raw.githubusercontent.com/zjpjp/foobar2000-Eole-dui/main/",
     "https://cdn.jsdelivr.net/gh/zjpjp/foobar2000-Eole-dui@main/"
@@ -1796,9 +1796,9 @@
     },
     {
       "path": "webview-ui/video/index.html",
-      "mtime": 1797680622,
-      "md5": "d2535c35aef558c82943d0b02393eefd",
-      "md5lf": "f9b4ad6bb06b6ce277259763d3f32b81"
+      "mtime": 1797682180,
+      "md5": "598446fb58a683bfc2323d07eb0a1e01",
+      "md5lf": "5ad57889cf27e3940f3a3b26f6014e43"
     }
   ],
   "removed": []
