@@ -1,6 +1,6 @@
 {
-    "version":  "2026.12.20-1259",
-    "generated":  "2026-12-20T04:59:14Z",
+    "version":  "2026.12.20-1725",
+    "generated":  "2026-12-20T09:25:47Z",
     "base":  [
                  "https://raw.githubusercontent.com/zjpjp/foobar2000-Eole-dui/main/",
                  "https://cdn.jsdelivr.net/gh/zjpjp/foobar2000-Eole-dui@main/"
@@ -308,9 +308,9 @@
                   },
                   {
                       "path":  "Eole/js/Eole_layout.js",
-                      "mtime":  1797735163,
-                      "md5":  "416a8f35601ba0973689a54e5797c61f",
-                      "md5lf":  "796aba3feacb21aad3e99f8e6d3c2dc1"
+                      "mtime":  1797757619,
+                      "md5":  "edf23f86e903308bdbe1c95cd645cd34",
+                      "md5lf":  "db64fe2ca04c2832ed3538ba50dc85ea"
                   },
                   {
                       "path":  "Eole/js/graphicbrowser.js",
@@ -368,9 +368,9 @@
                   },
                   {
                       "path":  "Eole/js/smoothplaylist.js",
-                      "mtime":  1797736778,
-                      "md5":  "a1a152030380ec6d9df0631be05def2c",
-                      "md5lf":  "4d68d8bdfa4c0d22d4f61059cb1cf993"
+                      "mtime":  1797757738,
+                      "md5":  "0f57bcec6bfece4d6e5a8c66299b52c8",
+                      "md5lf":  "ffe24b49f260230b33d20fca9ab2779a"
                   },
                   {
                       "path":  "Eole/js/smoothplaylistmanager.js",
@@ -380,9 +380,9 @@
                   },
                   {
                       "path":  "Eole/js/theme_common.js",
-                      "mtime":  1797735259,
-                      "md5":  "18f2db11aaa94ac7738bca824c78a45e",
-                      "md5lf":  "c652b74954cbcb508de4598e7dcfcb31"
+                      "mtime":  1797758238,
+                      "md5":  "59ea6bdf1190b2c70f66f8de61d6f9c5",
+                      "md5lf":  "f1299974ae237cb18fd67ffe61eb13a4"
                   },
                   {
                       "path":  "Eole/js/theme_settings.js",
@@ -488,9 +488,9 @@
                   },
                   {
                       "path":  "webview-ui/Eole/index.html",
-                      "mtime":  1797739754,
-                      "md5":  "ae27e8bf942ef3007cce1d711b123d10",
-                      "md5lf":  "cfca2fa173568533629a5a55b6bb3375"
+                      "mtime":  1797758228,
+                      "md5":  "37302f00169074c646749a0648b543e7",
+                      "md5lf":  "9983322678073084a58c06ccf17df21a"
                   }
               ],
     "removed":  [

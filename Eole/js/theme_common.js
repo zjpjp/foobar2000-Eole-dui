@@ -4504,6 +4504,53 @@ function eoleLxCoverReload(mapFile) {
 	return eoleLxCoverMapLoad();
 }
 
+var EOLE_VIDEO_COVER_SIG = String(fb.ProfilePath || '').replace(/[\\\/]+$/, '') + '\\webview-ui\\Eole\\.Eole_frame';
+var EOLE_VIDEO_COVER_DIR = String(fb.ProfilePath || '').replace(/[\\\/]+$/, '') + '\\webview-ui\\Eole\\video-covers';
+
+function eoleVideoCoverKeyHash(raw) {
+	var s = String(raw || '').replace(/^\s+|\s+$/g, '').toLowerCase();
+	var h = 5381;
+	for (var i = 0; i < s.length; i++) { h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; }
+	var h2 = 52711;
+	for (var j = s.length - 1; j >= 0; j--) { h2 = ((h2 << 5) + h2 + s.charCodeAt(j)) >>> 0; }
+	return ('00000000' + h.toString(16)).slice(-8) + ('00000000' + h2.toString(16)).slice(-8);
+}
+
+function eoleVideoCoverCachePath(key) {
+	var k = String(key || '').replace(/^\s+|\s+$/g, '').toLowerCase();
+	if (!k) return '';
+	return EOLE_VIDEO_COVER_DIR + '\\' + eoleVideoCoverKeyHash(k) + '.jpg';
+}
+
+function eoleVideoFrameCoverLookup(metadb) {
+	try {
+		if (!metadb) return '';
+		var candidates = [];
+		try { var rp = String(metadb.RawPath || '').replace(/^\s+|\s+$/g, ''); if (rp) candidates.push(rp); } catch (eR0) {   }
+		try { var pp = String(metadb.Path || '').replace(/^\s+|\s+$/g, ''); if (pp && candidates.indexOf(pp) < 0) candidates.push(pp); } catch (eP0) {   }
+		for (var ci = 0; ci < candidates.length; ci++) {
+			var cacheFile = eoleVideoCoverCachePath(candidates[ci]);
+			if (cacheFile && eoleLxCoverFileExists(cacheFile)) return cacheFile;
+		}
+		var p = String(metadb.RawPath || metadb.Path || '').toLowerCase();
+		if (!p) return '';
+		var now = fb.GetNowPlaying();
+		if (!now) return '';
+		var np = String(now.Path || '').toLowerCase();
+		var sameNow = false;
+		for (var ni = 0; ni < candidates.length; ni++) {
+			if (String(candidates[ni]).toLowerCase() === np) { sameNow = true; break; }
+		}
+		if (!sameNow && np !== p) return '';
+		if (typeof fw_isVideoTrack === 'function' && !fw_isVideoTrack(now)) return '';
+		var sig = '';
+		try { sig = String(utils.ReadTextFile(EOLE_VIDEO_COVER_SIG, 65001) || '').replace(/\s+/g, ''); } catch (eS) { sig = ''; }
+		if (!/^f/i.test(sig)) return '';
+		if (!eoleLxCoverFileExists(FW_VIDEO_FRAME_PATH)) return '';
+		return FW_VIDEO_FRAME_PATH;
+	} catch (eVidCover) { return ''; }
+}
+
 function eoleLxCoverLookup(metadb) {
 	if (!metadb) return '';
 	var raw = '';
@@ -6072,7 +6119,8 @@ function lxTfLit(v) {
 
 function lxFillFormat(fmt) {
 	if (!g_lx_now || !fmt) return fmt;
-	var map = { artist: g_lx_now.artist, title: g_lx_now.title, album: g_lx_now.album };
+	var map = null;
+	try { map = { artist: g_lx_now.artist, title: g_lx_now.title, album: g_lx_now.album }; } catch (eDead) { g_lx_now = null; return fmt; }
 	var out = String(fmt);
 	for (var k in map) {
 		if (map[k] == null || map[k] === "") continue;
@@ -6082,8 +6130,25 @@ function lxFillFormat(fmt) {
 }
 
 function lxApplyNow(info) {
-	g_lx_fileLoaded = false;    
-	if (!info || (!info.title && !info.artist)) {
+	g_lx_fileLoaded = false;
+	if (info && typeof info === 'object') {
+		try {
+			var src = info;
+			var norm = {
+				artist: String(src.artist || ""),
+				title: String(src.title || ""),
+				album: String(src.album || ""),
+				url: String(src.url || ""),
+				cover: String(src.cover || ""),
+				file: src.file ? String(src.file) : "",
+				ts: Number(src.ts) || 0
+			};
+			info = (norm.title || norm.artist) ? norm : null;
+		} catch (eNorm) { info = null; }
+	} else if (!info) {
+		info = null;
+	}
+	if (!info) {
 		g_lx_now = null;
 	} else {
 		g_lx_now = info;

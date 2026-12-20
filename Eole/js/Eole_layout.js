@@ -975,18 +975,89 @@ window.SetInterval(videoFsApply, 500);
 
 
 var VIDEO_FRAME_SIG = fb.ProfilePath + 'webview-ui\\Eole\\.Eole_frame';
+var VIDEO_FRAME_IMG = fb.ProfilePath + 'webview-ui\\Eole\\Eole-frame\\current.jpg';
+var VIDEO_MV_META = fb.ProfilePath + 'webview-ui\\Eole\\Eole-mv.json';
 var g_vframeSeen = '';
+var g_vframeCoverSig = '';
+var g_vmetaActive = false;
+var g_vmetaUrl = '';
+
+function videoFrameMetaRead(npPath) {
+    var j = null;
+    try {
+        var txt = String(utils.ReadTextFile(VIDEO_MV_META) || '').replace(/^\uFEFF/, '');
+        if (txt) j = JSON.parse(txt);
+    } catch (eVM1) { j = null; }
+    if (!j || typeof j !== 'object') return null;
+    var url = String(j.url || '').replace(/^\s+|\s+$/g, '');
+    var title = String(j.title || '').replace(/^\s+|\s+$/g, '');
+    var artist = String(j.artist || '').replace(/^\s+|\s+$/g, '');
+    if (!url || (!title && !artist)) return null;
+    if (!npPath || url.toLowerCase() !== String(npPath).replace(/^\s+|\s+$/g, '').toLowerCase()) return null;
+    return { url: url, title: title.substring(0, 400), artist: artist.substring(0, 300), ts: Number(j.ts) || 0 };
+}
+
+function videoFrameBroadcastCover(npPath, meta) {
+    if (!npPath) return;
+    var payload = {
+        path: VIDEO_FRAME_IMG, how: 'video_frame', url: npPath,
+        title: meta ? meta.title : '', artist: meta ? meta.artist : ''
+    };
+    try { window.NotifyOthers('lx_cover_ready', payload); } catch (eVC1) {   }
+    try { window.NotifyOthers('lx_cover_path', payload); } catch (eVC2) {   }
+}
+
+function videoFrameBroadcastMeta(npPath, meta) {
+    if (!npPath || !meta) return;
+    var info = {
+        url: npPath, artist: meta.artist, title: meta.title,
+        album: '', cover: VIDEO_FRAME_IMG, ts: meta.ts || (new Date()).getTime()
+    };
+    g_vmetaActive = true;
+    g_vmetaUrl = String(npPath);
+    try { window.NotifyOthers('lx_now_json', JSON.stringify(info)); } catch (eVM2) {   }
+}
+
+function videoFrameClearMeta() {
+    if (!g_vmetaActive) return;
+    var mu = String(g_vmetaUrl || '').toLowerCase();
+    g_vmetaActive = false;
+    g_vmetaUrl = '';
+    var curPath = '', playing = false;
+    try { playing = !!fb.IsPlaying; } catch (eVM4) { playing = false; }
+    try { var h = playing ? fb.GetNowPlaying() : null; curPath = h ? String(h.Path || '').toLowerCase() : ''; } catch (eVM5) { curPath = ''; }
+    if (curPath && mu && curPath !== mu && /\/lx\/play\//i.test(curPath)) return;
+    try { window.NotifyOthers('lx_now_clear', true); } catch (eVM6) {   }
+}
 
 function videoFrameApply() {
     if (!getPanel('video')) return;           
     var raw = '';
     try { raw = String(utils.ReadTextFile(VIDEO_FRAME_SIG) || '').replace(/\s+/g, ''); } catch (eVFA) { raw = ''; }
-    if (!raw || raw === g_vframeSeen) return;
-    g_vframeSeen = raw;
-    try { fw_artInvalidate(); } catch (eVF1) {   }
-    try { if (typeof fw_accentInvalidate === 'function') fw_accentInvalidate(); } catch (eVF3) {   }
-    try { if (typeof fw_accentBroadcast === 'function') fw_accentBroadcast(60); } catch (eVF4) {   }
-    try { wallQueue(0); } catch (eVF2) {   }
+    var np = null, npPath = '', isVid = false;
+    try { np = fb.GetNowPlaying(); npPath = np ? String(np.Path || '') : ''; } catch (eVFNP) { np = null; npPath = ''; }
+    try { if (np && typeof fw_isVideoTrack === 'function') isVid = !!fw_isVideoTrack(np); } catch (eVFVID) { isVid = false; }
+    if (raw && raw !== g_vframeSeen) {
+        g_vframeSeen = raw;
+        try { fw_artInvalidate(); } catch (eVF1) {   }
+        try { if (typeof fw_accentInvalidate === 'function') fw_accentInvalidate(); } catch (eVF3) {   }
+        try { if (typeof fw_accentBroadcast === 'function') fw_accentBroadcast(60); } catch (eVF4) {   }
+        try { wallQueue(0); } catch (eVF2) {   }
+    }
+    if (isVid && npPath && /^f/i.test(raw)) {
+        var meta = videoFrameMetaRead(npPath);
+        var msig = meta ? (meta.url + '|' + meta.title + '|' + meta.artist + '|' + meta.ts) : '';
+        var csig = raw + '|' + npPath + '|' + msig;
+        if (csig !== g_vframeCoverSig) {
+            g_vframeCoverSig = csig;
+            videoFrameBroadcastCover(npPath, meta);
+            if (meta) videoFrameBroadcastMeta(npPath, meta);
+            else videoFrameClearMeta();
+        }
+    } else if (g_vframeCoverSig || g_vmetaActive) {
+        g_vframeCoverSig = '';
+        videoFrameClearMeta();
+    }
 }
 window.SetInterval(videoFrameApply, 500);
 

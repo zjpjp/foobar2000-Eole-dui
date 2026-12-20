@@ -2024,9 +2024,15 @@ oBrowser = function(name) {
         if (metadb) {
             var isLx = false;
             try { isLx = (typeof eoleLxCoverIsBridgeUrl === 'function') && eoleLxCoverIsBridgeUrl(metadb.RawPath); } catch (eLx0) { isLx = false; }
-            if (isLx) {
-                var file = '';
-                try { file = eoleLxCoverLookup(metadb); } catch (eLx1) { file = ''; }
+            var vfile = '';
+            if (!isLx) {
+                try { if (typeof eoleVideoFrameCoverLookup === 'function') vfile = eoleVideoFrameCoverLookup(metadb) || ''; } catch (eVf0) { vfile = ''; }
+            }
+            if (isLx || vfile) {
+                var file = vfile;
+                if (isLx) {
+                    try { file = eoleLxCoverLookup(metadb); } catch (eLx1) { file = ''; }
+                }
                 if (!file) return null;
                 if (row.lx_cover_img && row.lx_cover_file === file) {
                     var src = row.lx_cover_img;

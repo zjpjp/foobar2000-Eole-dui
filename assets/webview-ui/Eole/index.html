@@ -652,20 +652,76 @@
     try { console.log('[EoleVideo] ' + text); } catch (e) {}
   }
 
-  /* 画成 jpg 并落盘，再写时间戳让主题重画壁纸 */
-  function writeFrame(dataUrl) {
-    var b64 = String(dataUrl || '').replace(/^data:image\/[a-z+]+;base64,/, '');
-    if (!b64) { return Promise.reject(new Error('空图')); }
-    return invoke('file.write', {
-      path: '%profile%\\webview-ui\\Eole\\Eole-frame\\current.jpg',
-      content: 'base64:' + b64,
-      encoding: 'binary',
-      atomic: true
-    }).then(function () {
-      return invoke('file.write', {
-        path: '%profile%\\webview-ui\\Eole\\.Eole_frame',
-        content: 'f' + Date.now(),
-        atomic: true
+  /* 每个视频一份长期缓存封面：video-covers\<hash>.jpg，播放列表按同一 hash 查找 */
+  var VIDEO_COVER_DIR = '%profile%\\webview-ui\\Eole\\video-covers';
+  var videoCoverDirReady = false;
+  function videoCoverKeyHash(raw) {
+    var s = String(raw || '').replace(/^\s+|\s+$/g, '').toLowerCase();
+    var h = 5381;
+    for (var i = 0; i < s.length; i++) { h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; }
+    var h2 = 52711;
+    for (var j = s.length - 1; j >= 0; j--) { h2 = ((h2 << 5) + h2 + s.charCodeAt(j)) >>> 0; }
+    return ('00000000' + h.toString(16)).slice(-8) + ('00000000' + h2.toString(16)).slice(-8);
+  }
+  function videoCoverCachePath(key) {
+    var k = String(key || '').replace(/^\s+|\s+$/g, '').toLowerCase();
+    if (!k) { return ''; }
+    return VIDEO_COVER_DIR + '\\' + videoCoverKeyHash(k) + '.jpg';
+  }
+  function writeVideoCoverCache(b64, key) {
+    var p = videoCoverCachePath(key);
+    if (!p || !b64) { return Promise.resolve(); }
+    var ensure = videoCoverDirReady ? Promise.resolve() : invoke('file.mkdir', { path: VIDEO_COVER_DIR })
+      .catch(function () {})
+      .then(function () { videoCoverDirReady = true; });
+    return ensure.then(function () {
+      return invoke('file.write', { path: p, content: 'base64:' + b64, encoding: 'binary', atomic: true });
+    }).catch(function () {});
+  }
+
+  /* 居中裁成正方形，Eole 各面板和播放列表拿到的封面统一为方图 */
+  function centerSquareDataUrl(dataUrl) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var w = img.naturalWidth || img.width || 0;
+          var h = img.naturalHeight || img.height || 0;
+          if (!w || !h) { reject(new Error('图片尺寸无效')); return; }
+          var side = Math.min(w, h);
+          var cv = document.createElement('canvas');
+          cv.width = side;
+          cv.height = side;
+          var ctx = cv.getContext('2d');
+          ctx.fillStyle = '#000';
+          ctx.fillRect(0, 0, side, side);
+          ctx.drawImage(img, Math.floor((w - side) / 2), Math.floor((h - side) / 2), side, side, 0, 0, side, side);
+          resolve(cv.toDataURL('image/jpeg', 0.88));
+        } catch (e) { reject(e); }
+      };
+      img.onerror = function () { reject(new Error('图片解码失败')); };
+      img.src = String(dataUrl || '');
+    });
+  }
+
+  /* 画成正方形 jpg 并落盘，再写时间戳让主题重画壁纸 */
+  function writeFrame(dataUrl, cacheKey) {
+    return centerSquareDataUrl(dataUrl).catch(function () { return dataUrl; }).then(function (squareUrl) {
+      var b64 = String(squareUrl || '').replace(/^data:image\/[a-z+]+;base64,/, '');
+      if (!b64) { return Promise.reject(new Error('空图')); }
+      return writeVideoCoverCache(b64, cacheKey).then(function () {
+        return invoke('file.write', {
+          path: '%profile%\\webview-ui\\Eole\\Eole-frame\\current.jpg',
+          content: 'base64:' + b64,
+          encoding: 'binary',
+          atomic: true
+        });
+      }).then(function () {
+        return invoke('file.write', {
+          path: '%profile%\\webview-ui\\Eole\\.Eole_frame',
+          content: 'f' + Date.now(),
+          atomic: true
+        });
       });
     });
   }
@@ -681,6 +737,26 @@
         });
       })
       .catch(function () {});
+  }
+
+  var MV_META_PATH = '%profile%\\webview-ui\\Eole\\Eole-mv.json';
+  function writeMvMeta(url, title, artist) {
+    if (!bridge || !url) { return Promise.resolve(); }
+    var meta = {
+      url: String(url),
+      title: String(title || ''),
+      artist: String(artist || ''),
+      ts: Date.now()
+    };
+    return invoke('file.write', {
+      path: MV_META_PATH,
+      content: JSON.stringify(meta),
+      atomic: true
+    }).catch(function () {});
+  }
+  function clearMvMeta() {
+    if (!bridge) { return; }
+    invoke('file.delete', { path: MV_META_PATH, moveToTrash: false }).catch(function () {});
   }
 
   function fetchCoverDataUrl(url) {
@@ -703,6 +779,7 @@
   }
 
   var MV_COVER_CACHE = 'eole.video.mvCovers';
+  var MV_META_CACHE = 'eole.video.mvMeta';
   function mvCoverCacheGet(url) {
     try {
       var m = JSON.parse(localStorage.getItem(MV_COVER_CACHE) || '{}') || {};
@@ -718,6 +795,26 @@
       m[streamKey(url)] = String(cover);
       while (keys.length > 29) { delete m[keys.shift()]; }
       localStorage.setItem(MV_COVER_CACHE, JSON.stringify(m));
+    } catch (e) { }
+  }
+  function mvMetaCacheGet(url) {
+    try {
+      var m = JSON.parse(localStorage.getItem(MV_META_CACHE) || '{}') || {};
+      var v = m[streamKey(url)];
+      if (v && typeof v === 'object') {
+        return { title: String(v.title || ''), artist: String(v.artist || '') };
+      }
+    } catch (e) { }
+    return { title: '', artist: '' };
+  }
+  function mvMetaCacheSet(url, title, artist) {
+    if (!url || (!title && !artist)) { return; }
+    try {
+      var m = JSON.parse(localStorage.getItem(MV_META_CACHE) || '{}') || {};
+      var keys = Object.keys(m);
+      m[streamKey(url)] = { title: String(title || ''), artist: String(artist || '') };
+      while (keys.length > 29) { delete m[keys.shift()]; }
+      localStorage.setItem(MV_META_CACHE, JSON.stringify(m));
     } catch (e) { }
   }
 
@@ -737,7 +834,8 @@
         return toJpeg(src);
       }).then(function (r) {
         if (!r || token !== N.mvCoverToken) { return; }
-        return writeFrame(r.url).then(function () {
+        var coverKey = N.mvUrl || (N.mvActive && N.mvActive.url) || '';
+        return writeFrame(r.url, coverKey).then(function () {
           fsLogFrame('MV 预览图 → 封面壁纸 ' + r.w + '×' + r.h);
         });
       });
@@ -998,7 +1096,7 @@
       return toJpeg(src);
     }).then(function (r) {
       if (!r || S.path !== path) { return; }
-      return writeFrame(r.url).then(function () {
+      return writeFrame(r.url, path).then(function () {
         fsLogFrame('流媒体预览图 → 封面壁纸 ' + r.w + '×' + r.h);
       });
     }).catch(function (e) {
@@ -1015,7 +1113,7 @@
     posterSource()
       .then(function (src) { return toJpeg(src); })
       .then(function (r) {
-        return writeFrame(r.url).then(function () {
+        return writeFrame(r.url, S.path).then(function () {
           fsLogFrame('海报图 → 壁纸 ' + r.w + '×' + r.h);
         });
       })
@@ -1023,7 +1121,7 @@
         fsLogFrame('没有可用海报图（' + e1.message + '），改找有画面的帧');
         return scanLiveFrame().then(function (r) {
           if (!r) { fsLogFrame('没找到有画面的帧，壁纸保持纯色'); return; }
-          return writeFrame(r.url).then(function () {
+          return writeFrame(r.url, S.path).then(function () {
             fsLogFrame('取帧 t=' + r.time.toFixed(1) + 's → 壁纸 ' + r.w + '×' + r.h);
           });
         });
@@ -2557,7 +2655,17 @@
     return NaN;
   }
 
+  var PODCAST_ADD_CACHE = {};
   function addToPodcast(url) {
+    var key = streamKey(url);
+    if (PODCAST_ADD_CACHE[key]) { return PODCAST_ADD_CACHE[key]; }
+    var p = addToPodcastOnce(url);
+    PODCAST_ADD_CACHE[key] = p;
+    p.catch(function () { delete PODCAST_ADD_CACHE[key]; });
+    return p;
+  }
+
+  function addToPodcastOnce(url) {
     return invoke('playlist.getAll').then(function (r) {
       var lists = parsePlaylistList(r);
       for (var i = 0; i < lists.length; i++) {
@@ -2633,20 +2741,14 @@
       if (!info || !(info.index >= 0) || !(info.row >= 0)) {
         return Promise.reject(new Error('播放列表行未知'));
       }
-      return invoke('playlist.playTrack', { playlistIndex: info.index, index: info.row, deferred: false })
+      return invoke('playlist.playTrack', { playlist: info.index, index: info.row, deferred: false })
         .catch(function () {
-          return invoke('playlist.playTrack', { playlistIndex: info.index, trackIndex: info.row, deferred: false });
+          if (!info.guid) { return Promise.reject(new Error('播放列表行不可播放')); }
+          return invoke('playlist.playTrack', { playlistGuid: info.guid, index: info.row, deferred: false });
         });
     };
-    return invoke('playback.playPath', { path: url })
-      .then(function () { return waitFbTrack(url, 1500); })
-      .catch(function () {
-        return invoke('playback.playPaths', { paths: [url] })
-          .then(function () { return waitFbTrack(url, 1000); });
-      })
-      .catch(function () {
-        return tryPlayTrack().then(function () { return waitFbTrack(url, 1000); });
-      });
+    /* 不用 playback.playPath/playPaths：它们会再次把直链写入当前播放列表 */
+    return tryPlayTrack().then(function () { return waitFbTrack(url, 2000); });
   }
 
   function playMvMuted() {
@@ -2718,6 +2820,7 @@
     if (!wrap || !mv) { return; }
     if (title) { title.textContent = item.name + (item.artistName ? ' · ' + item.artistName : ''); }
     if (msgBox) { msgBox.textContent = '正在获取 MV 播放地址…'; }
+    clearMvMeta();
     wrap.classList.remove('hide');
     wrap.setAttribute('aria-hidden', 'false');
     syncMvFullButton();
@@ -2732,7 +2835,7 @@
     N.mvUserSeek = false;
     N.mvLibIndex = -1;
     N.mvLibRow = -1;
-    startMvCoverJob(item.cover || '', false);
+    clearFrameFile().catch(function () {});
     try { mv.pause(); } catch (e) {}
     try { mv.muted = true; } catch (e2) {}
     mv.removeAttribute('src');
@@ -2744,7 +2847,12 @@
       if (!url) { throw new Error('网易云没有返回可播放地址'); }
       N.mvUrl = url;
       if (N.mvActive) { N.mvActive.url = url; }
+      var mvTitle = N.mvActive ? N.mvActive.name : item.name;
+      var mvArtist = N.mvActive ? N.mvActive.artistName : item.artistName;
+      mvMetaCacheSet(url, mvTitle, mvArtist);
+      writeMvMeta(url, mvTitle, mvArtist);
       mvCoverCacheSet(url, item.cover || '');
+      startMvCoverJob(item.cover || '', false);
       try { mv.muted = true; } catch (e4) {}
       mv.src = url;
       try { mv.load(); } catch (e5) {}
@@ -2779,6 +2887,7 @@
   function closeMv(stopPlayback) {
     var hadMv = !!(N.mvActive || N.mvFb);
     N.mvLoadToken++;
+    if (hadMv) { N.mvCoverToken++; clearFrameFile().catch(function () {}); clearMvMeta(); }
     if (stopPlayback && hadMv) { invoke('playback.pause').catch(function () {}); }
     N.mvActive = null;
     N.mvUrl = '';
@@ -2809,12 +2918,17 @@
     var msgBox = document.getElementById('mvMsg');
     if (!wrap || !mv) { return; }
     showNetHome();
-    var name = String((t && (t.title || t.name)) || baseName(url) || 'MV');
-    if (title) { title.textContent = name; }
+    var cachedMeta = mvMetaCacheGet(url);
+    var tTitle = String((t && (t.title || t.name)) || '');
+    var name = (tTitle && !isRemoteUrl(tTitle)) ? tTitle : (cachedMeta.title || tTitle || baseName(url) || 'MV');
+    var artist = String((t && (t.artist || t.artistName)) || cachedMeta.artist || '');
+    if (title) { title.textContent = name + (artist ? ' · ' + artist : ''); }
     if (msgBox) { msgBox.textContent = ''; }
     N.mvLoadToken++;
-    N.mvActive = { id: '', name: name, artistName: '', url: url };
+    N.mvActive = { id: '', name: name, artistName: artist, url: url };
     N.mvUrl = url;
+    mvMetaCacheSet(url, name, artist);
+    writeMvMeta(url, name, artist);
     N.mvFb = true;
     N.mvWantPlay = false;
     N.mvSyncUntil = 0;
