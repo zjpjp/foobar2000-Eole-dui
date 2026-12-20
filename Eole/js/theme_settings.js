@@ -592,46 +592,28 @@ function tsRows() {
             set: function (v) { tsSetWallEnabled(v); }
         });
         R.push({
-            id: 'wallstyle', label: '背景样式', desc: '纯色遮罩 / 云母 / 亚克力 / 液态玻璃（后三种需要 Direct2D）',
+            id: 'wallstyle', label: '背景样式', desc: '封面取色 / 纯色遮罩 / 云母 / 亚克力 / 液态玻璃（云母、亚克力、液态玻璃需要 Direct2D）',
             kind: 'choice',
-            labels: ['纯色遮罩', '云母', '亚克力', '液态玻璃'],
+            labels: ['封面取色', '纯色遮罩', '云母', '亚克力', '液态玻璃'],
             get: function () {
                 var s = 0;
                 try { s = tsInt(fw_styleRaw(), 0); } catch (eWS) { s = 0; }
-                return tsClamp(s, 0, 3);
+                s = tsClamp(s, 0, 4);
+                var rawToUi = [1, 2, 3, 4, 0];
+                return rawToUi[s];
             },
             set: function (v) {
-                try { fw_setStyle(tsInt(v, 0)); } catch (eWS2) {   }
+                var ui = tsClamp(tsInt(v, 1), 0, 4);
+                var uiToRaw = [4, 0, 1, 2, 3];
+                try { fw_setStyle(uiToRaw[ui]); } catch (eWS2) {   }
                 g_ts.rows = null;
                 tsFwApply();
             }
         });
         R.push({
-            id: 'wallsrc', label: '壁纸来源', desc: '跟随封面 / 本地图片 / 封面优先',
-            kind: 'choice',
-            labels: ['跟随封面', '本地图片', '封面优先'],
-            get: function () {
-                var s = 0;
-                try { s = tsInt(fw_source(), 0); } catch (e1) { s = 0; }
-                return tsClamp(s, 0, 2);
-            },
-            set: function (v) { tsSetWallSource(v); }
-        });
-        R.push({
-            id: 'wallpick', label: '壁纸图片', desc: '本地图片路径；清空即回默认壁纸',
-            kind: 'button', button: '选择图片…',
-            get: function () { return 0; }, set: function () {},
-            action: function () { tsWallPickImage(); }
-        });
-        R.push({
-            id: 'wallpreset', label: '预置背景', desc: 'image 下的图片，点选即换',
-            kind: 'button', button: '选择预置背景…',
-            get: function () { return 0; }, set: function () {},
-            action: function () { tsWallPresetMenu(g_ts.mouse.x, g_ts.mouse.y); }
-        });
-        R.push({
             id: 'wallblur', label: '模糊强度', desc: '全屏壁纸全局项（与主菜单「全屏壁纸」同源），深浅主题各一份',
             kind: 'slider', step: 5, min: 0, max: 90,
+            when: function () { try { return fw_styleRaw() !== 4; } catch (eW0) { return true; } },
             get: function () { return tsClamp(Math.round(fw_blurValue()), 0, 90); },
             set: function (v) { try { fw_setBlur(tsInt(v, 0)); } catch (e2) {   } tsFwApply(); },
             format: function (v) { return String(v); }
@@ -646,7 +628,7 @@ function tsRows() {
         R.push({
             id: 'wallsat', label: '饱和度', desc: '云母往下压、亚克力往上提，各样式各记一份',
             kind: 'slider', step: 5, min: 30, max: 150,
-            when: function () { try { return fw_styleRaw() >= 1; } catch (eW1) { return false; } },
+            when: function () { try { var s = fw_styleRaw(); return s >= 1 && s <= 3; } catch (eW1) { return false; } },
             get: function () {
                 var v = 100;
                 try { v = fw_sat(); } catch (eSG) { v = 100; }
@@ -690,6 +672,29 @@ function tsRows() {
             },
             set: function (v) { try { fw_setRefract(tsInt(v, 0)); } catch (eRS) {   } tsFwApply(); },
             format: function (v) { return String(v); }
+        });
+        R.push({
+            id: 'wallsrc', label: '壁纸来源', desc: '跟随封面 / 本地图片 / 封面优先',
+            kind: 'choice',
+            labels: ['跟随封面', '本地图片', '封面优先'],
+            get: function () {
+                var s = 0;
+                try { s = tsInt(fw_source(), 0); } catch (e1) { s = 0; }
+                return tsClamp(s, 0, 2);
+            },
+            set: function (v) { tsSetWallSource(v); }
+        });
+        R.push({
+            id: 'wallpick', label: '壁纸图片', desc: '本地图片路径；清空即回默认壁纸',
+            kind: 'button', button: '选择图片…',
+            get: function () { return 0; }, set: function () {},
+            action: function () { tsWallPickImage(); }
+        });
+        R.push({
+            id: 'wallpreset', label: '预置背景', desc: 'image 下的图片，点选即换',
+            kind: 'button', button: '选择预置背景…',
+            get: function () { return 0; }, set: function () {},
+            action: function () { tsWallPresetMenu(g_ts.mouse.x, g_ts.mouse.y); }
         });
         R.push({
             id: 'wallrefresh', label: '刷新壁纸', desc: '换过封面或图片后重建一次壁纸',

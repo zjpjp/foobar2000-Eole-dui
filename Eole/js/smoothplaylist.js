@@ -392,11 +392,7 @@ function sgAutoDecide(stats) {
     var total = stats.total;
     if (total < 8) return "off";
     var mRatio = total > 0 ? (stats.multiAlbumTracks / total) : 0;
-    if (stats.stream > 0) {
-        if (sgAutoMode === "album" && mRatio >= 0.30) return "album";
-        if (stats.multiAlbumTracks >= 4 && mRatio >= 0.40) return "album";
-        return "off";
-    }
+    if (stats.stream > 0) return "off";
     var cRatio = stats.classical / total;
     if (stats.classical >= 5 && cRatio >= 0.55) return "classical";
     if (sgAutoMode === "classical" && stats.classical >= 5 && cRatio >= 0.40) return "classical";
@@ -455,6 +451,7 @@ function sgAutoMaybeApply(force) {
 var sgAutoRowApplying = false;
 function sgAutoRowIsAlbumList(stats) {
     if (!stats || stats.total <= 0) return false;
+    if (stats.stream > 0) return false;
     var mRatio = stats.total > 0 ? (stats.multiAlbumTracks / stats.total) : 0;
     return (stats.multiAlbumTracks >= 4 && mRatio >= 0.40) || (sgAutoMode === "album" && mRatio >= 0.30);
 }

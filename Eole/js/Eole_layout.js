@@ -1,4 +1,11 @@
-﻿window.DefinePanel('Eole layout', {author: 'Eole contributors / local adaptation'});
+﻿/* ============================================================================
+ * Eole_layout.js —— 仅负责窗口框架与壁纸/透明背景宿主：
+ *   - 面板槽位布局、缩放尺寸、滚动/排序、窗口与全屏状态；
+ *   - 壁纸选取/构建/绘制、全屏壁纸、透明度与背景重绘；
+ *   - 作为宿主转发公共层状态，并向视频页桥接文件。
+ * 修改前请确认没有把公共层逻辑、其他面板业务或专属面板的绘制代码写回本文件。
+ * ========================================================================== */
+window.DefinePanel('Eole layout', {author: 'Eole contributors / local adaptation'});
 
 try { window.EraseOnRepaint = false; } catch (eEO) {   }
 
@@ -601,12 +608,10 @@ function on_playback_stop() {
     try { mode5Refresh(); } catch (eM5B) {   }
 }
 function on_colours_changed() {
-    try {
-        if (typeof fw_themeStale === 'function' && fw_themeStale()) fw_clearThemeDark();
-    } catch (eS) {   }
-    try { fw_isDark(true); } catch (e0) {   }
+    var dark = false;
+    try { if (typeof fw_syncThemeOnColours === 'function') dark = !!fw_syncThemeOnColours(); } catch (eS) { dark = false; }
     try { if (fw_sharedOn()) wallQueue(60); } catch (e) {   }
-    try { window.NotifyOthers('eole_theme_dark', 'wall|' + (fw_isDark() ? '1' : '0')); } catch (eB) {   }
+    try { window.NotifyOthers('eole_theme_dark', 'wall|' + (dark ? '1' : '0')); } catch (eB) {   }
 }
 
 function relayoutSoon(force) {
@@ -623,14 +628,7 @@ function relayoutSoon(force) {
 
 function darkApply(area, val) {
 	if (area !== 'all' && area !== 'wall') return;
-	var dv = val ? 1 : 0;
-	var ref = 0;
-	try { ref = (typeof fw_bgIsDark === 'function' && fw_bgIsDark()) ? 1 : 0; } catch (eR) {   }
-	try { window.SetProperty(FW_PROP_DARK, dv); } catch (eA) {   }
-	try { window.SetProperty(FW_PROP_DARK_REF, ref); } catch (eB) {   }
-	try { window.SetProperty(FW_PROP_DARK_AT, (new Date()).getTime()); } catch (eAt) {   }
-	try { window.SetProperty("显示·深色布局", dv === 1); } catch (eLay) {   }
-	try { fw_isDark(true); } catch (eC) {   }
+	try { if (typeof fw_applyDarkMode === 'function') fw_applyDarkMode(!!val); } catch (eA) {   }
 	try { wallQueue(50); } catch (eTQ) {   }
 	try { window.Repaint(); } catch (eTR) {   }
 }
@@ -638,12 +636,7 @@ function darkApply(area, val) {
 function on_notify_data(name, info) {
 	if (name === 'set_font') {
 		try {
-			var _fa = Number(info);
-			if (!isFinite(_fa)) _fa = 0;
-			if (typeof globalProperties !== 'undefined' && globalProperties) globalProperties.fontAdjustement = _fa;
-			try { window.SetProperty('全局·字体调整', _fa); } catch (eSF1) {   }
-			try { if (typeof get_font === 'function') get_font(); } catch (eSF2) {   }
-			try { window.Repaint(); } catch (eSF3) {   }
+			if (typeof fw_onNotify === 'function') fw_onNotify(name, info);
 			try { videoThemeApply(); } catch (eSF4) {   }
 		} catch (eSF0) {   }
 		return;
@@ -981,7 +974,7 @@ function videoFsApply() {
 window.SetInterval(videoFsApply, 500);
 
 
-var VIDEO_FRAME_SIG = fb.ProfilePath + 'webview-ui\\.video_frame';
+var VIDEO_FRAME_SIG = fb.ProfilePath + 'webview-ui\\Eole\\.Eole_frame';
 var g_vframeSeen = '';
 
 function videoFrameApply() {
@@ -991,80 +984,32 @@ function videoFrameApply() {
     if (!raw || raw === g_vframeSeen) return;
     g_vframeSeen = raw;
     try { fw_artInvalidate(); } catch (eVF1) {   }
+    try { if (typeof fw_accentInvalidate === 'function') fw_accentInvalidate(); } catch (eVF3) {   }
+    try { if (typeof fw_accentBroadcast === 'function') fw_accentBroadcast(60); } catch (eVF4) {   }
     try { wallQueue(0); } catch (eVF2) {   }
 }
 window.SetInterval(videoFrameApply, 500);
 
-var VIDEO_THEME_FILE = fb.ProfilePath + 'webview-ui\\video-theme.json';
+var VIDEO_THEME_FILE = fb.ProfilePath + 'webview-ui\\Eole\\Eole-theme.json';
 var g_vthemeSig = '';
-var g_vnpTF = {};
-function videoNPVal(expr) {
-    var tf = g_vnpTF[expr];
-    if (!tf) {
-        try { tf = fb.TitleFormat(expr); g_vnpTF[expr] = tf; } catch (eVNP0) { return ''; }
-    }
-    try { return String(tf.Eval(true) || '').replace(/^\s+|\s+$/g, ''); } catch (eVNP1) { return ''; }
-}
-function videoNPHandleVal(handle, expr) {
-    try { return String(fb.TitleFormat(expr).EvalWithMetadb(handle) || '').replace(/^\s+|\s+$/g, ''); } catch (eVNP2) { return ''; }
-}
-function videoNowPlayingInfo() {
-    var out = { title: '', artist: '', album: '', path: '', stream: 0, key: '' };
-    try {
-        if (!fb.IsPlaying) return out;
-        var h = fb.GetNowPlaying();
-        if (!h) return out;
-        var p = '';
-        try { p = String(h.Path || h.RawPath || ''); } catch (eNP0) { p = ''; }
-        var low = p.toLowerCase();
-        var stream = (low.indexOf('http://') === 0 || low.indexOf('https://') === 0 ||
-            low.indexOf('rtsp://') === 0 || low.indexOf('mms://') === 0) ? 1 : 0;
-        var title = videoNPVal('%title%');
-        var artist = videoNPVal('%artist%');
-        var album = videoNPVal('%album%');
-        if (!title) title = videoNPHandleVal(h, '%title%');
-        if (!artist) artist = videoNPHandleVal(h, '%artist%');
-        if (!album) album = videoNPHandleVal(h, '%album%');
-        out.title = title.substring(0, 400);
-        out.artist = artist.substring(0, 300);
-        out.album = album.substring(0, 300);
-        out.path = p.substring(0, 1200);
-        out.stream = stream;
-        out.key = out.path + '|' + stream + '|' + out.title + '|' + out.artist + '|' + out.album;
-    } catch (eNP1) {   }
-    return out;
-}
 function videoThemeApply() {
-    var dark = 0, factor = 1, fontAdj = 0;
-    var blur = 20, sat = 55, mask = 180;
-    try { if (typeof fw_isDark === 'function' && fw_isDark()) dark = 1; } catch (eVT0) { dark = 0; }
+    var factor = 1;
     try {
         if (typeof layoutScaleFactor === 'function') factor = Number(layoutScaleFactor()) || 1;
         else if (typeof eoleFactor === 'function') factor = Number(eoleFactor()) || 1;
     } catch (eVT1) { factor = 1; }
     if (!(factor > 0)) factor = 1;
-    try {
-        if (typeof globalProperties !== 'undefined' && globalProperties) fontAdj = Number(globalProperties.fontAdjustement) || 0;
-    } catch (eVT8) { fontAdj = 0; }
-    if (!isFinite(fontAdj)) fontAdj = 0;
-    fontAdj = Math.max(-5, Math.min(20, Math.round(fontAdj)));
-    try { if (typeof fw_blurValue === 'function') blur = Number(fw_blurValue()); } catch (eVT2) { blur = 20; }
-    try { if (typeof fw_sat === 'function') sat = Number(fw_sat(1)); } catch (eVT3) { sat = 55; }
-    try { if (typeof fw_maskRaw === 'function') mask = Number(fw_maskRaw()); } catch (eVT6) { mask = dark ? 180 : 150; }
-    if (!isFinite(blur)) blur = 20;
-    if (!isFinite(sat)) sat = 55;
-    if (!isFinite(mask)) mask = dark ? 180 : 150;
-    blur = Math.max(0, Math.min(90, blur));
-    sat = Math.max(30, Math.min(150, sat));
-    mask = Math.max(0, Math.min(255, Math.round(mask)));
-    var np = videoNowPlayingInfo();
-    var sig = dark + '|' + factor + '|' + fontAdj + '|' + blur + '|' + sat + '|' + mask + '|' + np.key;
+    var vs = { dark: 0, fontAdj: 0, blur: 20, sat: 55, mask: 180, accent: '' };
+    try { if (typeof fw_videoThemeSnapshot === 'function') vs = fw_videoThemeSnapshot(); } catch (eVT0) {   }
+    var np = { title: '', artist: '', album: '', path: '', stream: 0, key: '' };
+    try { if (typeof fw_nowPlayingInfo === 'function') np = fw_nowPlayingInfo(); } catch (eVT9) {   }
+    var sig = vs.dark + '|' + factor + '|' + vs.fontAdj + '|' + vs.blur + '|' + vs.sat + '|' + vs.mask + '|' + vs.accent + '|' + np.key;
     if (sig === g_vthemeSig) return;
     g_vthemeSig = sig;
     try {
         utils.WriteTextFile(VIDEO_THEME_FILE, JSON.stringify({
-            dark: dark, factor: factor, fontAdj: fontAdj,
-            blur: blur, sat: sat, mask: mask,
+            dark: vs.dark, factor: factor, fontAdj: vs.fontAdj,
+            blur: vs.blur, sat: vs.sat, mask: vs.mask, accent: vs.accent,
             npTitle: np.title, npArtist: np.artist, npAlbum: np.album,
             npPath: np.path, npStream: np.stream, npKey: np.key
         }));
@@ -1074,7 +1019,7 @@ window.SetTimeout(videoThemeApply, 300);
 window.SetInterval(videoThemeApply, 500);
 
 /* 视频页 Ctrl+滚轮：WebView2 进不了 JSplitter 的 NotifyOthers，用标记文件请求全局字体步进 */
-var VIDEO_FONT_ZOOM_REQ = fb.ProfilePath + 'webview-ui\\.video_font_zoom';
+var VIDEO_FONT_ZOOM_REQ = fb.ProfilePath + 'webview-ui\\Eole\\.Eole_font_zoom';
 var g_vfontZoomSeen = '';
 try { g_vfontZoomSeen = String(utils.ReadTextFile(VIDEO_FONT_ZOOM_REQ) || '').replace(/\s+/g, ''); } catch (eVFZ0) { g_vfontZoomSeen = ''; }
 function videoFontZoomApply() {
@@ -1084,22 +1029,7 @@ function videoFontZoomApply() {
     g_vfontZoomSeen = raw;
     var dir = raw.charAt(0) === '-' ? -1 : 1;
     try {
-        if (typeof tsFontStepGlobal === 'function') {
-            tsFontStepGlobal(dir);
-        } else if (typeof globalProperties !== 'undefined' && globalProperties) {
-            var gp = globalProperties;
-            var prev = Number(gp.fontAdjustement) || 0;
-            var lo = (typeof gp.fontAdjustement_min === 'number') ? gp.fontAdjustement_min : -5;
-            var hi = (typeof gp.fontAdjustement_max === 'number') ? gp.fontAdjustement_max : 20;
-            var next = Math.max(lo, Math.min(hi, prev + dir));
-            if (next !== prev) {
-                gp.fontAdjustement = next;
-                try { window.SetProperty('全局·字体调整', next); } catch (eVFZ2) {   }
-                try { if (typeof get_font === 'function') get_font(); } catch (eVFZ3) {   }
-                try { window.NotifyOthers('set_font', next); } catch (eVFZ4) {   }
-                try { window.Repaint(); } catch (eVFZ5) {   }
-            }
-        }
+        if (typeof tsFontStepGlobal === 'function') tsFontStepGlobal(dir);
     } catch (eVFZ6) {   }
     try { videoThemeApply(); } catch (eVFZ7) {   }
 }

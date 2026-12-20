@@ -124,7 +124,7 @@ var globalProperties = {
 	filter_playlist : "筛选结果",	
 	whole_library : "整个媒体库",
 	media_library : "媒体库",
-	default_wallpaper : skin_global_path+"\\image\\Background.jpg",
+	default_wallpaper : skin_global_path+"\\image\\default.jpg",
     nocover_img: themeJsplImage("nocover.png"),
     stream_img: themeJsplImage("stream.png"),
 	ResizeQLY: 0,
@@ -2532,9 +2532,102 @@ function blendColors(c1, c2, factor) {
 	var b = Math.round(b1 + factor * (b2 - b1));
 	return (0xff000000 | (r << 16) | (g << 8) | (b));
 };
+function coverSchemeDominantPixels(img) {
+    if (!isImage(img)) return 0;
+    var sw = 0, sh = 0;
+    try { sw = img.Width | 0; sh = img.Height | 0; } catch (eD0) { sw = 0; sh = 0; }
+    if (!(sw > 0 && sh > 0)) return 0;
+    var small = img;
+    if (sw > 48 || sh > 48) {
+        var ratio = 48 / Math.max(sw, sh);
+        var tw = Math.max(8, Math.round(sw * ratio));
+        var th = Math.max(8, Math.round(sh * ratio));
+        try { small = img.Resize(tw, th, 2); } catch (eD1) { small = null; }
+        if (!isImage(small)) return 0;
+    }
+    var w = 0, h = 0;
+    try { w = small.Width | 0; h = small.Height | 0; } catch (eD2) { w = 0; h = 0; }
+    if (!(w > 0 && h > 0)) return 0;
+    var data = null, ri = 0, bi = 2;
+    try { if (typeof small.GetPixelData === 'function') data = small.GetPixelData('rgba32'); } catch (eD3) { data = null; }
+    if (data && data.length >= w * h * 4) {
+        ri = 0; bi = 2;
+    } else {
+        data = null;
+        try { if (typeof small.GetPixelData === 'function') data = small.GetPixelData('bgra32'); } catch (eD4) { data = null; }
+        ri = 2; bi = 0;
+        if (!(data && data.length >= w * h * 4)) {
+            data = null;
+            try { if (typeof small.GetPixelData === 'function') data = small.GetPixelData(); } catch (eD5) { data = null; }
+            if (!(data && data.length >= w * h * 4)) return 0;
+        }
+    }
+    var gi = 1, ai = 3, bins = 24;
+    var binW = [], binR = [], binG = [], binB = [];
+    for (var bi0 = 0; bi0 < bins; bi0++) {
+        binW[bi0] = 0; binR[bi0] = 0; binG[bi0] = 0; binB[bi0] = 0;
+    }
+    var fallR = 0, fallG = 0, fallB = 0, fallW = 0;
+    var total = w * h;
+    for (var i = 0; i < total; i++) {
+        var idx = i * 4;
+        if (data[idx + ai] < 16) continue;
+        var r = data[idx + ri], g = data[idx + gi], b = data[idx + bi];
+        var mx = r > g ? (r > b ? r : b) : (g > b ? g : b);
+        var mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
+        var d = mx - mn;
+        var L = (mx + mn) / 510;
+        if (mx > 12 && mn < 245) {
+            var fwgt = 1 + (d / 255) * 1.5;
+            fallR += r * fwgt; fallG += g * fwgt; fallB += b * fwgt; fallW += fwgt;
+        }
+        if (d < 12) continue;
+        var S = (L <= 0.5) ? (d / Math.max(1, mx + mn)) : (d / Math.max(1, 510 - mx - mn));
+        if (S < 0.10 || L < 0.06 || L > 0.94) continue;
+        var hv;
+        if (mx === r) hv = ((g - b) / d) % 6;
+        else if (mx === g) hv = (b - r) / d + 2;
+        else hv = (r - g) / d + 4;
+        if (hv < 0) hv += 6;
+        var bin = Math.floor(hv / 6 * bins);
+        if (bin >= bins) bin = bins - 1;
+        if (bin < 0) bin = 0;
+        var wgt = 0.25 + S;
+        binW[bin] += wgt;
+        binR[bin] += r * wgt;
+        binG[bin] += g * wgt;
+        binB[bin] += b * wgt;
+    }
+    var best = -1, bestW = 0;
+    for (var j = 0; j < bins; j++) {
+        if (binW[j] > bestW) { bestW = binW[j]; best = j; }
+    }
+    var outR = 0, outG = 0, outB = 0;
+    if (best >= 0 && bestW > 0) {
+        outR = Math.round(binR[best] / bestW);
+        outG = Math.round(binG[best] / bestW);
+        outB = Math.round(binB[best] / bestW);
+    } else if (fallW > 0) {
+        outR = Math.round(fallR / fallW);
+        outG = Math.round(fallG / fallW);
+        outB = Math.round(fallB / fallW);
+    } else {
+        return 0;
+    }
+    return (0xff000000 | (outR << 16) | (outG << 8) | outB) >>> 0;
+}
+
 function coverSchemeExtract(img, dark) {
     coverSchemeExtract.lastErr = "";
     if (!isImage(img)) { coverSchemeExtract.lastErr = "没有可用封面图"; return null; }
+    try {
+        var dom = coverSchemeDominantPixels(img);
+        if (dom) {
+            var hlDom = ((dom >>> 0) & 0xffffff) | 0xff000000;
+            var bgDom = blendColors(hlDom >>> 0, dark ? 0xff000000 : 0xffffffff, 0.62);
+            return { hl: hlDom >>> 0, bg: bgDom >>> 0, route: "像素主色", err: "" };
+        }
+    } catch (eDom) { coverSchemeExtract.lastErr = "像素取色出错：" + eDom; }
     var size = 15, sc = null;
     try {
         if (typeof img.GetThemeColourSchemeJSON === 'function') {
@@ -3723,6 +3816,25 @@ function tsResolveFontFamily() {
 	}
 	return 'Microsoft YaHei UI';
 }
+function fw_fontAdjustApply(v) {
+	var n = Number(v);
+	if (!isFinite(n)) n = 0;
+	try { if (typeof globalProperties !== 'undefined' && globalProperties) globalProperties.fontAdjustement = n; } catch (eFA0) {   }
+	try { window.SetProperty('全局·字体调整', n); } catch (eFA1) {   }
+	try { if (typeof get_font === 'function') get_font(); } catch (eFA2) {   }
+	try { if (typeof tsFont === 'function') tsFont._f = null; } catch (eFA3) {   }
+	try { if (typeof g_ts !== 'undefined' && g_ts) g_ts.rows = null; } catch (eFA4) {   }
+	try { window.Repaint(); } catch (eFA5) {   }
+	return n;
+}
+function fw_fontAdjustSet(v, broadcast) {
+	var n = Number(v);
+	if (!isFinite(n)) n = 0;
+	if (broadcast !== false) {
+		try { window.NotifyOthers('set_font', n); } catch (eFS3) {   }
+	}
+	return fw_fontAdjustApply(n);
+}
 function tsFontStepGlobal(dir) {
 	var v = Number(globalProperties.fontAdjustement);
 	if (!isFinite(v)) v = 0;
@@ -3730,13 +3842,7 @@ function tsFontStepGlobal(dir) {
 	else v += (dir > 0 ? 1 : -1);
 	try { v = Math.min(globalProperties.fontAdjustement_max, Math.max(globalProperties.fontAdjustement_min, v)); } catch (eFS1) {   }
 	if (!isFinite(v)) v = 0;
-	globalProperties.fontAdjustement = v;
-	try { window.SetProperty('全局·字体调整', v); } catch (eFS2) {   }
-	try { window.NotifyOthers('set_font', v); } catch (eFS3) {   }
-	try { if (typeof get_font === 'function') get_font(); } catch (eFS4) {   }
-	try { if (typeof tsFont === 'function') tsFont._f = null; } catch (eFS5) {   }
-	try { if (typeof g_ts !== 'undefined' && g_ts) g_ts.rows = null; } catch (eFS6) {   }
-	try { window.Repaint(); } catch (eFS7) {   }
+	return fw_fontAdjustSet(v, true);
 }
 function get_font() {
     var default_font = null;
@@ -4756,6 +4862,7 @@ var FW_PROP_BLUR_LT = "显示·全屏壁纸模糊强度·浅色(0-90)";
 var FW_PROP_MASK    = "显示·全屏壁纸蒙版浓度(0-255)";
 var FW_PROP_MASK_LT = "显示·全屏壁纸蒙版浓度·浅色(0-255)";
 var FW_PROP_QUALITY = "显示·全屏壁纸质量(1=已缩放 2=1.5x 3=2x)";
+// 键名里的选项说明是历史文本，不能改键名（否则会丢失已保存的设置）；当前 4=封面取色
 var FW_PROP_STYLE     = "显示·全屏壁纸样式(0=蒙版 1=云母 2=亚克力 3=液态玻璃)";
 var FW_PROP_SAT_MICA  = "显示·全屏壁纸饱和度·云母(30-150)";
 var FW_PROP_SAT_ACR   = "显示·全屏壁纸饱和度·亚克力(30-150)";
@@ -4799,6 +4906,7 @@ var FW_ID_STYLE0      = 7140;
 var FW_ID_STYLE1      = 7141;
 var FW_ID_STYLE2      = 7142;
 var FW_ID_STYLE3      = 7143;
+var FW_ID_STYLE4      = 7144;
 var FW_ID_SAT_INC     = 7150;
 var FW_ID_SAT_DEC     = 7151;
 var FW_ID_GRAIN_INC   = 7160;
@@ -4873,6 +4981,21 @@ function fw_clearThemeDark() {
     g_fwDarkV = null;
     g_fwDarkAt = 0;
     return false;
+}
+
+function fw_applyDarkMode(val) {
+    var dark = !!val;
+    try { window.SetProperty("显示·深色布局", dark); } catch (eLay) {   }
+    try { fw_setThemeDark(dark); } catch (eDm0) {   }
+    try { fw_isDark(true); } catch (eDm1) {   }
+    return dark;
+}
+
+function fw_syncThemeOnColours() {
+    try { if (typeof fw_themeStale === 'function' && fw_themeStale()) fw_clearThemeDark(); } catch (eS) {   }
+    var dark = false;
+    try { dark = !!fw_isDark(true); } catch (e0) { dark = false; }
+    return dark;
 }
 
 function fw_isDarkRaw() {
@@ -5164,7 +5287,7 @@ function fw_pickSource() {
     return { img: null, path: "" };
 }
 
-var FW_VIDEO_FRAME_PATH = String(fb.ProfilePath).replace(/[\\\/]+$/, '') + '\\webview-ui\\video-frame\\current.jpg';
+var FW_VIDEO_FRAME_PATH = String(fb.ProfilePath).replace(/[\\\/]+$/, '') + '\\webview-ui\\Eole\\Eole-frame\\current.jpg';
 var fw_vframeMemo = { at: 0, im: null };
 
 function fw_isVideoTrack(metadb) {
@@ -5173,7 +5296,7 @@ function fw_isVideoTrack(metadb) {
     var p = '';
     try { p = md ? String(md.Path || '') : ''; } catch (e1) { p = ''; }
     if (!p) return false;
-    return /\.(mp4|m4v|mov|webm|ogv)(\||$)/i.test(p);
+    return /\.(mp4|m4v|mov|webm|ogv)(?:[?#][^|]*)?(?:\||$)/i.test(p);
 }
 
 function fw_videoFrame() {
@@ -5420,6 +5543,17 @@ function fw_scaleClean(src, w, h, sx, sy, sw, sh) {
 
 function fw_drawWallpaper(gr, w, h, wallImg) {
     if (!gr) return false;
+    if (fw_styleRaw() === 4) {
+        var col4 = 0;
+        try { if (typeof fw_accentColor === 'function') col4 = fw_accentColor(fw_isDark()) >>> 0; } catch (eAc4) { col4 = 0; }
+        if (!col4) col4 = fw_isDark() ? GetGrey(30) : GetGrey(255);
+        try { gr.FillSolidRect(0, 0, w, h, (col4 & 0xffffff) | 0xff000000); } catch (eBg4) { return false; }
+        var a4 = fw_maskRaw();
+        if (a4 > 0) {
+            try { gr.FillSolidRect(0, 0, w, h, fw_isDark() ? GetGrey(25, a4) : GetGrey(255, a4)); } catch (eMk4) {   }
+        }
+        return true;
+    }
     if (fw_d2dOn()) return fw_drawWallpaperD2D(gr, w, h, wallImg);
     if (isImage(wallImg) && wallImg.Width > 0) {
         if (wallImg.Width === w && wallImg.Height === h) {
@@ -5460,22 +5594,27 @@ function fw_numProp(key, def, lo, hi) {
     return v;
 }
 
+function fw_styleNorm(v) {
+    v = Math.round(Number(v) || 0);
+    if (!isFinite(v) || v < 0 || v > 4) return 0;
+    return v;
+}
+
 function fw_styleRaw() {
     var v = fw_numProp(FW_PROP_STYLE, 0, 0, 6);
-    if (v > 3) v = 0;
-    return v;
+    return fw_styleNorm(v);
 }
 
 function fw_style() {
     var v = fw_styleRaw();
-    if (v > 0 && !fw_d2dOn()) v = 0;
+    if (v >= 1 && v <= 3 && !fw_d2dOn()) v = 0;
     return v;
 }
 
 function fw_setStyle(v) {
     v = Math.round(Number(v) || 0);
     if (v < 0) v = 0;
-    if (v > 3) v = 3;
+    if (v > 4) v = 4;
     try { window.SetProperty(FW_PROP_STYLE, v); } catch (eSS) {   }
     return v;
 }
@@ -5484,6 +5623,7 @@ function fw_styleName(i) {
     if (i === 1) return '云母';
     if (i === 2) return '亚克力';
     if (i === 3) return '液态玻璃';
+    if (i === 4) return '封面取色';
     return '纯色遮罩';
 }
 
@@ -5800,7 +5940,7 @@ function fw_adopt(info) {
         if (o.md !== undefined)  window.SetProperty(FW_PROP_MASK, Number(o.md) || 0);
         if (o.ml !== undefined)  window.SetProperty(FW_PROP_MASK_LT, Number(o.ml) || 0);
         if (o.q !== undefined)   window.SetProperty(FW_PROP_QUALITY, Number(o.q) || 1);
-        if (o.st !== undefined)  window.SetProperty(FW_PROP_STYLE, Math.max(0, Math.min(3, Number(o.st) || 0)));
+        if (o.st !== undefined)  window.SetProperty(FW_PROP_STYLE, fw_styleNorm(o.st));
         if (o.sa !== undefined)  { try { fw_setSat(Number(o.sa) || 100, fw_styleRaw() < 1 ? 1 : fw_styleRaw()); } catch (eSa2) {   } }
         if (o.gr !== undefined)  { try { fw_setGrain(Number(o.gr) || 0); } catch (eGr2) {   } }
         if (o.gl !== undefined)  { try { fw_setGloss(Number(o.gl) || 0); } catch (eGl2) {   } }
@@ -6053,7 +6193,7 @@ function fwApplyCfg() {
         if (typeof c.md === 'number')   window.SetProperty(FW_PROP_MASK, c.md);
         if (typeof c.ml === 'number')   window.SetProperty(FW_PROP_MASK_LT, c.ml);
         if (typeof c.q === 'number')    window.SetProperty(FW_PROP_QUALITY, c.q);
-        if (typeof c.st === 'number')   window.SetProperty(FW_PROP_STYLE, Math.max(0, Math.min(3, c.st)));
+        if (typeof c.st === 'number')   window.SetProperty(FW_PROP_STYLE, fw_styleNorm(c.st));
         if (typeof c.sa === 'number')   { try { fw_setSat(c.sa, fw_styleRaw() < 1 ? 1 : fw_styleRaw()); } catch (eSa3) {   } }
         if (typeof c.gr === 'number')   window.SetProperty(FW_PROP_GRAIN, c.gr);
         if (typeof c.gl === 'number')   window.SetProperty(FW_PROP_GLOSS, c.gl);
@@ -6112,6 +6252,7 @@ var g_fwExtCover = "";
 // Panels read fw_accentColor(dark); the panel that receives the downloaded
 // cover computes and broadcasts "fw_accent" so late/closed-loop panels refresh.
 var g_fw_accentMemo = { path: "", ext: "", dark: null, col: 0, ok: 0 };
+var g_fw_accentCssMemo = { path: "", ext: "", dark: -1, rev: -1, at: 0, hex: "" };
 var g_fw_accentRemote = { path: "", dark: null, col: 0 };
 var g_fw_accentRev = 0;
 var g_fw_accentBcastSig = "";
@@ -6127,6 +6268,12 @@ function fw_accentImage(np) {
     try { if (!np) np = fb.GetNowPlaying(); } catch (e0) { np = null; }
     var path = fw_accentPathOf(np);
     var stream = /^https?:\/\//i.test(path);
+    try {
+        if (np && fw_isVideoTrack(np)) {
+            var vim = fw_videoFrame();
+            if (isImage(vim) && vim.Width > 1 && vim.Height > 1) return vim;
+        }
+    } catch (eV0) { }
     // Streamed tracks carry no embedded art: prefer the downloaded cover file pushed by Lxbox.
     if (stream && g_fwExtCover) {
         try {
@@ -6178,6 +6325,91 @@ function fw_accentColor(dark) {
         g_fw_accentMemo = { path: path, ext: g_fwExtCover, dark: d, col: r.col, ok: 1 };
     }
     return r.col >>> 0;
+}
+
+// Public CSS colour form of fw_accentColor(): '#rrggbb' or ''. Keeps its own
+// negative-retry cache so callers do not re-extract on every poll.
+function fw_accentCss(dark) {
+    var d = !!dark;
+    var dk = d ? 1 : 0;
+    var path = fw_accentPathOf();
+    var rev = g_fw_accentRev;
+    var now = Date.now();
+    var c = g_fw_accentCssMemo;
+    if (c.path === path && c.ext === g_fwExtCover && c.dark === dk && c.rev === rev &&
+        (c.hex || !path || now - c.at < 2000)) {
+        return c.hex;
+    }
+    var hex = '';
+    if (path) {
+        try {
+            var col = fw_accentColor(d) >>> 0;
+            if (col) hex = '#' + ('000000' + (col & 0xffffff).toString(16)).slice(-6);
+        } catch (eCss) { hex = ''; }
+    }
+    g_fw_accentCssMemo = { path: path, ext: g_fwExtCover, dark: dk, rev: rev, at: now, hex: hex };
+    return hex;
+}
+
+var g_fwNpTF = {};
+function fw_npVal(expr) {
+    var tf = g_fwNpTF[expr];
+    if (!tf) {
+        try { tf = fb.TitleFormat(expr); g_fwNpTF[expr] = tf; } catch (eNP0) { return ''; }
+    }
+    try { return String(tf.Eval(true) || '').replace(/^\s+|\s+$/g, ''); } catch (eNP1) { return ''; }
+}
+function fw_npHandleVal(handle, expr) {
+    try { return String(fb.TitleFormat(expr).EvalWithMetadb(handle) || '').replace(/^\s+|\s+$/g, ''); } catch (eNP2) { return ''; }
+}
+function fw_nowPlayingInfo() {
+    var out = { title: '', artist: '', album: '', path: '', stream: 0, key: '' };
+    try {
+        if (!fb.IsPlaying) return out;
+        var h = fb.GetNowPlaying();
+        if (!h) return out;
+        var p = '';
+        try { p = String(h.Path || h.RawPath || ''); } catch (eNP3) { p = ''; }
+        var low = p.toLowerCase();
+        var stream = (low.indexOf('http://') === 0 || low.indexOf('https://') === 0 ||
+            low.indexOf('rtsp://') === 0 || low.indexOf('mms://') === 0) ? 1 : 0;
+        var title = fw_npVal('%title%');
+        var artist = fw_npVal('%artist%');
+        var album = fw_npVal('%album%');
+        if (!title) title = fw_npHandleVal(h, '%title%');
+        if (!artist) artist = fw_npHandleVal(h, '%artist%');
+        if (!album) album = fw_npHandleVal(h, '%album%');
+        out.title = title.substring(0, 400);
+        out.artist = artist.substring(0, 300);
+        out.album = album.substring(0, 300);
+        out.path = p.substring(0, 1200);
+        out.stream = stream;
+        out.key = out.path + '|' + stream + '|' + out.title + '|' + out.artist + '|' + out.album;
+    } catch (eNP4) {   }
+    return out;
+}
+
+function fw_videoThemeSnapshot() {
+    var dark = 0, fontAdj = 0;
+    var blur = 20, sat = 55, mask = 180;
+    try { if (typeof fw_isDark === 'function' && fw_isDark()) dark = 1; } catch (eVS0) { dark = 0; }
+    try {
+        if (typeof globalProperties !== 'undefined' && globalProperties) fontAdj = Number(globalProperties.fontAdjustement) || 0;
+    } catch (eVS8) { fontAdj = 0; }
+    if (!isFinite(fontAdj)) fontAdj = 0;
+    fontAdj = Math.max(-5, Math.min(20, Math.round(fontAdj)));
+    try { if (typeof fw_blurValue === 'function') blur = Number(fw_blurValue()); } catch (eVS2) { blur = 20; }
+    try { if (typeof fw_sat === 'function') sat = Number(fw_sat(1)); } catch (eVS3) { sat = 55; }
+    try { if (typeof fw_maskRaw === 'function') mask = Number(fw_maskRaw()); } catch (eVS6) { mask = dark ? 180 : 150; }
+    if (!isFinite(blur)) blur = 20;
+    if (!isFinite(sat)) sat = 55;
+    if (!isFinite(mask)) mask = dark ? 180 : 150;
+    blur = Math.max(0, Math.min(90, blur));
+    sat = Math.max(30, Math.min(150, sat));
+    mask = Math.max(0, Math.min(255, Math.round(mask)));
+    var accent = '';
+    try { if (typeof fw_accentCss === 'function') accent = fw_accentCss(!!dark) || ''; } catch (eVS4) { accent = ''; }
+    return { dark: dark, fontAdj: fontAdj, blur: blur, sat: sat, mask: mask, accent: accent };
 }
 
 function fw_accentInvalidate() {
@@ -6281,6 +6513,10 @@ function fw_syncEraseMode() {
 }
 
 function fw_onNotify(name, info) {
+    if (name === 'set_font') {
+        try { fw_fontAdjustApply(info); } catch (eFnt) {   }
+        return true;
+    }
     if (name === 'fw_theme_request') {
         var dreq = false;
         try { dreq = !!fw_isDark(); } catch (eReq) { dreq = false; }

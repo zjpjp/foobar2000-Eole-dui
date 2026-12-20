@@ -27,8 +27,8 @@
 - 运行 `Eole & Lxbox_setup.exe`。
 - 安装程序自动定位 foobar2000目录，按需勾选组件及配置，一键写入 `profile/`，无需手动覆盖文件夹。
 - 视频模式（第6模式）由 `foo_ui_webview2` 的 WebView2 面板承担：
-   首次使用到 `首选项 → Display → Webview2 UI` 里把模板选为 `video`，重启 foobar2000 生效。
-- `profile/webview-ui/video/index.html`：作视频播放面板，未播放视频时显示歌曲评论和简介，
+   首次使用到 `首选项 → Display → Webview2 UI` 里把模板选为 `Eole`，重启 foobar2000 生效。
+- `profile/webview-ui/Eole/index.html`：作视频播放面板，未播放视频时显示歌曲评论和简介，
    首帧壁纸优先取 mp4 内嵌海报，取不到再跳黑场截帧。
 
 ### 方式二：手动覆盖
@@ -38,7 +38,7 @@
 - 组件文件夹按宿主位数落位：64 位 → `profile/user-components-x64/`，32 位 → `profile/user-components/`。
 - 把仓库里的 `assets/webview-ui` 文件夹整个复制到 `profile/` 并改名成 `webview-ui`（最终是 `profile/webview-ui/video/index.html`）。
 - 把 `assets/payload/theme.fth` 复制到 `profile/`，`assets/payload/DUI_Eole_x64.fth/DUI_Eole_x86.fth` 复制到 `themes/`（前者就是当前布局）。
-- 模板页面在 `profile/webview-ui/video/index.html`，首次使用到 `首选项 → Display → Webview2 UI` 把模板选为 `video`，重启生效。
+- 模板页面在 `profile/webview-ui/Eole/index.html`，首次使用到 `首选项 → Display → Webview2 UI` 把模板选为 `Eole`，重启生效。
 - 如果默认字体偏小，按住 `Ctrl + 鼠标滚轮` 进行全局缩放（ `shift+ 鼠标滚轮` 实时调整文字行间距）。
 - eole-settings、configuration、yttm为我个人的设置配置文件，可以直接覆盖使用。
 - 手动方式不经过安装包组件，`Segoe Fluent Icons.ttf`字体得自己装，缺字时图标会显示成方块。

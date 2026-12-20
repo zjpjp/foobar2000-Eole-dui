@@ -3751,16 +3751,17 @@ function build_fw_menu() {
 	try { st = fw_styleRaw(); } catch (eSt) { st = 0; }
 	try { d2dOK = (typeof d2d !== 'undefined'); } catch (eD2) { d2dOK = false; }
 	var style_menu = window.CreatePopupMenu();
+	style_menu.AppendMenuItem(MF_STRING, FW_ID_STYLE4, "封面取色");
 	style_menu.AppendMenuItem(MF_STRING, FW_ID_STYLE0, "纯色遮罩");
 	style_menu.AppendMenuItem(MF_STRING, FW_ID_STYLE1, "云母 Mica");
 	style_menu.AppendMenuItem(MF_STRING, FW_ID_STYLE2, "亚克力 Acrylic");
 	style_menu.AppendMenuItem(MF_STRING, FW_ID_STYLE3, "液态玻璃 Liquid Glass");
-	style_menu.CheckMenuRadioItem(FW_ID_STYLE0, FW_ID_STYLE3, FW_ID_STYLE0 + st);
-	if (!d2dOK) style_menu.AppendMenuItem(MF_GRAYED, 0, "（宿主无 Direct2D，后三种会回落为纯色遮罩）");
+	style_menu.CheckMenuRadioItem(FW_ID_STYLE0, FW_ID_STYLE4, FW_ID_STYLE0 + st);
+	if (!d2dOK) style_menu.AppendMenuItem(MF_GRAYED, 0, "（宿主无 Direct2D，云母 / 亚克力 / 液态玻璃会回落为纯色遮罩）");
 	style_menu.AppendTo(fw_menu, MF_STRING, "背景样式");
 
 	var sat_menu = window.CreatePopupMenu();
-	var styleOn = (st >= 1);
+	var styleOn = (st >= 1 && st <= 3);
 	var sv = 100;
 	try { sv = fw_sat(st); } catch (eSv) { sv = 100; }
 	sat_menu.AppendMenuItem(styleOn ? MF_STRING : MF_GRAYED, FW_ID_SAT_INC, "提高 +5");
@@ -3865,6 +3866,7 @@ function fw_handle_menu(idx) {
 		case (idx == FW_ID_STYLE1): fw_setStyle(1); dirty = true; break;
 		case (idx == FW_ID_STYLE2): fw_setStyle(2); dirty = true; break;
 		case (idx == FW_ID_STYLE3): fw_setStyle(3); dirty = true; break;
+		case (idx == FW_ID_STYLE4): fw_setStyle(4); dirty = true; break;
 
 		case (idx == FW_ID_SAT_INC): { var sa1 = 100; try { sa1 = fw_sat(); } catch (eSa) { sa1 = 100; } fw_setSat(sa1 + 5); dirty = true; break; }
 		case (idx == FW_ID_SAT_DEC): { var sa2 = 100; try { sa2 = fw_sat(); } catch (eSb) { sa2 = 100; } fw_setSat(sa2 - 5); dirty = true; break; }
