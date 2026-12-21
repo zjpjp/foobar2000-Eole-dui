@@ -380,7 +380,7 @@ function sgAutoComputeStats() {
     }
     for (var k in albums) {
         if (!albums.hasOwnProperty(k)) continue;
-        if (albums[k] >= 2) {
+        if (albums[k] >= 3) {
             stats.multiAlbums++;
             stats.multiAlbumTracks += albums[k];
         }
@@ -2028,8 +2028,15 @@ oBrowser = function(name) {
             if (!isLx) {
                 try { if (typeof eoleVideoFrameCoverLookup === 'function') vfile = eoleVideoFrameCoverLookup(metadb) || ''; } catch (eVf0) { vfile = ''; }
             }
-            if (isLx || vfile) {
-                var file = vfile;
+            var rfile = '';
+            if (!isLx && !vfile) {
+                try {
+                    var rtt = TrackType(metadb);
+                    if (rtt === 3 && typeof eoleRadioLogoFile === 'function') rfile = eoleRadioLogoFile(metadb) || '';
+                } catch (eRf0) { rfile = ''; }
+            }
+            if (isLx || vfile || rfile) {
+                var file = vfile || rfile;
                 if (isLx) {
                     try { file = eoleLxCoverLookup(metadb); } catch (eLx1) { file = ''; }
                 }

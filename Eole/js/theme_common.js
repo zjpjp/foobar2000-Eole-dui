@@ -4516,7 +4516,25 @@ function eoleVideoCoverKeyHash(raw) {
 	return ('00000000' + h.toString(16)).slice(-8) + ('00000000' + h2.toString(16)).slice(-8);
 }
 
+function eoleVideoStreamKey(raw) {
+	var u = String(raw || '').replace(/^\s+|\s+$/g, '');
+	if (!u) return '';
+	u = u.replace(/^file:\/{2,3}/i, '').replace(/^https?:\/\//i, '');
+	var q = u.indexOf('?');
+	if (q >= 0) u = u.slice(0, q);
+	var h = u.indexOf('#');
+	if (h >= 0) u = u.slice(0, h);
+	return u.replace(/\\/g, '/').toLowerCase();
+}
+
 function eoleVideoCoverCachePath(key) {
+	var k = eoleVideoStreamKey(key);
+	if (!k) return '';
+	return EOLE_VIDEO_COVER_DIR + '\\' + eoleVideoCoverKeyHash(k) + '.jpg';
+}
+
+/* 旧版按原始地址（保留协议/查询串/反斜杠）小写哈希的封面路径，只读兼容 */
+function eoleVideoCoverLegacyCachePath(key) {
 	var k = String(key || '').replace(/^\s+|\s+$/g, '').toLowerCase();
 	if (!k) return '';
 	return EOLE_VIDEO_COVER_DIR + '\\' + eoleVideoCoverKeyHash(k) + '.jpg';
@@ -4529,8 +4547,11 @@ function eoleVideoFrameCoverLookup(metadb) {
 		try { var rp = String(metadb.RawPath || '').replace(/^\s+|\s+$/g, ''); if (rp) candidates.push(rp); } catch (eR0) {   }
 		try { var pp = String(metadb.Path || '').replace(/^\s+|\s+$/g, ''); if (pp && candidates.indexOf(pp) < 0) candidates.push(pp); } catch (eP0) {   }
 		for (var ci = 0; ci < candidates.length; ci++) {
-			var cacheFile = eoleVideoCoverCachePath(candidates[ci]);
-			if (cacheFile && eoleLxCoverFileExists(cacheFile)) return cacheFile;
+			var tries = [eoleVideoCoverCachePath(candidates[ci]), eoleVideoCoverLegacyCachePath(candidates[ci])];
+			for (var cj = 0; cj < tries.length; cj++) {
+				var cacheFile = tries[cj];
+				if (cacheFile && eoleLxCoverFileExists(cacheFile)) return cacheFile;
+			}
 		}
 		var p = String(metadb.RawPath || metadb.Path || '').toLowerCase();
 		if (!p) return '';
@@ -4545,9 +4566,9 @@ function eoleVideoFrameCoverLookup(metadb) {
 		if (typeof fw_isVideoTrack === 'function' && !fw_isVideoTrack(now)) return '';
 		var sig = '';
 		try { sig = String(utils.ReadTextFile(EOLE_VIDEO_COVER_SIG, 65001) || '').replace(/\s+/g, ''); } catch (eS) { sig = ''; }
-		if (!/^f/i.test(sig)) return '';
-		if (!eoleLxCoverFileExists(FW_VIDEO_FRAME_PATH)) return '';
-		return FW_VIDEO_FRAME_PATH;
+		var fp = (typeof fw_videoFramePathFromSig === 'function') ? fw_videoFramePathFromSig(sig) : '';
+		if (!fp || !eoleLxCoverFileExists(fp)) return '';
+		return fp;
 	} catch (eVidCover) { return ''; }
 }
 
@@ -5335,7 +5356,22 @@ function fw_pickSource() {
 }
 
 var FW_VIDEO_FRAME_PATH = String(fb.ProfilePath).replace(/[\\\/]+$/, '') + '\\webview-ui\\Eole\\Eole-frame\\current.jpg';
-var fw_vframeMemo = { at: 0, im: null };
+var fw_vframeMemo = { at: 0, im: null, sig: '', path: '', key: '' };
+function fw_videoFrameSig() {
+    try { return String(utils.ReadTextFile(EOLE_VIDEO_COVER_SIG, 65001) || '').replace(/\s+/g, ''); } catch (eVS) { return ''; }
+}
+function fw_videoFramePathFromSig(sig) {
+    var s = String(sig || '');
+    if (/^k/i.test(s)) {
+        var rest = s.slice(1);
+        var bar = rest.indexOf('|');
+        var base = bar >= 0 ? rest.slice(0, bar) : rest;
+        if (/^[A-Za-z0-9._-]+\.jpg$/i.test(base)) return EOLE_VIDEO_COVER_DIR + '\\' + base;
+        return '';
+    }
+    if (/^f/i.test(s)) return FW_VIDEO_FRAME_PATH;
+    return '';
+}
 
 function fw_isVideoTrack(metadb) {
     var md = metadb;
@@ -5346,16 +5382,73 @@ function fw_isVideoTrack(metadb) {
     return /\.(mp4|m4v|mov|webm|ogv)(?:[?#][^|]*)?(?:\||$)/i.test(p);
 }
 
+var fw_vframeMemCache = { keys: [], map: {} };
+function fw_videoExpectedCoverPath(metadb) {
+    try {
+        var md = metadb || null;
+        var p = '';
+        try { p = md ? String(md.Path || '') : ''; } catch (e0) { p = ''; }
+        if (!p) return '';
+        var tries = [];
+        if (typeof eoleVideoCoverCachePath === 'function') tries.push(eoleVideoCoverCachePath(p));
+        if (typeof eoleVideoCoverLegacyCachePath === 'function') tries.push(eoleVideoCoverLegacyCachePath(p));
+        for (var i = 0; i < tries.length; i++) {
+            var fp = tries[i];
+            if (fp && ((typeof utils !== 'undefined' && utils.IsFile) ? utils.IsFile(fp) : false)) return fp;
+        }
+    } catch (eExp) {   }
+    return '';
+}
 function fw_videoFrame() {
     var nowMs = (new Date()).getTime();
-    if (fw_vframeMemo.im && (nowMs - fw_vframeMemo.at) < 2000) return fw_vframeMemo.im;
+    var sig = fw_videoFrameSig();
+    var np = null;
+    try { np = fb.GetNowPlaying(); } catch (eNp) { np = null; }
+    var isVidNow = false;
+    try { isVidNow = !!(np && fw_isVideoTrack(np)); } catch (eIv) { isVidNow = false; }
+    var expectedPath = isVidNow ? fw_videoExpectedCoverPath(np) : '';
+    var sigPath = fw_videoFramePathFromSig(sig);
+    if (/^k/i.test(sig) && expectedPath) {
+        var restSig = sig.slice(1);
+        var barSig = restSig.indexOf('|');
+        var sigBase = (barSig >= 0 ? restSig.slice(0, barSig) : restSig).toLowerCase();
+        var expBase = expectedPath.replace(/\\/g, '/').split('/').pop().toLowerCase();
+        if (sigBase && sigBase !== expBase) sigPath = '';
+    }
+    var framePath = expectedPath || sigPath;
+    var immutableCover = !!(framePath && (expectedPath || /^k/i.test(sig)));
+    var memoKey = immutableCover ? ('p:' + framePath) : (sig + '|' + (framePath || ''));
+    if (fw_vframeMemo.im && fw_vframeMemo.path === framePath && fw_vframeMemo.key === memoKey) return fw_vframeMemo.im;
+    if (framePath && immutableCover && fw_vframeMemCache.map[memoKey]) {
+        var cim = fw_vframeMemCache.map[memoKey];
+        fw_vframeMemo.at = nowMs;
+        fw_vframeMemo.sig = sig;
+        fw_vframeMemo.path = framePath;
+        fw_vframeMemo.key = memoKey;
+        fw_vframeMemo.im = cim;
+        return cim;
+    }
     var im = null;
     try {
-        var ok = (typeof utils !== 'undefined' && utils.IsFile) ? !!utils.IsFile(FW_VIDEO_FRAME_PATH) : true;
-        if (ok) im = gdi.Image(FW_VIDEO_FRAME_PATH);
+        var ok = !!framePath && ((typeof utils !== 'undefined' && utils.IsFile) ? !!utils.IsFile(framePath) : true);
+        if (ok) im = gdi.Image(framePath);
     } catch (e2) { im = null; }
     fw_vframeMemo.at = nowMs;
-    if (isImage(im) && im.Width > 1 && im.Height > 1) { fw_vframeMemo.im = im; return im; }
+    fw_vframeMemo.sig = sig;
+    fw_vframeMemo.path = framePath;
+    fw_vframeMemo.key = memoKey;
+    if (isImage(im) && im.Width > 1 && im.Height > 1) {
+        fw_vframeMemo.im = im;
+        if (immutableCover) {
+            if (!fw_vframeMemCache.map[memoKey]) fw_vframeMemCache.keys.push(memoKey);
+            fw_vframeMemCache.map[memoKey] = im;
+            while (fw_vframeMemCache.keys.length > 6) {
+                var oldK = fw_vframeMemCache.keys.shift();
+                try { delete fw_vframeMemCache.map[oldK]; } catch (eEv) {   }
+            }
+        }
+        return im;
+    }
     fw_vframeMemo.im = null;
     return null;
 }
@@ -5363,6 +5456,7 @@ function fw_videoFrame() {
 function fw_realArt(metadb) {
     var srcMode = fw_source();
     var img = null, fromCover = false;
+    var videoFrameUsed = false;
 
     if (srcMode === 0) {
         try {
@@ -5370,12 +5464,12 @@ function fw_realArt(metadb) {
             if (!vmd) { try { vmd = fb.GetNowPlaying(); } catch (eV0) { vmd = null; } }
             if (vmd && fw_isVideoTrack(vmd)) {
                 var vim = fw_videoFrame();
-                if (isImage(vim)) { img = vim; fromCover = true; }
+                if (isImage(vim)) { img = vim; fromCover = true; videoFrameUsed = true; }
             }
         } catch (eV) {   }
     }
 
-    if (srcMode !== 1) {
+    if (srcMode !== 1 && !videoFrameUsed) {
         try {
             if (typeof g_fwExtCover === 'string' && g_fwExtCover) {
                 var extMd = metadb;
@@ -5412,7 +5506,7 @@ function fw_artInvalidate() {
     fw_artMemo.id = "";
     fw_artMemo.sig = "";
     fw_artMemo.at = 0;
-    try { fw_vframeMemo.im = null; fw_vframeMemo.at = 0; } catch (eV1) {   }
+    try { fw_vframeMemo.im = null; fw_vframeMemo.at = 0; fw_vframeMemo.sig = ""; fw_vframeMemo.path = ""; fw_vframeMemo.key = ""; } catch (eV1) {   }
 }
 function fw_artHash(str) {
     var hh = 5381;
@@ -5443,7 +5537,9 @@ function fw_artSignature() {
     var ip = "";
     try { if (typeof fw_imagePath === 'function') ip = fw_imagePath(); } catch (eI) { ip = ""; }
 
-    var id = tp + "|" + ext + "|" + fw_source() + "|" + ip;
+    var vfSig = "";
+    try { if (np && fw_isVideoTrack(np)) vfSig = fw_videoFrameSig(); } catch (eVFs) { vfSig = ""; }
+    var id = tp + "|" + ext + "|" + fw_source() + "|" + ip + "|vf:" + vfSig;
     var nowMs = (new Date()).getTime();
     if (fw_artMemo.id === id && fw_artMemo.sig && (nowMs - fw_artMemo.at) < 2000) return fw_artMemo.sig;
 
@@ -6072,6 +6168,8 @@ function lxInfoPaths() {
 			if (out.indexOf(defP) < 0) out.push(defP);
 			var defP2 = String(fb.ProfilePath).replace(/[\\\/]+$/, "") + "\\Lxbox\\nowplaying\\info.json";
 			if (out.indexOf(defP2) < 0) out.push(defP2);
+			var defP3 = String(fb.ProfilePath).replace(/[\\\/]+$/, "") + "\\webview-ui\\Eole\\Eole-video-meta.json";
+			if (out.indexOf(defP3) < 0) out.push(defP3);
 		}
 	} catch (e) {   }
 	return out;
@@ -6109,6 +6207,11 @@ function lxInfoOf(metadb) {
 	if (!p) return null;
 	if (!g_lx_fileLoaded) lxLoadItems(true);
 	if (g_lx_items && g_lx_items[p]) return g_lx_items[p];
+	/* 视频“歌名/歌手”映射（Eole-video-meta.json）按去协议、去时效参数后的键保存 */
+	try {
+		var vnk = (typeof eoleVideoStreamKey === 'function') ? eoleVideoStreamKey(p) : '';
+		if (vnk && vnk !== p && g_lx_items && g_lx_items[vnk]) return g_lx_items[vnk];
+	} catch (eLxVNK) {   }
 	if (g_lx_urls && g_lx_urls[p]) return g_lx_urls[p];
 	return null;
 }
