@@ -1,6 +1,6 @@
 {
-  "version": "2026.12.22-1432",
-  "generated": "2026-12-22T06:32:12Z",
+  "version": "2026.12.22-1645",
+  "generated": "2026-12-22T08:45:02Z",
   "base": [
     "https://raw.githubusercontent.com/zjpjp/foobar2000-Eole-dui/main/",
     "https://cdn.jsdelivr.net/gh/zjpjp/foobar2000-Eole-dui@main/"
@@ -320,9 +320,9 @@
     },
     {
       "path": "Eole/js/controls.js",
-      "mtime": 1797920650,
-      "md5": "7ab8eb9379cee61a7a22b196b11342b5",
-      "md5lf": "8bfe4a84716a0105e46e3a07159b0200"
+      "mtime": 1797928942,
+      "md5": "7fd51908e19bd4b1346670982d3fb67e",
+      "md5lf": "07228a4bb763e6e53d8a045677213df3"
     },
     {
       "path": "Eole/js/coverpanel.js",
@@ -386,9 +386,9 @@
     },
     {
       "path": "Eole/js/sidebar_rail.js",
-      "mtime": 1797920650,
-      "md5": "366a0dacd8dceb069cd95c531d92e683",
-      "md5lf": "a5a71fb84f1b1d64f114dd7538a3be30"
+      "mtime": 1797925542,
+      "md5": "38ab8e36406d1a1207acabd28573d1c7",
+      "md5lf": "994e51f331abb540fedef094bfeb2d59"
     },
     {
       "path": "Eole/js/smoothplaylist.js",

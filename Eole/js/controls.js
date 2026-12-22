@@ -369,6 +369,22 @@ function draw_hover_circle(gr, btn, rc_x, rc_y, rc_w, rc_h){
 	gr.DrawText(HOVER_CIRCLE_GLYPH, f, col, cx - box / 2, cy - box / 2, box, box,
 		DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 }
+function play_ring_color(){
+	var col = 0;
+	try { if(typeof fw_accentColor === 'function') col = fw_accentColor(properties.darklayout) >>> 0; } catch(ePRC) { col = 0; }
+	return col || RGB(176, 91, 36);
+}
+function draw_play_ring(gr, rc_x, rc_y, rc_w, rc_h){
+	var sc = g_ctl_scale || 1;
+	var px = hover_circle_px(rc_w, rc_h);
+	var diam = Math.max(1, Math.round(px - 2 * sc));
+	var cx = rc_x + rc_w / 2, cy = rc_y + rc_h / 2;
+	var x = Math.round(cx - diam / 2), y = Math.round(cy - diam / 2);
+	var lw = Math.max(1, 1.55 * sc);
+	try { gr.SetSmoothingMode(2); } catch(ePS0) {   }
+	try { gr.DrawEllipse(x, y, diam, diam, lw, play_ring_color()); } catch(ePD0) {   }
+	try { gr.SetSmoothingMode(0); } catch(ePS1) {   }
+}
 function build_images(){
 	g_ctl_scale = ctl_ui_scale();
 	progress_vars.ellipse_diameter_start = progress_vars.ellipse_diameter = ctl_px(7);
@@ -1150,7 +1166,13 @@ function addButtonRepaintRect(list, btn) {
 	var x = btn.x;
 	if (x < 0) x = window.Width + x;
 	if (!(btn.w > 0) || !(btn.h > 0) || x < 0 || btn.y < 0) { list.bad = true; return; }
-	list.push([x, btn.y, btn.w, btn.h]);
+	var pad = 2;
+	try { pad = Math.max(2, Math.ceil((hover_circle_px(btn.w, btn.h) - Math.min(btn.w, btn.h)) / 2) + 2); } catch (eHRP) { pad = 2; }
+	var left = Math.max(0, x - pad);
+	var top = Math.max(0, btn.y - pad);
+	var right = Math.min(window.Width, x + btn.w + pad);
+	var bottom = Math.min(window.Height, btn.y + btn.h + pad);
+	if (right > left && bottom > top) list.push([left, top, right - left, bottom - top]);
 }
 var seekTooltipMetrics = null;
 function showSeekTooltip(text, x, y) {
@@ -3087,7 +3109,17 @@ function SimpleButton(x, y, w, h, text, tooltip_text, fonDown, fonUp, fonDbleCli
 					tg = (!fb.IsPaused && fb.IsPlaying) ? this.transportGlyphPause : this.transportGlyph;
 				}
 				if(this.state == ButtonStates.hover || this.state == ButtonStates.down) draw_hover_circle(gr, this, real_x_position, this.y, this.w, this.h);
+				if(this.text == "播放") draw_play_ring(gr, real_x_position, this.y, this.w, this.h);
 				var tcol = colors.normal_txt;
+				if(this.text == "播放"){
+					var tgs = g_ctl_scale || 1;
+					var tgIsPause = (!fb.IsPaused && fb.IsPlaying);
+					var tgx = real_x_position + (tgIsPause ? 0.9 : 2.2) * tgs;
+					var tgy = this.y + 0.4 * tgs;
+					gr.DrawText(tg, tgf, tcol, tgx, tgy, this.w, this.h,
+						DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+					return;
+				}
 				gr.DrawText(tg, tgf, tcol, real_x_position, this.y, this.w, this.h,
 					DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 				return;

@@ -341,7 +341,11 @@ function railDrawItem(gr, i, iconFont, labelFont) {
                 gr.FillRoundRect(r.x, r.y, r.w, r.h, rad, rad, colors.rail_hover);
         }
     }
-    if (active) gr.FillSolidRect(0, r.y + 6, 3, Math.max(1, r.h - 12), colors.rail_accent);
+    if (active) {
+        var lineH = Math.max(1, (g_rail.rowH || r.h) - 12);
+        var lineY = Math.round(r.y + r.h / 2 - lineH / 2);
+        gr.FillSolidRect(0, lineY, 3, lineH, colors.rail_accent);
+    }
 
     var txt = active ? colors.normal_txt : colors.rail_txt;
     var drawX = railExpanded() ? iconX : r.x;
