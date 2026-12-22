@@ -1402,6 +1402,12 @@ function set_main_btns_visibility(){
 	else buttons.Playlists.setVisibility(true);
 	buttons.Library.setVisibility(true);
 }
+function on_visibility_changed(is_visible) {
+	if (is_visible && !g_immersed_lyrics_active) {
+		try { SetPseudoCaption(); } catch (eTBPCvis) {   }
+	}
+}
+
 function on_size(w, h) {
 	try { if (typeof eoleDpiNoteSize === 'function') eoleDpiNoteSize(w, h); } catch (eDS) {   }
     ww = Math.max(w,globalProperties.miniMode_minwidth);
@@ -1489,8 +1495,15 @@ function pseudoCaptionFollow(x, y){
 	if(pcHit(gap, x, y)) { pcApply(PC_ZONE_GAP, gap); return; }
 }
 
+var g_immersed_lyrics_active = false;
+
 function SetPseudoCaption(){
 	g_pc_key = "";
+	if (g_immersed_lyrics_active) {
+		g_pc_zone = PC_ZONE_NONE;
+		try { if (typeof fb !== 'undefined' && fb && fb.Window && typeof fb.Window.ClearPseudoCaption === 'function') fb.Window.ClearPseudoCaption(); } catch (ePCimm) {   }
+		return;
+	}
 	if (railTitleMode()) {
 		g_pc_zone = PC_ZONE_NONE;
 		if (g_searchbox && g_searchbox.hide) {
@@ -2534,8 +2547,8 @@ function draw_main_menu(x,y){
 	font_size.AppendMenuItem(MF_STRING, 4012, "增大");
 	font_size.AppendMenuItem(MF_STRING, 4013, "减小");
 	font_size.AppendMenuItem(MF_STRING, 4014, "重置");
-	font_size.AppendMenuItem(MF_DISABLED, 0, "提示：按住 CTRL 并在（几乎）");
-	font_size.AppendMenuItem(MF_DISABLED, 0, "任意面板上滚动鼠标滚轮！");
+	font_size.AppendMenuItem(MF_DISABLED, 0, "提示1：按住CTRL+鼠标滚轮，调节全局所有面板字号规格。");
+	font_size.AppendMenuItem(MF_DISABLED, 0, "提示2：按住SHIFT+鼠标滚轮，调节当前所在面板字体行间距。");
 
 	skin_settings_menu.AppendMenuItem(MF_STRING, 4029, "封面内存占用");
 	skin_settings_menu.AppendMenuItem(MF_STRING, 4026, "重置图像缓存");
@@ -2983,6 +2996,12 @@ function darkApply(area, val) {
 }
 
 function on_notify_data(name, info) {
+	if (name === 'immersed_lyrics_state') {
+		g_immersed_lyrics_active = (info === true || String(info) === '1' || Number(info) === 1);
+		try { SetPseudoCaption(); } catch (ePCims) {   }
+		if (!g_immersed_lyrics_active) window.SetTimeout(function () { try { SetPseudoCaption(); } catch (ePCims2) {   } }, 120);
+		return;
+	}
 	if (name === 'eole_mini_width') { try { var _ml = Math.round(Number(info && info[0]) || 0), _mp = Math.round(Number(info && info[1]) || 0); if (_ml > 0 && _mp > 0) { properties.miniMode_savedwidth = _mp; window.SetProperty('迷你模式·保存宽度', _mp); if (layout_state.isEqual(1)) { try { setFoobarWindowWidth(_mp); } catch (eMWa) {   } } } } catch (eMWb) {   } return; }
 	if (name === 'eole_theme_dark') { var _s = String(info === undefined ? '' : info), _i = _s.indexOf('|'), _a = (_i >= 0 ? _s.substring(0, _i) : _s), _v = ((_i >= 0 ? _s.substring(_i + 1) : '') === '1'); darkApply(_a, _v); return; }
 	if (typeof syncStateFromNotify === 'function' && syncStateFromNotify(name, info)) {

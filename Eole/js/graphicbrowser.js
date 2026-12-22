@@ -294,8 +294,8 @@ var cover = {
     extend_img: { glyph: 0xE96E, size: 18, Width: 22, Height: 22 },
     retract_img: { glyph: 0xE96D, size: 18, Width: 22, Height: 22 },
 	btn_play: play_img,
-    nocover_img: themeImg(themeJsplImagesPath()+"nocover.png"),
-    stream_img: themeImg(themeJsplImagesPath()+"stream.png"),
+    nocover_img: themePlaceholderImage("nocover.png"),
+    stream_img: themePlaceholderImage("stream.png"),
 	marginBottom:30,
     masks: window.GetProperty("封面·封面蒙版(磁盘缓存用)","*front*.*;*cover*.*;*folder*.*;*.*"),
 };
@@ -6893,8 +6893,8 @@ function get_images() {
 	if (typeof cover !== "undefined" && cover) {
 		cover.extend_img = { glyph: 0xE96E, size: 18, Width: 22, Height: 22 };
 		cover.retract_img = { glyph: 0xE96D, size: 18, Width: 22, Height: 22 };
-		cover.nocover_img = themeImg(themeJsplImagesPath()+"nocover.png");
-		cover.stream_img = themeImg(themeJsplImagesPath()+"stream.png");
+		cover.nocover_img = themePlaceholderImage("nocover.png");
+		cover.stream_img = themePlaceholderImage("stream.png");
 	}
 	if (g_filterbox && g_filterbox.images)
 		g_filterbox.images.search_icon = { glyph: 0xE721, size: 14, Width: 27, Height: 25 };

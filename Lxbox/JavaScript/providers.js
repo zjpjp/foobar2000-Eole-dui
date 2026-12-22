@@ -1888,6 +1888,10 @@
       .replace(/[\s·・.\-_'’"“”()（）\[\]【】]/g, '');
   }
 
+  function isWyDefaultArtistPic(url) {
+    return /(?:6y-UleORITEDbvrOLV0Q8A==|5639395138885805\.jpg)/i.test(String(url || ''));
+  }
+
   function artistInfo(name) {
     name = String(name || '').trim();
     if (!name) return Promise.reject(new Error('不知道歌手是谁'));
@@ -1970,10 +1974,12 @@
       return Promise.all([detail(a.id), intro(a.id)]).then(function (res) {
         var d0 = res[0] || {};
         var ar = d0.artist || a;
+        var pic = ar.picUrl || ar.img1v1Url || a.picUrl || a.img1v1Url || '';
+        if (isWyDefaultArtistPic(pic)) pic = '';
         return {
           id: ar.id || a.id,
           name: ar.name || a.name || name,
-          pic: ar.picUrl || ar.img1v1Url || a.picUrl || a.img1v1Url || '',
+          pic: pic,
           brief: ar.briefDesc || a.briefDesc || '',
           sections: res[1] || [],
           albums: ar.albumSize || a.albumSize || 0,

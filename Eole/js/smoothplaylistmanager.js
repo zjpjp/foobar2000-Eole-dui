@@ -38,8 +38,8 @@
 	external_files : "外部文件",
 };
 var cover = {
-    nocover_img: themeImg(themeJsplImagesPath()+"nocover.png"),
-    stream_img: themeImg(themeJsplImagesPath()+"stream.png"),
+    nocover_img: themePlaceholderImage("nocover.png"),
+    stream_img: themePlaceholderImage("stream.png"),
 };
 
 var update_size = true;

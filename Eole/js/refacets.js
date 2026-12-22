@@ -4356,7 +4356,7 @@ function get_images() {
     gb.FillSolidRect(0, 0, 150, 150, colors.normal_txt & 0x10ffffff);
     images.all.ReleaseGraphics(gb);
 
-    images.noartist = themeImg(themeJsplImagesPath()+"noartist.png");
+    images.noartist = themePlaceholderImage("noartist.png");
 
 	images.filters_decrease_icon = { glyph: 0xE70E, size: 18, Width: 35, Height: 40 };
 	images.filters_decrease_hover_icon = { glyph: 0xE70E, size: 18, Width: 35, Height: 40 };

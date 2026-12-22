@@ -63,6 +63,20 @@ function themeJsplImagesPath() {
 	return g_theme_jspl_images_path;
 }
 var g_theme_jspl_img_cache = {};
+var g_theme_placeholder_img_cache = {};
+function themePlaceholderImagesPath() {
+	var pp = String(ProfilePath || fb.ProfilePath || '').replace(/[\\/]+$/, '');
+	return pp + '\\Eole\\image\\placeholders\\';
+}
+function themePlaceholderImage(name) {
+	if (!name) return null;
+	var key = String(name);
+	if (Object.prototype.hasOwnProperty.call(g_theme_placeholder_img_cache, key)) return g_theme_placeholder_img_cache[key];
+	var im = null;
+	try { im = gdi.Image(themePlaceholderImagesPath() + key); } catch (ePImg) { im = null; }
+	g_theme_placeholder_img_cache[key] = im;
+	return im;
+}
 function themeJsplImage(name) {
 	if (!name) return null;
 	if (Object.prototype.hasOwnProperty.call(g_theme_jspl_img_cache, name)) return g_theme_jspl_img_cache[name];
@@ -125,8 +139,8 @@ var globalProperties = {
 	whole_library : "整个媒体库",
 	media_library : "媒体库",
 	default_wallpaper : skin_global_path+"\\image\\default.jpg",
-    nocover_img: themeJsplImage("nocover.png"),
-    stream_img: themeJsplImage("stream.png"),
+    nocover_img: themePlaceholderImage("nocover.png"),
+    stream_img: themePlaceholderImage("stream.png"),
 	ResizeQLY: 0,
 	use_ratings_file_tags: ReadRatingMode()
 }
@@ -5985,9 +5999,11 @@ function fw_drawWallpaperD2D(gr, w, h, wallImg) {
     g_fw_live = !!v;
 }
 
-function fw_cfgPath() {
-    return fb.ProfilePath + 'Eole\\eole-settings\\FULLSCREENWALLPAPER.cfg';
+function fw_legacyCfgPath() {
+    return SettingsPath + 'FULLSCREENWALLPAPER.cfg';
 }
+var FW_CFG_NUM_KEYS = ['src', 'bd', 'bl', 'md', 'ml', 'q', 'st', 'sa', 'gr', 'gl', 'rf'];
+var g_fwLegacyCfgChecked = false;
 
 function fw_rawNum(key, def) {
     var v = def;
@@ -5995,11 +6011,10 @@ function fw_rawNum(key, def) {
     return isFinite(v) ? v : def;
 }
 
-function fw_cfgWrite() {
-    var c = {
-        on:  fw_enabled(),
+function fw_cfgParamFields() {
+    return {
         src: fw_source(),
-        img: fw_imagePath(),
+        img:  fw_imagePath(),
         bd:  fw_rawNum(FW_PROP_BLUR, 20),
         bl:  fw_rawNum(FW_PROP_BLUR_LT, 30),
         md:  fw_rawNum(FW_PROP_MASK, 180),
@@ -6011,8 +6026,36 @@ function fw_cfgWrite() {
         gl:  fw_gloss(),
         rf:  fw_refract()
     };
+}
+function fw_cfgMergeLegacy(data, legacy) {
+    if (!data || typeof data !== 'object' || !legacy || typeof legacy !== 'object') return false;
+    var changed = false;
+    for (var i = 0; i < FW_CFG_NUM_KEYS.length; i++) {
+        var k = FW_CFG_NUM_KEYS[i];
+        if (data[k] === undefined && typeof legacy[k] === 'number' && isFinite(legacy[k])) {
+            data[k] = legacy[k];
+            changed = true;
+        }
+    }
+    if (typeof data.img !== 'string' && typeof legacy.img === 'string') {
+        data.img = legacy.img;
+        changed = true;
+    }
+    if (data[FW_SHARED_KEY] === undefined && (legacy.on === true || legacy.on === 1 || legacy.on === false || legacy.on === 0)) {
+        data[FW_SHARED_KEY] = (legacy.on === true || legacy.on === 1) ? 1 : 0;
+        changed = true;
+    }
+    return changed;
+}
+function fw_cfgWrite() {
     try {
-        writeCfgAtomic(fw_cfgPath(), JSON.stringify(c));
+        var data = fw_themeCfgRead();
+        var f = fw_cfgParamFields();
+        for (var k in f) {
+            if (Object.prototype.hasOwnProperty.call(f, k)) data[k] = f[k];
+        }
+        try { if (Object.prototype.hasOwnProperty.call(data, 'on')) delete data.on; } catch (eDel) {   }
+        writeCfgAtomic(fw_themeCfgPath(), JSON.stringify(data));
         return true;
     } catch (e) {
         try { eoleLog('[FW] 写配置文件失败: ' + e); } catch (x) {   }
@@ -6022,10 +6065,22 @@ function fw_cfgWrite() {
 
 function fw_cfgRead() {
     try {
-        var t = utils.ReadTextFile(fw_cfgPath());
-        if (!t) return null;
-        var c = JSON.parse(t);
-        return (c && typeof c === 'object') ? c : null;
+        var data = fw_themeCfgRead();
+        if (!g_fwLegacyCfgChecked) {
+            g_fwLegacyCfgChecked = true;
+            var legacyPath = fw_legacyCfgPath();
+            var legacy = null;
+            try { if (utils.FileTest(legacyPath, 'e')) legacy = eoleStateReadJsonFile(legacyPath); } catch (eLeg) { legacy = null; }
+            if (legacy && typeof legacy === 'object') {
+                fw_cfgMergeLegacy(data, legacy);
+                try {
+                    if (writeCfgAtomic(fw_themeCfgPath(), JSON.stringify(data))) {
+                        try { if (utils.FileTest(legacyPath, 'e')) g_files.DeleteFile(legacyPath); } catch (eDLeg) {   }
+                    }
+                } catch (eMigW) {   }
+            }
+        }
+        return (data && typeof data === 'object') ? data : null;
     } catch (e) { return null; }
 }
 
@@ -6349,7 +6404,8 @@ function fwApplyCfg() {
     try { c = (typeof fw_cfgRead === 'function') ? fw_cfgRead() : null; } catch (e) { c = null; }
     if (!c) return false;
     try {
-        if (typeof c.on === 'boolean')  window.SetProperty(FW_PROP_ENABLED, c.on);
+        var fwOn = fw_sharedState(true);
+        if (typeof fwOn === 'boolean') window.SetProperty(FW_PROP_ENABLED, fwOn);
         if (typeof c.src === 'number')  window.SetProperty(FW_PROP_SOURCE, c.src);
         if (typeof c.img === 'string') {
             var img = c.img;

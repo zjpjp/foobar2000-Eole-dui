@@ -1,5 +1,5 @@
-﻿var spNowPlayingGlyph0 = "\uE992";
-var spNowPlayingGlyph1 = "\uE993";
+﻿var spNowPlayingGlyph0 = "\uE993";
+var spNowPlayingGlyph1 = "\uE995";
 var spNowPlayingFont = null;
 function spNpNumDigits(gr, ax, numText, fieldX, extra) {
 	try {
