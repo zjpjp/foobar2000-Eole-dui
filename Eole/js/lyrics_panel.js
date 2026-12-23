@@ -1765,7 +1765,7 @@ function lpDrawLyrics(gr, z) {
 
 	var normalCol = (colors && colors.normal_txt) ? colors.normal_txt : 0xff000000;
 	var hlCol = lpCoverAccentColor();
-	var transCol = (colors && colors.superfaded_txt) ? colors.superfaded_txt : 0x99ffffff;
+	var transCol = (colors && colors.faded_txt) ? colors.faded_txt : 0xccffffff;
 	var flags = LP_IMMERSED ? LP_A_LEFT : ((lpP.align === 1) ? LP_A_LEFT : ((lpP.align === 2) ? LP_A_RIGHT : LP_A_CENTER));
 	var t = fb.IsPlaying ? lpPlayTime() : 0;
 
@@ -1810,7 +1810,7 @@ function lpDrawLyrics(gr, z) {
 		if (row.tH) {
 			var ty = yTop + row.h + Math.round(row.tH * 0.15);
 			try {
-				gr.DrawString(r.trans, row.tFont, lpWithAlpha(transCol, rowAlpha * 0.92), lay.x0 + lay.padL, ty, lay.availW, row.tH + 2, flags);
+				gr.DrawString(r.trans, row.tFont, lpWithAlpha(transCol, rowAlpha), lay.x0 + lay.padL, ty, lay.availW, row.tH + 2, flags);
 			} catch (eTr) {   }
 		}
 	}
@@ -2134,8 +2134,12 @@ var g_imm_mask_key = '';
 var g_imm_render_artist = { key: '', img: null };
 var g_imm_refl = { key: '', img: null };
 var g_imm_refl_mask = { key: '', img: null };
+var g_imm_fill = { key: '', img: null };
 var LP_IMM_PAGE_MS = 5000;
 var LP_IMM_FLIP_MS = 450;
+var LP_IMM_COVER_RADIUS_RATIO = 0.25;
+var LP_IMM_ROUND_SUPER_N = 5;
+var LP_IMM_ROUND_CURVE_STEPS = 64;
 var g_imm_artist = { key: '', path: '', img: null, started: 0, nextTry: 0, fallback: false };
 var g_imm_show = 0;
 var g_imm_flip = { active: false, from: 0, to: 0, start: 0, dur: LP_IMM_FLIP_MS };
@@ -2408,44 +2412,70 @@ function lpImmCoverImage() {
 	g_imm_cover = { key: key, img: img, nextTry: img ? 0 : (now + 1000) };
 	return img;
 }
-function lpImmFillRoundShape(gb, x, y, w, h, rad, color) {
+function lpImmFillContinuousRoundedRect(gb, x, y, w, h, rad, color) {
 	x = Math.round(x); y = Math.round(y);
 	w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h));
-	rad = Math.max(0, Math.min(Math.round(rad), Math.floor(w / 2), Math.floor(h / 2)));
-	if (rad <= 0) { gb.FillSolidRect(x, y, w, h, color); return; }
-	var midW = w - rad * 2, midH = h - rad * 2, d = rad * 2;
-	if (midW > 0) gb.FillSolidRect(x + rad, y, midW, h, color);
-	if (midH > 0) {
-		gb.FillSolidRect(x, y + rad, rad, midH, color);
-		gb.FillSolidRect(x + w - rad, y + rad, rad, midH, color);
-	}
-	var clips = [[x, y], [x + w - rad, y], [x, y + h - rad], [x + w - rad, y + h - rad]];
-	var boxes = [[x, y], [x + w - d, y], [x, y + h - d], [x + w - d, y + h - d]];
-	for (var i = 0; i < 4; ++i) {
-		try {
-			gb.PushClip(clips[i][0], clips[i][1], rad, rad);
-			gb.FillEllipse(boxes[i][0], boxes[i][1], d, d, color);
-			gb.PopClip();
-		} catch (eRR) {
-			try { gb.PopClip(); } catch (eRR2) {   }
+	rad = Math.max(0, Math.min(rad, w / 2, h / 2));
+	if (rad <= 0.001) { gb.FillSolidRect(x, y, w, h, color); return; }
+	var n = LP_IMM_ROUND_SUPER_N, invN = 1 / n, steps = LP_IMM_ROUND_CURVE_STEPS;
+	var pts = [];
+	function addCorner(cx, cy, sx, sy, startPi2, endPi2) {
+		for (var i = 0; i <= steps; ++i) {
+			var t = i / steps;
+			var phi = startPi2 + (endPi2 - startPi2) * t;
+			var c = Math.cos(phi), s = Math.sin(phi);
+			var d = Math.pow(Math.pow(Math.abs(c), n) + Math.pow(Math.abs(s), n), invN);
+			pts.push(x + cx + sx * rad * c / d, y + cy + sy * rad * s / d);
 		}
 	}
+	addCorner(w - rad, rad, 1, -1, Math.PI / 2, 0);
+	addCorner(w - rad, h - rad, 1, 1, 0, Math.PI / 2);
+	addCorner(rad, h - rad, -1, 1, Math.PI / 2, 0);
+	addCorner(rad, rad, -1, -1, 0, Math.PI / 2);
+	try { gb.SetSmoothingMode(2); } catch (eRR0) {   }
+	gb.FillPolygon(color, 1, pts);
+	try { gb.SetSmoothingMode(0); } catch (eRR1) {   }
 }
 function lpImmRoundMask(size, rad) {
-	var key = size + 'x' + rad;
+	size = Math.max(1, Math.round(size));
+	rad = Math.max(0, Math.min(Math.round(rad), Math.floor(size / 2)));
+	var key = 'super5:' + size + 'x' + rad;
 	if (g_imm_mask && g_imm_mask_key === key) return g_imm_mask;
 	var m = null;
 	try {
-		m = gdi.CreateImage(size, size);
+		var ss = 4, sw = size * ss, sh = size * ss;
+		m = gdi.CreateImage(sw, sh);
 		var g = m.GetGraphics();
-		g.FillSolidRect(0, 0, size, size, GetGrey(255));
-		try { g.SetSmoothingMode(2); } catch (eS) {   }
-		lpImmFillRoundShape(g, 0, 0, size, size, rad, GetGrey(0));
+		g.FillSolidRect(0, 0, sw, sh, GetGrey(255));
+		try { g.SetSmoothingMode(0); } catch (eS) {   }
+		lpImmFillContinuousRoundedRect(g, 0, 0, sw, sh, rad * ss, GetGrey(0));
 		m.ReleaseGraphics(g);
+		m = m.Resize(size, size, 7);
 	} catch (eMask) { return null; }
 	g_imm_mask = m;
 	g_imm_mask_key = key;
 	return m;
+}
+function lpImmRoundedFillImage(size, rad, color) {
+	var key = size + 'x' + rad + ':' + color;
+	if (g_imm_fill.key === key && g_imm_fill.img) return g_imm_fill.img;
+	var img = null, g = null;
+	try {
+		var mask = lpImmRoundMask(size, rad);
+		if (mask) {
+			img = gdi.CreateImage(size, size);
+			g = img.GetGraphics();
+			g.FillSolidRect(0, 0, size, size, color);
+			img.ReleaseGraphics(g);
+			g = null;
+			img.ApplyMask(mask);
+		}
+	} catch (eFill) {
+		if (g && img) { try { img.ReleaseGraphics(g); } catch (eFR) {   } }
+		img = null;
+	}
+	g_imm_fill = { key: key, img: img };
+	return img;
 }
 function lpImmReflMask(size, reflH) {
 	var key = size + 'x' + reflH;
@@ -2498,7 +2528,7 @@ function lpDrawImmersedCover(gr, z) {
 	var size = Math.round(z.coverW);
 	if (!(size > 0)) return;
 	var x = Math.round(z.coverX), y = Math.round(z.coverY);
-	var rad = Math.min(lpPx(14), Math.floor(size / 2));
+	var rad = Math.min(Math.floor(size / 2), Math.max(1, Math.round(size * LP_IMM_COVER_RADIUS_RATIO)));
 	var img = lpImmCoverImage();
 	var coverR = img ? lpImmRenderedImage('cover', img, g_imm_cover.key, size, rad) : null;
 	var artistImg = lpImmArtistImage();
@@ -2542,8 +2572,10 @@ function lpDrawImmersedCover(gr, z) {
 		}
 	} else {
 		var bg = lpP.darklayout ? GetGrey(48) : GetGrey(236);
+		var bgImg = lpImmRoundedFillImage(size, rad, bg);
 		try {
-			if (gr.FillRoundRect) gr.FillRoundRect(x, y, size, size, rad, rad, bg);
+			if (bgImg) gr.DrawImage(bgImg, x, y, size, size, 0, 0, size, size);
+			else if (gr.FillRoundRect) gr.FillRoundRect(x, y, size, size, rad, rad, bg);
 			else gr.FillSolidRect(x, y, size, size, bg);
 		} catch (eBg) {   }
 		try {
