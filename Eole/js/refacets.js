@@ -5,6 +5,79 @@ var rfNowPlayingFont = null;
 function rfNowPlayingRefresh() {
 	try { rfNowPlayingFont = (typeof eoleGlyphFont === 'function') ? eoleGlyphFont(15) : gdi.Font("Segoe Fluent Icons", 15, 0); } catch (eRFR) {   }
 }
+var RF_ROUND_SUPER_N = 5;
+var RF_ROUND_CURVE_STEPS = 64;
+function rfRoundRadiusRatio(){
+	var r = Number(properties.roundedRadius);
+	if(isNaN(r)) r = 15;
+	r = Math.max(0, Math.min(50, r));
+	return r / 100;
+}
+function rfRoundRadiusPx(size){
+	return Math.max(1, Math.round(size * rfRoundRadiusRatio()));
+}
+function rfFillContinuousRoundedRect(gb, x, y, w, h, rad, color){
+	x = Math.round(x); y = Math.round(y);
+	w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h));
+	rad = Math.max(0, Math.min(rad, w / 2, h / 2));
+	if(rad <= 0.001){ gb.FillSolidRect(x, y, w, h, color); return; }
+	var n = RF_ROUND_SUPER_N, invN = 1 / n, steps = RF_ROUND_CURVE_STEPS;
+	var pts = [];
+	function addCorner(cx, cy, sx, sy, startPi2, endPi2){
+		for(var i = 0; i <= steps; ++i){
+			var t = i / steps;
+			var phi = startPi2 + (endPi2 - startPi2) * t;
+			var c = Math.cos(phi), s = Math.sin(phi);
+			var d = Math.pow(Math.pow(Math.abs(c), n) + Math.pow(Math.abs(s), n), invN);
+			pts.push(x + cx + sx * rad * c / d, y + cy + sy * rad * s / d);
+		}
+	}
+	addCorner(w - rad, rad, 1, -1, Math.PI / 2, 0);
+	addCorner(w - rad, h - rad, 1, 1, 0, Math.PI / 2);
+	addCorner(rad, h - rad, -1, 1, Math.PI / 2, 0);
+	addCorner(rad, rad, -1, -1, 0, Math.PI / 2);
+	try { gb.SetSmoothingMode(2); } catch(eRR0){   }
+	gb.FillPolygon(color, 1, pts);
+	try { gb.SetSmoothingMode(0); } catch(eRR1){   }
+}
+function rfCreateRoundedRectMask(w, h, radius){
+	w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h));
+	radius = Math.max(0, Math.min(Math.round(radius), Math.floor(Math.min(w, h) / 2)));
+	var ss = 4, sw = w * ss, sh = h * ss;
+	var img = gdi.CreateImage(sw, sh);
+	var g = img.GetGraphics();
+	g.FillSolidRect(0, 0, sw, sh, GetGrey(255));
+	try { g.SetSmoothingMode(0); } catch(eRM0){   }
+	rfFillContinuousRoundedRect(g, 0, 0, sw, sh, radius * ss, GetGrey(0));
+	img.ReleaseGraphics(g);
+	return img.Resize(w, h, 7);
+}
+function rfCreateRoundedRectRingMask(w, h, radius, lineWidth){
+	w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h));
+	radius = Math.max(0, Math.min(Math.round(radius), Math.floor(Math.min(w, h) / 2)));
+	lineWidth = Math.max(1, Math.round(lineWidth || 1));
+	var ss = 4, sw = w * ss, sh = h * ss;
+	var img = gdi.CreateImage(sw, sh);
+	var g = img.GetGraphics();
+	g.FillSolidRect(0, 0, sw, sh, GetGrey(255));
+	try { g.SetSmoothingMode(0); } catch(eRRM0){   }
+	var sr = radius * ss;
+	rfFillContinuousRoundedRect(g, 0, 0, sw, sh, sr, GetGrey(0));
+	var d = lineWidth * ss;
+	var iw = sw - d * 2, ih = sh - d * 2;
+	if(iw > 0 && ih > 0){
+		var ir = Math.max(0, sr - d);
+		rfFillContinuousRoundedRect(g, d, d, iw, ih, ir, GetGrey(255));
+	}
+	img.ReleaseGraphics(g);
+	return img.Resize(w, h, 7);
+}
+function rfCoverShape(){
+	if(properties.displayMode == 3 && properties.displayModeGridNoText) return 0;
+	if(properties.circleMode && (properties.displayMode == 1 || properties.displayMode == 2)) return 1;
+	if(!properties.circleMode && properties.roundedMode && (properties.displayMode == 1 || properties.displayMode == 2 || properties.displayMode == 3)) return 2;
+	return 0;
+}
 var images = {
     glass_reflect: null,
     noart: null,
@@ -39,6 +112,10 @@ var properties = {
     circleDisplay1: window.GetProperty("属性·圆形模式(标签1)", false),
     circleDisplay2: window.GetProperty("属性·圆形模式(标签2)", false),
     circleDisplay3: window.GetProperty("属性·圆形模式(标签3)", false),
+    roundedDisplay1: window.GetProperty("属性·圆角模式(标签1)", false),
+    roundedDisplay2: window.GetProperty("属性·圆角模式(标签2)", false),
+    roundedDisplay3: window.GetProperty("属性·圆角模式(标签3)", false),
+    roundedRadius: window.GetProperty("封面·圆角半径", 15),
     displayMode: window.GetProperty("属性·显示模式", 0),
     displayModeGridNoText: window.GetProperty("属性·显示模式(网格无文字)", false),
     drawItemsCounter: window.GetProperty("属性·分组内显示条目数量", false),
@@ -1423,6 +1500,7 @@ oGroup = function(index, start, handle, groupkey, sortkey) {
     this.metadb = handle;
     this.groupkey = groupkey;
     this.cover_img_mask = null;
+    this.cover_img_mask_key = '';
 	this.sortkey = sortkey.toLowerCase();
 	this.sortkeyNoPrefix = "";
     if(handle) {
@@ -1481,7 +1559,11 @@ oBrowser = function(name) {
 	this.playingIdx = -1;
 	this.selectionIdx = -1;
 	this.coverMask = false;
+	this.roundMaskCache = {};
+	this.roundRingCache = null;
+	this.roundRingCacheKey = '';
 	this.cover_img_all_finished = false;
+	this.cover_img_all_mask_key = '';
 	this.group_unrequested_loading = false;
 	this.FirstInitialisationDone = false;
 	this.clearSelectedItemsOnNextClick = false;
@@ -2241,6 +2323,56 @@ oBrowser = function(name) {
 		Mimg.ReleaseGraphics(gb);
 		this.coverMask = Mimg;
 	}
+	this.getRoundedMask = function(w, h, radiusPx){
+		var key = w + 'x' + h + ':' + radiusPx;
+		if(!this.roundMaskCache) this.roundMaskCache = {};
+		if(!this.roundMaskCache[key]) this.roundMaskCache[key] = rfCreateRoundedRectMask(w, h, radiusPx);
+		return this.roundMaskCache[key];
+	}
+	this.getRoundedRing = function(w, h, radiusPx, color){
+		var key = w + 'x' + h + ':' + radiusPx + ':' + color;
+		if(this.roundRingCache && this.roundRingCacheKey === key) return this.roundRingCache;
+		var mask = rfCreateRoundedRectRingMask(w, h, radiusPx, 1);
+		var img = gdi.CreateImage(w, h);
+		var g = img.GetGraphics();
+		g.FillSolidRect(0, 0, w, h, color);
+		img.ReleaseGraphics(g);
+		img.ApplyMask(mask);
+		this.roundRingCache = img;
+		this.roundRingCacheKey = key;
+		return img;
+	}
+	this.GetCoverMaskedImage = function(group, img, shape){
+		if(!img || !shape) return img;
+		var w = img.Width, h = img.Height;
+		var radiusPx = (shape === 2) ? rfRoundRadiusPx(Math.min(w, h)) : 0;
+		var key = shape + ':' + radiusPx + ':' + w + 'x' + h;
+		if(!group.cover_img_mask || group.cover_img_mask_key !== key){
+			var mask;
+			if(shape === 1){
+				if(!this.coverMask) this.DefineCircleMask(w);
+				mask = this.coverMask.Resize(w, h, 7);
+			} else {
+				mask = this.getRoundedMask(w, h, radiusPx);
+			}
+			group.cover_img_mask = img.Clone(0, 0, w, h);
+			group.cover_img_mask.ApplyMask(mask);
+			group.cover_img_mask_key = key;
+		}
+		return group.cover_img_mask;
+	}
+	this.DrawCoverBorder = function(gr, x, y, w, h, shape){
+		var iw = Math.max(1, Math.round(w)), ih = Math.max(1, Math.round(h));
+		if(w <= 0 || h <= 0) return;
+		var color = colors.normal_txt & 0x25ffffff;
+		if(shape === 2){
+			var radiusPx = rfRoundRadiusPx(Math.min(iw, ih));
+			var ring = this.getRoundedRing(iw, ih, radiusPx, color);
+			gr.DrawImage(ring, x, y, w, h, 0, 0, iw, ih);
+		} else if(shape !== 1){
+			gr.DrawRect(x, y, w - 1, h - 1, 1.0, color);
+		}
+	}
 	this.onFontChanged = function(){
 		this.firstRowHeight = false;
 		this.secondRowHeight = false;
@@ -2274,6 +2406,7 @@ oBrowser = function(name) {
 		else var padding_covers = 0
 		var im_w = coverWidth;
 		var im_h = coverWidth;
+		var coverShape = rfCoverShape();
 
         scroll_ = snapScrollToRow(scroll_, this.rowHeight);
 
@@ -2458,17 +2591,7 @@ oBrowser = function(name) {
 								}
 								if(this.groups[i].cover_img) {
 
-									if(!this.groups[i].cover_img_mask && properties.circleMode && (properties.displayMode == 1 || properties.displayMode == 2)){
-										if(!this.coverMask) this.DefineCircleMask(this.groups[i].cover_img.Width);
-										width = this.groups[i].cover_img.Width;
-										height = this.groups[i].cover_img.Height;
-										coverMask = this.coverMask.Resize(width, height, 7);
-										this.groups[i].cover_img_mask = this.groups[i].cover_img.Clone(0, 0, width, height);
-										this.groups[i].cover_img_mask.ApplyMask(coverMask);
-										image_to_draw = this.groups[i].cover_img_mask;
-									} else if(properties.circleMode && (properties.displayMode == 1 || properties.displayMode == 2)) {
-										image_to_draw = this.groups[i].cover_img_mask;
-									} else image_to_draw = this.groups[i].cover_img;
+									image_to_draw = this.GetCoverMaskedImage(this.groups[i], this.groups[i].cover_img, coverShape);
 									if(cover.keepaspectratio) {
 										var max = image_to_draw.Width > image_to_draw.Height ? image_to_draw.Width: image_to_draw.Height;
 										var rw = image_to_draw.Width / max;
@@ -2483,7 +2606,7 @@ oBrowser = function(name) {
 										all_w = im_w;
 										all_h = im_h;
 										if(this.cover_img_all_finished){
-											if(properties.circleMode && (properties.displayMode == 1 || properties.displayMode == 2)) {
+											if(coverShape) {
 												image_to_draw = this.cover_img_all_mask;
 											} else image_to_draw = this.cover_img_all;
 										}
@@ -2494,7 +2617,7 @@ oBrowser = function(name) {
 											gr.DrawImage(image_to_draw, ax + Math.round((aw - im_w) / 2), coverTop + coverWidth - im_h, im_w, im_h, 0, 0, image_to_draw.Width, image_to_draw.Height);
 										} catch (e) {
 										}
-										if(!properties.circleMode || properties.displayMode != 1) gr.DrawRect(ax + Math.round((aw - im_w) / 2), coverTop + coverWidth - im_h, im_w - 1, im_h - 1, 1.0, colors.normal_txt & 0x25ffffff);
+										this.DrawCoverBorder(gr, ax + Math.round((aw - im_w) / 2), coverTop + coverWidth - im_h, im_w, im_h, coverShape);
 									};
 									if(properties.displayMode == 3) {
 										if(i == this.selectedIndex || i == this.tempSelectedItem || i == this.activeIndex || g_rightClickedIndex == i) {
@@ -2507,7 +2630,7 @@ oBrowser = function(name) {
 								} else {
 									var im_w = coverWidth;
 									var im_h = coverWidth;
-										gr.DrawRect(ax + Math.round((aw - im_w) / 2), coverTop + coverWidth - im_h, im_w - 1, im_h - 1, 1.0, colors.normal_txt & 0x25ffffff);
+									this.DrawCoverBorder(gr, ax + Math.round((aw - im_w) / 2), coverTop + coverWidth - im_h, im_w, im_h, coverShape === 1 ? 0 : coverShape);
 								};
 
 								if(properties.displayMode == 3 && im_h > im_w) {
@@ -2611,17 +2734,7 @@ oBrowser = function(name) {
 									}
 									if(this.groups[i].cover_img) {
 
-										if(!this.groups[i].cover_img_mask && properties.circleMode){
-											if(!this.coverMask) this.DefineCircleMask(this.groups[i].cover_img.Width);
-											width = this.groups[i].cover_img.Width;
-											height = this.groups[i].cover_img.Height;
-											coverMask = this.coverMask.Resize(width, height, 7);
-											this.groups[i].cover_img_mask = this.groups[i].cover_img.Clone(0, 0, width, height);
-											this.groups[i].cover_img_mask.ApplyMask(coverMask);
-											image_to_draw = this.groups[i].cover_img_mask;
-										} else if(properties.circleMode) {
-											image_to_draw = this.groups[i].cover_img_mask;
-										} else image_to_draw = this.groups[i].cover_img;
+										image_to_draw = this.GetCoverMaskedImage(this.groups[i], this.groups[i].cover_img, coverShape);
 
 										if(cover.keepaspectratio) {
 											var max = image_to_draw.Width > image_to_draw.Height ? image_to_draw.Width: image_to_draw.Height;
@@ -2636,32 +2749,33 @@ oBrowser = function(name) {
 
 										var deltaY = Math.floor((ah - im_h)/2);
 										var deltaX = Math.floor((coverWidth - im_w)/2);
+										var coverDrawX = Math.round(this.margin_left/2) + ax + this.coverMarginLeft + deltaX;
 										if(properties.showAllItem && i == 0 && total > 1) {
-											all_x = Math.round(this.margin_left/2) + ax + this.coverMarginLeft+deltaX;
+											all_x = coverDrawX;
 											all_y = coverTop + deltaY;
 											all_w = im_w;
 											all_h = im_h;
 											if(this.cover_img_all_finished){
-												if(properties.circleMode && (properties.displayMode == 1 || properties.displayMode == 2)) {
+												if(coverShape) {
 													image_to_draw = this.cover_img_all_mask;
 												} else image_to_draw = this.cover_img_all;
 											}
-											gr.DrawImage(image_to_draw, Math.round(this.margin_left/2) + ax+this.coverMarginLeft+deltaX, coverTop + deltaY, im_w, im_h, 0, 0, image_to_draw.Width, image_to_draw.Height, 0, 255);
+											gr.DrawImage(image_to_draw, coverDrawX, coverTop + deltaY, im_w, im_h, 0, 0, image_to_draw.Width, image_to_draw.Height, 0, 255);
 										} else {
-											gr.DrawImage(image_to_draw, Math.round(this.margin_left/2) + ax+this.coverMarginLeft+deltaX, coverTop + deltaY, im_w, im_h, 0, 0, image_to_draw.Width, image_to_draw.Height);
-											if(!properties.circleMode) gr.DrawRect(Math.round(this.margin_left/2) + ax+this.coverMarginLeft+deltaX, coverTop + deltaY, im_w - 1, im_h - 1, 1.0, colors.normal_txt & 0x25ffffff);
+											gr.DrawImage(image_to_draw, coverDrawX, coverTop + deltaY, im_w, im_h, 0, 0, image_to_draw.Width, image_to_draw.Height);
+											this.DrawCoverBorder(gr, coverDrawX, coverTop + deltaY, im_w, im_h, coverShape);
 										};
 									} else {
 										var im_w = coverWidth;
 										var im_h = coverWidth;
 										var deltaY = Math.floor((ah - im_h)/2);
 										var deltaX = Math.floor((coverWidth - im_w)/2);
-										if(!properties.circleMode)
-											gr.DrawRect(Math.round(this.margin_left/2) + ax+this.coverMarginLeft+deltaX, coverTop + deltaY, im_w - 1, im_h - 1, 1.0, colors.normal_txt & 0x25ffffff);
-										else {
+										if(coverShape === 1) {
 											gr.SetSmoothingMode(2);
 											gr.DrawEllipse(Math.round(this.margin_left/2) + ax+this.coverMarginLeft+deltaX, coverTop + deltaY, im_w - 1, im_h - 1, 1.0, colors.normal_txt & 0x25ffffff);
 											gr.SetSmoothingMode(0);
+										} else {
+											this.DrawCoverBorder(gr, Math.round(this.margin_left/2) + ax+this.coverMarginLeft+deltaX, coverTop + deltaY, im_w, im_h, coverShape);
 										}
 									};
 								};
@@ -2854,22 +2968,30 @@ oBrowser = function(name) {
 							};
 							All_img.ReleaseGraphics(gb);
 							this.cover_img_all = All_img;
-							if(properties.circleMode && (properties.displayMode == 1 || properties.displayMode == 2)){
-								if(!this.coverMask) this.DefineCircleMask(this.cover_img_all.Width);
-								width = this.cover_img_all.Width;
-								height = this.cover_img_all.Height;
-								coverMask = this.coverMask.Resize(width, height, 7);
-								this.cover_img_all_mask = this.cover_img_all.Clone(0, 0, width, height);
-								this.cover_img_all_mask.ApplyMask(coverMask);
-								image_to_draw = this.cover_img_all_mask;
-							} else image_to_draw = this.cover_img_all;
 
 							if(nb_of_drawn_cover==lim-1) {
 								this.cover_img_all_finished = true;
 								brw.repaint();
 							}
-						} else {
-							if(properties.circleMode && (properties.displayMode == 1 || properties.displayMode == 2)) {
+						}
+						if(this.cover_img_all_finished && this.cover_img_all){
+							var allImgW = this.cover_img_all.Width;
+							var allImgH = this.cover_img_all.Height;
+							if(coverShape){
+								var allRadiusPx = (coverShape === 2) ? rfRoundRadiusPx(Math.min(allImgW, allImgH)) : 0;
+								var allMaskKey = coverShape + ':' + allRadiusPx + ':' + allImgW + 'x' + allImgH;
+								if(!this.cover_img_all_mask || this.cover_img_all_mask_key !== allMaskKey){
+									var allMask;
+									if(coverShape === 1){
+										if(!this.coverMask) this.DefineCircleMask(allImgW);
+										allMask = this.coverMask.Resize(allImgW, allImgH, 7);
+									} else {
+										allMask = this.getRoundedMask(allImgW, allImgH, allRadiusPx);
+									}
+									this.cover_img_all_mask = this.cover_img_all.Clone(0, 0, allImgW, allImgH);
+									this.cover_img_all_mask.ApplyMask(allMask);
+									this.cover_img_all_mask_key = allMaskKey;
+								}
 								image_to_draw = this.cover_img_all_mask;
 							} else image_to_draw = this.cover_img_all;
 						}
@@ -3353,6 +3475,7 @@ oBrowser = function(name) {
 				this.groups[albumIndex].cover_formated = false;
                 this.groups[albumIndex].save_requested = false;
 				this.groups[albumIndex].cover_img_mask = null;
+                this.groups[albumIndex].cover_img_mask_key = '';
                 g_image_cache.reset(this.groups[albumIndex].cachekey);
                 this.groups[albumIndex].cover_img = null;
                 this.groups[albumIndex].cover_type = null;
@@ -3452,6 +3575,9 @@ oBrowser = function(name) {
 			}
 			_menu2.AppendMenuItem(MF_STRING, 904, "圆形封面");
             _menu2.CheckMenuItem(904, properties.circleMode);
+            _menu2.AppendMenuItem(MF_STRING, 905, "圆角封面");
+            _menu2.CheckMenuItem(905, properties.roundedMode);
+            _menu2.AppendMenuItem(properties.roundedMode ? MF_STRING : MF_GRAYED, 906, "圆角半径（当前：" + properties.roundedRadius + "%）...");
             _menu2.AppendMenuItem(MF_STRING, 911, "聚合项目");
             _menu2.CheckMenuItem(911, properties.showAllItem);
             _menu2.AppendMenuItem(MF_STRING, 912, "项目计数（文本显示时）");
@@ -3623,12 +3749,46 @@ oBrowser = function(name) {
                     break;
                 case (idx == 904):
                     properties.circleMode = !properties.circleMode;
+                    if(properties.circleMode){
+                        properties.roundedMode = false;
+                        properties["roundedDisplay" + properties.tagMode] = false;
+                        window.SetProperty("属性·圆角模式(标签" + properties.tagMode + ")", false);
+                    }
 					properties["circleDisplay" + properties.tagMode] = properties.circleMode;
 					window.SetProperty("属性·圆形模式(标签" + properties.tagMode + ")", properties.circleMode);
                     get_metrics();
 					brw.refresh_all_covers();
                     brw.setList();
                     brw.update();
+                    break;
+                case (idx == 905):
+                    properties.roundedMode = !properties.roundedMode;
+                    if(properties.roundedMode){
+                        properties.circleMode = false;
+                        properties["circleDisplay" + properties.tagMode] = false;
+                        window.SetProperty("属性·圆形模式(标签" + properties.tagMode + ")", false);
+                    }
+                    properties["roundedDisplay" + properties.tagMode] = properties.roundedMode;
+                    window.SetProperty("属性·圆角模式(标签" + properties.tagMode + ")", properties.roundedMode);
+                    get_metrics();
+                    brw.refresh_all_covers();
+                    brw.setList();
+                    brw.update();
+                    break;
+                case (idx == 906):
+                    try {
+                        var rfRadiusInput = utils.InputBox(window.ID, "输入圆角半径比例（单位 %，0–50）。\n数值为封面边长的百分比，默认 15。", "圆角半径", properties.roundedRadius, true);
+                        if (!(rfRadiusInput == "" || rfRadiusInput == null || typeof rfRadiusInput == 'undefined')) {
+                            var rfRadiusPct = parseInt(rfRadiusInput, 10);
+                            if (isNaN(rfRadiusPct)) break;
+                            rfRadiusPct = Math.max(0, Math.min(50, rfRadiusPct));
+                            properties.roundedRadius = rfRadiusPct;
+                            window.SetProperty("封面·圆角半径", rfRadiusPct);
+                            brw.refresh_all_covers();
+                            brw.setList();
+                            brw.update();
+                        }
+                    } catch (e) {   }
                     break;
                 case (idx == 910):
                     properties.showHeaderBar = !properties.showHeaderBar;
@@ -3846,10 +4006,18 @@ oBrowser = function(name) {
 			this.groups[i].load_requested = 0;
 			this.groups[i].cover_formated = false;
 			this.groups[i].cover_img_mask = null;
+			this.groups[i].cover_img_mask_key = '';
 			this.groups[i].save_requested = false;
 			this.groups[i].cover_img = null;
 			this.groups[i].cover_type = null;
 		};
+		this.cover_img_all_finished = false;
+		this.cover_img_all_mask = false;
+		this.cover_img_all_mask_key = '';
+		this.cover_img_all = false;
+		this.roundMaskCache = {};
+		this.roundRingCache = null;
+		this.roundRingCacheKey = '';
 		this.repaint();
 	}
 };
@@ -4282,6 +4450,7 @@ function on_drag_over(action, x, y, mask) {
 function get_metrics() {
     properties.displayMode = properties["tagModedisplay" + properties.tagMode];
     properties.circleMode = properties["circleDisplay" + properties.tagMode];
+    properties.roundedMode = properties["roundedDisplay" + properties.tagMode];
     properties.showAllItem = properties["showAllItem" + properties.tagMode];
     properties.drawItemsCounter = properties["drawItemsCounter" + properties.tagMode];
     properties.showHeaderBar = properties["showHeaderBar" + properties.tagMode];
