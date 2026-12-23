@@ -743,6 +743,8 @@ oCover = function() {
 	this.visuY = Visualization_top_m;
 	this.resize_ratio = 0;
 	this.btn_shadow = false;
+	this.btn_shadow_round = false;
+	this.btn_shadow_round_key = "";
 	this.isHoverBtn = false;
 	this.isSetArtwork = function() {
 		return isImage(this.artwork);
@@ -891,6 +893,9 @@ oCover = function() {
 		this.artwork_resized = FormatCover(this.artwork,this.w_resized+2,this.h_resized+2,properties.rawBitmap);
 		this.resized = true;
 		this.mask_applied = false;
+		this.mask_mode = 0;
+		this.btn_shadow = false;
+		this.btn_shadow_round = false;
 		if(this.is_playing && properties.showVisualization) this.setVisualisationY();
 		this.buttons_positioned = false;
 	}
@@ -917,6 +922,8 @@ oCover = function() {
 		this.roundOverlayCacheKey = "";
 		this.roundBorderCache = null;
 		this.roundBorderCacheKey = "";
+		this.btn_shadow_round = false;
+		this.btn_shadow_round_key = "";
 		this.coverMaskInnerCircle = false;
 		this.mask_applied = false;
 		this.mask_mode = 0;
@@ -974,41 +981,55 @@ oCover = function() {
 			this.buttons_positioned = true;
 		}
 
-		if(this.resized) var cover_to_draw = this.artwork_resized;
-		else var cover_to_draw = this.artwork;
-
-		var coverMode = properties.circleMode ? 1 : (properties.roundedMode ? 2 : 0);
-		if(coverMode !== 0){
-			if(!this.mask_applied || this.mask_mode !== coverMode){
-				width = cover_to_draw.Width;
-				height = cover_to_draw.Height;
-				this.artwork_mask = cover_to_draw.Clone(0, 0, width, height);
-				if(coverMode === 1){
-					if(!this.coverMask) this.DefineCircleMask(width,height);
-					var mask_to_apply = this.coverMask;
-					if(width!=mask_to_apply.Width || height!=mask_to_apply.Height) mask_to_apply = mask_to_apply.Resize(width, height, 7);
-					this.artwork_mask.ApplyMask(mask_to_apply);
-				} else {
-					var baseW = this.resized ? this.w_resized : this.w;
-					var baseH = this.resized ? this.h_resized : this.h;
-					var roundRad = trackInfoRoundRadiusPx(Math.min(baseW, baseH));
-					this.DefineRoundMask(width, height, roundRad);
-					this.artwork_mask.ApplyMask(this.coverRoundMask);
-				}
-				cover_to_draw = this.artwork_mask;
-				this.mask_applied = true;
-				this.mask_mode = coverMode;
-			} else cover_to_draw = this.artwork_mask;
-		}
-
 		if(this.resized) {
 			this.drawn_h = this.h_resized;
 			this.drawn_w = this.w_resized;
-			gr.DrawImage(cover_to_draw, this.x, this.y,this.w_resized, this.h_resized, 1, 1, cover_to_draw.Width-2, cover_to_draw.Height-2);
 		} else {
 			this.drawn_h = this.h;
 			this.drawn_w = this.w;
-			gr.DrawImage(cover_to_draw, this.x, this.y, this.w, this.h, 0, 0, cover_to_draw.Width, cover_to_draw.Height);
+		}
+
+		var coverMode = properties.circleMode ? 1 : (properties.roundedMode ? 2 : 0);
+		if(coverMode === 2){
+			if(!this.mask_applied || this.mask_mode !== 2){
+				var srcCover = this.resized ? this.artwork_resized : this.artwork;
+				var roundRad = trackInfoRoundRadiusPx(Math.min(this.drawn_w, this.drawn_h));
+				var disp = gdi.CreateImage(this.drawn_w, this.drawn_h);
+				var dg = disp.GetGraphics();
+				if(this.resized) dg.DrawImage(srcCover, 0, 0, this.drawn_w, this.drawn_h, 1, 1, this.drawn_w, this.drawn_h);
+				else dg.DrawImage(srcCover, 0, 0, this.drawn_w, this.drawn_h, 0, 0, srcCover.Width, srcCover.Height);
+				disp.ReleaseGraphics(dg);
+				this.DefineRoundMask(this.drawn_w, this.drawn_h, roundRad);
+				disp.ApplyMask(this.coverRoundMask);
+				this.artwork_mask = disp;
+				this.mask_applied = true;
+				this.mask_mode = 2;
+			}
+			gr.DrawImage(this.artwork_mask, this.x, this.y, this.drawn_w, this.drawn_h, 0, 0, this.drawn_w, this.drawn_h);
+		} else {
+			var cover_to_draw = this.resized ? this.artwork_resized : this.artwork;
+			if(coverMode === 1){
+				if(!this.mask_applied || this.mask_mode !== 1){
+					width = cover_to_draw.Width;
+					height = cover_to_draw.Height;
+					if(!this.coverMask) this.DefineCircleMask(width,height);
+					var mask_to_apply = this.coverMask;
+					this.artwork_mask = cover_to_draw.Clone(0, 0, width, height);
+					if(width!=mask_to_apply.Width || height!=mask_to_apply.Height) mask_to_apply = mask_to_apply.Resize(width, height, 7);
+					this.artwork_mask.ApplyMask(mask_to_apply);
+					cover_to_draw = this.artwork_mask;
+					this.mask_applied = true;
+					this.mask_mode = 1;
+				} else cover_to_draw = this.artwork_mask;
+			} else if(this.mask_mode !== 0){
+				this.mask_applied = false;
+				this.mask_mode = 0;
+			}
+			if(this.resized) {
+				gr.DrawImage(cover_to_draw, this.x, this.y,this.w_resized, this.h_resized, 1, 1, cover_to_draw.Width-2, cover_to_draw.Height-2);
+			} else {
+				gr.DrawImage(cover_to_draw, this.x, this.y, this.w, this.h, 0, 0, cover_to_draw.Width, cover_to_draw.Height);
+			}
 		}
 		if(this.borders && !properties.coverNoPadding){
 			if(properties.circleMode) gr.DrawEllipse(this.x, this.y, this.drawn_w, this.drawn_h, 1.0, colors.border_covers);
@@ -1032,8 +1053,24 @@ oCover = function() {
 			this.tintDrawed = true;
 		}
 		if(((g_cover.isPlaying() || (Randomsetfocus && fb.IsPlaying)) && !(fb.IsPlaying && !fb.IsPaused && !Randomsetfocus && !properties.showVisualization)) || this.isHover) {
-			if(!this.btn_shadow) this.btn_shadow = this.createBtnShadow(this.drawn_w, this.inner_circle_size, colors.btn_shadow, 50);
-			gr.DrawImage(this.btn_shadow, this.x, this.y, this.drawn_w, this.drawn_w, 0, 0, this.btn_shadow.Width, this.btn_shadow.Height);
+			if(!this.btn_shadow || this.btn_shadow.Width !== this.drawn_w) this.btn_shadow = this.createBtnShadow(this.drawn_w, this.inner_circle_size, colors.btn_shadow, 50);
+			if(properties.roundedMode){
+				var bsRad = trackInfoRoundRadiusPx(Math.min(this.drawn_w, this.drawn_h));
+				var bsKey = this.drawn_w + 'x' + this.drawn_h + ':' + bsRad;
+				if(!this.btn_shadow_round || this.btn_shadow_round_key !== bsKey){
+					var bsMask = this.coverRoundMask || tiCreateRoundedRectMask(this.drawn_w, this.drawn_h, bsRad);
+					var bsImg = gdi.CreateImage(this.drawn_w, this.drawn_h);
+					var bsg = bsImg.GetGraphics();
+					bsg.DrawImage(this.btn_shadow, 0, 0, this.drawn_w, this.drawn_h, 0, 0, this.btn_shadow.Width, this.btn_shadow.Height);
+					bsImg.ReleaseGraphics(bsg);
+					bsImg.ApplyMask(bsMask);
+					this.btn_shadow_round = bsImg;
+					this.btn_shadow_round_key = bsKey;
+				}
+				gr.DrawImage(this.btn_shadow_round, this.x, this.y, this.drawn_w, this.drawn_h, 0, 0, this.drawn_w, this.drawn_h);
+			} else {
+				gr.DrawImage(this.btn_shadow, this.x, this.y, this.drawn_w, this.drawn_w, 0, 0, this.btn_shadow.Width, this.btn_shadow.Height);
+			}
 		}
     };
 	this.createBtnShadow = function (sizeCover, sizeInner, color, radius){
