@@ -1,6 +1,6 @@
 {
-    "version":  "2026.12.23-1456",
-    "generated":  "2026-12-23T06:56:29Z",
+    "version":  "2026.12.23-1559",
+    "generated":  "2026-12-23T07:59:18Z",
     "base":  [
                  "https://raw.githubusercontent.com/zjpjp/foobar2000-Eole-dui/main/",
                  "https://cdn.jsdelivr.net/gh/zjpjp/foobar2000-Eole-dui@main/"
@@ -356,9 +356,9 @@
                   },
                   {
                       "path":  "Eole/js/lyrics_panel.js",
-                      "mtime":  1797920650,
-                      "md5":  "1895d0dddea001161325036c6a6e4361",
-                      "md5lf":  "2a11289f540d8f3228a1351f7389fcf0"
+                      "mtime":  1798012428,
+                      "md5":  "9fcbfbbf0a06d5acebe1e900e88d5108",
+                      "md5lf":  "65e061c86a50a115b09086cbcd1812e1"
                   },
                   {
                       "path":  "Eole/js/milkdrop_panel.js",
@@ -380,9 +380,9 @@
                   },
                   {
                       "path":  "Eole/js/refacets.js",
-                      "mtime":  1798004760,
-                      "md5":  "d3c375dde232b7f2e8ad72f92223801d",
-                      "md5lf":  "10e59e6167ff79f4093415c5dba1e3ce"
+                      "mtime":  1798011916,
+                      "md5":  "06fb93923956a5be70db66f16ac7cdf9",
+                      "md5lf":  "55ff8eb5fb7f723a251664f7485d3b6b"
                   },
                   {
                       "path":  "Eole/js/sidebar_rail.js",
@@ -422,9 +422,9 @@
                   },
                   {
                       "path":  "Eole/js/TrackInfo.js",
-                      "mtime":  1798008866,
-                      "md5":  "1698fa6b17cefe0309dc9d47e9b0be5c",
-                      "md5lf":  "f0cfe45870bb15ea4fce53a0c13cde21"
+                      "mtime":  1798010665,
+                      "md5":  "62221e5f66540403230f44e7349823ed",
+                      "md5lf":  "3d1daff5abe62171771682e4a16fe629"
                   },
                   {
                       "path":  "Lxbox/main.js",
