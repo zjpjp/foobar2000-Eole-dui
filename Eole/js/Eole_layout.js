@@ -554,6 +554,7 @@ function scheduleResizeSettle() {
         var recentRestore = (Date.now() - g_lastRestoreAt) < 900;
         try { arrange('force'); } catch (e1) {   }
         if (!recentRestore) { try { fwApplyCfg(); } catch (e2) {   } }
+        try { wallCancelPending(); } catch (eWc) {   }
         try { wallEnsure(true); } catch (e3) {   }
         try { window.Repaint(recentRestore); } catch (e4) {   }
         if (!recentRestore) { try { wallRepaintGlass(); } catch (e5) {   } }
@@ -728,6 +729,7 @@ var g_restoreUntil = 0;
 var g_lastRestoreAt = 0;
 var wallBuilding = false;
 var wallLastW = 0, wallLastH = 0;
+var wallSeq = 0;
 
 function wallMakeKey(w, h) {
     var src = fw_pickSource();
@@ -756,6 +758,33 @@ function wallKeySame() {
     return wallKey === wallMakeKey(w, h);
 }
 
+function wallBuildPending(w, h, qOverride) {
+    var np = null;
+    try { np = fb.GetNowPlaying(); } catch (e) { np = null; }
+    if (typeof qOverride === 'number' && qOverride > 0) {
+        return fw_buildWallpaper(w, h, np, qOverride);
+    }
+    return fw_buildWallpaper(w, h, np);
+}
+
+function wallCommit(img, key, w, h) {
+    if (!img) return false;
+    // 背景切换统一在这里提交：新图就绪前 wallImg 仍保留旧图，失败时旧图不动。
+    wallImg = img;
+    wallKey = key;
+    wallLastW = w;
+    wallLastH = h;
+    wallFailAt = 0;
+    return true;
+}
+
+function wallCancelPending() {
+    if (wallTimer) { clearTimeout(wallTimer); wallTimer = 0; }
+    if (wallTimer2) { clearTimeout(wallTimer2); wallTimer2 = 0; }
+    wallSeq++;
+    return wallSeq;
+}
+
 function wallEnsure(force, qOverride) {
     if (!fw_sharedOn()) {
         return null;
@@ -777,7 +806,10 @@ function wallEnsure(force, qOverride) {
     }
     wallLastW = w; wallLastH = h;
 
-    if (!force && !low && wallImg && wallKey === (key + "|low")) return wallImg;
+    if (!force && !low && wallImg && wallKey === (key + "|low")) {
+        if (!wallTimer && !wallTimer2) wallQueue(0);
+        return wallImg;
+    }
 
     if (!force && !low && !wallImg) {
         var nowMs = (new Date()).getTime();
@@ -792,18 +824,15 @@ function wallEnsure(force, qOverride) {
     }
 
     wallBuilding = true;
-    var __dbgOld = wallImg;
-    var __wallOld = wallImg;
     try {
-        var np = null;
-        try { np = fb.GetNowPlaying(); } catch (e) { np = null; }
-        var __built = low ? fw_buildWallpaper(w, h, np, qOverride) : fw_buildWallpaper(w, h, np);
-        wallImg = __built || __wallOld;
-        wallKey = __built ? cacheKey : "";
-
-        if (!__built) wallFailAt = (new Date()).getTime();
+        var __built = wallBuildPending(w, h, low ? qOverride : 0);
+        if (__built) {
+            wallCommit(__built, cacheKey, w, h);
+        } else {
+            wallKey = "";
+            wallFailAt = (new Date()).getTime();
+        }
     } catch (e2) {
-        wallImg = __wallOld;
         wallKey = "";
         wallFailAt = (new Date()).getTime();
     } finally {
@@ -812,11 +841,19 @@ function wallEnsure(force, qOverride) {
     return wallImg;
 }
 
+function wallQueueCommit(seq) {
+    if (seq !== undefined && seq !== wallSeq) return;
+    try { wallEnsure(true); } catch (e2) {   }
+    if (seq !== undefined && seq !== wallSeq) return;
+    try { wallRepaintGlass(); } catch (e4) {   }
+    try { window.NotifyOthers("fullscreenWallpaperRepaint", true); } catch (e5) {   }
+}
+
 function wallQueue(ms, soft) {
-    if (wallTimer) { clearTimeout(wallTimer); wallTimer = 0; }
-    if (wallTimer2) { clearTimeout(wallTimer2); wallTimer2 = 0; }
+    var seq = wallCancelPending();
     wallTimer = setTimeout(function () {
         wallTimer = 0;
+        if (seq !== wallSeq) return;
         if (rsLive) { wallQueue(200, soft); return; }
         try { fwApplyCfg(); } catch (eA) {   }
         if (soft) {
@@ -828,15 +865,29 @@ function wallQueue(ms, soft) {
                 return;
             }
         }
-        try { wallEnsure(true, 0.5); } catch (e1) {   }
-        try { window.Repaint(); } catch (e) {   }
-        try { window.NotifyOthers("fullscreenWallpaperRepaint", true); } catch (eN) {   }
+        // 已有壁纸时不发布低清中间帧：构建完成后一次提交，旧图保留到提交前。
+        if (wallImg) {
+            wallQueueCommit(seq);
+            return;
+        }
+        // 首次无图：先提交低清预览避免空白，再升级到最终质量。
+        var w = window.Width, h = window.Height;
+        if (!(w > 0 && h > 0)) return;
+        var key = wallMakeKey(w, h);
+        var preview = null;
+        wallBuilding = true;
+        try { preview = wallBuildPending(w, h, 0.5); } catch (eP0) { preview = null; }
+        finally { wallBuilding = false; }
+        if (preview && seq === wallSeq) {
+            if (wallCommit(preview, key + "|low", w, h)) {
+                try { window.Repaint(); } catch (eP1) {   }
+                try { window.NotifyOthers("fullscreenWallpaperRepaint", true); } catch (eP2) {   }
+            }
+        }
         wallTimer2 = setTimeout(function () {
             wallTimer2 = 0;
-            try { wallEnsure(true); } catch (e2) {   }
-            try { window.Repaint(); } catch (e3) {   }
-            try { wallRepaintGlass(); } catch (e4) {   }
-            try { window.NotifyOthers("fullscreenWallpaperRepaint", true); } catch (e5) {   }
+            if (seq !== wallSeq) return;
+            wallQueueCommit(seq);
         }, 300);
     }, ms == null ? 250 : ms);
 }
