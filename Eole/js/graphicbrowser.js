@@ -1,4 +1,6 @@
-﻿var found=false;
+﻿window.DrawMode = 1;
+try { themeRefreshPlaceholderImages(); } catch (eRPI0) {   }
+var found=false;
 var doubleClick=false;
 var gb_playing_glyph0 = "\uE992";
 var gb_playing_glyph1 = "\uE993";
@@ -636,9 +638,9 @@ oPlaylistManager = function (parentObjName) {
         gr.DrawLine(this.x+20, this.y + this.headerHeight-6, this.x+this.w-25, this.y+this.headerHeight-6, 1.0, colors.pm_item_separator_line);
 
 		if(this.ishoverHeader)
-			gr.GdiDrawText("创建新播放列表", g_font.normal, colors.normal_txt, this.x+20, this.y+17, this.w-20, this.headerHeight, DT_VCENTER | DT_NOPREFIX);
+			gr.DrawText("创建新播放列表", g_font.normal, colors.normal_txt, this.x+20, this.y+17, this.w-20, this.headerHeight, DT_VCENTER | DT_NOPREFIX);
 		else
-			gr.GdiDrawText("发送到...", g_font.plus1, colors.normal_txt, this.x+20, this.y+17, this.w-20, this.headerHeight, DT_VCENTER | DT_NOPREFIX);
+			gr.DrawText("发送到...", g_font.plus1, colors.normal_txt, this.x+20, this.y+17, this.w-20, this.headerHeight, DT_VCENTER | DT_NOPREFIX);
 
          if((g_dragA || g_dragR) && this.ishoverHeader) {
 			gr.FillSolidRect(this.x+1, this.y+6, this.w-2, eoleFontPx(g_fsize)*3, colors.pm_hover_row_bg);
@@ -787,13 +789,13 @@ oPlaylistItem = function (id, name, parentObjName) {
             }
 
 			if(fb.IsPlaying && plman.PlayingPlaylist==this.id) {
-				gr.GdiDrawText(image_playing_playlist, gb_playing_glyph_font, colors.normal_txt,
+				gr.DrawText(image_playing_playlist, gb_playing_glyph_font, colors.normal_txt,
 					this.x+13, this.y, 24, this.h,
 					DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
-				gr.GdiDrawText(this.name, g_font.normal, colors.normal_txt, this.x+38, this.y, this.w-88, this.h, DT_VCENTER | DT_CALCRECT | DT_NOPREFIX | DT_END_ELLIPSIS);
-			} else gr.GdiDrawText(this.name, g_font.normal, colors.normal_txt, this.x+20, this.y, this.w-70, this.h, DT_VCENTER | DT_CALCRECT | DT_NOPREFIX | DT_END_ELLIPSIS);
+				gr.DrawText(this.name, g_font.normal, colors.normal_txt, this.x+38, this.y, this.w-88, this.h, DT_VCENTER | DT_CALCRECT | DT_NOPREFIX | DT_END_ELLIPSIS);
+			} else gr.DrawText(this.name, g_font.normal, colors.normal_txt, this.x+20, this.y, this.w-70, this.h, DT_VCENTER | DT_CALCRECT | DT_NOPREFIX | DT_END_ELLIPSIS);
 
-			gr.GdiDrawText(plman.PlaylistItemCount(this.id), g_font.min2, colors.faded_txt, this.x+20, this.y, this.w-45, this.h, DT_RIGHT| DT_VCENTER | DT_CALCRECT | DT_NOPREFIX | DT_END_ELLIPSIS);
+			gr.DrawText(plman.PlaylistItemCount(this.id), g_font.min2, colors.faded_txt, this.x+20, this.y, this.w-45, this.h, DT_RIGHT| DT_VCENTER | DT_CALCRECT | DT_NOPREFIX | DT_END_ELLIPSIS);
         }
     }
 
@@ -993,29 +995,29 @@ oRow = function(metadb,itemIndex) {
 		this.tracknumber_w === 0 && (this.tracknumber_w = gr.CalcTextWidth(this.discnumber + this.tracknumber, g_font.plus1) + 22);
 
 		if (isPlaying) {
-			gr.GdiDrawText(elapsed_seconds % 2 === 0 ? image0 : image1,
+			gr.DrawText(elapsed_seconds % 2 === 0 ? image0 : image1,
 				gb_playing_glyph_font, g_showlist.colorSchemeText,
 				this.x+12, text_y + Math.ceil((text_height-16)/2), 24, 16,
 				DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 		} else {
-			gr.GdiDrawText(this.discnumber + this.tracknumber, g_font.plus1, g_showlist.colorSchemeTextFaded, this.x - 2, text_y, this.tracknumber_w, text_height, DT_RIGHT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+			gr.DrawText(this.discnumber + this.tracknumber, g_font.plus1, g_showlist.colorSchemeTextFaded, this.x - 2, text_y, this.tracknumber_w, text_height, DT_RIGHT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 		}
 
 		var tx = this.x + this.tracknumber_w + 10;
 		var tw = this.w - this.tracknumber_w - length_w - (this.rating_length==0?0:this.rating_length+10)
 		var tw2 = this.w - this.tracknumber_w - length_w;
-        gr.GdiDrawText(this.title, g_font.plus1, g_showlist.colorSchemeText, tx, text_y, tw, text_height, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+        gr.DrawText(this.title, g_font.plus1, g_showlist.colorSchemeText, tx, text_y, tw, text_height, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 
 		this.title_length === 0 && (this.title_length = gr.CalcTextWidth(this.title, g_font.plus1));
 
 		if (this.artist_text !== "" && !properties.show2lines) {
-			gr.GdiDrawText(` - ${this.artist_text}`, g_font.plus1, g_showlist.colorSchemeTextFaded, tx + this.title_length, text_y, tw - this.title_length, text_height, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+			gr.DrawText(` - ${this.artist_text}`, g_font.plus1, g_showlist.colorSchemeTextFaded, tx + this.title_length, text_y, tw - this.title_length, text_height, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 			this.artist_length === 0 && (this.artist_length = gr.CalcTextWidth(` - ${this.artist_text}`, g_font.plus1));
 		}
 		if((properties.showPlaycount || properties.showCodec || properties.showBitrate) && !properties.show2lines){
 			this.playcount_text = "  ("+this.playcount+")";
 			if(this.playcount_length==0) this.playcount_length = gr.CalcTextWidth(this.playcount_text, g_font.min1);
-			gr.GdiDrawText(this.playcount_text, g_font.min1, g_showlist.colorSchemeTextFaded, tx + this.title_length + this.artist_length, text_y, tw - this.title_length - this.artist_length, text_height, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+			gr.DrawText(this.playcount_text, g_font.min1, g_showlist.colorSchemeTextFaded, tx + this.title_length + this.artist_length, text_y, tw - this.title_length - this.artist_length, text_height, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 		} else {
 			this.playcount_length = 0;
 			this.playcount_text = '';
@@ -1023,7 +1025,7 @@ oRow = function(metadb,itemIndex) {
 		if(properties.show2lines) {
 			if(this.secondLine=="") this.secondLine = this.artist_text+(this.artist_text!=""?" - ":"")+this.playcount;
 			if(this.secondLine_length==0) this.secondLine_length = gr.CalcTextWidth(this.secondLine, g_font.plus1);
-			gr.GdiDrawText(this.secondLine, g_font.plus1, g_showlist.colorSchemeTextFaded, tx, text_y+text_height-6, tw2, text_height, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);			
+			gr.DrawText(this.secondLine, g_font.plus1, g_showlist.colorSchemeTextFaded, tx, text_y+text_height-6, tw2, text_height, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);			
 		}
 		if(properties.showToolTip && ((this.title_length + this.artist_length + this.playcount_length) > tw || this.secondLine_length>tw2)) {
 			this.showToolTip = true;
@@ -1037,7 +1039,7 @@ oRow = function(metadb,itemIndex) {
 
 		} else this.showToolTip = false;
 
-        gr.GdiDrawText(duration, g_font.plus1, g_showlist.colorSchemeText, this.x + this.w - length_w, text_y, length_w, text_height, DT_RIGHT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+        gr.DrawText(duration, g_font.plus1, g_showlist.colorSchemeText, this.x + this.w - length_w, text_y, length_w, text_height, DT_RIGHT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 
         if(isPlaying && properties.AlbumArtProgressbar && properties.drawProgressBar && (cNowPlaying.flashescounter<5 || !cNowPlaying.flashEnable)) {
 				if(!g_showlist.pbOverlay) {
@@ -1061,7 +1063,7 @@ oRow = function(metadb,itemIndex) {
 						pt.DrawImage(_pbWall3, 10, 0, this.w, this.h, 0, 0, _pbWall3.Width, this.h);
 					}
 					pt.FillSolidRect (10, 0, this.w, this.h, pbOverlayCol);
-					pt.GdiDrawText(elapsed_seconds%2==0 ? gb_playing_glyph0 : gb_playing_glyph1,
+					pt.DrawText(elapsed_seconds%2==0 ? gb_playing_glyph0 : gb_playing_glyph1,
 						gb_playing_glyph_font, colors.albumartprogressbar_txt,
 						12, text_y-this.y+Math.round((text_height-16)/2), 24, 16,
 						DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
@@ -1072,15 +1074,15 @@ oRow = function(metadb,itemIndex) {
 
 				if(this.rating_x>0) var title_w = Math.min(current_size-this.tracknumber_w+2,(this.rating_x - this.x - this.tracknumber_w - 20));
 				else var title_w = Math.min(current_size-this.tracknumber_w+2,this.w-this.tracknumber_w+12-length_w);
-				gr.GdiDrawText(this.title, g_font.plus1, colors.albumartprogressbar_txt, tx, text_y, title_w, text_height, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX);
+				gr.DrawText(this.title, g_font.plus1, colors.albumartprogressbar_txt, tx, text_y, title_w, text_height, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX);
 				if(this.artist_text!="" && !properties.show2lines){
-					gr.GdiDrawText(" - "+this.artist_text, g_font.plus1, colors.albumartprogressbar_txt, tx + this.title_length, text_y, title_w - this.title_length, text_height, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX);
+					gr.DrawText(" - "+this.artist_text, g_font.plus1, colors.albumartprogressbar_txt, tx + this.title_length, text_y, title_w - this.title_length, text_height, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX);
 				}
 				if(properties.show2lines) {
-					gr.GdiDrawText(this.artist_text+(this.artist_text!=""?" - ":"")+this.playcount, g_font.plus1, colors.albumartprogressbar_txt, tx, text_y+text_height-6, title_w, text_height, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX);
+					gr.DrawText(this.artist_text+(this.artist_text!=""?" - ":"")+this.playcount, g_font.plus1, colors.albumartprogressbar_txt, tx, text_y+text_height-6, title_w, text_height, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX);
 				}				
 				if((properties.showPlaycount || properties.showCodec || properties.showBitrate) && ((tx + this.title_length+ this.artist_length+this.playcount_length+5)<this.rating_x) || (this.rating_x<=0 && (this.tracknumber_w -12 + this.title_length+ this.artist_length+this.playcount_length<this.w - length_w))){
-					gr.GdiDrawText(this.playcount_text, g_font.min1, colors.albumartprogressbar_txt, tx + this.title_length + this.artist_length, text_y, current_size-this.tracknumber_w+2 - this.title_length- this.artist_length, text_height, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX);
+					gr.DrawText(this.playcount_text, g_font.min1, colors.albumartprogressbar_txt, tx + this.title_length + this.artist_length, text_y, current_size-this.tracknumber_w+2 - this.title_length- this.artist_length, text_height, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX);
 				}
         }
 		if(properties.showRating && this.rating_length>0 && ((properties.showRatingSelected && this.isSelected) || (properties.showRatingRated && this.rating>0) || (!properties.showRatingSelected && !properties.showRatingRated))) {
@@ -1521,23 +1523,24 @@ oShowList = function(parentPanelName) {
     }
     this.setPlayButton = function () {
 		if(!this.play_bt) {
-			this.play_img = gdi.CreateImage(70, 70);
-			gb = this.play_img.GetGraphics();
-				var xpos = 26;
-				var ypos = 23;
-				var width = 20;
-				var height = 23;
-				gb.SetSmoothingMode(2);
-				gb.FillPolygon(colors.play_bt, 0, Array(xpos, ypos, xpos+width, ypos+height/2, xpos, ypos+height));
-				gb.SetSmoothingMode(0);
-			this.play_img.ReleaseGraphics(gb);
-			if(typeof(this.play_bt) == "undefined") {
-				this.play_bt = new button(this.play_img, this.play_img, this.play_img,"showlist_play","播放专辑");
-			} else {
-				this.play_bt.img[0] = this.closeTracklist_off;
-				this.play_bt.img[1] = this.closeTracklist_ov;
-				this.play_bt.img[2] = this.closeTracklist_ov;
-			}		
+			this.play_bt = {
+				w: 70,
+				h: 70,
+				state: ButtonStates.normal,
+				changeState: function (state) {
+					var old = this.state;
+					this.state = state;
+					return old;
+				},
+				draw: function (gr, x, y) {
+					if(this.state == ButtonStates.hide) return false;
+					var bf = buttonGlyphFont(eoleGlyphPx(26));
+					if(!bf) return false;
+					eoleDrawTextCompat(gr, String.fromCharCode(0xE768), bf, colors.normal_txt, x, y, this.w, this.h,
+						0x00000001 | 0x00000004 | 0x00000020 | 0x00000800);
+					return true;
+				}
+			};
 		}
 	}
     this.setCloseButton = function (save_btns) {
@@ -2347,10 +2350,10 @@ oShowList = function(parentPanelName) {
 						var genre_font = g_font.normal;
 					}
 
-						gr.GdiDrawText(this.firstRow, first_row_font, first_row_color, tx+4, ty, this.w - this.MarginRight - 40 - this.timeTextLength, item_height, DT_LEFT | DT_BOTTOM | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
-						gr.GdiDrawText(this.secondRow, second_row_font, second_row_color, tx+4, ty + 8+eoleFontPx(g_fsize), this.w - this.MarginRight - 25 - this.genreTextLength, item_height, DT_LEFT | DT_BOTTOM | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
-							gr.GdiDrawText(this.length+',  '+this.total_tracks, g_font.normal, this.colorSchemeTextFaded, (brw.groups_draw.length>1) ? tx-32 : tx-13, ty-2, this.text_w, item_height, DT_RIGHT | DT_BOTTOM | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
-							gr.GdiDrawText(genreText, genre_font, genre_color, tx-13, ty + item_height +1, this.text_w, item_height, DT_RIGHT | DT_BOTTOM | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+						gr.DrawText(this.firstRow, first_row_font, first_row_color, tx+4, ty, this.w - this.MarginRight - 40 - this.timeTextLength, item_height, DT_LEFT | DT_BOTTOM | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+						gr.DrawText(this.secondRow, second_row_font, second_row_color, tx+4, ty + 8+eoleFontPx(g_fsize), this.w - this.MarginRight - 25 - this.genreTextLength, item_height, DT_LEFT | DT_BOTTOM | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+							gr.DrawText(this.length+',  '+this.total_tracks, g_font.normal, this.colorSchemeTextFaded, (brw.groups_draw.length>1) ? tx-32 : tx-13, ty-2, this.text_w, item_height, DT_RIGHT | DT_BOTTOM | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+							gr.DrawText(genreText, genre_font, genre_color, tx-13, ty + item_height +1, this.text_w, item_height, DT_RIGHT | DT_BOTTOM | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 							if(slh > this.paddingBot*2 && brw.groups_draw.length>1) {
 								this.close_bt.draw(gr, this.x+this.w-this.MarginRight-4-rightfix, ty +17-this.close_bt.img[0].Height, 255);
 							}						
@@ -2672,12 +2675,12 @@ oHeaderBar = function(name) {
 				this.mainTxtLength = gr.CalcTextWidth(this.mainTxt,g_font.plus2);
 			}
 			this.showToolTip = (this.mainTxtLength > this.mainTxtSpace);
-			gr.GdiDrawText(this.mainTxt, g_font.plus2, colors.normal_txt, this.mainTxtX, 1, this.mainTxtSpace, this.h-2, DT_VCENTER | DT_END_ELLIPSIS | DT_CALCRECT | DT_NOPREFIX);
+			gr.DrawText(this.mainTxt, g_font.plus2, colors.normal_txt, this.mainTxtX, 1, this.mainTxtSpace, this.h-2, DT_VCENTER | DT_END_ELLIPSIS | DT_CALCRECT | DT_NOPREFIX);
 		}
 		if(covers_loading_progress<101 && properties.show_covers_progress)
-			gr.GdiDrawText("封面加载进度："+covers_loading_progress+"%", g_font.min1, colors.faded_txt, this.mainTxtX, 0, ww+eoleGlyphPx(60)-this.resize_bt_w-this.rightpadding-this.MarginRight-this.mainTxtX-gridmode_width, this.h, DT_VCENTER | DT_RIGHT | DT_CALCRECT | DT_NOPREFIX | DT_END_ELLIPSIS);
+			gr.DrawText("封面加载进度："+covers_loading_progress+"%", g_font.min1, colors.faded_txt, this.mainTxtX, 0, ww+eoleGlyphPx(60)-this.resize_bt_w-this.rightpadding-this.MarginRight-this.mainTxtX-gridmode_width, this.h, DT_VCENTER | DT_RIGHT | DT_CALCRECT | DT_NOPREFIX | DT_END_ELLIPSIS);
 		else
-			gr.GdiDrawText(this.timeTxt+this.itemsTxt, g_font.min1, colors.faded_txt, this.mainTxtX, 0, ww+eoleGlyphPx(60)-this.resize_bt_w-this.rightpadding-this.MarginRight-this.mainTxtX-gridmode_width, this.h, DT_VCENTER | DT_RIGHT | DT_END_ELLIPSIS | DT_CALCRECT | DT_NOPREFIX);
+			gr.DrawText(this.timeTxt+this.itemsTxt, g_font.min1, colors.faded_txt, this.mainTxtX, 0, ww+eoleGlyphPx(60)-this.resize_bt_w-this.rightpadding-this.MarginRight-this.mainTxtX-gridmode_width, this.h, DT_VCENTER | DT_RIGHT | DT_END_ELLIPSIS | DT_CALCRECT | DT_NOPREFIX);
 	}
 	this.isHover_Settings = function(x,y){
 		if(x>this.MarginLeft-7 && x<this.MarginLeft+23 && y>this.padding_top && y<this.padding_top+23) return true;
@@ -4750,7 +4753,7 @@ oBrowser = function(name) {
 							if (cglyph && cglyph.glyph) {
 								var cs = eoleGlyphPx(22);
 								var cf = buttonGlyphFont(eoleGlyphPx(cglyph.size || 20));
-								if (cf) gr.GdiDrawText(String.fromCharCode(cglyph.glyph), cf, 0xFFFFFF,
+								if (cf) gr.DrawText(String.fromCharCode(cglyph.glyph), cf, colors.normal_txt,
 									Math.round(ax + awhalf - cs / 2), Math.round(coverTop + awhalf - cs / 2), cs, cs,
 									0x00000001 | 0x00000004 | 0x00000020 | 0x00000800);
 							} else if (i == g_showlist.idx) {
@@ -4782,10 +4785,10 @@ oBrowser = function(name) {
 							this.groups[loop_id].showToolTip = ( (this.groups[loop_id].firstRowLength > this.coverRealWith) || (this.groups[loop_id].secondRowLength > this.coverRealWith) )
 
 						if(this.groups[loop_id].text_y >= coverClipTop)
-							gr.GdiDrawText(this.groups[loop_id].firstRow, g_font.plus2, colors.normal_txt, ax, this.groups[loop_id].text_y, this.coverRealWith, 50+eoleFontPx(g_fsize), ((properties.centerText | properties.circleMode)?DT_CENTER:DT_LEFT) | DT_TOP | DT_END_ELLIPSIS | DT_NOPREFIX);
+							gr.DrawText(this.groups[loop_id].firstRow, g_font.plus2, colors.normal_txt, ax, this.groups[loop_id].text_y, this.coverRealWith, 50+eoleFontPx(g_fsize), ((properties.centerText | properties.circleMode)?DT_CENTER:DT_LEFT) | DT_TOP | DT_END_ELLIPSIS | DT_NOPREFIX);
 
 						if(this.groups[loop_id].text_y + this.firstRowHeight + space_between_lines >= coverClipTop)
-							gr.GdiDrawText(this.groups[loop_id].secondRow, g_font.plus1, colors.faded_txt, ax, this.groups[loop_id].text_y + this.firstRowHeight + space_between_lines, this.coverRealWith, 50+eoleFontPx(g_fsize), ((properties.centerText | properties.circleMode)?DT_CENTER:DT_LEFT) | DT_TOP | DT_END_ELLIPSIS | DT_NOPREFIX);
+							gr.DrawText(this.groups[loop_id].secondRow, g_font.plus1, colors.faded_txt, ax, this.groups[loop_id].text_y + this.firstRowHeight + space_between_lines, this.coverRealWith, 50+eoleFontPx(g_fsize), ((properties.centerText | properties.circleMode)?DT_CENTER:DT_LEFT) | DT_TOP | DT_END_ELLIPSIS | DT_NOPREFIX);
 
 							if(typeof this.groups[loop_id].firstRowLength == 'undefined') this.groups[loop_id].firstRowLength = gr.CalcTextWidth(this.groups[loop_id].firstRow,g_font.plus2);
 							if(typeof this.groups[loop_id].secondRowLength == 'undefined') this.groups[loop_id].secondRowLength = gr.CalcTextWidth(this.groups[loop_id].secondRow,g_font.normal);
@@ -4824,24 +4827,24 @@ oBrowser = function(name) {
                 var px = 0;
                 var py = this.y + Math.floor(this.h / 2);
 				if(this.firstInitialisation) {
-					gr.GdiDrawText("加载中...",  g_font.plus10, colors.normal_txt, px, py - 80, this.w, 35, DT_CENTER | DT_TOP | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+					gr.DrawText("加载中...",  g_font.plus10, colors.normal_txt, px, py - 80, this.w, 35, DT_CENTER | DT_TOP | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 					gr.FillSolidRect(Math.round(this.w/2) -125, py-46, 250, 1, colors.border);
-					gr.GdiDrawText("媒体库浏览器", g_font.plus2, colors.faded_txt, px, py - 38, this.w, 20, DT_CENTER | DT_TOP | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+					gr.DrawText("媒体库浏览器", g_font.plus2, colors.faded_txt, px, py - 38, this.w, 20, DT_CENTER | DT_TOP | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 				}
 				else {
 					var playlistname=plman.GetPlaylistName(this.SourcePlaylistIdx);
 					if(LibraryItems_counter<1){
-						gr.GdiDrawText("未找到音乐。",  g_font.plus10, colors.normal_txt, px, py - 80, this.w, 35, DT_CENTER | DT_TOP | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+						gr.DrawText("未找到音乐。",  g_font.plus10, colors.normal_txt, px, py - 80, this.w, 35, DT_CENTER | DT_TOP | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 						gr.FillSolidRect(Math.round(this.w/2) -125, py-46, 250, 1, colors.border);
-						gr.GdiDrawText("单击此处配置媒体库。", g_font.plus2, colors.faded_txt, px, py - 38, this.w, 20, DT_CENTER | DT_TOP | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+						gr.DrawText("单击此处配置媒体库。", g_font.plus2, colors.faded_txt, px, py - 38, this.w, 20, DT_CENTER | DT_TOP | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 					} else if(playlistname==globalProperties.selection_playlist || playlistname==globalProperties.playing_playlist) {
 						gr.FillSolidRect(Math.round(this.w/2) -150, py-46, 300, 1, colors.border);
-						gr.GdiDrawText(playlistname+" :",  g_font.plus10, colors.normal_txt, px, py - 80, this.w, 35, DT_CENTER | DT_TOP | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
-						gr.GdiDrawText("无可显示内容。", g_font.plus2, colors.faded_txt, px, py - 38, this.w, 20, DT_CENTER | DT_TOP | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+						gr.DrawText(playlistname+" :",  g_font.plus10, colors.normal_txt, px, py - 80, this.w, 35, DT_CENTER | DT_TOP | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+						gr.DrawText("无可显示内容。", g_font.plus2, colors.faded_txt, px, py - 38, this.w, 20, DT_CENTER | DT_TOP | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 					} else {
-						gr.GdiDrawText(playlistname+" :", g_font.plus10, colors.normal_txt, px, py - 80, this.w, 35, DT_CENTER | DT_TOP | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+						gr.DrawText(playlistname+" :", g_font.plus10, colors.normal_txt, px, py - 80, this.w, 35, DT_CENTER | DT_TOP | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 						gr.FillSolidRect(Math.round(this.w/2) -125, py-46, 250, 1, colors.border);
-						gr.GdiDrawText("此播放列表为空。", g_font.plus2, colors.faded_txt, px, py - 38, this.w, 20, DT_CENTER | DT_TOP | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+						gr.DrawText("此播放列表为空。", g_font.plus2, colors.faded_txt, px, py - 38, this.w, 20, DT_CENTER | DT_TOP | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 					}
 				}
             }
@@ -7662,6 +7665,7 @@ function on_focus(is_focused) {
 }
 
 function on_init() {
+    try { themeRefreshPlaceholderImages(); } catch (eRPI1) {   }
     get_font();
 	get_colors(); 
 	themeRebuildImages();

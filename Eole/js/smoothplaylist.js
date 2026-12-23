@@ -1,4 +1,6 @@
-﻿var spNowPlayingGlyph0 = "\uE993";
+﻿window.DrawMode = 1;
+try { if (typeof themeRefreshPlaceholderImages === 'function') themeRefreshPlaceholderImages(); } catch (eDM) {   }
+var spNowPlayingGlyph0 = "\uE993";
 var spNowPlayingGlyph1 = "\uE995";
 var spNowPlayingFont = null;
 function spNpNumDigits(gr, ax, numText, fieldX, extra) {
@@ -1020,23 +1022,23 @@ oPlaylistManager = function(name) {
                 if(cPlaylistManager.showTotalItems) {
                     t = plman.PlaylistItemCount(this.playlists[i].idx);
                     tw = gr.CalcTextWidth(t+"  ", g_font.min1);
-                    gr.GdiDrawText(t, g_font.min1, blendColors(txt_color, bg_color, 0.2), cx + bg_margin_left + txt_margin, cy, cw - bg_margin_left*2 - txt_margin*2 - this.scr_w, ch, DT_RIGHT | DT_CALCRECT | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
+                    gr.DrawText(t, g_font.min1, blendColors(txt_color, bg_color, 0.2), cx + bg_margin_left + txt_margin, cy, cw - bg_margin_left*2 - txt_margin*2 - this.scr_w, ch, DT_RIGHT | DT_CALCRECT | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
                 } else {
                     tw = 0;
                 };
 
 				if(fb.IsPlaying && this.playlists[i].idx == plman.PlayingPlaylist){
 					var pp = images.playing_playlist;
-					gr.GdiDrawText(pp.glyph, pp.font, txt_color,
+					gr.DrawText(pp.glyph, pp.font, txt_color,
 						cx + bg_margin_left + txt_margin - 9, cy + 6, pp.Width, pp.Height,
 						DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 					playlistname_padding_left = pp.Width - 6;
 				} else playlistname_padding_left = 0;
 
                 if((this.activeIndex == i + 1 && cPlaylistManager.blink_counter < 0) || (cPlaylistManager.blink_id == i + 1 && cPlaylistManager.blink_row != 0)) {
-                    gr.GdiDrawText("+ " + this.playlists[i].name , g_font.boldplus1, txt_color, cx + playlistname_padding_left + bg_margin_left + txt_margin, cy-1, cw - bg_margin_left*2 - txt_margin*2 - tw - this.scr_w, ch, DT_LEFT | DT_CALCRECT | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
+                    gr.DrawText("+ " + this.playlists[i].name , g_font.boldplus1, txt_color, cx + playlistname_padding_left + bg_margin_left + txt_margin, cy-1, cw - bg_margin_left*2 - txt_margin*2 - tw - this.scr_w, ch, DT_LEFT | DT_CALCRECT | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
                 } else {
-                    gr.GdiDrawText(this.playlists[i].name , g_font.normal, blendColors(txt_color, bg_color, 0.2), cx + playlistname_padding_left + bg_margin_left + txt_margin, cy-1, cw - bg_margin_left*2 - txt_margin*2 - tw - this.scr_w, ch, DT_LEFT | DT_CALCRECT | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
+                    gr.DrawText(this.playlists[i].name , g_font.normal, blendColors(txt_color, bg_color, 0.2), cx + playlistname_padding_left + bg_margin_left + txt_margin, cy-1, cw - bg_margin_left*2 - txt_margin*2 - tw - this.scr_w, ch, DT_LEFT | DT_CALCRECT | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
                 };
 
                 if(cPlaylistManager.blink_counter > -1) {
@@ -1054,25 +1056,25 @@ oPlaylistManager = function(name) {
 
             if(cPlaylistManager.blink_counter > -1) {
                 if(cPlaylistManager.blink_row == 0) {
-					gr.GdiDrawText("+ 已发送到新播放列表" , g_font.boldplus1, txt_color, cx + bg_margin_left + txt_margin, this.y + cPlaylistManager.topbarHeight - 34, cw - bg_margin_left*2 - txt_margin*2 - tw - this.scr_w, ch, DT_LEFT | DT_CALCRECT | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
+					gr.DrawText("+ 已发送到新播放列表" , g_font.boldplus1, txt_color, cx + bg_margin_left + txt_margin, this.y + cPlaylistManager.topbarHeight - 34, cw - bg_margin_left*2 - txt_margin*2 - tw - this.scr_w, ch, DT_LEFT | DT_CALCRECT | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
                     if(cPlaylistManager.blink_counter <= 6 && Math.floor(cPlaylistManager.blink_counter / 2) == Math.ceil(cPlaylistManager.blink_counter / 2)) {
 						cy_ = this.y + cPlaylistManager.topbarHeight + (this.activeRow-1)*ch;
 						gr.FillSolidRect(cx + bg_margin_left, cy_ + bg_margin_top-3, cw - bg_margin_left*2 - this.scr_w, ch+1, colors.pm_blink);
 						gr.DrawRect(cx + bg_margin_left, cy_ + bg_margin_top-3, cw - bg_margin_left*2 - this.scr_w - 1, ch, 1.0, colors.pm_blink_rectline);
                     };
                 } else {
-                    gr.GdiDrawText("发送到..." , g_font.plus1, txt_color, cx + bg_margin_left + txt_margin, this.y + cPlaylistManager.topbarHeight - 34, cw - bg_margin_left*2 - txt_margin*2 - tw - this.scr_w, ch, DT_LEFT | DT_CALCRECT | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
+                    gr.DrawText("发送到..." , g_font.plus1, txt_color, cx + bg_margin_left + txt_margin, this.y + cPlaylistManager.topbarHeight - 34, cw - bg_margin_left*2 - txt_margin*2 - tw - this.scr_w, ch, DT_LEFT | DT_CALCRECT | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
                 };
             } else {
                 if(this.activeRow == 0) {
-                    gr.GdiDrawText("+ 发送到新播放列表" , g_font.boldplus1, txt_color, cx + bg_margin_left + txt_margin, this.y + cPlaylistManager.topbarHeight - 34, cw - bg_margin_left*2 - txt_margin*2 - tw - this.scr_w, ch, DT_LEFT | DT_CALCRECT | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
+                    gr.DrawText("+ 发送到新播放列表" , g_font.boldplus1, txt_color, cx + bg_margin_left + txt_margin, this.y + cPlaylistManager.topbarHeight - 34, cw - bg_margin_left*2 - txt_margin*2 - tw - this.scr_w, ch, DT_LEFT | DT_CALCRECT | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
 
 					cy_ = this.y + cPlaylistManager.topbarHeight + (this.activeRow-1)*ch;
 					gr.FillSolidRect(cx + bg_margin_left, cy_ + bg_margin_top-3, cw - bg_margin_left*2 - this.scr_w, ch+1, colors.pm_blink);
 					gr.DrawRect(cx + bg_margin_left, cy_ + bg_margin_top-3, cw - bg_margin_left*2 - this.scr_w - 1, ch, 1.0, colors.pm_blink_rectline);
 
                 } else {
-                    gr.GdiDrawText("发送到..." , g_font.plus1, txt_color, cx + bg_margin_left + txt_margin, this.y + cPlaylistManager.topbarHeight - 34, cw - bg_margin_left*2 - txt_margin*2 - tw - this.scr_w, ch, DT_LEFT | DT_CALCRECT | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
+                    gr.DrawText("发送到..." , g_font.plus1, txt_color, cx + bg_margin_left + txt_margin, this.y + cPlaylistManager.topbarHeight - 34, cw - bg_margin_left*2 - txt_margin*2 - tw - this.scr_w, ch, DT_LEFT | DT_CALCRECT | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
                 };
             };
 
@@ -2979,7 +2981,7 @@ oBrowser = function(name) {
                             var sub_prefix = (sub_group.workIndex > 0) ? (sgCnNumeral(sub_group.workIndex) + "、") : "";
                             var sub_indent = sgClassicalWorkIndent(gr);
                             var sg_work_h = this.rowHeightAt(i);
-                            gr.GdiDrawText(sub_prefix + sub_title_txt, g_font.plus1, colors.normal_txt, ax + sub_indent, ay, aw - sub_indent - this.paddingRight, sg_work_h, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
+                            gr.DrawText(sub_prefix + sub_title_txt, g_font.plus1, colors.normal_txt, ax + sub_indent, ay, aw - sub_indent - this.paddingRight, sg_work_h, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
                             sub_group.group_header_row_1 = sub_title_txt;
                             sub_group.group_header_row_2 = "";
                         }
@@ -2992,7 +2994,7 @@ oBrowser = function(name) {
                             var top_prefix = (top_group.workIndex > 0) ? (sgCnNumeral(top_group.workIndex) + "、") : "";
                             var top_indent = sgClassicalWorkIndent(gr);
                             var sg_work_h2 = this.rowHeightAt(i);
-                            gr.GdiDrawText(top_prefix + String(top_group.subTitle), g_font.plus1, colors.normal_txt, ax + top_indent, ay, aw - top_indent - this.paddingRight, sg_work_h2, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
+                            gr.DrawText(top_prefix + String(top_group.subTitle), g_font.plus1, colors.normal_txt, ax + top_indent, ay, aw - top_indent - this.paddingRight, sg_work_h2, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
                         }
                         continue;
                     }
@@ -3167,10 +3169,10 @@ oBrowser = function(name) {
                             }
                             var sg_title_font = sg_one_row ? g_font.normal : g_font.plus3;
                             var sg_sub_font = sg_one_row ? g_font.min1 : g_font.normal;
-                            gr.GdiDrawText(this.groups[g].TimeString, ((properties.doubleRowText)?g_font.normal:g_font.min1),  colors.faded_txt, header_text_x + header_text_w - this.groups[g].timeWidth - 5, sg_title_y, this.groups[g].timeWidth, sg_text_h, DT_RIGHT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
-                            gr.GdiDrawText(this.groups[g].date, g_font.min1,  colors.faded_txt, header_text_x, sg_sub_y, header_text_x + header_text_w -6-this.paddingLeft, sg_sub_h, DT_RIGHT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
-                            gr.GdiDrawText(this.groups[g].group_header_row_1, sg_title_font, colors.normal_txt, header_text_x + text_left_margin, sg_title_y, header_text_w - text_left_margin - this.groups[g].timeWidth - 10, sg_text_h, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
-                            gr.GdiDrawText(g_row2_txt, sg_sub_font, colors.faded_txt, header_text_x + text_left_margin, sg_sub_y, header_text_w - text_left_margin - this.groups[g].dateWidth-10, sg_sub_h, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+                            gr.DrawText(this.groups[g].TimeString, ((properties.doubleRowText)?g_font.normal:g_font.min1),  colors.faded_txt, header_text_x + header_text_w - this.groups[g].timeWidth - 5, sg_title_y, this.groups[g].timeWidth, sg_text_h, DT_RIGHT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+                            gr.DrawText(this.groups[g].date, g_font.min1,  colors.faded_txt, header_text_x, sg_sub_y, header_text_x + header_text_w -6-this.paddingLeft, sg_sub_h, DT_RIGHT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+                            gr.DrawText(this.groups[g].group_header_row_1, sg_title_font, colors.normal_txt, header_text_x + text_left_margin, sg_title_y, header_text_w - text_left_margin - this.groups[g].timeWidth - 10, sg_text_h, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+                            gr.DrawText(g_row2_txt, sg_sub_font, colors.faded_txt, header_text_x + text_left_margin, sg_sub_y, header_text_w - text_left_margin - this.groups[g].dateWidth-10, sg_sub_h, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 
 							if(properties.showToolTip) {
 								var hdr_row_span = sgHeaderRowsOf(g);
@@ -3279,7 +3281,7 @@ oBrowser = function(name) {
 										}
 										if(cNowPlaying.flashEnable && !properties.darklayout && properties.drawProgressBar && properties.AlbumArtProgressbar && !properties.doubleRowShowCover){
 											image_to_draw = images.now_playing_black;
-											gr.GdiDrawText(image_to_draw.glyph, image_to_draw.font, colors.normal_txt, ax+11, ay+Math.round(ah/2-spNpIconH()/2)-1, spNpIconW(), spNpIconH(), DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+											gr.DrawText(image_to_draw.glyph, image_to_draw.font, colors.normal_txt, ax+11, ay+Math.round(ah/2-spNpIconH()/2)-1, spNpIconW(), spNpIconH(), DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 										}
                                         this.nowplaying_y = ay;
                                         if(!g_time_remaining) {
@@ -3332,13 +3334,13 @@ oBrowser = function(name) {
 										}
 
                                         if(track_time_part == EOLE_LIVE_TEXT) {
-                                            gr.GdiDrawText(g_radio_title, g_font.normal, colors.normal_txt, tx+10, ay_1, tw-cColumns.track_time_part-15-(this.rows[i].rating_length+10), ah_1, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
-                                            gr.GdiDrawText(g_radio_artist,g_font.min1, colors.fadedsmall_txt, tx+10, ay_2, tw-cColumns.track_time_part-15, ah_2, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+                                            gr.DrawText(g_radio_title, g_font.normal, colors.normal_txt, tx+10, ay_1, tw-cColumns.track_time_part-15-(this.rows[i].rating_length+10), ah_1, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+                                            gr.DrawText(g_radio_artist,g_font.min1, colors.fadedsmall_txt, tx+10, ay_2, tw-cColumns.track_time_part-15, ah_2, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
                                         } else {
-                                            gr.GdiDrawText(track_title_part, g_font.normal, colors.normal_txt, tx+10, ay_1, tw-cColumns.track_time_part-15-(this.rows[i].rating_length+10), ah_1, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
-                                            gr.GdiDrawText(track_artist_part, g_font.min1, colors.fadedsmall_txt, tx+10, ay_2, tw-cColumns.track_time_part-15, ah_2, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+                                            gr.DrawText(track_title_part, g_font.normal, colors.normal_txt, tx+10, ay_1, tw-cColumns.track_time_part-15-(this.rows[i].rating_length+10), ah_1, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+                                            gr.DrawText(track_artist_part, g_font.min1, colors.fadedsmall_txt, tx+10, ay_2, tw-cColumns.track_time_part-15, ah_2, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
                                         };
-                                        gr.GdiDrawText(track_time_part, g_font.normal, colors.normal_txt, (tx+tw-8)-gr.CalcTextWidth(track_time_part, g_font.normal, true), ay_1, cColumns.track_time_part, ah_1, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+                                        gr.DrawText(track_time_part, g_font.normal, colors.normal_txt, (tx+tw-8)-gr.CalcTextWidth(track_time_part, g_font.normal, true), ay_1, cColumns.track_time_part, ah_1, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 
 										if(properties.drawProgressBar && (cNowPlaying.flashescounter<5 || !cNowPlaying.flashEnable)){
 											if(track_num_part>9) var select_start=4;
@@ -3372,15 +3374,15 @@ oBrowser = function(name) {
 												gr.DrawImage(playingText, progress_x, ay, progress_w, ah, 0, 0, current_size+3, ah, 0, 255);
 												gr.DrawRect(ax+22-properties.track_gradient_size, ay, current_size+6, ah-1,1,colors.albumartprogressbar_rectline)
 												if(track_time_part == EOLE_LIVE_TEXT) {
-													gr.GdiDrawText(g_radio_title, g_font.normal, colors.albumartprogressbar_txt, tx+11, ay_1, Math.min(text_limit,tw-cColumns.track_time_part-15-this.rows[i].rating_length), ah_1, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX);
-													gr.GdiDrawText((g_radio_artist!=""?g_radio_artist:track_artist_part), g_font.min1, colors.albumartprogressbar_txt, tx+11, ay_2, Math.min(text_limit,tw-cColumns.track_time_part-15), ah_2, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX);
+													gr.DrawText(g_radio_title, g_font.normal, colors.albumartprogressbar_txt, tx+11, ay_1, Math.min(text_limit,tw-cColumns.track_time_part-15-this.rows[i].rating_length), ah_1, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX);
+													gr.DrawText((g_radio_artist!=""?g_radio_artist:track_artist_part), g_font.min1, colors.albumartprogressbar_txt, tx+11, ay_2, Math.min(text_limit,tw-cColumns.track_time_part-15), ah_2, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX);
 												} else {
 													var margin_left = tx+10 - progress_x;
-													gr.GdiDrawText(track_title_part, g_font.normal, colors.albumartprogressbar_txt, progress_x + margin_left, ay_1, Math.min(progress_w-margin_left,tw-cColumns.track_time_part-15-this.rows[i].rating_length), ah_1, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX);
-													gr.GdiDrawText(track_artist_part, g_font.min1, colors.albumartprogressbar_txt, progress_x + margin_left, ay_2, Math.min(progress_w-margin_left,tw-cColumns.track_time_part-15), ah_2, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX);
+													gr.DrawText(track_title_part, g_font.normal, colors.albumartprogressbar_txt, progress_x + margin_left, ay_1, Math.min(progress_w-margin_left,tw-cColumns.track_time_part-15-this.rows[i].rating_length), ah_1, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX);
+													gr.DrawText(track_artist_part, g_font.min1, colors.albumartprogressbar_txt, progress_x + margin_left, ay_2, Math.min(progress_w-margin_left,tw-cColumns.track_time_part-15), ah_2, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX);
 												};
 												var time_x = (tx+tw-8)-gr.CalcTextWidth(track_time_part, g_font.normal, true);
-												gr.GdiDrawText(track_time_part, g_font.normal, colors.albumartprogressbar_txt, time_x, ay_1, Math.max((progress_x+progress_w)-time_x, 0), ah_1, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX);
+												gr.DrawText(track_time_part, g_font.normal, colors.albumartprogressbar_txt, time_x, ay_1, Math.max((progress_x+progress_w)-time_x, 0), ah_1, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX);
 
 											} else {
 												gr.FillGradRect(ax+25-properties.track_gradient_size, ay, (properties.track_gradient_size>current_size+6)?current_size+6:properties.track_gradient_size, 1, 0, colors.progressbar_bg_off, colors.progressbar, 1.0);
@@ -3464,18 +3466,18 @@ oBrowser = function(name) {
 											if(properties.circleMode) var y_adjust = 1;
 											else var y_adjust = 0;
 											if(g_elapsed_seconds == 0 || g_elapsed_seconds / 2 == Math.floor(g_elapsed_seconds / 2)) {
-												gr.GdiDrawText(images.now_playing_0.glyph, images.now_playing_0.font, colors.normal_txt, TrackCover_x+8+Math.round(TrackCover_w/2-spNpIconW()/2), ay+cover.trackMargin+TrackCover_y+Math.round(TrackCover_h/2-spNpIconH()/2)-1, spNpIconW(), spNpIconH(), DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+												gr.DrawText(images.now_playing_0.glyph, images.now_playing_0.font, colors.normal_txt, TrackCover_x+8+Math.round(TrackCover_w/2-spNpIconW()/2), ay+cover.trackMargin+TrackCover_y+Math.round(TrackCover_h/2-spNpIconH()/2)-1, spNpIconW(), spNpIconH(), DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 											} else {
-												gr.GdiDrawText(images.now_playing_1.glyph, images.now_playing_1.font, colors.normal_txt, TrackCover_x+8+Math.round(TrackCover_w/2-spNpIconW()/2), ay+cover.trackMargin+TrackCover_y+Math.round(TrackCover_h/2-spNpIconH()/2)-1, spNpIconW(), spNpIconH(), DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+												gr.DrawText(images.now_playing_1.glyph, images.now_playing_1.font, colors.normal_txt, TrackCover_x+8+Math.round(TrackCover_w/2-spNpIconW()/2), ay+cover.trackMargin+TrackCover_y+Math.round(TrackCover_h/2-spNpIconH()/2)-1, spNpIconW(), spNpIconH(), DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 											};
 										} else {
 											if(properties.circleMode) var y_adjust = 1;
 											else var y_adjust = 0;
 											if (cNowPlaying.flashescounter<5 || !(cNowPlaying.flashEnable && !properties.darklayout && properties.drawProgressBar && properties.AlbumArtProgressbar)){
 												if(g_elapsed_seconds == 0 || g_elapsed_seconds / 2 == Math.floor(g_elapsed_seconds / 2)) {
-													gr.GdiDrawText(images.now_playing_0.glyph, images.now_playing_0.font, colors.normal_txt, Math.round(spNpNumDigits(gr, ax, track_num_part)-spNpIconW()/2), ay+y_adjust+Math.round(ah/2-spNpIconH()/2)-eoleFontPx(1), spNpIconW(), spNpIconH(), DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+													gr.DrawText(images.now_playing_0.glyph, images.now_playing_0.font, colors.normal_txt, Math.round(spNpNumDigits(gr, ax, track_num_part)-spNpIconW()/2), ay+y_adjust+Math.round(ah/2-spNpIconH()/2)-eoleFontPx(1), spNpIconW(), spNpIconH(), DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 												} else {
-													gr.GdiDrawText(images.now_playing_1.glyph, images.now_playing_1.font, colors.normal_txt, Math.round(spNpNumDigits(gr, ax, track_num_part)-spNpIconW()/2), ay+y_adjust+Math.round(ah/2-spNpIconH()/2)-eoleFontPx(1), spNpIconW(), spNpIconH(), DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+													gr.DrawText(images.now_playing_1.glyph, images.now_playing_1.font, colors.normal_txt, Math.round(spNpNumDigits(gr, ax, track_num_part)-spNpIconW()/2), ay+y_adjust+Math.round(ah/2-spNpIconH()/2)-eoleFontPx(1), spNpIconW(), spNpIconH(), DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 												};
 											}
 										}
@@ -3560,10 +3562,10 @@ oBrowser = function(name) {
 											}
 										}
 
-                                        if(!properties.doubleRowShowCover) gr.GdiDrawText(track_num_part, g_font_light, colors.tracknumber_txt, ax+8, ay_1, cColumns.track_num_part, ah_1, DT_RIGHT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
-                                        gr.GdiDrawText(track_artist_part, g_font.min1, colors.fadedsmall_txt, tx+10, ay_2, tw-cColumns.track_time_part-15, ah_2, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
-                                        gr.GdiDrawText(track_title_part, g_font.normal, colors.normal_txt, tx+10, ay_1, tw-cColumns.track_time_part-15-(this.rows[i].rating_length+5), ah_1, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
-                                        gr.GdiDrawText(track_time_part, g_font.normal, colors.normal_txt, (tx+tw-8)-gr.CalcTextWidth(track_time_part, g_font.normal, true), ay_1, cColumns.track_time_part, ah_1, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+                                        if(!properties.doubleRowShowCover) gr.DrawText(track_num_part, g_font_light, colors.tracknumber_txt, ax+8, ay_1, cColumns.track_num_part, ah_1, DT_RIGHT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+                                        gr.DrawText(track_artist_part, g_font.min1, colors.fadedsmall_txt, tx+10, ay_2, tw-cColumns.track_time_part-15, ah_2, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+                                        gr.DrawText(track_title_part, g_font.normal, colors.normal_txt, tx+10, ay_1, tw-cColumns.track_time_part-15-(this.rows[i].rating_length+5), ah_1, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+                                        gr.DrawText(track_time_part, g_font.normal, colors.normal_txt, (tx+tw-8)-gr.CalcTextWidth(track_time_part, g_font.normal, true), ay_1, cColumns.track_time_part, ah_1, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 										try {
 											if(!this.drag_tracks && properties.showRating && track_type != 3 && ((properties.showRatingSelected && t_selected) || (properties.showRatingRated && track_rating_part>0) || (!properties.showRatingRated && !properties.showRatingSelected))) {
 												if(this.hoverRatingRow!=i) var rating = track_rating_part;
@@ -3585,7 +3587,7 @@ oBrowser = function(name) {
 										}
 										if(cNowPlaying.flashEnable && !properties.darklayout && properties.drawProgressBar && properties.AlbumArtProgressbar){
 											image_to_draw = images.now_playing_black;
-											gr.GdiDrawText(image_to_draw.glyph, image_to_draw.font, colors.normal_txt, ax+11, ay+Math.round(ah/2-spNpIconH()/2)-1, spNpIconW(), spNpIconH(), DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+											gr.DrawText(image_to_draw.glyph, image_to_draw.font, colors.normal_txt, ax+11, ay+Math.round(ah/2-spNpIconH()/2)-1, spNpIconW(), spNpIconH(), DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 										}
                                         this.nowplaying_y = ay;
                                         if(!g_time_remaining) {
@@ -3664,18 +3666,18 @@ oBrowser = function(name) {
 										show_track_part2 = (tw-this.rows[i].track_part1-cColumns.track_time_part-5-(this.rows[i].rating_length+5)>13);
                                         if(this.rows[i].track_part1 > 0) {
                                             if(track_time_part == EOLE_LIVE_TEXT) {
-                                                gr.GdiDrawText(track_part1, g_font.normal, colors.normal_txt, tx+10, ay, tw-cColumns.track_time_part-15-(this.rows[i].rating_length+5), ah, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+                                                gr.DrawText(track_part1, g_font.normal, colors.normal_txt, tx+10, ay, tw-cColumns.track_time_part-15-(this.rows[i].rating_length+5), ah, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
                                             } else {
-                                                gr.GdiDrawText(track_part1, g_font.normal, track_part1_color, tx+13, ay, tw-cColumns.track_time_part-15-(this.rows[i].rating_length+5), ah, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+                                                gr.DrawText(track_part1, g_font.normal, track_part1_color, tx+13, ay, tw-cColumns.track_time_part-15-(this.rows[i].rating_length+5), ah, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
                                             };
                                         };
 
                                         if(track_time_part == EOLE_LIVE_TEXT) {
-                                            gr.GdiDrawText(g_radio_artist_final, g_font.normal, colors.fadedsmall_txt, tx+this.rows[i].artist_part_w+10, ay, tw-this.rows[i].artist_part_w-cColumns.track_time_part-5-(this.rows[i].rating_length+5), ah, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+                                            gr.DrawText(g_radio_artist_final, g_font.normal, colors.fadedsmall_txt, tx+this.rows[i].artist_part_w+10, ay, tw-this.rows[i].artist_part_w-cColumns.track_time_part-5-(this.rows[i].rating_length+5), ah, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
                                         } else if(show_track_part2) {
-                                            gr.GdiDrawText(track_part2, g_font_lightmin1, colors.fadedsmall_txt, tx+this.rows[i].track_part1+8, ay, tw-this.rows[i].track_part1-cColumns.track_time_part-5-(this.rows[i].rating_length+5), ah, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+                                            gr.DrawText(track_part2, g_font_lightmin1, colors.fadedsmall_txt, tx+this.rows[i].track_part1+8, ay, tw-this.rows[i].track_part1-cColumns.track_time_part-5-(this.rows[i].rating_length+5), ah, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
                                         };
-                                        gr.GdiDrawText(track_time_part, g_font.normal, colors.normal_txt, (tx+tw-8)-gr.CalcTextWidth(track_time_part, g_font.normal, true), ay, cColumns.track_time_part, ah, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+                                        gr.DrawText(track_time_part, g_font.normal, colors.normal_txt, (tx+tw-8)-gr.CalcTextWidth(track_time_part, g_font.normal, true), ay, cColumns.track_time_part, ah, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 
 										if(properties.drawProgressBar && (cNowPlaying.flashescounter<5 || !cNowPlaying.flashEnable)){
 											if(track_num_part>9) var select_start=4;
@@ -3707,16 +3709,16 @@ oBrowser = function(name) {
 												gr.DrawRect(ax+22-properties.track_gradient_size, ay, current_size+4, ah-1,1,colors.albumartprogressbar_rectline)
 
 												if(track_time_part == EOLE_LIVE_TEXT) {
-														gr.GdiDrawText(g_radio_title, g_font.normal, colors.albumartprogressbar_txt, tx+13, ay, Math.min(current_size-35,tw-cColumns.track_time_part-15-this.rows[i].rating_length), ah, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX);
+														gr.DrawText(g_radio_title, g_font.normal, colors.albumartprogressbar_txt, tx+13, ay, Math.min(current_size-35,tw-cColumns.track_time_part-15-this.rows[i].rating_length), ah, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX);
 												} else {
 														var margin_left = tx+13 - progress_x;
 
-														gr.GdiDrawText(track_part1, g_font.normal, colors.albumartprogressbar_txt, tx+13, ay, Math.min(progress_w-margin_left,tw-cColumns.track_time_part-15-this.rows[i].rating_length), ah, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX);
-														gr.GdiDrawText(track_part2, g_font_lightmin1, colors.albumartprogressbar_txt, tx+this.rows[i].track_part1+8, ay, Math.min(progress_w-margin_left-this.rows[i].track_part1+5,tw-this.rows[i].track_part1-cColumns.track_time_part-10-this.rows[i].rating_length), ah, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX);
+														gr.DrawText(track_part1, g_font.normal, colors.albumartprogressbar_txt, tx+13, ay, Math.min(progress_w-margin_left,tw-cColumns.track_time_part-15-this.rows[i].rating_length), ah, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX);
+														gr.DrawText(track_part2, g_font_lightmin1, colors.albumartprogressbar_txt, tx+this.rows[i].track_part1+8, ay, Math.min(progress_w-margin_left-this.rows[i].track_part1+5,tw-this.rows[i].track_part1-cColumns.track_time_part-10-this.rows[i].rating_length), ah, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX);
 
 												};
 												var time_x = (tx+tw-8)-gr.CalcTextWidth(track_time_part, g_font.normal, true);
-												gr.GdiDrawText(track_time_part, g_font.normal, colors.albumartprogressbar_txt, time_x, ay, Math.max((progress_x+progress_w)-time_x, 0), ah, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX);
+												gr.DrawText(track_time_part, g_font.normal, colors.albumartprogressbar_txt, time_x, ay, Math.max((progress_x+progress_w)-time_x, 0), ah, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX);
 											} else {
 												gr.FillGradRect(ax+25-properties.track_gradient_size, ay, (properties.track_gradient_size>current_size+6)?current_size+6:properties.track_gradient_size, 1, 0, colors.progressbar_bg_off, colors.progressbar, 1.0);
 												gr.FillSolidRect(ax+25-properties.track_gradient_size, ay,1,1,colors.progressbar_bg_off)
@@ -3749,7 +3751,7 @@ oBrowser = function(name) {
 												var __npImg = (g_elapsed_seconds == 0 || g_elapsed_seconds / 2 == Math.floor(g_elapsed_seconds / 2)) ? images.now_playing_0 : images.now_playing_1;
 												var __npFont = (__npImg && __npImg.font) ? __npImg.font : ((g_font && g_font.normal) ? g_font.normal : null);
 												if(__npImg && __npFont) {
-													gr.GdiDrawText(__npImg.glyph, __npFont, colors.normal_txt, Math.round(spNpNumDigits(gr, ax, track_num_part, 10, 11)-spNpIconW()/2), ay+Math.round(ah/2-spNpIconH()/2)-eoleFontPx(1), spNpIconW(), spNpIconH(), DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+													gr.DrawText(__npImg.glyph, __npFont, colors.normal_txt, Math.round(spNpNumDigits(gr, ax, track_num_part, 10, 11)-spNpIconW()/2), ay+Math.round(ah/2-spNpIconH()/2)-eoleFontPx(1), spNpIconW(), spNpIconH(), DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 												}
 											} catch(eNPIcon) {   }
 										}
@@ -3764,7 +3766,7 @@ oBrowser = function(name) {
 
                                         var tx = ax + cColumns.track_num_part;
                                         var tw = aw - cColumns.track_num_part;
-                                        gr.GdiDrawText(track_num_part, g_font_light, colors.tracknumber_txt, ax+10, ay, cColumns.track_num_part, ah, DT_RIGHT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+                                        gr.DrawText(track_num_part, g_font_light, colors.tracknumber_txt, ax+10, ay, cColumns.track_num_part, ah, DT_RIGHT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 										if(track_time_part == EOLE_LIVE_TEXT){
 											 track_part1 = track_artist_part;
 											 if(!isDefined(this.rows[i].track_part1)) this.rows[i].track_part1 = track_part1.length > 0 ? gr.CalcTextWidth(track_part1 + " - ", g_font.normal) + 5 : 5;
@@ -3797,11 +3799,11 @@ oBrowser = function(name) {
 
 										show_track_part2 = (tw-this.rows[i].track_part1-cColumns.track_time_part-5-(this.rows[i].rating_length+5)>13);
                                         if(this.rows[i].track_part1 > 0) {
-                                            gr.GdiDrawText(track_part1, g_font.normal, colors.normal_txt, tx+13, ay, tw-cColumns.track_time_part-20-this.rows[i].rating_length, ah, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+                                            gr.DrawText(track_part1, g_font.normal, colors.normal_txt, tx+13, ay, tw-cColumns.track_time_part-20-this.rows[i].rating_length, ah, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
                                         };
                                         if(show_track_part2)
-										gr.GdiDrawText(track_part2, g_font_lightmin1, track_part2_color, tx+this.rows[i].track_part1+8, ay, tw-this.rows[i].track_part1-cColumns.track_time_part-10-this.rows[i].rating_length, ah, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
-                                        gr.GdiDrawText(track_time_part, g_font.normal, colors.normal_txt, (tx+tw-8)-gr.CalcTextWidth(track_time_part, g_font.normal, true), ay, cColumns.track_time_part, ah, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+										gr.DrawText(track_part2, g_font_lightmin1, track_part2_color, tx+this.rows[i].track_part1+8, ay, tw-this.rows[i].track_part1-cColumns.track_time_part-10-this.rows[i].rating_length, ah, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+                                        gr.DrawText(track_time_part, g_font.normal, colors.normal_txt, (tx+tw-8)-gr.CalcTextWidth(track_time_part, g_font.normal, true), ay, cColumns.track_time_part, ah, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 										try {
 											if(!this.drag_tracks && properties.showRating && track_type != 3 && ((properties.showRatingSelected && t_selected) || (properties.showRatingRated && track_rating_part>0) || (!properties.showRatingRated && !properties.showRatingSelected))) {
 												if(this.hoverRatingRow!=i) var rating = track_rating_part;
@@ -3833,7 +3835,7 @@ oBrowser = function(name) {
                     brw.tt_h = 40;
                     gr.FillSolidRect(brw.tt_x, brw.tt_y, brw.tt_w, brw.tt_h,colors.keyboard_search_bg);
                     try {
-                        gr.GdiDrawText(cList.search_string, g_font.plus7, cList.inc_search_noresult?colors.keyboard_search_txtred:colors.keyboard_search_txt, brw.tt_x, brw.tt_y , brw.tt_w , brw.tt_h, DT_CENTER | DT_NOPREFIX | DT_CALCRECT | DT_VCENTER);
+                        gr.DrawText(cList.search_string, g_font.plus7, cList.inc_search_noresult?colors.keyboard_search_txtred:colors.keyboard_search_txt, brw.tt_x, brw.tt_y , brw.tt_w , brw.tt_h, DT_CENTER | DT_NOPREFIX | DT_CALCRECT | DT_VCENTER);
                     } catch (e) {   };
                 };
 
@@ -3857,15 +3859,15 @@ oBrowser = function(name) {
 							var text2 = "此播放列表为空。";
 						}
 					}
-					gr.GdiDrawText(text1, g_font.plus5, colors.normal_txt, this.x, py - 40, this.w, 36, DT_CENTER | DT_BOTTOM | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+					gr.DrawText(text1, g_font.plus5, colors.normal_txt, this.x, py - 40, this.w, 36, DT_CENTER | DT_BOTTOM | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 					gr.FillSolidRect(this.x+this.w/2-75,py, 150, 1, colors.border);
-					gr.GdiDrawText(text2, g_font.plus1, colors.faded_txt, this.x, py + 6, this.w, 20, DT_CENTER | DT_TOP | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+					gr.DrawText(text2, g_font.plus1, colors.faded_txt, this.x, py + 6, this.w, 20, DT_CENTER | DT_TOP | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
             } else {
 					var px = 0;
 					var py = this.y + Math.round(this.h  / 2)-1;
-					gr.GdiDrawText("加载中...", g_font.plus5, colors.normal_txt, this.x, py - 40, this.w, 35, DT_CENTER | DT_BOTTOM | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+					gr.DrawText("加载中...", g_font.plus5, colors.normal_txt, this.x, py - 40, this.w, 35, DT_CENTER | DT_BOTTOM | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 					gr.FillSolidRect(this.x+this.w/2-75,py, 150, 1, colors.border);
-					gr.GdiDrawText("播放列表查看器", g_font.plus1, colors.faded_txt, this.x, py + 6, this.w, 20, DT_CENTER | DT_TOP | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+					gr.DrawText("播放列表查看器", g_font.plus1, colors.faded_txt, this.x, py + 6, this.w, 20, DT_CENTER | DT_TOP | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
             };
 
 			this.drawLeftLine = layout_state.isEqual(0) && !(main_panel_state.isEqual(1) && window.Name=='BottomPlaylist');
@@ -3886,7 +3888,7 @@ oBrowser = function(name) {
 				var tw = this.w - tx - 18;
 				if(inputbox_width<tw-10){
 					try {
-						gr.GdiDrawText(boxText, g_font.min2,colors.faded_txt, tx, properties.headerBarPaddingTop, tw, properties.headerBarHeight-properties.headerBarPaddingTop-1, DT_RIGHT | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX | DT_END_ELLIPSIS);
+						gr.DrawText(boxText, g_font.min2,colors.faded_txt, tx, properties.headerBarPaddingTop, tw, properties.headerBarHeight-properties.headerBarPaddingTop-1, DT_RIGHT | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX | DT_END_ELLIPSIS);
 					} catch(e) {eoleLog(e)};
 				}
             };

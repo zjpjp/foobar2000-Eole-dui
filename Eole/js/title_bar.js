@@ -1,4 +1,6 @@
-﻿var HEADER_BTN_KEYS = [
+﻿window.DrawMode = 1;
+try { if (typeof themeRefreshPlaceholderImages === 'function') themeRefreshPlaceholderImages(); } catch (eDM) {   }
+var HEADER_BTN_KEYS = [
     ["显示·显示深浅色切换按钮", "_DISPLAY: show light switch btn"],
     ["显示·显示全屏按钮",     "_DISPLAY: show fullscreen btn"],
     ["显示·显示布局配置按钮", "_DISPLAY: show configure layout btn"],
@@ -139,7 +141,7 @@ function railPaintExtras(gr) {
 	var infoFont = null;
 	try { infoFont = railWideNow() ? g_font.plus1 : g_font.normal; } catch (eIF) { infoFont = null; }
 	if (infoFont && infoW > 30 && properties.tracktitle_ontop && !searchOpen) {
-		gr.GdiDrawText(caption_title, infoFont, txt, infoX, 0, infoW, h,
+		gr.DrawText(caption_title, infoFont, txt, infoX, 0, infoW, h,
 			DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS);
 	}
 }
@@ -1576,7 +1578,7 @@ function on_paint(gr) {
 	g_panel.draw();
 
 	if(properties.tracktitle_ontop && !layout_state.isEqual(1) && !(compact_titlebar.isActive() && layout_state.isEqual(0))){
-		gr.GdiDrawText(caption_title, g_font.normal, colors.normal_txt, caption_title_x, 0, caption_title_w, 29, DT_LEFT| DT_VCENTER | DT_CALCRECT | DT_NOPREFIX | DT_END_ELLIPSIS);
+		gr.DrawText(caption_title, g_font.normal, colors.normal_txt, caption_title_x, 0, caption_title_w, 29, DT_LEFT| DT_VCENTER | DT_CALCRECT | DT_NOPREFIX | DT_END_ELLIPSIS);
 	}
 
 	if(layout_state.isEqual(0)){

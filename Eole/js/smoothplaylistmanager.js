@@ -1,4 +1,6 @@
-﻿var properties = {
+﻿window.DrawMode = 1;
+try { if (typeof themeRefreshPlaceholderImages === 'function') themeRefreshPlaceholderImages(); } catch (eDM) {   }
+var properties = {
 	panelName: 'smoothplaylistmanager',
     defaultRowHeight: window.GetProperty("属性·行高", 46),
     enableDiskCache: window.GetProperty("封面·磁盘缓存", true),
@@ -471,7 +473,7 @@ oFilterBox = function() {
         } else {
 			this.search_bt.draw(gr, bx, by-2, 255);
 			var gfn = get_pm_search_font();
-			if(gfn) gr.GdiDrawText("\uE721", gfn, this.search_bt.state==ButtonStates.hover?colors.full_txt:colors.normal_txt, this.search_bt.x, this.search_bt.y, this.search_bt.w, this.search_bt.h, 0x00000001 | 0x00000004 | 0x00000020 | 0x00000800);
+			if(gfn) gr.DrawText("\uE721", gfn, this.search_bt.state==ButtonStates.hover?colors.full_txt:colors.normal_txt, this.search_bt.x, this.search_bt.y, this.search_bt.w, this.search_bt.h, 0x00000001 | 0x00000004 | 0x00000020 | 0x00000800);
         };
 		this.inputbox.draw(gr, bx+Math.round(22 * g_zoom_percent / 100)+7, by, 0, 0);
     };
@@ -1230,14 +1232,14 @@ oBrowser = function(name) {
 		var tx = ax + this.paddingLeft + tri_box + 8;
 		if(f) {
 			var tri_y = ay + Math.round((ah - tri_box) / 2) + 1;
-			gr.GdiDrawText(tri, f, colors.normal_txt, tri_x, tri_y, tri_box, tri_box, 0x00000001 | 0x00000004 | 0x00000020 | 0x00000010);
+			gr.DrawText(tri, f, colors.normal_txt, tri_x, tri_y, tri_box, tri_box, 0x00000001 | 0x00000004 | 0x00000020 | 0x00000010);
 		}
 		var count_txt = (row.groupTrackCount || 0) + "";
 		var cw = gr.CalcTextWidth(count_txt, g_font.min2);
 		var name_w = aw - tx - this.paddingRight - (properties.drawItemsCounter ? (cw + 8) : 0);
-		gr.GdiDrawText(row.name, g_font.boldplus1, colors.normal_txt, tx, ay, name_w, ah, 0x00000004 | 0x00000020 | 0x00008000 | 0x00000010);
+		gr.DrawText(row.name, g_font.boldplus1, colors.normal_txt, tx, ay, name_w, ah, 0x00000004 | 0x00000020 | 0x00008000 | 0x00000010);
 		if(properties.drawItemsCounter) {
-			gr.GdiDrawText(count_txt, g_font.min2, colors.faded_txt, ax + aw - cw - this.paddingRight, ay, cw + 2, ah, 0x00000002 | 0x00000004 | 0x00000020 | 0x00000010);
+			gr.DrawText(count_txt, g_font.min2, colors.faded_txt, ax + aw - cw - this.paddingRight, ay, cw + 2, ah, 0x00000002 | 0x00000004 | 0x00000020 | 0x00000010);
 		}
 	};
 
@@ -1357,7 +1359,7 @@ oBrowser = function(name) {
 									var gcol = is_active ? colors.full_txt : colors.normal_txt;
 									if(is_active && properties.emphasisOnActive) gcol = properties.darklayout ? GetGrey(0) : GetGrey(255);
 									var gfn = get_pm_icon_font();
-									if(gfn) gr.GdiDrawText(String.fromCharCode(playlist_icon.glyph), gfn, gcol, icon_x, icon_y, icon_w, icon_h, 0x00000001 | 0x00000004 | 0x00000020 | 0x00000800);
+									if(gfn) gr.DrawText(String.fromCharCode(playlist_icon.glyph), gfn, gcol, icon_x, icon_y, icon_w, icon_h, 0x00000001 | 0x00000004 | 0x00000020 | 0x00000800);
 								} else {
 									gr.DrawImage(playlist_icon, icon_x, icon_y, icon_w, icon_h, 0, 0, icon_w, icon_h, 0, is_active?255: colors.icon_opacity);
 								}
@@ -1380,9 +1382,9 @@ oBrowser = function(name) {
                             if(this.inputboxID == i) {
                                 this.inputbox.draw(gr, tx+2, ay+5);
                             } else {
-                                gr.GdiDrawText(track_name_part, font, is_active?colors.full_txt:colors.normal_txt, tx, ay, aw - tx - cColumns.track_total_part - this.paddingRight - 5, ah, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+                                gr.DrawText(track_name_part, font, is_active?colors.full_txt:colors.normal_txt, tx, ay, aw - tx - cColumns.track_total_part - this.paddingRight - 5, ah, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 								if(properties.drawItemsCounter)
-                                gr.GdiDrawText(track_total_part, g_font.min2, colors.faded_txt, ax + aw - cColumns.track_total_part - this.paddingRight, ay, cColumns.track_total_part, ah, DT_RIGHT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+                                gr.DrawText(track_total_part, g_font.min2, colors.faded_txt, ax + aw - cColumns.track_total_part - this.paddingRight, ay, cColumns.track_total_part, ah, DT_RIGHT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
                             };
                         };
                     };
@@ -1401,19 +1403,19 @@ oBrowser = function(name) {
 							var text2 = "未选择任何项";
 						}
 						if(text1!='') {
-							gr.GdiDrawText(text1, g_font.plus5, colors.normal_txt, this.x, py - 40, this.w, 36, DT_CENTER | DT_BOTTOM | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+							gr.DrawText(text1, g_font.plus5, colors.normal_txt, this.x, py - 40, this.w, 36, DT_CENTER | DT_BOTTOM | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 							gr.FillSolidRect(this.x+Math.round(this.w/2-line_width/2),py, line_width, 1, colors.border);
-							gr.GdiDrawText(text2, g_font.plus1, colors.faded_txt, this.x, py + 6, this.w, 20, DT_CENTER | DT_TOP | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+							gr.DrawText(text2, g_font.plus1, colors.faded_txt, this.x, py + 6, this.w, 20, DT_CENTER | DT_TOP | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 						} else {
-							gr.GdiDrawText(text2, g_font.plus1, colors.faded_txt, this.x, py - 10, this.w, 20, DT_CENTER | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+							gr.DrawText(text2, g_font.plus1, colors.faded_txt, this.x, py - 10, this.w, 20, DT_CENTER | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 						}
 				} else {
 						var px = 0;
 						var line_width = Math.min(150,Math.round(this.w-40));
 						var py = this.y + Math.round(this.h  / 2)-1;
-						gr.GdiDrawText("加载中...", g_font.plus5, colors.normal_txt, this.x, py - 40, this.w, 36, DT_CENTER | DT_BOTTOM | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+						gr.DrawText("加载中...", g_font.plus5, colors.normal_txt, this.x, py - 40, this.w, 36, DT_CENTER | DT_BOTTOM | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 						gr.FillSolidRect(this.x+Math.round(this.w/2-line_width/2),py, line_width, 1, colors.border);
-						gr.GdiDrawText("播放列表管理器", g_font.plus1, colors.faded_txt, this.x, py + 6, this.w, 20, DT_CENTER | DT_TOP | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+						gr.DrawText("播放列表管理器", g_font.plus1, colors.faded_txt, this.x, py + 6, this.w, 20, DT_CENTER | DT_TOP | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 				}
 			}
 			gr.FillGradRect(0, wh-colors.fading_bottom_height+2, ww, colors.fading_bottom_height, 90, colors.grad_bottom_2,  colors.grad_bottom_1,1);
@@ -1429,7 +1431,7 @@ oBrowser = function(name) {
 
 					var tw = this.w - tx - 12;
 					try {
-						gr.GdiDrawText(boxText, g_font.min1, colors.faded_txt, tx, properties.headerBarPaddingTop, tw, properties.headerBarHeight-properties.headerBarPaddingTop, DT_RIGHT | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX | DT_END_ELLIPSIS);
+						gr.DrawText(boxText, g_font.min1, colors.faded_txt, tx, properties.headerBarPaddingTop, tw, properties.headerBarHeight-properties.headerBarPaddingTop, DT_RIGHT | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX | DT_END_ELLIPSIS);
 					} catch(e) {eoleLog(e)};
 				}
 				if(properties.showFilterBox && g_filterbox) {

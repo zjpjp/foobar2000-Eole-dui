@@ -1,4 +1,6 @@
-﻿var colors = {};
+﻿window.DrawMode = 1;
+try { if (typeof themeRefreshPlaceholderImages === 'function') themeRefreshPlaceholderImages(); } catch (eDM) {   }
+var colors = {};
 var properties = {
 	panelName: 'coverpanel',
 	panelFontAdjustement: 0,
@@ -11,6 +13,7 @@ var properties = {
     playlists_dark_theme: window.GetProperty("播放列表·深色主题", true),
     bio_dark_theme: window.GetProperty("艺术家简介·深色主题", true),
     dble_click_action: window.GetProperty("属性·双击动作", 0),
+    dble_click_enabled: window.GetProperty("属性·启用双击动作", true),
 	deleteSpecificImageCache : window.GetProperty("封面·待删除缓存的键(下次启动)", ""),
 	forcedarklayout: window.GetProperty("显示·强制深色布局", true),
 	roundedCover: window.GetProperty("封面·圆角封面", true),
@@ -47,6 +50,8 @@ var ww = 0,
 var cur_btn = null;
 var g_down = false;
 var g_dble_click = false;
+var g_cover_click = false;
+var g_single_click_timer = false;
 var animationStartTime = 0;
 var animationCounter = 0;
 var Pause_width = 34;
@@ -217,7 +222,7 @@ function SimpleButton(x, y, w, h, text, fonClick, fonDbleClick, N_img, H_img, st
             if (!Randomsetfocus || !fb.IsPlaying) { this.state = ButtonStates.hide; return; }
             if (this.state != ButtonStates.hover && this.state != ButtonStates.down) this.state = ButtonStates.normal;
         } else if (id == 'immersed' || id == 'Immersed' || id == 'pause' || id == 'Pause' || id == '暂停') {
-            if (!fb.IsPaused || Randomsetfocus) { this.state = ButtonStates.hide; return; }
+            if ((!fb.IsPaused && !(fb.IsPlaying && g_cover && g_cover.isHover)) || Randomsetfocus) { this.state = ButtonStates.hide; return; }
             if (this.state == ButtonStates.down) this.state = ButtonStates.hover;
             if (this.state != ButtonStates.hover) this.state = ButtonStates.normal;
         }
@@ -248,9 +253,9 @@ function SimpleButton(x, y, w, h, text, fonClick, fonDbleClick, N_img, H_img, st
             var gf = buttonGlyphFont(eoleGlyphPx(b_img.size || 26));
             if (!gf) return;
             var gw = eoleGlyphPx(b_img.Width || 68), gh = eoleGlyphPx(b_img.Height || 68);
-            gr.GdiDrawText(String.fromCharCode(b_img.glyph), gf, 0xFFFFFF,
-                Math.round((ww - gw) / 2), Math.round((wh - gh) / 2), gw, gh,
-                0x00000001 | 0x00000004 | 0x00000020 | 0x00000800);
+            var is_dark = cover_glyph_is_dark();
+            cover_draw_glyph_text(gr, String.fromCharCode(b_img.glyph), gf, is_dark ? GetGrey(215) : GetGrey(45),
+                Math.round((ww - gw) / 2), Math.round((wh - gh) / 2), gw, gh);
             return;
         }
 
@@ -296,6 +301,21 @@ function cover_glyph_is_dark(){
 	} catch (eGD0) {   }
 	return !!properties.darklayout;
 }
+function cover_draw_glyph_text(gr, ch, f, col, x, y, w, h){
+	if(!gr || !f) return false;
+	var isD2D = false;
+	try { isD2D = (typeof window !== 'undefined' && window.DrawMode === 1); } catch(eDM) { isD2D = false; }
+	if(isD2D && typeof gr.DrawString === 'function') {
+		/* D2D DrawString avoids ClearType alpha loss on transparent offscreen surfaces (rounded cover). */
+		gr.DrawString(String(ch), f, col, x, y, w, h, 0x11000000);
+		return true;
+	}
+	var flags = DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX;
+	if(typeof gr.DrawText === 'function') gr.DrawText(String(ch), f, col, x, y, w, h, flags);
+	else if(typeof gr.GdiDrawText === 'function') gr.GdiDrawText(String(ch), f, col, x, y, w, h, flags);
+	else return false;
+	return true;
+}
 function draw_unplayed_glyph(gr, ch){
 	var side = Math.round(Math.min(ww, wh) * 0.55);
 	side = Math.max(12, Math.min(side, 96));
@@ -303,8 +323,7 @@ function draw_unplayed_glyph(gr, ch){
 	if(!f) return false;
 	var is_dark = cover_glyph_is_dark();
 	var col = is_dark ? GetGrey(215) : GetGrey(45);
-	gr.GdiDrawText(ch, f, col, 0, 0, ww, wh,
-		DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+	cover_draw_glyph_text(gr, ch, f, col, 0, 0, ww, wh);
 	return true;
 }
 var g_cover_round_mask = null;
@@ -323,6 +342,7 @@ function cover_fill_round_shape(gb, x, y, w, h, rad, color) {
 	x = Math.round(x); y = Math.round(y);
 	w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h));
 	rad = Math.max(0, Math.min(Math.round(rad), Math.floor(w / 2), Math.floor(h / 2)));
+	try { gb.SetSmoothingMode(0); } catch (eCRS0) {   }
 	if (rad <= 0) { gb.FillSolidRect(x, y, w, h, color); return; }
 	var midW = w - rad * 2, midH = h - rad * 2, d = rad * 2;
 	if (midW > 0) gb.FillSolidRect(x + rad, y, midW, h, color);
@@ -332,6 +352,7 @@ function cover_fill_round_shape(gb, x, y, w, h, rad, color) {
 	}
 	var clips = [[x, y], [x + w - rad, y], [x, y + h - rad], [x + w - rad, y + h - rad]];
 	var boxes = [[x, y], [x + w - d, y], [x, y + h - d], [x + w - d, y + h - d]];
+	try { gb.SetSmoothingMode(2); } catch (eCRS1) {   }
 	for (var i = 0; i < 4; ++i) {
 		try {
 			gb.PushClip(clips[i][0], clips[i][1], rad, rad);
@@ -341,14 +362,15 @@ function cover_fill_round_shape(gb, x, y, w, h, rad, color) {
 			try { gb.PopClip(); } catch (eCR2) {   }
 		}
 	}
+	try { gb.SetSmoothingMode(0); } catch (eCRS3) {   }
 }
 function cover_round_mask(w, h, rad) {
 	var key = w + "x" + h + ":" + rad;
 	if (g_cover_round_mask && g_cover_round_mask_key === key) return g_cover_round_mask;
 	var m = gdi.CreateImage(w, h);
 	var g = m.GetGraphics();
+	try { g.SetSmoothingMode(0); } catch (eCR3) {   }
 	g.FillSolidRect(0, 0, w, h, GetGrey(255));
-	try { g.SetSmoothingMode(2); } catch (eCR3) {   }
 	cover_fill_round_shape(g, 0, 0, w, h, rad, GetGrey(0));
 	m.ReleaseGraphics(g);
 	g_cover_round_mask = m;
@@ -430,19 +452,51 @@ function on_size(w, h) {
 	g_cover.setSize(ww, wh);
 }
 
+function cancelCoverSingleClick(){
+  if (g_single_click_timer) {
+    clearTimeout(g_single_click_timer);
+    g_single_click_timer = false;
+  }
+}
+function queueCoverSingleClick(action){
+  cancelCoverSingleClick();
+  g_single_click_timer = setTimeout(function(){
+    g_single_click_timer = false;
+    try { action(); } catch (eCoverClick) {   }
+  }, 500);
+}
 function on_mouse_lbtn_up(x, y) {
   g_down = false;
 
   if (cur_btn && cur_btn.state!=ButtonStates.hide && !g_dble_click) {
-    cur_btn.onClick();
-    window.Repaint();
+    var clicked_btn = cur_btn;
+    if (properties.dble_click_enabled) {
+      queueCoverSingleClick(function(){
+        clicked_btn.onClick();
+        window.Repaint();
+      });
+    } else {
+      clicked_btn.onClick();
+      window.Repaint();
+    }
+  } else if (g_cover_click && !g_dble_click) {
+    if (properties.dble_click_enabled) {
+      queueCoverSingleClick(function(){
+        toggleImmersedLyrics();
+      });
+    } else {
+      toggleImmersedLyrics();
+    }
   }
+  g_cover_click = false;
   g_dble_click=false;
 }
 
 function on_mouse_lbtn_down(x, y) {
+  cancelCoverSingleClick();
   g_down = true;
   click_on_btn = false;
+  g_cover_click = false;
   cur_btn = chooseButton(x, y);
 
   if (cur_btn && cur_btn.state !== ButtonStates.hide) {
@@ -451,15 +505,19 @@ function on_mouse_lbtn_down(x, y) {
     window.Repaint();
   }
 
-  !fb.IsPlaying
-    ? play_random(properties.random_function)
-    : !click_on_btn && toggleImmersedLyrics();
+  if (!fb.IsPlaying) {
+    play_random(properties.random_function);
+  } else if (!click_on_btn) {
+    g_cover_click = true;
+  }
 
   g_tooltip.Deactivate();
 }
 
 function on_mouse_lbtn_dblclk(x, y) {
+	cancelCoverSingleClick();
     g_dble_click=true;
+	if (!properties.dble_click_enabled) return;
 	if(fb.IsPlaying) {
 		switch(true){
 			case (properties.dble_click_action==0):
@@ -489,7 +547,8 @@ function on_mouse_move(x, y, m) {
     if(!fb.IsPlaying) {
         tooltip_text = "随机播放"
     } else {
-        tooltip_text = (immersedLyricsActive ? "退出沉浸歌词" : "沉浸歌词") + "\n双击："+tooltipDoubleClicText;
+        tooltip_text = (immersedLyricsActive ? "退出沉浸歌词" : "沉浸歌词");
+        if (properties.dble_click_enabled) tooltip_text += "\n双击："+tooltipDoubleClicText;
     }
 	g_tooltip.ActivateDelay(tooltip_text, x+10, y+20, globalProperties.tooltip_delay, 1200, false, 'track_title');
 }
@@ -499,6 +558,7 @@ function on_mouse_leave() {
 	g_cover.onMouse("leave", 0, 0);
 	g_tooltip.Deactivate();
     g_down = false;
+    g_cover_click = false;
     if (cur_btn) {
         cur_btn.changeState(ButtonStates.normal);
         window.Repaint();
@@ -683,9 +743,7 @@ oCover = function() {
 					g_cursor.setCursor(IDC_HAND,"coverpanel");
 					if(!this.isHover){
 						this.isHover = true;
-						if(properties.tintOnHover && !this.tintDrawed){
-							window.Repaint();
-						}
+						window.Repaint();
 					}
 				} else {
 					g_cursor.setCursor(IDC_ARROW,17);
@@ -1175,6 +1233,9 @@ function draw_settings_menu(x,y) {
   var idx;
 
   var _dble_click_menu = window.CreatePopupMenu();
+  _dble_click_menu.AppendMenuItem(MF_STRING, 10, "启用双击动作");
+  _dble_click_menu.CheckMenuItem(10, !!properties.dble_click_enabled);
+  _dble_click_menu.AppendMenuItem(MF_SEPARATOR, 0, "");
   _dble_click_menu.AppendMenuItem(MF_STRING, 3, "暂停播放");
   _dble_click_menu.AppendMenuItem(MF_STRING, 4, "在所有面板上显示当前播放");
   _dble_click_menu.AppendMenuItem(MF_STRING, 5, "以完整/原始尺寸打开封面");
@@ -1223,6 +1284,15 @@ function draw_settings_menu(x,y) {
     case 7:
       properties.dble_click_action = 4;
       window.SetProperty("属性·双击动作", properties.dble_click_action);
+      break;
+    case 10:
+      properties.dble_click_enabled = !properties.dble_click_enabled;
+      window.SetProperty("属性·启用双击动作", properties.dble_click_enabled);
+      if (!properties.dble_click_enabled) {
+        cancelCoverSingleClick();
+        g_cover_click = false;
+        g_dble_click = false;
+      }
       break;
   case 8:
     properties.showVisualization === 0 ? (properties.showVisualization = 2) : (properties.showVisualization = 0);

@@ -184,7 +184,7 @@
 			var glyph_color = (this.glyph_color !== null) ? this.glyph_color : text_color;
 			if((this.state==ButtonStates.hover || this.state==ButtonStates.down) && this.glyph_hover_color !== null)
 				glyph_color = this.glyph_hover_color;
-			gr.GdiDrawText(this.glyph, this.glyph_font, glyph_color, glyph_x, this.y, glyph_w, this.h,
+			gr.DrawText(this.glyph, this.glyph_font, glyph_color, glyph_x, this.y, glyph_w, this.h,
 				DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 			glyph_drawn = true;
 		}
@@ -202,7 +202,7 @@
 
 		if(this.display_label && this.label!="") {
 			var text2_draw = (this.upperCase) ? this.label_uppercase : this.label;
-			gr.GdiDrawText(text2_draw, this.getFont(), text_color, padding_x+b_img.Width+this.txt_x_adjustement, this.y+this.txt_y_adjustement, this.w, this.h, DT_LEFT| DT_VCENTER | DT_CALCRECT | DT_NOPREFIX);	
+			gr.DrawText(text2_draw, this.getFont(), text_color, padding_x+b_img.Width+this.txt_x_adjustement, this.y+this.txt_y_adjustement, this.w, this.h, DT_LEFT| DT_VCENTER | DT_CALCRECT | DT_NOPREFIX);	
 		}
     }
     this.onMouse = function (state,x,y) {    

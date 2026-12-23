@@ -1,4 +1,6 @@
-﻿var colors = {};
+﻿window.DrawMode = 1;
+try { if (typeof themeRefreshPlaceholderImages === 'function') themeRefreshPlaceholderImages(); } catch (eDM) {   }
+var colors = {};
 var properties = {
 	panelName: 'trackinfo',
     enableDiskCache: window.GetProperty("封面·磁盘缓存", true),
@@ -98,26 +100,37 @@ function setCustominfos(){
 	g_tfo.customInfos = fb.TitleFormat(ti_rating_expr() + " ^^ $if2(%title%,) ^^ "+properties.customInfos);
 }
 setCustominfos();
+function trackInfoCoverIsNowPlaying(){
+	try {
+		if (g_cover && g_cover.isPlaying && g_cover.isPlaying()) return true;
+	} catch (ePN0) {   }
+	try {
+		var np = fb.GetNowPlaying();
+		if (isValidHandle(np) && g_cover && isValidHandle(g_cover.metadb) && g_cover.metadb.Compare(np)) return true;
+	} catch (ePN1) {   }
+	return false;
+}
 function setButtons(){
 	buttons = {
-		Pause: new SimpleButton(ww/2-images.pause_img.Width/2,wh/2-images.pause_img.Height/2, images.pause_img.Width, 74, "Pause", "继续播放", function () {
-			fb.PlayOrPause();
-		},function () {
-			fb.Pause();
-		},images.pause_img,images.pause_img),
-		Play: new SimpleButton(ww/2-images.pause_img.Width/2,wh/2-images.pause_img.Height/2, images.pause_img.Width, 74, "Play", "从这里播放", function () {
-			if(g_infos.tracklist){ 
-				sendandplayPlaybackPlaylist(g_infos.tracklist);
-			} else {
-				plman.PlayingPlaylist = g_cover.playlistIndex;
-				plman.SetPlaylistFocusItemByHandle(g_cover.playlistIndex, g_cover.metadb);
-				plman.ActivePlaylist = g_cover.playlistIndex;		
-				if(fb.IsPaused) fb.Stop();
-				plman.FlushPlaybackQueue();
-				runContextCommand("Add to playback queue", g_cover.metadb);
-				fb.Play();
+		PlayPause: new SimpleButton(ww/2-images.pause_img.Width/2,wh/2-images.pause_img.Height/2, images.pause_img.Width, 74, "PlayPause", "", function () {
+			if (trackInfoCoverIsNowPlaying()) {
+				fb.PlayOrPause();
+			} else if (g_cover.playlistIndex >= 0 && g_cover.metadb) {
+				if(g_infos.tracklist){
+					sendandplayPlaybackPlaylist(g_infos.tracklist);
+				} else {
+					plman.PlayingPlaylist = g_cover.playlistIndex;
+					plman.SetPlaylistFocusItemByHandle(g_cover.playlistIndex, g_cover.metadb);
+					plman.ActivePlaylist = g_cover.playlistIndex;
+					if(fb.IsPaused) fb.Stop();
+					plman.FlushPlaybackQueue();
+					runContextCommand("Add to playback queue", g_cover.metadb);
+					fb.Play();
+				}
 			}
-		},function () {},images.play_img,images.play_img),
+		}, function () {
+			if (trackInfoCoverIsNowPlaying() && !fb.IsPaused) fb.Pause();
+		}, images.pause_img, images.pause_img),
 		NowPlaying: new SimpleButton(ww/2-images.pause_img.Width/2,wh/2-images.pause_img.Height/2, images.pause_img.Width, 74, "NowPlaying", "显示正在播放", function () {
 			window.NotifyOthers("FocusOnNowPlaying",fb.GetNowPlaying());
 			on_notify_data("FocusOnNowPlaying",fb.GetNowPlaying())
@@ -135,23 +148,16 @@ function adaptButtons(){
 		buttons.Random.N_img = images.random_img;
 		buttons.Random.H_img = images.random_img;
 		buttons.Random.D_img = images.random_img;
-		buttons.Pause.N_img = images.pause_img;
-		buttons.Pause.H_img = images.pause_img;
-		buttons.Pause.D_img = images.pause_img;
 	} else {
 		buttons.Random.N_img = images.random_img_mini;
 		buttons.Random.H_img = images.random_img_mini;
 		buttons.Random.D_img = images.random_img_mini;
-		buttons.Pause.N_img = images.mini_mini_pause_img;
-		buttons.Pause.H_img = images.mini_mini_pause_img;
-		buttons.Pause.D_img = images.mini_mini_pause_img;
 	}
-	buttons.Play.N_img = images.play_img;
-	buttons.Play.H_img = images.play_img;
-	buttons.Play.D_img = images.play_img;
-	buttons.NowPlaying.N_img = images.nowplaying_img;
-	buttons.NowPlaying.H_img = images.nowplaying_img;
-	buttons.NowPlaying.D_img = images.nowplaying_img;
+	if(buttons.NowPlaying){
+		buttons.NowPlaying.N_img = images.nowplaying_img;
+		buttons.NowPlaying.H_img = images.nowplaying_img;
+		buttons.NowPlaying.D_img = images.nowplaying_img;
+	}
 }
 function positionButtons(){
     for (var i in buttons) {
@@ -188,27 +194,35 @@ function SimpleButton(x, y, w, h, text, tooltip_text, fonClick, fonDbleClick, N_
             if((!Randomsetfocus) || !fb.IsPlaying){
                 this.state = ButtonStates.hide;return;
             } else this.state = ButtonStates.normal;
-        } else if(this.text=='Play'){
-            if(g_cover.isPlaying() || !g_cover.isHover || Randomsetfocus || g_cover.playlistIndex<0 || !g_cover.metadb || (properties.single_click_action!=0 && fb.IsPlaying)){
+        } else if(this.text=='PlayPause'){
+            var showing_now = trackInfoCoverIsNowPlaying();
+            var can_show = g_cover.isHover || (showing_now && fb.IsPaused);
+            if(properties.single_click_action == 1 || !can_show || Randomsetfocus || g_cover.playlistIndex<0 || !g_cover.metadb){
                 this.state = ButtonStates.hide;return;
-            } else this.state = ButtonStates.normal;
-        } else if(this.text=='NowPlaying'){
-            if((properties.single_click_action!=1) || !g_cover.isHover  || Randomsetfocus || g_cover.playlistIndex<0 || !g_cover.metadb || !fb.IsPlaying){
-                this.state = ButtonStates.hide;return;
-            } else this.state = ButtonStates.normal;
-        } else if(this.text=='Pause'){
-			this.tooltip_text = fb.IsPaused?"继续播放":"暂停播放";
-			var play_pause = (fb.IsPaused || (g_cover.isPlaying() && g_cover.isHover));
-            if(!play_pause || Randomsetfocus || !g_cover.isPlaying() || properties.single_click_action!=0){
-                this.state = ButtonStates.hide;
+            }
+            var use_pause_icon = showing_now && fb.IsPlaying && !fb.IsPaused;
+            var img;
+            if(use_pause_icon){
+                img = layout_state.isEqual(0) ? images.pause_img : images.mini_pause_img;
             } else {
-				if(this.state!=ButtonStates.hover)
-					this.state = ButtonStates.normal;
-				if(!play_pause){
-					opacity=0;
-                    this.state = ButtonStates.normal;
-				}
-			}
+                img = images.play_img;
+            }
+            this.N_img = img;
+            this.H_img = img;
+            this.D_img = img;
+            this.tooltip_text = showing_now ? (fb.IsPaused ? "继续播放" : "暂停播放") : "从这里播放";
+            if(this.state != ButtonStates.hover && this.state != ButtonStates.down)
+                this.state = ButtonStates.normal;
+        } else if(this.text=='NowPlaying'){
+            var can_show_np = properties.single_click_action == 1 && g_cover.isHover && !Randomsetfocus && g_cover.playlistIndex >= 0 && g_cover.metadb && fb.IsPlaying;
+            if(!can_show_np){
+                this.state = ButtonStates.hide;return;
+            }
+            this.N_img = images.nowplaying_img;
+            this.H_img = images.nowplaying_img;
+            this.D_img = images.nowplaying_img;
+            if(this.state != ButtonStates.hover && this.state != ButtonStates.down)
+                this.state = ButtonStates.normal;
         }
 	}
     this.draw = function (gr) {
@@ -235,7 +249,8 @@ function SimpleButton(x, y, w, h, text, tooltip_text, fonClick, fonDbleClick, N_
             var gf = buttonGlyphFont(eoleGlyphPx(b_img.size || 26));
             if (!gf) return;
             var gw = eoleGlyphPx(b_img.Width || 68), gh = eoleGlyphPx(b_img.Height || 68);
-            gr.GdiDrawText(String.fromCharCode(b_img.glyph), gf, b_img.color == 'btns' ? colors.btns : 0xFFFFFF,
+            var glyph_color = properties.darklayout ? GetGrey(215) : GetGrey(45);
+            gr.DrawText(String.fromCharCode(b_img.glyph), gf, b_img.color == 'btns' ? glyph_color : colors.normal_txt,
                 this.x + Math.round((this.w - gw) / 2), this.y + Math.round((this.h - gh) / 2),
                 gw, gh, 0x00000001 | 0x00000004 | 0x00000020 | 0x00000800);
             return;
@@ -833,7 +848,7 @@ oCover = function() {
 			if(properties.circleMode) gr.DrawEllipse(this.x, this.y, this.drawn_w, this.drawn_h, 1.0, colors.border_covers);
 			else gr.DrawRect(this.x, this.y, this.drawn_w-1, this.drawn_h-1, 1, colors.border_covers);
 		}
-		if(properties.tintOnHover && (this.isHover || buttons.Pause.state != ButtonStates.hide || buttons.Random.state != ButtonStates.hide)){
+		if(properties.tintOnHover && (this.isHover || buttons.PlayPause.state != ButtonStates.hide || buttons.Random.state != ButtonStates.hide)){
 			if(properties.circleMode) {
 				gr.SetSmoothingMode(2);
 				gr.FillEllipse(this.x, this.y, this.drawn_w, this.drawn_h, colors.overlay_on_hover);
@@ -874,9 +889,7 @@ oCover = function() {
 					var repaint = false;
 					if(!this.isHover){
 						this.isHover = true;
-						if(properties.tintOnHover && !this.tintDrawed){
-							repaint = true;
-						}
+						repaint = true;
 					}
 
 					for (var i in buttons) {
@@ -1243,7 +1256,7 @@ function ButtonUI_R() {
 		var lit = (rating_to_draw - button_n) >= 0;
 		var gf = ratingGlyphFont(Math.max(10, Math.round(this.height) - 2));
 		if(!gf) return;
-		gr.GdiDrawText(lit ? RATING_GLYPH_FULL : RATING_GLYPH_EMPTY, gf,
+		gr.DrawText(lit ? RATING_GLYPH_FULL : RATING_GLYPH_EMPTY, gf,
 			lit ? colors.normal_txt : colors.faded_txt,
 			this.x, this.y, this.width, this.height,
 			DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
@@ -1453,21 +1466,21 @@ function oInfos() {
 			this.line1_width = gr.CalcTextWidth(this.txt_line1, g_font.plus5);
 			this.tooltip_line1 = (this.line1_width>this.txt_width);
 		}
-		gr.GdiDrawText(this.txt_line1, g_font.plus5, colors.normal_txt, this.x, this.y + (properties.showRating ? rbutton[0].height-tiPx(10) : tiPx(5)) + text_y_adj + (double_row?0:tiPx(2)), this.txt_width, tiPx(34), DT_CENTER | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX | DT_END_ELLIPSIS);
+		gr.DrawText(this.txt_line1, g_font.plus5, colors.normal_txt, this.x, this.y + (properties.showRating ? rbutton[0].height-tiPx(10) : tiPx(5)) + text_y_adj + (double_row?0:tiPx(2)), this.txt_width, tiPx(34), DT_CENTER | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX | DT_END_ELLIPSIS);
 
 		var line2 = ((this.txt_line2 !="" && this.show_info) || double_row) ? this.txt_line2 : this.txt_line3;
 		if(this.line2_width<0) {
 			this.line2_width = gr.CalcTextWidth(line2, g_font.plus1);
 			this.tooltip_line2 = (this.line2_width>this.txt_width);
 		}
-		gr.GdiDrawText(line2, g_font.plus1, colors.faded_txt, this.x, this.y+(double_row?tiPx(29):tiPx(37))+text_y_adj, this.txt_width, tiPx(30), DT_CENTER | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX | DT_END_ELLIPSIS);
+		gr.DrawText(line2, g_font.plus1, colors.faded_txt, this.x, this.y+(double_row?tiPx(29):tiPx(37))+text_y_adj, this.txt_width, tiPx(30), DT_CENTER | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX | DT_END_ELLIPSIS);
 
 		if(double_row) {
 			if(this.line3_width<0) {
 				this.line3_width = gr.CalcTextWidth(this.txt_line3, g_font.normal);
 				this.tooltip_line3 = (this.line3_width>this.txt_width);
 			}
-			gr.GdiDrawText(this.txt_line3, g_font.normal, colors.faded_txt, this.x, this.y+tiPx(46)+text_y_adj, this.txt_width, tiPx(30), DT_CENTER | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX | DT_END_ELLIPSIS);
+			gr.DrawText(this.txt_line3, g_font.normal, colors.faded_txt, this.x, this.y+tiPx(46)+text_y_adj, this.txt_width, tiPx(30), DT_CENTER | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX | DT_END_ELLIPSIS);
 		}
     };
     this.onMouse = function (state, x, y, m) {
@@ -1651,7 +1664,7 @@ function draw_settings_menu(x,y){
 		_dble_click_menu.AppendMenuItem(MF_STRING, 7, "激活/退出迷你模式");
 		_dble_click_menu.AppendMenuItem(MF_STRING, 8, "编辑曲目属性");		
 		_dble_click_menu.CheckMenuRadioItem(3, 8, 3+properties.dble_click_action);
-		_dble_click_menu.AppendTo(_menu, MF_STRING, "双击操作");
+		_dble_click_menu.AppendTo(_menu, MF_STRING, "双击动作");
 
         idx = _menu.TrackPopupMenu(x,y);
         switch(true) {

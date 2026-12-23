@@ -1,4 +1,13 @@
 ﻿var theme_name = "eole";
+function eoleDrawTextCompat(gr, text, font, color, x, y, w, h, flags) {
+    if (!gr) return;
+    text = String(text == null ? '' : text);
+    if (typeof gr.DrawText === 'function') {
+        gr.DrawText(text, font, color, x, y, w, h, flags || 0);
+    } else if (typeof gr.GdiDrawText === 'function') {
+        gr.GdiDrawText(text, font, color, x, y, w, h, flags || 0);
+    }
+}
 var EOLE_LIVE_TEXT = "直播中";
 var _reloadFailNotified = false;
 function _reloadPanelNow(clear) {
@@ -64,25 +73,39 @@ function themeJsplImagesPath() {
 }
 var g_theme_jspl_img_cache = {};
 var g_theme_placeholder_img_cache = {};
+function themeDrawModeKey() {
+	var mode = 0;
+	try { if (typeof window !== 'undefined' && typeof window.DrawMode === 'number') mode = window.DrawMode; } catch (eDM) { mode = 0; }
+	return String(mode) + '|';
+}
 function themePlaceholderImagesPath() {
 	var pp = String(ProfilePath || fb.ProfilePath || '').replace(/[\\/]+$/, '');
 	return pp + '\\Eole\\image\\placeholders\\';
 }
 function themePlaceholderImage(name) {
 	if (!name) return null;
-	var key = String(name);
+	var key = themeDrawModeKey() + String(name);
 	if (Object.prototype.hasOwnProperty.call(g_theme_placeholder_img_cache, key)) return g_theme_placeholder_img_cache[key];
 	var im = null;
-	try { im = gdi.Image(themePlaceholderImagesPath() + key); } catch (ePImg) { im = null; }
+	try { im = gdi.Image(themePlaceholderImagesPath() + String(name)); } catch (ePImg) { im = null; }
 	g_theme_placeholder_img_cache[key] = im;
 	return im;
 }
+function themeRefreshPlaceholderImages() {
+	try {
+		if (typeof globalProperties !== 'undefined' && globalProperties) {
+			globalProperties.nocover_img = themePlaceholderImage("nocover.png");
+			globalProperties.stream_img = themePlaceholderImage("stream.png");
+		}
+	} catch (eRPI) {   }
+}
 function themeJsplImage(name) {
 	if (!name) return null;
-	if (Object.prototype.hasOwnProperty.call(g_theme_jspl_img_cache, name)) return g_theme_jspl_img_cache[name];
-	try { g_theme_jspl_img_cache[name] = gdi.Image(themeJsplImagesPath() + name); }
-	catch (e2) { g_theme_jspl_img_cache[name] = null; }
-	return g_theme_jspl_img_cache[name];
+	var jsplKey = themeDrawModeKey() + String(name);
+	if (Object.prototype.hasOwnProperty.call(g_theme_jspl_img_cache, jsplKey)) return g_theme_jspl_img_cache[jsplKey];
+	try { g_theme_jspl_img_cache[jsplKey] = gdi.Image(themeJsplImagesPath() + String(name)); }
+	catch (e2) { g_theme_jspl_img_cache[jsplKey] = null; }
+	return g_theme_jspl_img_cache[jsplKey];
 }
 var search_results_order = fb.TitleFormat("%album artist%|%date%|%album%|%discnumber%|%tracknumber%");
 var sort_by_default = "%album artist%|%date%|%album%|%discnumber%|%tracknumber%";
@@ -2926,7 +2949,7 @@ function ratingDrawGlyphs(gr, x, y, w, h, value, on_color, off_color){
 	var font = ratingGlyphFont(Math.min(seg, h));
 	if(!font) return;
 	for(var i = 0; i < 5; i++){
-		gr.GdiDrawText(i < v ? RATING_GLYPH_FULL : RATING_GLYPH_EMPTY, font, (i < v ? on_color : off_color),
+		eoleDrawTextCompat(gr, i < v ? RATING_GLYPH_FULL : RATING_GLYPH_EMPTY, font, (i < v ? on_color : off_color),
 			Math.round(x + seg * i), y, Math.round(seg), h,
 			DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 	}
@@ -3469,7 +3492,7 @@ button = function (normal, hover, down, name, tooltip_text) {
         if (bimg && bimg.glyph) {
             var bf = buttonGlyphFont((typeof glyphSize === 'number' && glyphSize > 0) ? glyphSize : eoleGlyphPx(bimg.size || 18));
             if (!bf) return false;
-            gr.GdiDrawText(String.fromCharCode(bimg.glyph), bf,
+            eoleDrawTextCompat(gr, String.fromCharCode(bimg.glyph), bf,
                 this.state == ButtonStates.hover ? colors.full_txt : (normalColor || colors.normal_txt),
                 this.x, this.y, this.w, this.h,
                 0x00000001 | 0x00000004 | 0x00000020 | 0x00000800);
@@ -4264,8 +4287,8 @@ function createDragText(line1, line2, cover_size){
 	gb.FillGradRect(Math.round((cover_size-rectangle_width-40)/2)+Math.round((rectangle_width+40-sep_width)/2),cover_size-45,sep_width, 1, 0, colors.dragimage_gradline1, colors.dragimage_gradline2, 0.5);
 	gb.DrawRect(Math.round((cover_size-rectangle_width-40)/2),cover_size-75,rectangle_width+39,59,1,colors.dragimage_border);
 
-	gb.GdiDrawText(line1, g_font.boldplus1,  colors.dragimage_text, 10, cover_size-75, cover_size-20, 30, DT_CENTER | DT_CALCRECT | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
-	gb.GdiDrawText(line2, g_font.min1,  colors.dragimage_text, 10, cover_size-45, cover_size-20, 30, DT_CENTER | DT_CALCRECT | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
+	eoleDrawTextCompat(gb, line1, g_font.boldplus1,  colors.dragimage_text, 10, cover_size-75, cover_size-20, 30, DT_CENTER | DT_CALCRECT | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
+	eoleDrawTextCompat(gb, line2, g_font.min1,  colors.dragimage_text, 10, cover_size-45, cover_size-20, 30, DT_CENTER | DT_CALCRECT | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
 	drag_img.ReleaseGraphics(gb);
 
 	return drag_img;
@@ -4283,7 +4306,7 @@ function createDragImg(img, cover_size, count){
     gb.FillSolidRect(left_padding, top_padding, cover_size, cover_size, colors.dragcover_overlay);
 	gb.FillSolidRect(left_padding,top_padding+cover_size-text_height,cover_size,text_height,colors.dragimage_bg);
 	gb.DrawRect(left_padding, top_padding, cover_size-1, cover_size-1, 1.0,colors.dragimage_border);
-	gb.GdiDrawText(count+" tracks", g_font.min1,  colors.dragimage_text, left_padding, top_padding+cover_size-text_height, cover_size, text_height, DT_CENTER | DT_CALCRECT | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
+	eoleDrawTextCompat(gb, count+" tracks", g_font.min1,  colors.dragimage_text, left_padding, top_padding+cover_size-text_height, cover_size, text_height, DT_CENTER | DT_CALCRECT | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
 	drag_img.ReleaseGraphics(gb);
 
 	return drag_img;

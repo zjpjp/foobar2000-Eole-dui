@@ -1,4 +1,6 @@
-﻿
+﻿window.DrawMode = 1;
+try { if (typeof themeRefreshPlaceholderImages === 'function') themeRefreshPlaceholderImages(); } catch (eDM) {   }
+
 if (typeof GetGrey === 'undefined') {
     include(fb.ProfilePath + 'Eole\\js\\theme_common.js');
 }
@@ -154,7 +156,7 @@ function tsText(gr, text, font, color, x, y, w, h, flags) {
     if (!font) return;
     if (!(flags & DT_WORDBREAK)) flags |= DT_SINGLELINE;
     try {
-        gr.GdiDrawText(String(text), font, color, Math.round(x), Math.round(y),
+        gr.DrawText(String(text), font, color, Math.round(x), Math.round(y),
             Math.max(1, Math.round(w)), Math.max(1, Math.round(h)), flags);
     } catch (e) {   }
 }

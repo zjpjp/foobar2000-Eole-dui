@@ -1,6 +1,39 @@
 ﻿
 cInputbox = {
-	temp_gr: gdi.CreateImage(1, 1).GetGraphics(),
+	temp_img: null,
+	temp_mode: -1,
+	ensure_temp_img: function() {
+		var mode = (typeof window !== 'undefined' && typeof window.DrawMode === 'number') ? window.DrawMode : 0;
+		if(cInputbox.temp_img && cInputbox.temp_mode === mode) return cInputbox.temp_img;
+		// 延迟到 DrawMode 确定后再创建，避免旧渲染模式的绘图对象失效
+		cInputbox.temp_img = gdi.CreateImage(1, 1);
+		cInputbox.temp_mode = mode;
+		return cInputbox.temp_img;
+	},
+	calc_text_width: function(text, font) {
+		text = String(text == null ? '' : text);
+		var img = null;
+		try { img = cInputbox.ensure_temp_img(); } catch(e) { img = null; }
+		if(!img) return text.length * 8;
+		var gr = null;
+		try {
+			gr = img.GetGraphics();
+			return gr.CalcTextWidth(text, font);
+		} catch(e) {
+			return text.length * 8;
+		} finally {
+			if(gr) { try { img.ReleaseGraphics(gr); } catch(e2) {   } }
+		}
+	},
+	draw_text: function(gr, text, font, color, x, y, w, h, flags) {
+		if(!gr) return;
+		text = String(text == null ? '' : text);
+		if(typeof gr.DrawText === 'function') {
+			gr.DrawText(text, font, color, x, y, w, h, flags || 0);
+		} else if(typeof gr.GdiDrawText === 'function') {
+			gr.GdiDrawText(text, font, color, x, y, w, h, flags || 0);
+		}
+	},
 	timer_cursor: false,
 	cursor_state: true,
 	doc: new ActiveXObject("htmlfile"),
@@ -71,11 +104,11 @@ oInputbox = function (w, h, default_text, empty_text, textcolor, backcolor, bord
         if(this.backcolor) gr.FillSolidRect(x-1,y+1,(this.w+2),this.h-2,this.backcolor);
 
         if(!this.drag && !this.select) {
-            this.Cx = cInputbox.temp_gr.CalcTextWidth(this.text.substr(this.offset, this.Cpos - this.offset), this.font_search);
+            this.Cx = cInputbox.calc_text_width(this.text.substr(this.offset, this.Cpos - this.offset), this.font_search);
 			var text_length = this.text.length;
             while(this.Cx >= this.w - this.right_margin && this.offset <= text_length) {
                 this.offset++;
-                this.Cx = cInputbox.temp_gr.CalcTextWidth(this.text.substr(this.offset, this.Cpos - this.offset), this.font_search);
+                this.Cx = cInputbox.calc_text_width(this.text.substr(this.offset, this.Cpos - this.offset), this.font_search);
             }
         }
         if(this.SelBegin!=this.SelEnd) {
@@ -101,9 +134,9 @@ oInputbox = function (w, h, default_text, empty_text, textcolor, backcolor, bord
         }
 
         if(this.text.length>0) {
-            gr.GdiDrawText(this.text.substr(this.offset), this.font_search, this.textcolor, this.x, this.y, this.w, this.h, DT);
+            cInputbox.draw_text(gr, this.text.substr(this.offset), this.font_search, this.textcolor, this.x, this.y, this.w, this.h, DT);
         } else if(!this.edit) {
-            gr.GdiDrawText(this.empty_text, this.font_empty, this.textcolor, this.x, this.y, this.w, this.h, DT);
+            cInputbox.draw_text(gr, this.empty_text, this.font_empty, this.textcolor, this.x, this.y, this.w, this.h, DT);
         }
         if(this.edit && !this.select) this.drawcursor(gr);
     };
@@ -128,12 +161,12 @@ oInputbox = function (w, h, default_text, empty_text, textcolor, backcolor, bord
     }
 
     this.CalcText = function () {
-    	this.TWidth = cInputbox.temp_gr.CalcTextWidth(this.text.substr(this.offset), this.font_search);
+    	this.TWidth = cInputbox.calc_text_width(this.text.substr(this.offset), this.font_search);
     }
 
     this.GetCx = function (pos) {
         if(pos >= this.offset) {
-            var x = cInputbox.temp_gr.CalcTextWidth(this.text.substr(this.offset, pos - this.offset), this.font_search);
+            var x = cInputbox.calc_text_width(this.text.substr(this.offset, pos - this.offset), this.font_search);
         } else {
             var x = 0;
         }
@@ -144,7 +177,7 @@ oInputbox = function (w, h, default_text, empty_text, textcolor, backcolor, bord
         var tx = x - this.x;
         var pos = 0;
         for(var i=this.offset; i<this.text.length; i++) {
-            pos += cInputbox.temp_gr.CalcTextWidth(this.text.substr(i,1), this.font_search);
+            pos += cInputbox.calc_text_width(this.text.substr(i,1), this.font_search);
             if(pos >= tx+3) {
                 break;
             }
@@ -579,10 +612,10 @@ oInputbox = function (w, h, default_text, empty_text, textcolor, backcolor, bord
                                 }
                             }
 
-                            this.Cx = cInputbox.temp_gr.CalcTextWidth(this.text.substr(this.offset, this.Cpos - this.offset), this.font_search);
+                            this.Cx = cInputbox.calc_text_width(this.text.substr(this.offset, this.Cpos - this.offset), this.font_search);
                             while(this.Cx >= this.w - this.right_margin) {
                                 this.offset++;
-                                this.Cx = cInputbox.temp_gr.CalcTextWidth(this.text.substr(this.offset, this.Cpos - this.offset), this.font_search);
+                                this.Cx = cInputbox.calc_text_width(this.text.substr(this.offset, this.Cpos - this.offset), this.font_search);
                             }
 
                             this.repaint();
