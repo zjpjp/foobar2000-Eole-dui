@@ -105,7 +105,7 @@ var properties = {
     leftFilterState: window.GetProperty("主面板·左侧筛选面板状态", "genre"),
 	circleMode: window.GetProperty("封面·圆形封面", false),
 	roundedMode: window.GetProperty("封面·圆角封面", false),
-	roundedRadius: window.GetProperty("封面·圆角半径", 20),
+	roundedRadius: window.GetProperty("封面·圆角半径", 15),
 	CoverGridNoText : window.GetProperty("封面·无留白无文字", false),
 	centerText: window.GetProperty("封面·文字居中", true),
 	animateShowNowPlaying: window.GetProperty("封面·切到正在播放时动画", false),
@@ -288,6 +288,23 @@ gb = play_img.GetGraphics();
 	gb.FillPolygon(GetGrey(255), 0, Array(xpos, ypos, 14+xpos, 8+ypos, xpos, 16+ypos));
 	gb.SetSmoothingMode(0);
 play_img.ReleaseGraphics(gb);
+function gbDrawCoverPlayTriangle(gr, x, y, color) {
+	if (!gr) return;
+	try {
+		gr.FillSolidRect(x + 15, y + 11, 1, 16, color);
+		gr.SetSmoothingMode(2);
+		gr.FillPolygon(color, 0, Array(x + 15, y + 11, x + 29, y + 19, x + 15, y + 27));
+		gr.SetSmoothingMode(0);
+	} catch (eGBP) {   }
+}
+function gbGroupCoverGlyphRGB(g) {
+	if (!g) return null;
+	if (typeof g.cover_glyph_rgb === 'undefined') {
+		var src = isImage(g.cover_img) ? g.cover_img : g.cover_img_thumb;
+		g.cover_glyph_rgb = eoleCoverSampleRGB(src);
+	}
+	return g.cover_glyph_rgb;
+}
 var cover = {
     margin: 0,
     max_w: 0,
@@ -1396,6 +1413,17 @@ oShowList = function(parentPanelName) {
 		this.setColumnsButtons(false);
 		this.setCloseButton(false);
 		this.setPlayButton();
+		this.cover_glyph_rgb_src = null;
+		this.cover_glyph_rgb = null;
+	}
+	this.getCoverGlyphColor = function(){
+		var img = this.showlist_img;
+		if (!isImage(img)) return properties.darklayout ? GetGrey(215) : GetGrey(45);
+		if (this.cover_glyph_rgb_src !== img) {
+			this.cover_glyph_rgb_src = img;
+			this.cover_glyph_rgb = eoleCoverSampleRGB(img);
+		}
+		return eoleCoverGlyphColorFromRGB(this.cover_glyph_rgb, properties.darklayout, colors.overlay_on_hover);
 	}
 	this.getBlurBg = function() {
 		if(this.blurBg) return this.blurBg;
@@ -1532,11 +1560,11 @@ oShowList = function(parentPanelName) {
 					this.state = state;
 					return old;
 				},
-				draw: function (gr, x, y) {
+				draw: function (gr, x, y, opacity, color) {
 					if(this.state == ButtonStates.hide) return false;
 					var bf = buttonGlyphFont(eoleGlyphPx(26));
 					if(!bf) return false;
-					eoleDrawTextCompat(gr, String.fromCharCode(0xE768), bf, colors.normal_txt, x, y, this.w, this.h,
+					eoleDrawTextCompat(gr, String.fromCharCode(0xE768), bf, color || colors.normal_txt, x, y, this.w, this.h,
 						0x00000001 | 0x00000004 | 0x00000020 | 0x00000800);
 					return true;
 				}
@@ -2390,7 +2418,7 @@ oShowList = function(parentPanelName) {
 						gr.DrawImage(this.showlist_img, this.cover_x, this.cover_y, this.coverRealSize, this.coverRealSize, 0, 0, this.showlist_img.Width, this.showlist_img.Height);
 					if(this.isHoverCover){
 						gr.FillSolidRect(this.cover_x, this.cover_y, this.coverRealSize, this.coverRealSize, colors.overlay_on_hover);
-						this.play_bt.draw(gr, this.cover_x+ Math.round(this.coverRealSize/2)-35, this.cover_y+ Math.round(this.coverRealSize/2)-35, 255);
+						this.play_bt.draw(gr, this.cover_x+ Math.round(this.coverRealSize/2)-35, this.cover_y+ Math.round(this.coverRealSize/2)-35, 255, this.getCoverGlyphColor());
 					}
 				} else this.cover_x = -1;
 
@@ -3625,7 +3653,7 @@ function draw_settings_menu(x,y,right_align,sort_group){
 			break;
 		case (idx == 119):
 			try {
-				var _rrInput = utils.InputBox(window.ID, "输入圆角半径比例（单位 %，0–50）。\n数值为封面边长的百分比，默认 20。", "圆角半径", properties.roundedRadius, true);
+				var _rrInput = utils.InputBox(window.ID, "输入圆角半径比例（单位 %，0–50）。\n数值为封面边长的百分比，默认 15。", "圆角半径", properties.roundedRadius, true);
 				if (!(_rrInput == "" || _rrInput == null || typeof _rrInput == 'undefined')) {
 					brw.set_round_radius(_rrInput);
 				}
@@ -3763,6 +3791,8 @@ oBrowser = function(name) {
 	this.setSizeFirstCall = false;
     this.cover_img_mask = null;
 	this.coverMask = false;
+	this.roundBorderCache = null;
+	this.roundBorderCacheKey = '';
 	this.dateCircleBG = false;
 	this.drawRightLine = false;
 	this.external_dragging = false;
@@ -4342,6 +4372,7 @@ oBrowser = function(name) {
 		g_thumb_order = [];
 		for(var i = 0;i < this.groups.length;i++){
 			this.groups[i].cover_img_thumb=null;
+			this.groups[i].cover_glyph_rgb=undefined;
 			this.groups[i].mask_applied=false;
 			this.groups[i].tid=-1;
 			this.groups[i].thumb_created = false;
@@ -4358,6 +4389,7 @@ oBrowser = function(name) {
 		this.groups[albumIndex].mask_applied=false;
 		this.groups[albumIndex].thumb_created = false;
 		this.groups[albumIndex].cover_img_thumb=null;
+		this.groups[albumIndex].cover_glyph_rgb=undefined;
 		this.groups[albumIndex].tid=-1;
 		this.groups[albumIndex].load_requested = 0;
 		g_image_cache.reset(this.groups[albumIndex].cachekey);
@@ -4370,6 +4402,7 @@ oBrowser = function(name) {
 			g_showlist.showlist_img=null;
 			this.groups[i].thumb_created = false;
 			this.groups[i].cover_img_thumb=null;
+			this.groups[i].cover_glyph_rgb=undefined;
 			this.groups[i].mask_applied=false;
 			this.groups[i].tid=-1;
 			this.groups[i].load_requested = 0;
@@ -4421,6 +4454,7 @@ oBrowser = function(name) {
 			}
 		}
 		this.groups[idx].cover_img_thumb = img_thumb;
+		this.groups[idx].cover_glyph_rgb = eoleCoverSampleRGB(img_thumb);
 	}
 	this.SetAlbumCoverColorScheme = function(idx){
 		if (isImage(this.groups[idx].cover_img_thumb)) {
@@ -4460,14 +4494,7 @@ oBrowser = function(name) {
 		this.coverMask = Mimg;
 	}
     this.DefineRoundMask = function(size){
-		var Mimg = gdi.CreateImage(size, size);
-		gb = Mimg.GetGraphics();
-		gb.FillSolidRect(0, 0, size, size, GetGrey(255));
-		gb.SetSmoothingMode(2);
-		var r = roundRadiusPx(size);
-		fillRoundRectShape(gb, 0, 0, size, size, r, GetGrey(0));
-		Mimg.ReleaseGraphics(gb);
-		this.coverMask = Mimg;
+		this.coverMask = gbCreateRoundedRectMask(size, size, roundRadiusPx(size));
 	}
 	this.GetRoundHoverOverlay = function(color){
 		var size = this.coverRealWith;
@@ -4483,6 +4510,20 @@ oBrowser = function(name) {
 		this.roundOverlayCacheKey = key;
 		return ov;
 	}
+	this.GetRoundBorder = function(color){
+		var size = this.coverRealWith;
+		var key = size + ':' + roundRadiusPx(size) + ':' + color;
+		if(this.roundBorderCache && this.roundBorderCacheKey === key) return this.roundBorderCache;
+		var mask = gbCreateRoundedRectRingMask(size, size, roundRadiusPx(size), 1);
+		var bimg = gdi.CreateImage(size, size);
+		var bg = bimg.GetGraphics();
+		bg.FillSolidRect(0, 0, size, size, color);
+		bimg.ReleaseGraphics(bg);
+		bimg.ApplyMask(mask);
+		this.roundBorderCache = bimg;
+		this.roundBorderCacheKey = key;
+		return bimg;
+	}
 	this.FormatThumb = function(idx){
 		if(this.groups[idx].thumb_created) return;
 		var cover =  this.groups[idx].cover_img_thumb;
@@ -4494,7 +4535,12 @@ oBrowser = function(name) {
 			}
 			width = cover.Width;
 			height = cover.Height;
-			coverMask = this.coverMask.Resize(width, height, 7);
+			if(_thumbShape===2 && width===this.coverMask.Width && height===this.coverMask.Height)
+				coverMask = this.coverMask;
+			else if(_thumbShape===2)
+				coverMask = gbCreateRoundedRectMask(width, height, roundRadiusPx(Math.min(width, height)));
+			else
+				coverMask = this.coverMask.Resize(width, height, 7);
 			cover.ApplyMask(coverMask);
 			this.groups[idx].mask_applied = true;
 		}
@@ -4511,7 +4557,7 @@ oBrowser = function(name) {
 				if(properties.circleMode)
 					gb.DrawEllipse(9, 9, this.coverRealWith-2, this.coverRealWith-2, 1.0, colors.cover_rectline);
 				else if(properties.roundedMode)
-					gb.DrawRoundRect(8, 8, this.coverRealWith-1, this.coverRealWith-1, roundRadiusPx(this.coverRealWith), roundRadiusPx(this.coverRealWith), 1.0, colors.cover_rectline);
+					gb.DrawImage(this.GetRoundBorder(colors.cover_rectline), 8, 8, this.coverRealWith, this.coverRealWith, 0, 0, this.coverRealWith, this.coverRealWith);
 				else
 					gb.DrawRect(8, 8, this.coverRealWith-1, this.coverRealWith-1, 1.0, colors.cover_rectline);
 			}	
@@ -4712,11 +4758,20 @@ oBrowser = function(name) {
 							this.groups[loop_id].text_y = coverTop;
 							this.groups[loop_id].showToolTip = true;
 						}
+						var _gbGroup = this.groups[loop_id];
+						var _gbRGB = gbGroupCoverGlyphRGB(_gbGroup);
+						var _gbIsRound = (properties.circleMode && !properties.CoverGridNoText) || (properties.roundedMode && !properties.CoverGridNoText);
+						var _gbGradAlpha = ((colors.covergrad_hoverOverlay >>> 24) & 255);
+						var _gbGradOverlay = GetGrey(0, Math.round(_gbGradAlpha * 0.5));
+						var _gbPlayOverlay = _gbIsRound ? colors.cover_ellipse_hover : _gbGradOverlay;
+						var _gbArrowOverlay = _gbIsRound ? colors.cover_hoverOverlay : _gbGradOverlay;
+						var _gbPlayColor = eoleCoverGlyphColorFromRGB(_gbRGB, properties.darklayout, _gbPlayOverlay);
+						var _gbArrowColor = eoleCoverGlyphColorFromRGB(_gbRGB, properties.darklayout, _gbArrowOverlay);
 
 						if((!properties.expandInPlace || this.groups_draw.length==1) && ((i == this.activeIndex && this.activeRow>-1) || i==this.album_Rclicked_index)) {
 							if(!(properties.circleMode && !properties.CoverGridNoText) && !(properties.roundedMode && !properties.CoverGridNoText)){
 								gr.FillGradRect(ax, coverTop, this.coverRealWith, this.coverRealWith, 91, colors.covergrad_hoverOverlay, GetGrey(0,0), 0);
-								gr.DrawImage(cover.btn_play, ax + awhalf-20, coverTop+awhalf-20, 41, 41, 0, 0, 41, 41);
+								gbDrawCoverPlayTriangle(gr, ax + awhalf - 20, coverTop + awhalf - 20, _gbPlayColor);
 							} else {
 								gr.SetSmoothingMode(2);
 								if(properties.roundedMode && !properties.CoverGridNoText){
@@ -4726,7 +4781,7 @@ oBrowser = function(name) {
 									gr.FillEllipse(ax, coverTop, this.coverRealWith, this.coverRealWith, colors.cover_ellipse_hover);
 								}
 								gr.SetSmoothingMode(0);
-								gr.DrawImage(cover.btn_play, ax + awhalf-20, coverTop+awhalf-20, 41, 41, 0, 0, 41, 41);
+								gbDrawCoverPlayTriangle(gr, ax + awhalf - 20, coverTop + awhalf - 20, _gbPlayColor);
 							}
 							if((i == this.activeIndex && this.activeRow>-1) && !(g_cursor.getActiveZone()=="cover"+i)){
 								g_cursor.setCursor(IDC_HAND,"cover"+i);
@@ -4753,7 +4808,7 @@ oBrowser = function(name) {
 							if (cglyph && cglyph.glyph) {
 								var cs = eoleGlyphPx(22);
 								var cf = buttonGlyphFont(eoleGlyphPx(cglyph.size || 20));
-								if (cf) gr.DrawText(String.fromCharCode(cglyph.glyph), cf, colors.normal_txt,
+								if (cf) gr.DrawText(String.fromCharCode(cglyph.glyph), cf, _gbArrowColor,
 									Math.round(ax + awhalf - cs / 2), Math.round(coverTop + awhalf - cs / 2), cs, cs,
 									0x00000001 | 0x00000004 | 0x00000020 | 0x00000800);
 							} else if (i == g_showlist.idx) {
@@ -4770,12 +4825,12 @@ oBrowser = function(name) {
 						if(!(properties.circleMode && !properties.CoverGridNoText) && !(properties.roundedMode && !properties.CoverGridNoText))
 							gr.DrawRect(ax, coverTop, this.coverRealWith-1, this.coverRealWith-1, 1.0, colors.cover_nocover_rectline);
 						else
-							if(properties.roundedMode && !properties.CoverGridNoText){gr.DrawRoundRect(ax, coverTop, this.coverRealWith-1, this.coverRealWith-1, roundRadiusPx(this.coverRealWith), roundRadiusPx(this.coverRealWith), 1.0, colors.cover_nocover_rectline);}else{gr.DrawEllipse(ax+1, coverTop+1, this.coverRealWith-2, this.coverRealWith-2, 1.0, colors.cover_nocover_rectline);}
+							if(properties.roundedMode && !properties.CoverGridNoText){gr.DrawImage(this.GetRoundBorder(colors.cover_nocover_rectline), ax, coverTop, this.coverRealWith, this.coverRealWith, 0, 0, this.coverRealWith, this.coverRealWith);}else{gr.DrawEllipse(ax+1, coverTop+1, this.coverRealWith-2, this.coverRealWith-2, 1.0, colors.cover_nocover_rectline);}
 					} else {
 						if(!(properties.circleMode && !properties.CoverGridNoText) && !(properties.roundedMode && !properties.CoverGridNoText))
 							gr.DrawRect(ax, coverTop, this.coverRealWith-1, this.coverRealWith-1, 1.0, colors.cover_nocover_rectline);
 						else
-							if(properties.roundedMode && !properties.CoverGridNoText){gr.DrawRoundRect(ax, coverTop, this.coverRealWith-1, this.coverRealWith-1, roundRadiusPx(this.coverRealWith), roundRadiusPx(this.coverRealWith), 1.0, colors.cover_nocover_rectline);}else{gr.DrawEllipse(ax+1, coverTop+1, this.coverRealWith-2, this.coverRealWith-2, 1.0, colors.cover_nocover_rectline);}
+							if(properties.roundedMode && !properties.CoverGridNoText){gr.DrawImage(this.GetRoundBorder(colors.cover_nocover_rectline), ax, coverTop, this.coverRealWith, this.coverRealWith, 0, 0, this.coverRealWith, this.coverRealWith);}else{gr.DrawEllipse(ax+1, coverTop+1, this.coverRealWith-2, this.coverRealWith-2, 1.0, colors.cover_nocover_rectline);}
 					}
 
 					if(!properties.CoverGridNoText){
@@ -5782,7 +5837,7 @@ function ClearCoversTimers(){
 
 function roundRadiusRatio(){
 	var r = Number(properties.roundedRadius);
-	if(isNaN(r)) r = 20;
+	if(isNaN(r)) r = 15;
 	r = Math.max(0, Math.min(50, r));
 	return r / 100;
 }
@@ -5790,31 +5845,67 @@ function roundRadiusPx(size){
 	return Math.max(1, Math.round(size * roundRadiusRatio()));
 }
 
-function fillRoundRectShape(gb, x, y, w, h, rad, color){
+var GB_ROUND_SUPER_N = 5;
+var GB_ROUND_CURVE_STEPS = 64;
+
+function gbFillContinuousRoundedRect(gb, x, y, w, h, rad, color){
 	x = Math.round(x); y = Math.round(y);
 	w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h));
-	rad = Math.max(0, Math.min(Math.round(rad), Math.floor(w / 2), Math.floor(h / 2)));
-	try { gb.SetSmoothingMode(0); } catch(eRR0){   }
-	if(rad <= 0){ gb.FillSolidRect(x, y, w, h, color); return; }
-	var midW = w - rad * 2, midH = h - rad * 2, d = rad * 2;
-	if(midW > 0) gb.FillSolidRect(x + rad, y, midW, h, color);
-	if(midH > 0){
-		gb.FillSolidRect(x, y + rad, rad, midH, color);
-		gb.FillSolidRect(x + w - rad, y + rad, rad, midH, color);
-	}
-	var clips = [[x, y], [x + w - rad, y], [x, y + h - rad], [x + w - rad, y + h - rad]];
-	var boxes = [[x, y], [x + w - d, y], [x, y + h - d], [x + w - d, y + h - d]];
-	try { gb.SetSmoothingMode(2); } catch(eRR1){   }
-	for(var i = 0; i < 4; ++i){
-		try {
-			gb.PushClip(clips[i][0], clips[i][1], rad, rad);
-			gb.FillEllipse(boxes[i][0], boxes[i][1], d, d, color);
-			gb.PopClip();
-		} catch(eRR){
-			try { gb.PopClip(); } catch(eRR2){   }
+	rad = Math.max(0, Math.min(rad, w / 2, h / 2));
+	if(rad <= 0.001){ gb.FillSolidRect(x, y, w, h, color); return; }
+	var n = GB_ROUND_SUPER_N, invN = 1 / n, steps = GB_ROUND_CURVE_STEPS;
+	var pts = [];
+	function addCorner(cx, cy, sx, sy, startPi2, endPi2){
+		for(var i = 0; i <= steps; ++i){
+			var t = i / steps;
+			var phi = startPi2 + (endPi2 - startPi2) * t;
+			var c = Math.cos(phi), s = Math.sin(phi);
+			var d = Math.pow(Math.pow(Math.abs(c), n) + Math.pow(Math.abs(s), n), invN);
+			pts.push(x + cx + sx * rad * c / d, y + cy + sy * rad * s / d);
 		}
 	}
-	try { gb.SetSmoothingMode(0); } catch(eRR3){   }
+	// 顺时针：右上(上→右) → 右下(右→下) → 左下(下→左) → 左上(左→上)
+	addCorner(w - rad, rad, 1, -1, Math.PI / 2, 0);
+	addCorner(w - rad, h - rad, 1, 1, 0, Math.PI / 2);
+	addCorner(rad, h - rad, -1, 1, Math.PI / 2, 0);
+	addCorner(rad, rad, -1, -1, 0, Math.PI / 2);
+	try { gb.SetSmoothingMode(2); } catch(eRR0){   }
+	gb.FillPolygon(color, 1, pts);
+	try { gb.SetSmoothingMode(0); } catch(eRR1){   }
+}
+
+function gbCreateRoundedRectMask(w, h, radius){
+	w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h));
+	radius = Math.max(0, Math.min(Math.round(radius), Math.floor(Math.min(w, h) / 2)));
+	var ss = 4, sw = w * ss, sh = h * ss;
+	var img = gdi.CreateImage(sw, sh);
+	var g = img.GetGraphics();
+	g.FillSolidRect(0, 0, sw, sh, GetGrey(255));
+	try { g.SetSmoothingMode(0); } catch(eRM0){   }
+	gbFillContinuousRoundedRect(g, 0, 0, sw, sh, radius * ss, GetGrey(0));
+	img.ReleaseGraphics(g);
+	return img.Resize(w, h, 7);
+}
+
+function gbCreateRoundedRectRingMask(w, h, radius, lineWidth){
+	w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h));
+	radius = Math.max(0, Math.min(Math.round(radius), Math.floor(Math.min(w, h) / 2)));
+	lineWidth = Math.max(1, Math.round(lineWidth || 1));
+	var ss = 4, sw = w * ss, sh = h * ss;
+	var img = gdi.CreateImage(sw, sh);
+	var g = img.GetGraphics();
+	g.FillSolidRect(0, 0, sw, sh, GetGrey(255));
+	try { g.SetSmoothingMode(0); } catch(eRRM0){   }
+	var sr = radius * ss;
+	gbFillContinuousRoundedRect(g, 0, 0, sw, sh, sr, GetGrey(0));
+	var d = lineWidth * ss;
+	var iw = sw - d * 2, ih = sh - d * 2;
+	if(iw > 0 && ih > 0){
+		var ir = Math.max(0, sr - d);
+		gbFillContinuousRoundedRect(g, d, d, iw, ih, ir, GetGrey(255));
+	}
+	img.ReleaseGraphics(g);
+	return img.Resize(w, h, 7);
 }
 
 function createCoverShadowStack(cover_width, cover_height, color, radius, shape){
@@ -5826,8 +5917,17 @@ function createCoverShadowStack(cover_width, cover_height, color, radius, shape)
 	if(shape === 1){
 		gb.FillEllipse(radius, radius, cover_width-radius*2, cover_height-radius*2, color);
 	} else if(shape === 2){
-		var rr = roundRadiusPx(cover_width);
-		fillRoundRectShape(gb, radius, radius, cover_width-radius*2, cover_height-radius*2, rr, color);
+		var innerW = cover_width - radius * 2, innerH = cover_height - radius * 2;
+		if(innerW > 0 && innerH > 0){
+			var rr = Math.max(0, roundRadiusPx(cover_width) - radius);
+			var sm = gbCreateRoundedRectMask(innerW, innerH, rr);
+			var sfill = gdi.CreateImage(innerW, innerH);
+			var sg = sfill.GetGraphics();
+			sg.FillSolidRect(0, 0, innerW, innerH, color);
+			sfill.ReleaseGraphics(sg);
+			sfill.ApplyMask(sm);
+			gb.DrawImage(sfill, radius, radius, innerW, innerH, 0, 0, innerW, innerH);
+		}
 	} else {
 		gb.FillSolidRect(radius, radius, cover_width-radius*2, cover_height-radius*2, color);
 	}

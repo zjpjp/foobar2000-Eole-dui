@@ -295,10 +295,28 @@ function calculate_visu_margin_left(){
 
 var g_cover_glyph_ok = false;
 try { g_cover_glyph_ok = !!utils.CheckFont('Segoe Fluent Icons'); } catch(eGGO) { g_cover_glyph_ok = false; }
+var g_cover_glyph_rgb_src = null;
+var g_cover_glyph_rgb = null;
 function cover_glyph_is_dark(){
 	try {
-		if (typeof cover_dark_layout === 'function') return !!cover_dark_layout();
+		if (typeof g_cover !== 'undefined' && g_cover && g_cover.isSetArtwork && g_cover.isSetArtwork()) {
+			var img = g_cover.resized ? g_cover.artwork_resized : g_cover.artwork;
+			if (img) {
+				if (img !== g_cover_glyph_rgb_src) {
+					g_cover_glyph_rgb_src = img;
+					g_cover_glyph_rgb = eoleCoverSampleRGB(img);
+				}
+				if (g_cover_glyph_rgb) {
+					var overlay = (properties.tintOnHover && g_cover.isHover) ? colors.overlay_on_hover : null;
+					var sampled = eoleCoverIsDarkFromRGB(g_cover_glyph_rgb, overlay);
+					if (sampled !== null && typeof sampled !== 'undefined') return sampled;
+				}
+			}
+		}
 	} catch (eGD0) {   }
+	try {
+		if (typeof cover_dark_layout === 'function') return !!cover_dark_layout();
+	} catch (eGD1) {   }
 	return !!properties.darklayout;
 }
 function cover_draw_glyph_text(gr, ch, f, col, x, y, w, h){
@@ -328,51 +346,51 @@ function draw_unplayed_glyph(gr, ch){
 }
 var g_cover_round_mask = null;
 var g_cover_round_mask_key = "";
+var COVER_WINDOW_CORNER_RADIUS_DIP = 8;
 function cover_corner_radius_px() {
-	var base = 8;
+	// 固定跟随 Windows 11 窗口圆角：96 DPI 下 8px，随 DPI 线性缩放
 	var scale = 1;
 	try {
 		var d = Number(window.DPI);
 		if (d > 0) scale = d / 96;
 	} catch (eCR0) { scale = 1; }
 	if (!(scale > 0)) scale = 1;
-	return Math.max(1, Math.round(base * scale));
+	return Math.max(1, Math.round(COVER_WINDOW_CORNER_RADIUS_DIP * scale));
 }
+var COVER_ROUND_CURVE_STEPS = 64;
 function cover_fill_round_shape(gb, x, y, w, h, rad, color) {
 	x = Math.round(x); y = Math.round(y);
 	w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h));
-	rad = Math.max(0, Math.min(Math.round(rad), Math.floor(w / 2), Math.floor(h / 2)));
-	try { gb.SetSmoothingMode(0); } catch (eCRS0) {   }
-	if (rad <= 0) { gb.FillSolidRect(x, y, w, h, color); return; }
-	var midW = w - rad * 2, midH = h - rad * 2, d = rad * 2;
-	if (midW > 0) gb.FillSolidRect(x + rad, y, midW, h, color);
-	if (midH > 0) {
-		gb.FillSolidRect(x, y + rad, rad, midH, color);
-		gb.FillSolidRect(x + w - rad, y + rad, rad, midH, color);
-	}
-	var clips = [[x, y], [x + w - rad, y], [x, y + h - rad], [x + w - rad, y + h - rad]];
-	var boxes = [[x, y], [x + w - d, y], [x, y + h - d], [x + w - d, y + h - d]];
-	try { gb.SetSmoothingMode(2); } catch (eCRS1) {   }
-	for (var i = 0; i < 4; ++i) {
-		try {
-			gb.PushClip(clips[i][0], clips[i][1], rad, rad);
-			gb.FillEllipse(boxes[i][0], boxes[i][1], d, d, color);
-			gb.PopClip();
-		} catch (eCR1) {
-			try { gb.PopClip(); } catch (eCR2) {   }
+	rad = Math.max(0, Math.min(rad, w / 2, h / 2));
+	if (rad <= 0.001) { gb.FillSolidRect(x, y, w, h, color); return; }
+	var steps = COVER_ROUND_CURVE_STEPS;
+	var pts = [];
+	function addCorner(cx, cy, sx, sy, startPi2, endPi2) {
+		for (var i = 0; i <= steps; ++i) {
+			var t = i / steps;
+			var phi = startPi2 + (endPi2 - startPi2) * t;
+			pts.push(x + cx + sx * rad * Math.cos(phi), y + cy + sy * rad * Math.sin(phi));
 		}
 	}
-	try { gb.SetSmoothingMode(0); } catch (eCRS3) {   }
+	// 顺时针：右上(上→右) → 右下(右→下) → 左下(下→左) → 左上(左→上)
+	addCorner(w - rad, rad, 1, -1, Math.PI / 2, 0);
+	addCorner(w - rad, h - rad, 1, 1, 0, Math.PI / 2);
+	addCorner(rad, h - rad, -1, 1, Math.PI / 2, 0);
+	addCorner(rad, rad, -1, -1, 0, Math.PI / 2);
+	try { gb.SetSmoothingMode(2); } catch (eCRS0) {   }
+	gb.FillPolygon(color, 1, pts);
+	try { gb.SetSmoothingMode(0); } catch (eCRS1) {   }
 }
 function cover_round_mask(w, h, rad) {
 	var key = w + "x" + h + ":" + rad;
 	if (g_cover_round_mask && g_cover_round_mask_key === key) return g_cover_round_mask;
-	var m = gdi.CreateImage(w, h);
+	var ss = 4, sw = w * ss, sh = h * ss;
+	var m = gdi.CreateImage(sw, sh);
 	var g = m.GetGraphics();
-	try { g.SetSmoothingMode(0); } catch (eCR3) {   }
-	g.FillSolidRect(0, 0, w, h, GetGrey(255));
-	cover_fill_round_shape(g, 0, 0, w, h, rad, GetGrey(0));
+	g.FillSolidRect(0, 0, sw, sh, GetGrey(255));
+	cover_fill_round_shape(g, 0, 0, sw, sh, rad * ss, GetGrey(0));
 	m.ReleaseGraphics(g);
+	m = m.Resize(w, h, 7);
 	g_cover_round_mask = m;
 	g_cover_round_mask_key = key;
 	return m;

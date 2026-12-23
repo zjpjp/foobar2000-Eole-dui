@@ -20,6 +20,8 @@ var properties = {
 	forcedarklayout: window.GetProperty("显示·强制深色布局", false),
 	follow_cursor: window.GetProperty("显示·封面跟随光标", false),
 	circleMode: window.GetProperty("显示·圆形模式", true),
+	roundedMode: window.GetProperty("显示·圆角封面", false),
+	roundedRadius: 50,
 	doubleRowText: window.GetProperty("显示·双行文本", false),
 	customInfos: window.GetProperty("显示·信息格式化", ""),	
 	showRating: window.GetProperty("显示·显示评级", true),
@@ -109,6 +111,39 @@ function trackInfoCoverIsNowPlaying(){
 		if (isValidHandle(np) && g_cover && isValidHandle(g_cover.metadb) && g_cover.metadb.Compare(np)) return true;
 	} catch (ePN1) {   }
 	return false;
+}
+var g_ti_cover_glyph_rgb_src = null;
+var g_ti_cover_glyph_rgb = null;
+function trackInfoCoverGlyphIsDark(){
+	try {
+		if (g_cover && g_cover.isSetArtwork && g_cover.isSetArtwork()) {
+			var img = g_cover.resized ? g_cover.artwork_resized : g_cover.artwork;
+			if (img) {
+				if (img !== g_ti_cover_glyph_rgb_src) {
+					g_ti_cover_glyph_rgb_src = img;
+					g_ti_cover_glyph_rgb = eoleCoverSampleRGB(img);
+				}
+				if (g_ti_cover_glyph_rgb) {
+					var overlayActive = properties.tintOnHover && (g_cover.isHover || (typeof buttons !== 'undefined' && buttons && ((buttons.PlayPause && buttons.PlayPause.state != ButtonStates.hide) || (buttons.NowPlaying && buttons.NowPlaying.state != ButtonStates.hide) || (buttons.Random && buttons.Random.state != ButtonStates.hide))));
+					var overlay = overlayActive ? colors.overlay_on_hover : null;
+					var sampled = eoleCoverIsDarkFromRGB(g_ti_cover_glyph_rgb, overlay);
+					if (sampled !== null && typeof sampled !== 'undefined') return sampled;
+				}
+			}
+		}
+	} catch (eTIG0) {   }
+	return !!properties.darklayout;
+}
+function trackInfoCoverGlyphColor(){
+	return trackInfoCoverGlyphIsDark() ? GetGrey(215) : GetGrey(45);
+}
+function trackInfoDrawNowPlayingBars(gr, x, y, color){
+	var xpos = 25, ypos = 40, img_h_add = 4;
+	var h1 = 8 + img_h_add, h2 = 18 + img_h_add, h3 = 12 + img_h_add, h4 = 7 + img_h_add;
+	gr.FillSolidRect(x + xpos, y + ypos - h1, bar_width, h1, color);
+	gr.FillSolidRect(x + xpos + bar_margin + bar_width, y + ypos - h2, bar_width, h2, color);
+	gr.FillSolidRect(x + xpos + bar_margin * 2 + bar_width * 2, y + ypos - h3, bar_width, h3, color);
+	gr.FillSolidRect(x + xpos + bar_margin * 3 + bar_width * 3, y + ypos - h4, bar_width, h4, color);
 }
 function setButtons(){
 	buttons = {
@@ -244,12 +279,21 @@ function SimpleButton(x, y, w, h, text, tooltip_text, fonClick, fonDbleClick, N_
 				return;
         }
 
+        if (b_img && b_img.nowplaying) {
+            if (opacity <= 0) return;
+            trackInfoDrawNowPlayingBars(gr,
+                this.x + Math.round((this.w - (b_img.Width || 68)) / 2),
+                this.y + Math.round((this.h - (b_img.Height || 68)) / 2),
+                trackInfoCoverGlyphColor());
+            return;
+        }
+
         if (b_img && b_img.glyph) {
             if (opacity <= 0) return;
             var gf = buttonGlyphFont(eoleGlyphPx(b_img.size || 26));
             if (!gf) return;
             var gw = eoleGlyphPx(b_img.Width || 68), gh = eoleGlyphPx(b_img.Height || 68);
-            var glyph_color = properties.darklayout ? GetGrey(215) : GetGrey(45);
+            var glyph_color = trackInfoCoverGlyphColor();
             gr.DrawText(String.fromCharCode(b_img.glyph), gf, b_img.color == 'btns' ? glyph_color : colors.normal_txt,
                 this.x + Math.round((this.w - gw) / 2), this.y + Math.round((this.h - gh) / 2),
                 gw, gh, 0x00000001 | 0x00000004 | 0x00000020 | 0x00000800);
@@ -590,6 +634,75 @@ oImageCache = function () {
     };
 };
 
+var TI_ROUND_SUPER_N = 5;
+var TI_ROUND_CURVE_STEPS = 64;
+function trackInfoRoundRadiusRatio(){
+	var r = Number(properties.roundedRadius);
+	if(isNaN(r)) r = 20;
+	r = Math.max(0, Math.min(50, r));
+	return r / 100;
+}
+function trackInfoRoundRadiusPx(size){
+	return Math.max(1, Math.round(size * trackInfoRoundRadiusRatio()));
+}
+function tiFillContinuousRoundedRect(gb, x, y, w, h, rad, color){
+	x = Math.round(x); y = Math.round(y);
+	w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h));
+	rad = Math.max(0, Math.min(rad, w / 2, h / 2));
+	if(rad <= 0.001){ gb.FillSolidRect(x, y, w, h, color); return; }
+	var n = TI_ROUND_SUPER_N, invN = 1 / n, steps = TI_ROUND_CURVE_STEPS;
+	var pts = [];
+	function addCorner(cx, cy, sx, sy, startPi2, endPi2){
+		for(var i = 0; i <= steps; ++i){
+			var t = i / steps;
+			var phi = startPi2 + (endPi2 - startPi2) * t;
+			var c = Math.cos(phi), s = Math.sin(phi);
+			var d = Math.pow(Math.pow(Math.abs(c), n) + Math.pow(Math.abs(s), n), invN);
+			pts.push(x + cx + sx * rad * c / d, y + cy + sy * rad * s / d);
+		}
+	}
+	// 顺时针：右上(上→右) → 右下(右→下) → 左下(下→左) → 左上(左→上)
+	addCorner(w - rad, rad, 1, -1, Math.PI / 2, 0);
+	addCorner(w - rad, h - rad, 1, 1, 0, Math.PI / 2);
+	addCorner(rad, h - rad, -1, 1, Math.PI / 2, 0);
+	addCorner(rad, rad, -1, -1, 0, Math.PI / 2);
+	try { gb.SetSmoothingMode(2); } catch(eTIR0){   }
+	gb.FillPolygon(color, 1, pts);
+	try { gb.SetSmoothingMode(0); } catch(eTIR1){   }
+}
+function tiCreateRoundedRectMask(w, h, radius){
+	w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h));
+	radius = Math.max(0, Math.min(Math.round(radius), Math.floor(Math.min(w, h) / 2)));
+	var ss = 4, sw = w * ss, sh = h * ss;
+	var img = gdi.CreateImage(sw, sh);
+	var g = img.GetGraphics();
+	g.FillSolidRect(0, 0, sw, sh, GetGrey(255));
+	try { g.SetSmoothingMode(0); } catch(eTIRM0){   }
+	tiFillContinuousRoundedRect(g, 0, 0, sw, sh, radius * ss, GetGrey(0));
+	img.ReleaseGraphics(g);
+	return img.Resize(w, h, 7);
+}
+function tiCreateRoundedRectRingMask(w, h, radius, lineWidth){
+	w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h));
+	radius = Math.max(0, Math.min(Math.round(radius), Math.floor(Math.min(w, h) / 2)));
+	lineWidth = Math.max(1, Math.round(lineWidth || 1));
+	var ss = 4, sw = w * ss, sh = h * ss;
+	var img = gdi.CreateImage(sw, sh);
+	var g = img.GetGraphics();
+	g.FillSolidRect(0, 0, sw, sh, GetGrey(255));
+	try { g.SetSmoothingMode(0); } catch(eTIRM1){   }
+	var sr = radius * ss;
+	tiFillContinuousRoundedRect(g, 0, 0, sw, sh, sr, GetGrey(0));
+	var d = lineWidth * ss;
+	var iw = sw - d * 2, ih = sh - d * 2;
+	if(iw > 0 && ih > 0){
+		var ir = Math.max(0, sr - d);
+		tiFillContinuousRoundedRect(g, d, d, iw, ih, ir, GetGrey(255));
+	}
+	img.ReleaseGraphics(g);
+	return img.Resize(w, h, 7);
+}
+
 oCover = function() {
 	this.w = 0;
 	this.h = 0;
@@ -619,6 +732,12 @@ oCover = function() {
 	this.playing_cachekey = "";
 	this.cachekey = "";
 	this.coverMask = false;
+	this.coverRoundMask = false;
+	this.roundOverlayCache = null;
+	this.roundOverlayCacheKey = "";
+	this.roundBorderCache = null;
+	this.roundBorderCacheKey = "";
+	this.mask_mode = 0;
 	this.coverMaskInnerCircle = false;
 	this.circle_inner_padding = 0;
 	this.visuY = Visualization_top_m;
@@ -728,6 +847,7 @@ oCover = function() {
 		this.resized = false;
 		this.artwork_mask = null;
 		this.mask_applied = false;
+		this.mask_mode = 0;
 	}
     this.refresh = function (metadb, call_delete_file_cache, cachekey, reset_artwork, is_playing) {
 		cachekey = typeof cachekey !== 'undefined' ? cachekey : process_cachekey(metadb);
@@ -792,8 +912,14 @@ oCover = function() {
     };
     this.ResetMask = function(){
 		this.coverMask = false;
+		this.coverRoundMask = false;
+		this.roundOverlayCache = null;
+		this.roundOverlayCacheKey = "";
+		this.roundBorderCache = null;
+		this.roundBorderCacheKey = "";
 		this.coverMaskInnerCircle = false;
 		this.mask_applied = false;
+		this.mask_mode = 0;
 	}
     this.DefineCircleMask = function(size, height){
 		var Mimg = gdi.CreateImage(size, size);
@@ -803,6 +929,36 @@ oCover = function() {
 		gb.FillEllipse(1, 1, size-2, size-2, GetGrey(0));
 		Mimg.ReleaseGraphics(gb);
 		this.coverMask = Mimg;
+	}
+	this.DefineRoundMask = function(width, height, rad){
+		if(!(rad > 0)) rad = trackInfoRoundRadiusPx(Math.min(width, height));
+		this.coverRoundMask = tiCreateRoundedRectMask(width, height, rad);
+	}
+	this.GetRoundOverlay = function(color, width, height, rad){
+		var key = width + 'x' + height + ':' + rad + ':' + color;
+		if(this.roundOverlayCache && this.roundOverlayCacheKey === key) return this.roundOverlayCache;
+		var mask = tiCreateRoundedRectMask(width, height, rad);
+		var ov = gdi.CreateImage(width, height);
+		var og = ov.GetGraphics();
+		og.FillSolidRect(0, 0, width, height, color);
+		ov.ReleaseGraphics(og);
+		ov.ApplyMask(mask);
+		this.roundOverlayCache = ov;
+		this.roundOverlayCacheKey = key;
+		return ov;
+	}
+	this.GetRoundBorder = function(color, width, height, rad){
+		var key = width + 'x' + height + ':' + rad + ':' + color;
+		if(this.roundBorderCache && this.roundBorderCacheKey === key) return this.roundBorderCache;
+		var mask = tiCreateRoundedRectRingMask(width, height, rad, 1);
+		var bimg = gdi.CreateImage(width, height);
+		var bg = bimg.GetGraphics();
+		bg.FillSolidRect(0, 0, width, height, color);
+		bimg.ReleaseGraphics(bg);
+		bimg.ApplyMask(mask);
+		this.roundBorderCache = bimg;
+		this.roundBorderCacheKey = key;
+		return bimg;
 	}
 	this.draw = function(gr, x, y) {
 		this.x = Math.round(ww/2-this.w_resized/2);
@@ -821,17 +977,27 @@ oCover = function() {
 		if(this.resized) var cover_to_draw = this.artwork_resized;
 		else var cover_to_draw = this.artwork;
 
-		if(properties.circleMode){
-			if(!this.mask_applied){
+		var coverMode = properties.circleMode ? 1 : (properties.roundedMode ? 2 : 0);
+		if(coverMode !== 0){
+			if(!this.mask_applied || this.mask_mode !== coverMode){
 				width = cover_to_draw.Width;
 				height = cover_to_draw.Height;
-				if(!this.coverMask) this.DefineCircleMask(width,height);
-				var mask_to_apply = this.coverMask;
 				this.artwork_mask = cover_to_draw.Clone(0, 0, width, height);
-				if(width!=mask_to_apply.Width || height!=mask_to_apply.Height) mask_to_apply = mask_to_apply.Resize(width, height, 7);
-				this.artwork_mask.ApplyMask(mask_to_apply);
+				if(coverMode === 1){
+					if(!this.coverMask) this.DefineCircleMask(width,height);
+					var mask_to_apply = this.coverMask;
+					if(width!=mask_to_apply.Width || height!=mask_to_apply.Height) mask_to_apply = mask_to_apply.Resize(width, height, 7);
+					this.artwork_mask.ApplyMask(mask_to_apply);
+				} else {
+					var baseW = this.resized ? this.w_resized : this.w;
+					var baseH = this.resized ? this.h_resized : this.h;
+					var roundRad = trackInfoRoundRadiusPx(Math.min(baseW, baseH));
+					this.DefineRoundMask(width, height, roundRad);
+					this.artwork_mask.ApplyMask(this.coverRoundMask);
+				}
 				cover_to_draw = this.artwork_mask;
 				this.mask_applied = true;
+				this.mask_mode = coverMode;
 			} else cover_to_draw = this.artwork_mask;
 		}
 
@@ -846,6 +1012,11 @@ oCover = function() {
 		}
 		if(this.borders && !properties.coverNoPadding){
 			if(properties.circleMode) gr.DrawEllipse(this.x, this.y, this.drawn_w, this.drawn_h, 1.0, colors.border_covers);
+			else if(properties.roundedMode){
+				var borderRad = trackInfoRoundRadiusPx(Math.min(this.drawn_w, this.drawn_h));
+				var borderImg = this.GetRoundBorder(colors.border_covers, this.drawn_w, this.drawn_h, borderRad);
+				gr.DrawImage(borderImg, this.x, this.y, this.drawn_w, this.drawn_h, 0, 0, this.drawn_w, this.drawn_h);
+			}
 			else gr.DrawRect(this.x, this.y, this.drawn_w-1, this.drawn_h-1, 1, colors.border_covers);
 		}
 		if(properties.tintOnHover && (this.isHover || buttons.PlayPause.state != ButtonStates.hide || buttons.Random.state != ButtonStates.hide)){
@@ -853,6 +1024,10 @@ oCover = function() {
 				gr.SetSmoothingMode(2);
 				gr.FillEllipse(this.x, this.y, this.drawn_w, this.drawn_h, colors.overlay_on_hover);
 				gr.SetSmoothingMode(0);
+			} else if(properties.roundedMode){
+				var overlayRad = trackInfoRoundRadiusPx(Math.min(this.drawn_w, this.drawn_h));
+				var hoverOv = this.GetRoundOverlay(colors.overlay_on_hover, this.drawn_w, this.drawn_h, overlayRad);
+				gr.DrawImage(hoverOv, this.x, this.y, this.drawn_w, this.drawn_h, 0, 0, this.drawn_w, this.drawn_h);
 			} else gr.FillSolidRect(this.x, this.y, this.drawn_w, this.drawn_h, colors.overlay_on_hover);
 			this.tintDrawed = true;
 		}
@@ -1633,6 +1808,8 @@ function draw_settings_menu(x,y){
 		_menu.CheckMenuItem(10,properties.follow_cursor);
 		_menu.AppendMenuItem(MF_STRING, 11, "圆形封面");
 		_menu.CheckMenuItem(11,properties.circleMode);
+		_menu.AppendMenuItem(MF_STRING, 22, "圆角封面");
+		_menu.CheckMenuItem(22,properties.roundedMode);
 		_menu.AppendMenuItem(MF_STRING, 12, "保持比例")
 		_menu.CheckMenuItem(12,globalProperties.keepProportion);
 		_menu.AppendMenuItem(MF_STRING, 13, "填满整个空间");
@@ -1705,10 +1882,25 @@ function draw_settings_menu(x,y){
 				break;
 			case (idx == 11):
 				properties.circleMode = !properties.circleMode;
+				if(properties.circleMode) properties.roundedMode = false;
 				window.SetProperty("显示·圆形模式", properties.circleMode);
+				window.SetProperty("显示·圆角封面", properties.roundedMode);
 				g_image_cache.resetCache();				
 				get_images();
 				adaptButtons();
+				g_cover.ResetMask();
+				g_cover.refreshCurrent();
+				window.Repaint();
+				break;
+			case (idx == 22):
+				properties.roundedMode = !properties.roundedMode;
+				if(properties.roundedMode) properties.circleMode = false;
+				window.SetProperty("显示·圆角封面", properties.roundedMode);
+				window.SetProperty("显示·圆形模式", properties.circleMode);
+				g_image_cache.resetCache();
+				get_images();
+				adaptButtons();
+				g_cover.ResetMask();
 				g_cover.refreshCurrent();
 				window.Repaint();
 				break;
@@ -1869,21 +2061,7 @@ function get_images(){
 	images.play_img = { glyph: 0xE768, size: 26, Width: 70, Height: 70, color: 'btns' };
 
 	var gb;
-	var nowplaying_img = gdi.CreateImage(68, 68);
-	gb = nowplaying_img.GetGraphics();
-		var xpos = 25;
-		var ypos = 40;
-		var img_h_add = 4;
-		var img_height_bar_1 = 8 + img_h_add;
-		var img_height_bar_2 = 18 + img_h_add;
-		var img_height_bar_3 = 12 + img_h_add;
-		var img_height_bar_4 = 7 + img_h_add;
-		gb.FillSolidRect(xpos, ypos-img_height_bar_1, bar_width, img_height_bar_1, colors.btns);
-		gb.FillSolidRect(xpos + bar_margin + bar_width, ypos-img_height_bar_2, bar_width, img_height_bar_2, colors.btns);
-		gb.FillSolidRect(xpos + bar_margin*2 + bar_width*2, ypos-img_height_bar_3, bar_width, img_height_bar_3, colors.btns);
-		gb.FillSolidRect(xpos + bar_margin*3 + bar_width*3, ypos-img_height_bar_4, bar_width, img_height_bar_4, colors.btns);
-	nowplaying_img.ReleaseGraphics(gb);
-	images.nowplaying_img = nowplaying_img;
+	images.nowplaying_img = { nowplaying: true, Width: 68, Height: 68 };
 
 	pointArr = {
 		p1: Array(9, 1, 6.4, 6, 1, 6.6, 4.6, 10.6, 4, 16.2, 9, 13.4, 14, 16.2, 13.6, 10.6, 17, 6.6, 11.6, 6),

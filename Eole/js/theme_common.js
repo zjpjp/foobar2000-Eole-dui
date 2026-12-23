@@ -2467,6 +2467,110 @@ function GetGrey(grey,alpha){
 	return RGBA(grey,grey,grey,alpha);
 }
 
+/* 封面图标自适应：按封面实际像素亮度选深浅图标，主题深浅色只在无封面/取色失败时兜底 */
+function eoleCoverSRGBLinear(v) {
+	v = v / 255;
+	return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+}
+function eoleCoverLuminance(r, g, b) {
+	return 0.2126 * eoleCoverSRGBLinear(r) + 0.7152 * eoleCoverSRGBLinear(g) + 0.0722 * eoleCoverSRGBLinear(b);
+}
+function eoleCoverContrastRatio(l1, l2) {
+	var hi = Math.max(l1, l2), lo = Math.min(l1, l2);
+	return (hi + 0.05) / (lo + 0.05);
+}
+function eoleCoverSampleRGB(image) {
+	if (!image) return null;
+	try {
+		if (typeof image.GetColourSchemeJSON === 'function') {
+			var raw = image.GetColourSchemeJSON(4);
+			if (raw) {
+				var arr = JSON.parse(raw);
+				if (arr && arr.length) {
+					var sr = 0, sg = 0, sb = 0, sw = 0;
+					for (var i = 0; i < arr.length; i++) {
+						var col = arr[i].col;
+						var freq = Number(arr[i].freq);
+						if (!(freq > 0)) freq = 1;
+						var a = (col >>> 24) & 255;
+						if (a < 8) continue;
+						var w = freq * (a / 255);
+						sr += ((col >>> 16) & 255) * w;
+						sg += ((col >>> 8) & 255) * w;
+						sb += (col & 255) * w;
+						sw += w;
+					}
+					if (sw > 0) return { r: sr / sw, g: sg / sw, b: sb / sw };
+				}
+			}
+		}
+	} catch (eCS0) {   }
+	try {
+		if (typeof image.GetPixelData === 'function') {
+			var data = image.GetPixelData('rgba32');
+			if (data && data.length >= 4) {
+				var count = Math.floor(data.length / 4);
+				var step = Math.max(1, Math.floor(count / 512));
+				var pr = 0, pg = 0, pb = 0, pw = 0;
+				for (var p = 0; p < count; p += step) {
+					var off = p * 4;
+					var pa = data[off + 3];
+					if (!pa) continue;
+					var aw = pa / 255;
+					pr += data[off] * aw;
+					pg += data[off + 1] * aw;
+					pb += data[off + 2] * aw;
+					pw += aw;
+				}
+				if (pw > 0) return { r: pr / pw, g: pg / pw, b: pb / pw };
+			}
+		}
+	} catch (eCS1) {   }
+	try {
+		if (typeof image.GetColourScheme === 'function') {
+			var cs = image.GetColourScheme(1);
+			if (cs && cs.length) {
+				var c = cs[0];
+				return { r: (c >>> 16) & 255, g: (c >>> 8) & 255, b: c & 255 };
+			}
+		}
+	} catch (eCS2) {   }
+	return null;
+}
+function eoleCoverCompositeRGB(rgb, overlayColor) {
+	if (!rgb) return null;
+	if (overlayColor === null || typeof overlayColor === 'undefined') return rgb;
+	var oa = ((overlayColor >>> 24) & 255) / 255;
+	if (!(oa > 0)) return rgb;
+	var or = (overlayColor >>> 16) & 255;
+	var og = (overlayColor >>> 8) & 255;
+	var ob = overlayColor & 255;
+	return {
+		r: rgb.r * (1 - oa) + or * oa,
+		g: rgb.g * (1 - oa) + og * oa,
+		b: rgb.b * (1 - oa) + ob * oa
+	};
+}
+function eoleCoverIsDarkFromRGB(rgb, overlayColor) {
+	var c = eoleCoverCompositeRGB(rgb, overlayColor);
+	if (!c) return null;
+	var bgL = eoleCoverLuminance(c.r, c.g, c.b);
+	var lightL = eoleCoverLuminance(215, 215, 215);
+	var darkL = eoleCoverLuminance(45, 45, 45);
+	var cl = eoleCoverContrastRatio(bgL, lightL);
+	var cd = eoleCoverContrastRatio(bgL, darkL);
+	if (cl !== cl || cd !== cd) return null;
+	return cl >= cd;
+}
+function eoleCoverGlyphColorFromRGB(rgb, fallbackDark, overlayColor) {
+	var isDark = eoleCoverIsDarkFromRGB(rgb, overlayColor);
+	if (isDark === null || typeof isDark === 'undefined') isDark = !!fallbackDark;
+	return isDark ? GetGrey(215) : GetGrey(45);
+}
+function eoleCoverGlyphColor(image, fallbackDark, overlayColor) {
+	return eoleCoverGlyphColorFromRGB(eoleCoverSampleRGB(image), fallbackDark, overlayColor);
+}
+
 function HSL2RGB(zH, zS, zL, result) {
     var L = zL / 100;
     var S = zS / 100;
