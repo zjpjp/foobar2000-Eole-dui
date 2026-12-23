@@ -4466,6 +4466,20 @@ oBrowser = function(name) {
 		Mimg.ReleaseGraphics(gb);
 		this.coverMask = Mimg;
 	}
+	this.GetRoundHoverOverlay = function(color){
+		var size = this.coverRealWith;
+		var key = size + ':' + roundRadiusPx(size) + ':' + color;
+		if(this.roundOverlayCache && this.roundOverlayCacheKey === key) return this.roundOverlayCache;
+		if(!this.coverMask) this.DefineRoundMask(size);
+		var ov = gdi.CreateImage(size, size);
+		var og = ov.GetGraphics();
+		og.FillSolidRect(0, 0, size, size, color);
+		ov.ReleaseGraphics(og);
+		ov.ApplyMask(this.coverMask);
+		this.roundOverlayCache = ov;
+		this.roundOverlayCacheKey = key;
+		return ov;
+	}
 	this.FormatThumb = function(idx){
 		if(this.groups[idx].thumb_created) return;
 		var cover =  this.groups[idx].cover_img_thumb;
@@ -4702,7 +4716,12 @@ oBrowser = function(name) {
 								gr.DrawImage(cover.btn_play, ax + awhalf-20, coverTop+awhalf-20, 41, 41, 0, 0, 41, 41);
 							} else {
 								gr.SetSmoothingMode(2);
-								if(properties.roundedMode && !properties.CoverGridNoText){fillRoundRectShape(gr, ax, coverTop, this.coverRealWith, this.coverRealWith, roundRadiusPx(this.coverRealWith), colors.cover_ellipse_hover);}else{gr.FillEllipse(ax, coverTop, this.coverRealWith, this.coverRealWith, colors.cover_ellipse_hover);}
+								if(properties.roundedMode && !properties.CoverGridNoText){
+									var hoverOv = this.GetRoundHoverOverlay(colors.cover_ellipse_hover);
+									if(hoverOv) gr.DrawImage(hoverOv, ax, coverTop, this.coverRealWith, this.coverRealWith, 0, 0, hoverOv.Width, hoverOv.Height);
+								}else{
+									gr.FillEllipse(ax, coverTop, this.coverRealWith, this.coverRealWith, colors.cover_ellipse_hover);
+								}
 								gr.SetSmoothingMode(0);
 								gr.DrawImage(cover.btn_play, ax + awhalf-20, coverTop+awhalf-20, 41, 41, 0, 0, 41, 41);
 							}
@@ -4718,7 +4737,12 @@ oBrowser = function(name) {
 								gr.FillGradRect(ax, coverTop, this.coverRealWith, this.coverRealWith, 91, colors.covergrad_hoverOverlay, GetGrey(0,0), 0);
 							} else {
 								gr.SetSmoothingMode(2);
-								if(properties.roundedMode && !properties.CoverGridNoText){fillRoundRectShape(gr, ax, coverTop, this.coverRealWith-1, this.coverRealWith-1, roundRadiusPx(this.coverRealWith-1), colors.cover_hoverOverlay);}else{gr.FillEllipse(ax, coverTop, this.coverRealWith-1, this.coverRealWith-1, colors.cover_hoverOverlay);}
+								if(properties.roundedMode && !properties.CoverGridNoText){
+									var hoverOvRef = this.GetRoundHoverOverlay(colors.cover_hoverOverlay);
+									if(hoverOvRef) gr.DrawImage(hoverOvRef, ax, coverTop, this.coverRealWith, this.coverRealWith, 0, 0, hoverOvRef.Width, hoverOvRef.Height);
+								}else{
+									gr.FillEllipse(ax, coverTop, this.coverRealWith-1, this.coverRealWith-1, colors.cover_hoverOverlay);
+								}
 								gr.SetSmoothingMode(0);
 							}
 
@@ -5767,6 +5791,7 @@ function fillRoundRectShape(gb, x, y, w, h, rad, color){
 	x = Math.round(x); y = Math.round(y);
 	w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h));
 	rad = Math.max(0, Math.min(Math.round(rad), Math.floor(w / 2), Math.floor(h / 2)));
+	try { gb.SetSmoothingMode(0); } catch(eRR0){   }
 	if(rad <= 0){ gb.FillSolidRect(x, y, w, h, color); return; }
 	var midW = w - rad * 2, midH = h - rad * 2, d = rad * 2;
 	if(midW > 0) gb.FillSolidRect(x + rad, y, midW, h, color);
@@ -5776,6 +5801,7 @@ function fillRoundRectShape(gb, x, y, w, h, rad, color){
 	}
 	var clips = [[x, y], [x + w - rad, y], [x, y + h - rad], [x + w - rad, y + h - rad]];
 	var boxes = [[x, y], [x + w - d, y], [x, y + h - d], [x + w - d, y + h - d]];
+	try { gb.SetSmoothingMode(2); } catch(eRR1){   }
 	for(var i = 0; i < 4; ++i){
 		try {
 			gb.PushClip(clips[i][0], clips[i][1], rad, rad);
@@ -5785,6 +5811,7 @@ function fillRoundRectShape(gb, x, y, w, h, rad, color){
 			try { gb.PopClip(); } catch(eRR2){   }
 		}
 	}
+	try { gb.SetSmoothingMode(0); } catch(eRR3){   }
 }
 
 function createCoverShadowStack(cover_width, cover_height, color, radius, shape){
