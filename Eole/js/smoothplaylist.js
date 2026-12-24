@@ -3346,12 +3346,13 @@ oBrowser = function(name) {
 											if(track_num_part>9) var select_start=4;
 											else var select_start=0;
 											var total_size=aw-3+select_start-12-properties.track_gradient_size;
-											var elapsed_seconds = g_elapsed_seconds;
+											var elapsed_seconds = spSmoothElapsedSeconds();
 											var total_seconds =  g_total_seconds;
 											if(total_seconds==0) total_seconds = 2
 											var ratio = elapsed_seconds/total_seconds;
-											if(track_time_part == EOLE_LIVE_TEXT || elapsed_seconds == EOLE_LIVE_TEXT) var current_size = properties.track_gradient_size+total_size-1;
-											else var current_size =  properties.track_gradient_size+Math.round(total_size*ratio);
+											if(isFinite(ratio)) ratio = Math.max(0, Math.min(1, ratio));
+											if(track_time_part == EOLE_LIVE_TEXT || g_elapsed_seconds == EOLE_LIVE_TEXT) var current_size = properties.track_gradient_size+total_size-1;
+											else var current_size =  properties.track_gradient_size+total_size*ratio;
 											if(properties.doubleRowShowCover) var text_limit = current_size-34;
 											else var text_limit = current_size-23;
 											if(isNaN(current_size) || current_size<0) current_size = properties.track_gradient_size+total_size-1;
@@ -3371,7 +3372,7 @@ oBrowser = function(name) {
 												var progress_x = ax+22-properties.track_gradient_size
 												var progress_w = current_size+7;
 
-												gr.DrawImage(playingText, progress_x, ay, progress_w, ah, 0, 0, current_size+3, ah, 0, 255);
+												fw_DrawProgressImage(gr, playingText, progress_x, ay, progress_w, ah, 0, 0, current_size+3, ah, 255);
 												gr.DrawRect(ax+22-properties.track_gradient_size, ay, current_size+6, ah-1,1,colors.albumartprogressbar_rectline)
 												if(track_time_part == EOLE_LIVE_TEXT) {
 													gr.DrawText(g_radio_title, g_font.normal, colors.albumartprogressbar_txt, tx+11, ay_1, Math.min(text_limit,tw-cColumns.track_time_part-15-this.rows[i].rating_length), ah_1, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX);
@@ -3387,18 +3388,18 @@ oBrowser = function(name) {
 											} else {
 												gr.FillGradRect(ax+25-properties.track_gradient_size, ay, (properties.track_gradient_size>current_size+6)?current_size+6:properties.track_gradient_size, 1, 0, colors.progressbar_bg_off, colors.progressbar, 1.0);
 												gr.FillSolidRect(ax+25-properties.track_gradient_size, ay,1,1,colors.progressbar_bg_off)
-												gr.FillSolidRect(ax+25, ay, current_size+12-19, 1, colors.progressbar);
+												fw_FillProgressRect(gr, ax+25, ay, current_size+12-19, 1, colors.progressbar);
 
 												gr.FillGradRect(ax+25-properties.track_gradient_size, ay+1, (properties.track_gradient_size>current_size+6)?current_size+6:properties.track_gradient_size, ah-2, 0, colors.progressbar_bg_off, colors.progressbar_bg_on, 1.0);
-												gr.FillSolidRect(ax+25, ay+1, current_size+11-19, ah-2, colors.progressbar_bg_on);
+												fw_FillProgressRect(gr, ax+25, ay+1, current_size+11-19, ah-2, colors.progressbar_bg_on);
 
 												gr.FillGradRect(ax+25-properties.track_gradient_size, ay-1+ah, (properties.track_gradient_size>current_size+6)?current_size+6:properties.track_gradient_size, 1, 0, colors.progressbar_bg_off, colors.progressbar, 1.0);
 												gr.FillSolidRect(ax+25-properties.track_gradient_size, ay-1+ah,1,1,colors.progressbar_bg_off)
-												gr.FillSolidRect(ax+25, ay-1+ah, current_size+12-19, 1, colors.progressbar);
-												if(t_selected) gr.FillSolidRect(ax+current_size+17, ay+1, 1, ah-2, colors.grad_line);
-												gr.FillSolidRect(ax+current_size+17, ay+1, 1, ah-2, colors.progressbar);
-												gr.FillSolidRect(ax+current_size+18, ay+1, 2, ah+1, colors.progressbar_shadow);
-												gr.FillSolidRect(ax+25-properties.track_gradient_size, ay+ah, current_size-5+properties.track_gradient_size, 2, colors.progressbar_shadow);
+												fw_FillProgressRect(gr, ax+25, ay-1+ah, current_size+12-19, 1, colors.progressbar);
+												if(t_selected) fw_FillProgressRect(gr, ax+current_size+17, ay+1, 1, ah-2, colors.grad_line);
+												fw_FillProgressRect(gr, ax+current_size+17, ay+1, 1, ah-2, colors.progressbar);
+												fw_FillProgressRect(gr, ax+current_size+18, ay+1, 2, ah+1, colors.progressbar_shadow);
+												fw_FillProgressRect(gr, ax+25-properties.track_gradient_size, ay+ah, current_size-5+properties.track_gradient_size, 2, colors.progressbar_shadow);
 											}
 										}
 										try {
@@ -3684,11 +3685,12 @@ oBrowser = function(name) {
 											else var select_start=0;
 											var progress_start = 10;
 											var total_size=aw-3+select_start-12-progress_start;
-											var elapsed_seconds = g_elapsed_seconds;
+											var elapsed_seconds = spSmoothElapsedSeconds();
 											var total_seconds =  g_total_seconds;
 											var ratio = elapsed_seconds/total_seconds;
-											if(track_time_part == EOLE_LIVE_TEXT || elapsed_seconds == EOLE_LIVE_TEXT) var current_size =  progress_start + total_size;
-											else var current_size =  progress_start + Math.round(total_size*ratio);
+											if(isFinite(ratio)) ratio = Math.max(0, Math.min(1, ratio));
+											if(track_time_part == EOLE_LIVE_TEXT || g_elapsed_seconds == EOLE_LIVE_TEXT) var current_size =  progress_start + total_size;
+											else var current_size =  progress_start + total_size*ratio;
 											if(isNaN(current_size) || current_size<0) current_size = progress_start + total_size;
 
 											if(properties.AlbumArtProgressbar) {
@@ -3705,7 +3707,7 @@ oBrowser = function(name) {
 												playingText.ReleaseGraphics(pt);
 												var progress_x = ax+22-properties.track_gradient_size
 												var progress_w = current_size+5;
-												gr.DrawImage(playingText, progress_x, ay, progress_w, ah, 0, 0, current_size+3, ah, 0, 255);
+												fw_DrawProgressImage(gr, playingText, progress_x, ay, progress_w, ah, 0, 0, current_size+3, ah, 255);
 												gr.DrawRect(ax+22-properties.track_gradient_size, ay, current_size+4, ah-1,1,colors.albumartprogressbar_rectline)
 
 												if(track_time_part == EOLE_LIVE_TEXT) {
@@ -3722,18 +3724,18 @@ oBrowser = function(name) {
 											} else {
 												gr.FillGradRect(ax+25-properties.track_gradient_size, ay, (properties.track_gradient_size>current_size+6)?current_size+6:properties.track_gradient_size, 1, 0, colors.progressbar_bg_off, colors.progressbar, 1.0);
 												gr.FillSolidRect(ax+25-properties.track_gradient_size, ay,1,1,colors.progressbar_bg_off)
-												gr.FillSolidRect(ax+25, ay, current_size+12-19, 1, colors.progressbar);
+												fw_FillProgressRect(gr, ax+25, ay, current_size+12-19, 1, colors.progressbar);
 
 												gr.FillGradRect(ax+25-properties.track_gradient_size, ay+1, (properties.track_gradient_size>current_size+6)?current_size+6:properties.track_gradient_size, ah-2, 0, colors.progressbar_bg_off, colors.progressbar_bg_on, 1.0);
-												gr.FillSolidRect(ax+25, ay+1, current_size+11-19, ah-2, colors.progressbar_bg_on);
+												fw_FillProgressRect(gr, ax+25, ay+1, current_size+11-19, ah-2, colors.progressbar_bg_on);
 
 												gr.FillGradRect(ax+25-properties.track_gradient_size, ay-1+ah, (properties.track_gradient_size>current_size+6)?current_size+6:properties.track_gradient_size, 1, 0, colors.progressbar_bg_off, colors.progressbar, 1.0);
 												gr.FillSolidRect(ax+25-properties.track_gradient_size, ay-1+ah,1,1,colors.progressbar_bg_off)
-												gr.FillSolidRect(ax+25, ay-1+ah, current_size+12-19, 1, colors.progressbar);
-												gr.FillSolidRect(ax+current_size+17, ay+1, 1, ah-2, colors.progressbar);
-												if(t_selected) gr.FillSolidRect(ax+current_size+17, ay+1, 1, ah-2, colors.grad_line);
-												gr.FillSolidRect(ax+current_size+18, ay+1, 2, ah+1, colors.progressbar_shadow);
-												gr.FillSolidRect(ax+25-properties.track_gradient_size, ay+ah, current_size-5+properties.track_gradient_size, 2, colors.progressbar_shadow);
+												fw_FillProgressRect(gr, ax+25, ay-1+ah, current_size+12-19, 1, colors.progressbar);
+												fw_FillProgressRect(gr, ax+current_size+17, ay+1, 1, ah-2, colors.progressbar);
+												if(t_selected) fw_FillProgressRect(gr, ax+current_size+17, ay+1, 1, ah-2, colors.grad_line);
+												fw_FillProgressRect(gr, ax+current_size+18, ay+1, 2, ah+1, colors.progressbar_shadow);
+												fw_FillProgressRect(gr, ax+25-properties.track_gradient_size, ay+ah, current_size-5+properties.track_gradient_size, 2, colors.progressbar_shadow);
 											}
 										}
 										try {
@@ -5390,6 +5392,46 @@ oBrowser = function(name) {
 var g_elapsed_seconds = null;
 var g_time_remaining = null;
 var g_total_seconds = null;
+var sp_progress_clock = { time: 0, wall: 0, valid: false };
+var sp_progress_timer = false;
+var sp_progress_interval_ms = 16;
+function spSmoothElapsedSeconds() {
+	if (fb.IsPlaying) {
+		var playback_time = fb.PlaybackTime;
+		if (!fb.IsPaused) {
+			var local = fw_progressClockSync(sp_progress_clock, playback_time, g_elapsed_seconds, false);
+			if (local !== null) return local;
+		} else if (sp_progress_clock.valid) {
+			return sp_progress_clock.time;
+		}
+		if (typeof playback_time === "number" && isFinite(playback_time) && playback_time >= 0) return playback_time;
+	}
+	return (typeof g_elapsed_seconds === "number" && isFinite(g_elapsed_seconds) && g_elapsed_seconds >= 0) ? g_elapsed_seconds : 0;
+}
+function spStopProgressTimer() {
+	if (sp_progress_timer) {
+		clearInterval(sp_progress_timer);
+		sp_progress_timer = false;
+	}
+}
+function spStartProgressTimer() {
+	spStopProgressTimer();
+	if (fb.IsPlaying && !fb.IsPaused) {
+		sp_progress_timer = setInterval(spProgressTimerTick, sp_progress_interval_ms);
+	}
+}
+function spProgressTimerTick() {
+	if (!fb.IsPlaying || fb.IsPaused) {
+		spStopProgressTimer();
+		return;
+	}
+	if (!window.IsVisible || !brw || !properties.drawProgressBar || plman.PlayingPlaylist != g_active_playlist) return;
+	var playback_time = fb.PlaybackTime;
+	if (typeof playback_time === "number" && isFinite(playback_time) && playback_time >= 0) {
+		fw_progressClockSync(sp_progress_clock, playback_time, g_elapsed_seconds, false);
+	}
+	brw.repaintNowPlayingRow();
+}
 var g_radio_title = "正在加载实时标签...";
 var g_radio_artist = "";
 
@@ -6075,6 +6117,7 @@ function on_colours_changed(force) {
 };
 
 function on_script_unload() {
+	spStopProgressTimer();
 };
 
 function on_key_up(vkey) {
@@ -6675,6 +6718,8 @@ function on_playback_stop(reason) {
 	g_time_remaining = null;
 	g_total_seconds = null;
 	g_metadb = null;
+	spStopProgressTimer();
+	fw_progressClockReset(sp_progress_clock, -1);
 
 	switch(reason) {
 	case 0:
@@ -6688,6 +6733,23 @@ function on_playback_stop(reason) {
 	g_radio_title = "正在加载实时标签...";
 	g_radio_artist = "";
 };
+function on_playback_pause() {
+	if (fb.IsPaused) {
+		var local = fw_progressClockTime(sp_progress_clock);
+		if (local === null) local = fb.PlaybackTime;
+		fw_progressClockReset(sp_progress_clock, local);
+		spStopProgressTimer();
+	} else if (fb.IsPlaying) {
+		fw_progressClockSync(sp_progress_clock, fb.PlaybackTime, g_elapsed_seconds, true);
+		spStartProgressTimer();
+	}
+	if (window.IsVisible && brw) brw.repaintNowPlayingRow();
+}
+function on_playback_start() {
+	fw_progressClockSync(sp_progress_clock, fb.PlaybackTime, g_elapsed_seconds, true);
+	spStartProgressTimer();
+}
+
 function on_playback_dynamic_info_track() {
 	g_radio_title = (g_lx_now && g_lx_now.title) ? g_lx_now.title : TF.title.Eval(true);
 	g_radio_artist = (g_lx_now) ? (g_lx_now.artist || '') : TF.artist.Eval(true);
@@ -6698,6 +6760,8 @@ function on_playback_dynamic_info_track() {
 }
 function on_playback_new_track(metadb) {
 	if(brw.isPlayingIdx>=0) try{brw.groups[brw.isPlayingIdx].isPlaying = false;} catch (e) {   }
+	fw_progressClockReset(sp_progress_clock, 0);
+	if (fb.IsPlaying && !fb.IsPaused) spStartProgressTimer();
 	try{
 		playing_track_playcount = TF.play_count.Eval();
 	} catch (e) {   }
@@ -6734,6 +6798,10 @@ function on_playback_new_track(metadb) {
 
 function on_playback_time(time) {
 	g_elapsed_seconds = time;
+	if (fb.IsPlaying && !fb.IsPaused) {
+		fw_progressClockSync(sp_progress_clock, fb.PlaybackTime, time, false);
+		if (!sp_progress_timer) spStartProgressTimer();
+	}
 	if(window.IsVisible && plman.PlayingPlaylist==g_active_playlist){
 		if(g_total_seconds>0 && g_total_seconds!=EOLE_LIVE_TEXT){
 			g_time_remaining = g_total_seconds - time;
@@ -6754,6 +6822,8 @@ function on_playback_time(time) {
 
 function on_playback_seek(time) {
 	g_elapsed_seconds = time;
+	fw_progressClockSync(sp_progress_clock, fb.PlaybackTime, time, true);
+	if (fb.IsPlaying && !fb.IsPaused && !sp_progress_timer) spStartProgressTimer();
 	if(window.IsVisible){
 		if(g_total_seconds>0){
 			g_time_remaining = g_total_seconds - time;

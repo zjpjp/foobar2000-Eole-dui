@@ -152,6 +152,68 @@ var g_pos_progress = 0;
 var g_length_progress = fb.PlaybackLength;
 var hooverprogress=false;
 var g_progress_band_bottom = 0;
+var progress_animation_timer = false;
+var progress_animation_interval_ms = 16;
+var progress_clock = { time: 0, wall: 0, valid: false };
+
+function isValidProgressTime(time) {
+	return typeof time === "number" && isFinite(time) && time >= 0;
+}
+function progressPositionFromTime(time) {
+	if (!(g_length_progress > 0) || !(ww_progress > 0) || !isValidProgressTime(time)) return 0;
+	return Math.max(0, Math.min(ww_progress, ww_progress * time / g_length_progress));
+}
+function syncProgressPosition(time) {
+	if (!progress_vars.drag) g_pos_progress = progressPositionFromTime(time);
+}
+function syncProgressFromPlaybackClock(fallback_time, force_reset) {
+	var playback_time = fb.PlaybackTime;
+	if (isValidProgressTime(fallback_time) && (!isValidProgressTime(playback_time) || Math.abs(playback_time - fallback_time) > 2)) {
+		playback_time = fallback_time;
+	}
+	var local = fw_progressClockSync(progress_clock, playback_time, fallback_time, force_reset === true);
+	if (local !== null) syncProgressPosition(local);
+	return local;
+}
+function repaintProgressAnimation() {
+	if (g_progress_band_bottom > 0 && ww > 0) window.RepaintRect(0, 0, ww, g_progress_band_bottom);
+	else window.Repaint();
+}
+function stopProgressAnimation() {
+	if (progress_animation_timer) {
+		clearInterval(progress_animation_timer);
+		progress_animation_timer = false;
+	}
+}
+function updateProgressAnimation() {
+	if (globalProperties.smoothProgress !== true || !fb.IsPlaying || fb.IsPaused || progress_vars.drag || !(g_length_progress > 0) || !(ww_progress > 0)) return;
+	var playback_time = fb.PlaybackTime;
+	var local = fw_progressClockTime(progress_clock);
+	if (isValidProgressTime(playback_time)) {
+		local = fw_progressClockSync(progress_clock, playback_time, playback_time, false);
+	} else if (local === null) {
+		return;
+	}
+	var position = progressPositionFromTime(Math.min(local, g_length_progress));
+	if (position === g_pos_progress) return;
+	g_pos_progress = position;
+	repaintProgressAnimation();
+}
+function startProgressAnimation() {
+	stopProgressAnimation();
+	if (globalProperties.smoothProgress === true && fb.IsPlaying && !fb.IsPaused && g_length_progress > 0) {
+		progress_animation_timer = setInterval(updateProgressAnimation, progress_animation_interval_ms);
+	}
+}
+function setSmoothProgressEnabled(enabled) {
+	globalProperties.smoothProgress = enabled === true;
+	stopProgressAnimation();
+	if (globalProperties.smoothProgress) {
+		syncProgressFromPlaybackClock(undefined, true);
+		startProgressAnimation();
+	}
+	window.Repaint();
+}
 
 var time_font = null;
 
@@ -962,8 +1024,11 @@ function on_size(w, h) {
 	adapt_display_to_layout();
 	calculate_onsize_vars(w, h);
 
-	if (fb.IsPlaying) {on_playback_time(fb.PlaybackTime);}
-
+	if (fb.IsPlaying) {
+		on_playback_time(fb.PlaybackTime);
+		startProgressAnimation();
+	}
+	
 }
 function calculate_onsize_vars(w, h){
 	if(!properties.volumeA1waysVisible || layout_state.isEqual(1)){
@@ -1001,10 +1066,18 @@ function on_paint(gr) {
 
 		if (fb.IsPlaying && g_length_progress > 0) {
 			var progressShadow = properties.darklayout ? GetGrey(255,35) : GetGrey(0,45);
-			gr.FillSolidRect(progress_margin_left, margin_top_adapted-Math.round(progress_vars.height/2), g_pos_progress-ellipse_radius, progress_vars.height+2, progressShadow);
-			gr.FillSolidRect(progress_margin_left, margin_top_adapted-Math.round(progress_vars.height/2)+1, g_pos_progress-ellipse_radius, progress_vars.height,progressOncolor);
-			if(!(properties.cursor_style==2 && !(progress_vars.hover_slider || progress_vars.drag))){
-				var slider2draw = (progress_vars.hover_slider || progress_vars.drag)?slider_cursor_hover:slider_cursor;
+			var draw_progress_knob = !(properties.cursor_style==2 && !(progress_vars.hover_slider || progress_vars.drag));
+			var progress_fill_end = g_pos_progress;
+			var slider2draw = null;
+			if(draw_progress_knob){
+				slider2draw = (progress_vars.hover_slider || progress_vars.drag)?slider_cursor_hover:slider_cursor;
+				var knob_left_offset = Math.round(slider2draw.Width/2) + ctl_px(1);
+				var knob_inner_edge_offset = ctl_px(1) + progress_vars.ellipse_line_width/2;
+				progress_fill_end = Math.max(0, g_pos_progress - knob_left_offset + knob_inner_edge_offset);
+			}
+			fw_FillProgressRect(gr, progress_margin_left, margin_top_adapted-Math.round(progress_vars.height/2), progress_fill_end, progress_vars.height+2, progressShadow);
+			fw_FillProgressRect(gr, progress_margin_left, margin_top_adapted-Math.round(progress_vars.height/2)+1, progress_fill_end, progress_vars.height, progressOncolor);
+			if(draw_progress_knob){
 				gr.DrawImage(slider2draw,progress_margin_left+g_pos_progress-Math.round(slider2draw.Width/2)-1,margin_top_adapted-Math.round(slider2draw.Height/2)+1,slider2draw.Width,slider2draw.Height,0,0,slider2draw.Width,slider2draw.Height,0,255);
 			}
 		}
@@ -1421,21 +1494,44 @@ function on_playlist_items_removed(playlist) {
 function on_playback_seek(time) {
 	evalTimeDisplayed(time,false);
 	g_length_progress = fb.PlaybackLength;
-    if (!progress_vars.drag) {
-        if (g_length_progress > 0) g_pos_progress = Math.round(ww_progress * time / g_length_progress);
-    }
+	if(globalProperties.smoothProgress === true) {
+		syncProgressFromPlaybackClock(time, true);
+		if(!progress_animation_timer) startProgressAnimation();
+	} else if (!progress_vars.drag) {
+		if (g_length_progress > 0) g_pos_progress = Math.round(ww_progress * time / g_length_progress);
+	}
     window.Repaint();
 }
 function on_playback_time(time) {
 	evalTimeDisplayed(time,false);
-    if (!progress_vars.drag) {
-        if (g_length_progress > 0) g_pos_progress = Math.round(ww_progress * time / g_length_progress);
-        if (g_progress_band_bottom > 0 && ww > 0) window.RepaintRect(0, 0, ww, g_progress_band_bottom);
-        else window.Repaint();
-    }
+	if(globalProperties.smoothProgress === true) {
+		if (!progress_vars.drag) {
+			syncProgressFromPlaybackClock(time, false);
+			repaintProgressAnimation();
+		}
+		if(!progress_animation_timer) startProgressAnimation();
+	} else if (!progress_vars.drag) {
+		if (g_length_progress > 0) g_pos_progress = Math.round(ww_progress * time / g_length_progress);
+		repaintProgressAnimation();
+	}
 }
 function on_playback_pause(){
+	if(globalProperties.smoothProgress === true) {
+		if(fb.IsPlaying && !fb.IsPaused) {
+			syncProgressFromPlaybackClock(undefined, true);
+			startProgressAnimation();
+		} else {
+			stopProgressAnimation();
+		}
+	}
     window.Repaint();
+}
+function on_playback_start(){
+	if(globalProperties.smoothProgress === true) {
+		syncProgressFromPlaybackClock(undefined, true);
+		startProgressAnimation();
+	}
+	window.Repaint();
 }
 function on_playback_new_track(metadb) {
 	if(properties.displayStop) {
@@ -1447,11 +1543,14 @@ function on_playback_new_track(metadb) {
 	g_length_progress = fb.PlaybackLength;
 	g_pos_progress = 0;
 	progress_vars.drag = false;
+	stopProgressAnimation();
+	fw_progressClockReset(progress_clock, 0);
 	current_played_track = metadb;
 	g_sliderScheme.key = "";
 	g_sliderScheme.loaded = false;
 	get_colors();
 	get_text();
+	if(globalProperties.smoothProgress === true) startProgressAnimation();
 	window.Repaint();
 }
 function on_playback_stop(reason) {
@@ -1487,6 +1586,8 @@ function on_playback_stop(reason) {
     g_length_progress = 0;
     g_pos_progress = 0;
     progress_vars.drag = false;
+    stopProgressAnimation();
+    fw_progressClockReset(progress_clock, -1);
 	switch(reason) {
 	case 0:
 	case 1:

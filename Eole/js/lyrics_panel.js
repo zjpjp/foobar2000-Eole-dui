@@ -177,6 +177,7 @@ function lpLoadProps() {
 	lpP.bar_mode = lpGetNum('歌词·进度条模式', 1, 0, 1);
 	lpP.hl_bold = lpGetBool('歌词·高亮加粗', true);
 	lpP.fade = lpGetBool('歌词·渐隐', true);
+	lpP.alt_row = lpGetBool('歌词·交替行背景色', true);
 	lpP.scroll_mode = lpGetNum('歌词·滚动方式', 1, 0, 1);
 	lpP.show_trans = lpGetNum('歌词·显示翻译', 1, 0, 1);
 	lpP.side_pad = lpGetNum('歌词·左右留白', 0, 0, 400);
@@ -1619,7 +1620,7 @@ function lpDrawProps(gr, z, meta) {
 			try { gr.DrawString(String(item.group), font, accentCol, lyrX + gxRel, y, Math.max(lpPx(40), lyrW - gxRel - padL), drawH, LP_A_LEFT); } catch (eG) {   }
 			continue;
 		}
-		if (altCol !== null && (altIdx % 2) === 0) {
+		if (lpP.alt_row && altCol !== null && (altIdx % 2) === 0) {
 			try { gr.FillSolidRect(lyrX, y, lyrW, rowH, altCol); } catch (eAlt) {   }
 		}
 		altIdx++;
@@ -3306,6 +3307,8 @@ function lpLyricMenu(x, y) {
 	m.CheckMenuItem(2055, !!lpP.hl_bold);
 	m.AppendMenuItem(LP_MF_STRING, 2056, '歌词渐隐');
 	m.CheckMenuItem(2056, !!lpP.fade);
+	m.AppendMenuItem(LP_MF_STRING, 2057, '交替行背景色');
+	m.CheckMenuItem(2057, !!lpP.alt_row);
 	m.AppendMenuSeparator();
 
 	var trans = window.CreatePopupMenu();
@@ -3343,6 +3346,7 @@ function lpLyricMenu(x, y) {
 	else if (cmd === 2022) lpSetNum('歌词·显示翻译', 0);
 	else if (cmd === 2055) lpSetBool('歌词·高亮加粗', lpP.hl_bold ? false : true);
 	else if (cmd === 2056) lpSetBool('歌词·渐隐', lpP.fade ? false : true);
+	else if (cmd === 2057) lpSetBool('歌词·交替行背景色', lpP.alt_row ? false : true);
 	else if (cmd === 2058) lpToggleSpec();
 	else if (cmd === 2100) lpSetNum('歌词·字号档位', 0);
 	else if (cmd === 2101) {

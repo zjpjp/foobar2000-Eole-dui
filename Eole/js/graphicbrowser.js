@@ -18,6 +18,48 @@ var g_showlist = null;
 
 var g_genre_cache = null;
 var g_seconds = 0;
+var gb_progress_clock = { time: 0, wall: 0, valid: false };
+var gb_progress_timer = false;
+var gb_progress_interval_ms = 16;
+function gbSmoothPlaybackSeconds() {
+	if (fb.IsPlaying) {
+		var playback_time = fb.PlaybackTime;
+		if (!fb.IsPaused) {
+			var local = fw_progressClockSync(gb_progress_clock, playback_time, g_seconds, false);
+			if (local !== null) return local;
+		} else if (gb_progress_clock.valid) {
+			return gb_progress_clock.time;
+		}
+		if (typeof playback_time === "number" && isFinite(playback_time) && playback_time >= 0) return playback_time;
+	}
+	return (typeof g_seconds === "number" && isFinite(g_seconds) && g_seconds >= 0) ? g_seconds : 0;
+}
+function gbStopProgressTimer() {
+	if (gb_progress_timer) {
+		clearInterval(gb_progress_timer);
+		gb_progress_timer = false;
+	}
+}
+function gbStartProgressTimer() {
+	gbStopProgressTimer();
+	if (fb.IsPlaying && !fb.IsPaused) {
+		gb_progress_timer = setInterval(gbProgressTimerTick, gb_progress_interval_ms);
+	}
+}
+function gbProgressTimerTick() {
+	if (!fb.IsPlaying || fb.IsPaused) {
+		gbStopProgressTimer();
+		return;
+	}
+	if (!window.IsVisible || !brw || !brw.finishLoading || !g_showlist || !properties.drawProgressBar) return;
+	var playback_time = fb.PlaybackTime;
+	if (typeof playback_time === "number" && isFinite(playback_time) && playback_time >= 0) {
+		fw_progressClockSync(gb_progress_clock, playback_time, g_seconds, false);
+	}
+	if (g_showlist.idx > -1 && g_showlist.playing_row_w > 0 && g_showlist.y > 0 - g_showlist.h && g_showlist.y < wh && g_showlist.playing_row_y > 0) {
+		window.RepaintRect(g_showlist.playing_row_x, g_showlist.playing_row_y, g_showlist.playing_row_w+4, g_showlist.playing_row_h+4);
+	}
+}
 
 var g_avoid_on_playlists_changed = false;
 var g_avoid_on_playlist_switch = false;
@@ -953,11 +995,13 @@ oRow = function(metadb,itemIndex) {
 
 			var total_size=this.w-3+select_start-track_gradient_size;
 			var elapsed_seconds = g_seconds;
-			var ratio = elapsed_seconds/this.length_seconds;
+			var progress_seconds = gbSmoothPlaybackSeconds();
+			var ratio = progress_seconds/this.length_seconds;
+			if(isFinite(ratio)) ratio = Math.max(0, Math.min(1, ratio));
 			if(this.length==EOLE_LIVE_TEXT) {
 				var current_size = track_gradient_size+total_size;
 				duration = EOLE_LIVE_TEXT;
-			} else var current_size = track_gradient_size+Math.round(total_size*ratio);
+			} else var current_size = track_gradient_size+total_size*ratio;
 			if(isNaN(current_size) || current_size<0) current_size = track_gradient_size+total_size;
 		}
 		if(typeof brw.max_duration_length == 'undefined' || brw.max_duration_length==0) brw.max_duration_length = gr.CalcTextWidth("00:00:00", g_font.normal);
@@ -986,17 +1030,17 @@ oRow = function(metadb,itemIndex) {
 		}
 		if (isPlaying && properties.drawProgressBar && !(properties.AlbumArtProgressbar) && (cNowPlaying.flashescounter<5 || !cNowPlaying.flashEnable)) {
 			gr.FillGradRect(this.x+20-track_gradient_size, y-3, (track_gradient_size>current_size+6)?current_size+6:track_gradient_size, this.h, 0, g_showlist.progressbar_color_bg_off, g_showlist.progressbar_color_bg_on, 1.0);
-			gr.FillSolidRect(this.x+20, y-3, current_size-7, this.h, g_showlist.progressbar_color_bg_on);
+			fw_FillProgressRect(gr, this.x+20, y-3, current_size-7, this.h, g_showlist.progressbar_color_bg_on);
 
 			gr.FillGradRect(this.x+20-track_gradient_size, y-3, (track_gradient_size>current_size+6)?current_size+6:track_gradient_size, 1, 0, g_showlist.progressbar_linecolor2, g_showlist.progressbar_linecolor1, 1.0);
-			gr.FillSolidRect(this.x+20, y-3, current_size-7, 1, g_showlist.progressbar_linecolor1);
-			if(!g_showlist.light_bg) gr.FillSolidRect(this.x+20-track_gradient_size, y-4, current_size-5+track_gradient_size, 1, g_showlist.progressbar_color_shadow);
+			fw_FillProgressRect(gr, this.x+20, y-3, current_size-7, 1, g_showlist.progressbar_linecolor1);
+			if(!g_showlist.light_bg) fw_FillProgressRect(gr, this.x+20-track_gradient_size, y-4, current_size-5+track_gradient_size, 1, g_showlist.progressbar_color_shadow);
 
 			gr.FillGradRect(this.x+20-track_gradient_size, y-4+this.h, (track_gradient_size>current_size+6)?current_size+6:track_gradient_size, 1, 0, g_showlist.progressbar_linecolor2, g_showlist.progressbar_linecolor1, 1.0);
-			gr.FillSolidRect(this.x+20, y-4+this.h, current_size-7, 1, g_showlist.progressbar_linecolor1);
-			gr.FillSolidRect(this.x+current_size+12, y-2, 1, this.h-2, g_showlist.progressbar_linecolor1);
-			gr.FillSolidRect(this.x+current_size+13, y-4, 2, this.h+1, g_showlist.progressbar_color_shadow);
-			gr.FillSolidRect(this.x+20-track_gradient_size, y-3+this.h, current_size-5+track_gradient_size, 2, g_showlist.progressbar_color_shadow);
+			fw_FillProgressRect(gr, this.x+20, y-4+this.h, current_size-7, 1, g_showlist.progressbar_linecolor1);
+			fw_FillProgressRect(gr, this.x+current_size+12, y-2, 1, this.h-2, g_showlist.progressbar_linecolor1);
+			fw_FillProgressRect(gr, this.x+current_size+13, y-4, 2, this.h+1, g_showlist.progressbar_color_shadow);
+			fw_FillProgressRect(gr, this.x+20-track_gradient_size, y-3+this.h, current_size-5+track_gradient_size, 2, g_showlist.progressbar_color_shadow);
 		}
 
 		if (properties.showRating && ((properties.showRatingSelected && this.isSelected) || (properties.showRatingRated && this.rating>0) || (!properties.showRatingSelected && !properties.showRatingRated))) {
@@ -1086,7 +1130,7 @@ oRow = function(metadb,itemIndex) {
 						DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 					pt.DrawString(duration, g_font.plus1, colors.albumartprogressbar_txt, 0 + this.w - length_w, text_y-this.y+1, length_w, text_height-g_showlist.textBot, 554696704);
 				playingText.ReleaseGraphics(pt);
-				gr.DrawImage(playingText, this.x, this.y, current_size+12, this.h, 0, 0, current_size+12, this.h, 0, 255);
+				fw_DrawProgressImage(gr, playingText, this.x, this.y, current_size+12, this.h, 0, 0, current_size+12, this.h, 255);
 				gr.DrawRect(this.x+10, this.y, Math.min(current_size+1,this.w), this.h-1,1,pbRectlineCol);
 
 				if(this.rating_x>0) var title_w = Math.min(current_size-this.tracknumber_w+2,(this.rating_x - this.x - this.tracknumber_w - 20));
@@ -1580,10 +1624,15 @@ oShowList = function(parentPanelName) {
 		if(!this.close_bt) {
 			var gb;
 			this.big_CloseButton = false;
+			var closeGlyphFont = buttonGlyphFont(12);
+			var closeGlyph = "\uE750";
+			var closeGlyphFlags = 0x00000001 | 0x00000004 | 0x00000020 | 0x00000800;
 			this.closeTracklist_off = gdi.CreateImage(18, 18);
 			gb = this.closeTracklist_off.GetGraphics();
 				gb.SetSmoothingMode(2);
-				if(this.big_CloseButton){
+				if(closeGlyphFont) {
+					eoleDrawTextCompat(gb, closeGlyph, closeGlyphFont, this.showlist_close_icon, 0, 0, 18, 18, closeGlyphFlags);
+				} else if(this.big_CloseButton){
 					gb.DrawLine(4,4, 12, 12, 1.0, this.showlist_close_icon);
 					gb.DrawLine(4,12, 12, 4, 1.0, this.showlist_close_icon);
 				} else {
@@ -1597,7 +1646,9 @@ oShowList = function(parentPanelName) {
 				if(this.big_CloseButton) gb.FillSolidRect(0, 0, 17, 17, this.showlist_close_bg);
 				else gb.FillSolidRect(1, 2, 15, 15, this.showlist_close_bg);
 				gb.SetSmoothingMode(2);
-				if(this.big_CloseButton){
+				if(closeGlyphFont) {
+					eoleDrawTextCompat(gb, closeGlyph, closeGlyphFont, this.showlist_close_iconhv, 0, 0, 18, 18, closeGlyphFlags);
+				} else if(this.big_CloseButton){
 					gb.DrawLine(4,4, 12, 12, 1.0, this.showlist_close_iconhv);
 					gb.DrawLine(4,12, 12, 4, 1.0, this.showlist_close_iconhv);
 				} else {
@@ -6804,12 +6855,12 @@ function get_colors() {
 		showlist_selected_grad2_play : GetGrey(255,30),
 		g_color_flash_bg : GetGrey(255,40),
 		g_color_flash_rectline : GetGrey(255,71),
-		showlist_close_bg : GetGrey(255),
+		showlist_close_bg : RGB(232,17,35),
 		rating_icon_on : GetGrey(255),
 		rating_icon_off : GetGrey(255,60),
 		rating_icon_border : GetGrey(0,0),
 		showlist_close_icon : GetGrey(255),
-		showlist_close_iconhv : GetGrey(0),
+		showlist_close_iconhv : GetGrey(255),
 		border_color : GetGrey(255,30),
 		albumartprogressbar_overlay : GetGrey(255,30),
 	}
@@ -6828,7 +6879,7 @@ function get_colors() {
 		showlist_selected_grad2_play : GetGrey(0,26),
 		g_color_flash_bg : GetGrey(0,15),
 		g_color_flash_rectline : GetGrey(0,46),
-		showlist_close_bg : GetGrey(0),
+		showlist_close_bg : RGB(232,17,35),
 		rating_icon_on : GetGrey(0),
 		rating_icon_off : GetGrey(0,30),
 		rating_icon_border : GetGrey(0,0),
@@ -6915,9 +6966,9 @@ function get_colors() {
 		colors.dragcover_itemstxt = GetGrey(0);
 
 		colors.showlist_color_overlay = GetGrey(0,80);
-		colors.showlist_close_bg = GetGrey(255);
+		colors.showlist_close_bg = RGB(232,17,35);
 		colors.showlist_close_icon =  GetGrey(255);
-		colors.showlist_close_iconhv =  GetGrey(0);
+		colors.showlist_close_iconhv =  GetGrey(255);
 		colors.showlist_selected_grad1=GetGrey(255,0);
 		colors.showlist_selected_grad2=GetGrey(255,45);
 		colors.showlist_selected_grad2_play=GetGrey(255,30);
@@ -7004,7 +7055,7 @@ function get_colors() {
 		colors.dragcover_itemstxt = GetGrey(255);
 
 		colors.showlist_color_overlay = GetGrey(0,80);
-		colors.showlist_close_bg = GetGrey(0);
+		colors.showlist_close_bg = RGB(232,17,35);
 		colors.showlist_close_icon =  GetGrey(0,165);
 		colors.showlist_close_iconhv =  GetGrey(255);
 		colors.showlist_selected_grad1=GetGrey(255,0);
@@ -7053,6 +7104,7 @@ function on_colours_changed() {
 }
 
 function on_script_unload() {
+	gbStopProgressTimer();
 }
 
 function lxRefresh() {
@@ -7061,6 +7113,8 @@ function lxRefresh() {
 
 function on_playback_stop(reason) {
 	g_seconds = 0;
+	gbStopProgressTimer();
+	fw_progressClockReset(gb_progress_clock, -1);
 	g_showlist.CheckIfPlaying();
 	if(window.IsVisible) {
 		if(g_showlist.idx > -1) {
@@ -7079,10 +7133,29 @@ function on_playback_stop(reason) {
 	}
 }
 
+function on_playback_pause() {
+	if (fb.IsPaused) {
+		var local = fw_progressClockTime(gb_progress_clock);
+		if (local === null) local = fb.PlaybackTime;
+		fw_progressClockReset(gb_progress_clock, local);
+		gbStopProgressTimer();
+	} else if (fb.IsPlaying) {
+		fw_progressClockSync(gb_progress_clock, fb.PlaybackTime, g_seconds, true);
+		gbStartProgressTimer();
+	}
+	if (window.IsVisible && brw) brw.repaint();
+}
+function on_playback_start() {
+	fw_progressClockSync(gb_progress_clock, fb.PlaybackTime, g_seconds, true);
+	gbStartProgressTimer();
+}
+
 function on_playback_new_track(metadb) {
 	g_showlist.CheckIfPlaying();
 	try { g_showlist.pbOverlay = 0; g_showlist.pbRectline = 0; } catch (ePBNew) {   }
 	g_seconds = 0;
+	fw_progressClockReset(gb_progress_clock, 0);
+	if (fb.IsPlaying && !fb.IsPaused) gbStartProgressTimer();
 	try{
 		playing_track_playcount = TF.play_count.Eval();
 	} catch (e) {   }
@@ -7122,6 +7195,10 @@ function on_playback_new_track(metadb) {
 
 function on_playback_time(time) {
 	g_seconds = time;
+	if (fb.IsPlaying && !fb.IsPaused) {
+		fw_progressClockSync(gb_progress_clock, fb.PlaybackTime, time, false);
+		if (!gb_progress_timer) gbStartProgressTimer();
+	}
 	if(window.IsVisible) {
 		if(g_showlist.idx > -1 && g_showlist.playing_row_w>0) {
 			if(g_showlist.y > 0 - g_showlist.h && g_showlist.y < wh && g_showlist.playing_row_y>0) {
@@ -7132,6 +7209,8 @@ function on_playback_time(time) {
 }
 function on_playback_seek(time) {
 	g_seconds = time;
+	fw_progressClockSync(gb_progress_clock, fb.PlaybackTime, time, true);
+	if (fb.IsPlaying && !fb.IsPaused && !gb_progress_timer) gbStartProgressTimer();
 	if(window.IsVisible) {
 		if(g_showlist.idx > -1 && g_showlist.playing_row_w>0) {
 			if(g_showlist.y > 0 - g_showlist.h && g_showlist.y < wh) {

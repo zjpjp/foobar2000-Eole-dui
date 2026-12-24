@@ -123,6 +123,98 @@ var last_mouse_move_notified = (new Date).getTime();
 var foo_playcount = utils.CheckComponent("foo_playcount", true);
 var timers = [];
 
+function fw_progressClockReset(state, time) {
+	if (typeof time !== "number" || !isFinite(time) || time < 0) {
+		state.valid = false;
+		return false;
+	}
+	state.time = time;
+	state.wall = Date.now();
+	state.valid = true;
+	return true;
+}
+function fw_progressClockTime(state) {
+	if (!state.valid) return null;
+	var elapsed = (Date.now() - state.wall) / 1000;
+	if (!(elapsed >= 0)) elapsed = 0;
+	return state.time + elapsed;
+}
+function fw_progressClockSync(state, playbackTime, fallbackTime, forceReset) {
+	var playbackValid = typeof playbackTime === "number" && isFinite(playbackTime) && playbackTime >= 0;
+	var fallbackValid = typeof fallbackTime === "number" && isFinite(fallbackTime) && fallbackTime >= 0;
+	var target;
+	if (playbackValid && fallbackValid && Math.abs(playbackTime - fallbackTime) > 2) target = fallbackTime;
+	else if (playbackValid) target = playbackTime;
+	else target = fallbackTime;
+	if (typeof target !== "number" || !isFinite(target) || target < 0) {
+		state.valid = false;
+		return null;
+	}
+	var local = fw_progressClockTime(state);
+	if (forceReset === true || local === null || Math.abs(local - target) > 1.5) {
+		fw_progressClockReset(state, target);
+		local = target;
+	}
+	return local;
+}
+
+function fw_FillProgressRect(gr, x, y, w, h, color) {
+	if (!gr || !(w > 0) || !(h > 0)) return;
+	var alpha = (color >>> 24) & 0xFF;
+	if (alpha <= 0) return;
+	var left = x;
+	var right = x + w;
+	var leftFloor = Math.floor(left);
+	var rightFloor = Math.floor(right);
+	if (leftFloor === rightFloor) {
+		var coverage = right - left;
+		if (coverage >= 0.999) {
+			gr.FillSolidRect(leftFloor, y, 1, h, color);
+		} else {
+			var singleAlpha = Math.round(alpha * coverage);
+			if (singleAlpha > 0) gr.FillSolidRect(leftFloor, y, 1, h, (singleAlpha << 24) | (color & 0xFFFFFF));
+		}
+		return;
+	}
+	var interiorStart = Math.ceil(left);
+	var interiorEnd = rightFloor;
+	if (interiorEnd > interiorStart) {
+		gr.FillSolidRect(interiorStart, y, interiorEnd - interiorStart, h, color);
+	}
+	if (left > leftFloor) {
+		var leftAlpha = Math.round(alpha * (leftFloor + 1 - left));
+		if (leftAlpha > 0) gr.FillSolidRect(leftFloor, y, 1, h, (leftAlpha << 24) | (color & 0xFFFFFF));
+	}
+	var rightFrac = right - rightFloor;
+	if (rightFrac > 0.0001) {
+		var rightAlpha = Math.round(alpha * rightFrac);
+		if (rightAlpha > 0) gr.FillSolidRect(rightFloor, y, 1, h, (rightAlpha << 24) | (color & 0xFFFFFF));
+	}
+}
+function fw_DrawProgressImage(gr, img, x, y, dw, dh, sx, sy, sw, sh, alpha) {
+	if (!img || !gr || !(dw > 0) || !(dh > 0)) return;
+	try {
+		if (img.Width > 0 && sx + sw > img.Width) sw = img.Width - sx;
+		if (img.Height > 0 && sy + sh > img.Height) sh = img.Height - sy;
+	} catch (eDPImg) {   }
+	if (!(sw > 0) || !(sh > 0)) return;
+	var baseAlpha = (typeof alpha === "number") ? alpha : 255;
+	var fullWidth = Math.floor(dw);
+	var frac = dw - fullWidth;
+	if (fullWidth > 0) {
+		var fullSrcW = Math.min(sw, sw * fullWidth / dw);
+		gr.DrawImage(img, x, y, fullWidth, dh, sx, sy, fullSrcW, sh, 0, baseAlpha);
+	}
+	if (frac > 0.0001) {
+		var edgeSrcX = sx + sw * fullWidth / dw;
+		var edgeSrcW = sw / dw;
+		if (edgeSrcW < 0.5) edgeSrcW = Math.min(1, sw);
+		if (edgeSrcX + edgeSrcW > sx + sw) edgeSrcX = sx + sw - edgeSrcW;
+		var edgeAlpha = Math.round(baseAlpha * frac);
+		if (edgeAlpha > 0) gr.DrawImage(img, x + fullWidth, y, 1, dh, edgeSrcX, sy, edgeSrcW, sh, 0, edgeAlpha);
+	}
+}
+
 var globalProperties = {
 	theme_version: '2.2.7',
     thumbnailWidthMax: window.GetProperty("全局·缩略图最大宽度", 200),
@@ -139,6 +231,7 @@ var globalProperties = {
 	fontAdjustement_min:-5,
 	fontAdjustement_max:20,
     fontAdjustement: window.GetProperty("全局·字体调整", 0),
+	smoothProgress: window.GetProperty("全局·平滑进度条", true) === true,
 	mem_solicitation:window.GetProperty("全局·内存占用策略", 0),
 	lx_artist_cache_dir: "",
 	lx_lyric_dir: "",
