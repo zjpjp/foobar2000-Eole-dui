@@ -2695,14 +2695,14 @@ function get_colors() {
 		colors.dragdrop_line_selected_item = GetGrey(255,45);
 		colors.dragdrop_disabled_item = RGBA(255,0,0,60)
 
-		fw_bottomFadeApplyColors(colors, true, 50, 39);
+		fw_bottomFadeApplyColors(colors, true);
 	} else {
 		colors.icon_opacity = 255;		
 		colors.dragdrop_bg_selected_item = GetGrey(220);
 		colors.dragdrop_line_selected_item = GetGrey(205);
 		colors.dragdrop_disabled_item = RGBA(255,0,0,60);
 
-		fw_bottomFadeApplyColors(colors, false, 50, 39);
+		fw_bottomFadeApplyColors(colors, false);
 	}
 }
 

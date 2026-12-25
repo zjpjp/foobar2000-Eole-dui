@@ -98,18 +98,14 @@ function get_colors() {
         colors.rail_scroll = GetGrey(255, 55);
         colors.rail_circle_hover = GetGrey(255, 50);
         colors.rail_circle_active = GetGrey(255, 80);
-        colors.rail_fade_1 = GetGrey(0, 70);
-        colors.rail_fade_2 = GetGrey(0, 0);
-        colors.rail_fade_h = 65;
+        fw_bottomFadeApplyColors(colors, true);
     } else {
         colors.rail_hover = GetGrey(0, 22);
         colors.rail_active = GetGrey(0, 12);
         colors.rail_scroll = GetGrey(0, 110);
         colors.rail_circle_hover = GetGrey(0, 27);
         colors.rail_circle_active = GetGrey(0, 45);
-        colors.rail_fade_1 = GetGrey(0, 10);
-        colors.rail_fade_2 = GetGrey(0, 0);
-        colors.rail_fade_h = 30;
+        fw_bottomFadeApplyColors(colors, false);
     }
     colors.rail_txt = colors.normal_txt;
     colors.rail_txt_dim = colors.faded_txt;
@@ -391,11 +387,7 @@ function on_paint(gr) {
     var iconFont = railEnsureIconFont();
     for (var i = 0; i < g_rail.items.length; ++i) railDrawItem(gr, i, iconFont, labelFont);
     railDrawHeader(gr, iconFont, labelFont);
-    try {
-        var fadeH = Math.min(colors.rail_fade_h, wh);
-        if (fadeH > 0)
-            gr.FillGradRect(0, wh - fadeH, ww, fadeH, 90, colors.rail_fade_2, colors.rail_fade_1, 1);
-    } catch (eFade) {   }
+    fw_bottomFadeDraw(gr, ww, wh, colors, 0);
     railDrawScrollbar(gr);
 }
 
@@ -609,6 +601,9 @@ function on_notify_data(name, info) {
         case 'fw_values':
             try { fw_adopt(info); } catch (eFV) {   }
             window.Repaint();
+            break;
+        case 'setGlobalParameter':
+            try { setGlobalParameter(info[0], info[1]); } catch (eSGP) {   }
             break;
     }
 }

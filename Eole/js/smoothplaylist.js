@@ -6032,7 +6032,7 @@ function get_colors() {
 		colors.grad_line_selected = GetGrey(255,35);
 		colors.grad_line_bg_selected = GetGrey(0,0);
 
-		fw_bottomFadeApplyColors(colors, true, 39, 39);
+		fw_bottomFadeApplyColors(colors, true);
 
 		colors.progressbar = GetGrey(255,45);
 		colors.progressbar_bg_off = GetGrey(0,0);
@@ -6059,7 +6059,7 @@ function get_colors() {
 		colors.grad_line_selected = GetGrey(0,16);
 		colors.grad_line_bg_selected = GetGrey(255,0);
 
-		fw_bottomFadeApplyColors(colors, false, 39, 39);
+		fw_bottomFadeApplyColors(colors, false);
 
 		colors.progressbar = GetGrey(0,70);
 		colors.progressbar_bg_off = GetGrey(255,0);

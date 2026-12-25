@@ -2600,7 +2600,7 @@ function lpDrawImmersedCover(gr, z) {
 function lpDrawBottomFade(gr, w, z) {
 	try {
 		if (LP_IMMERSED && !lpP.immersed_fade) return;
-		if (typeof fw_bottomFadeDraw === 'function') fw_bottomFadeDraw(gr, w, z.h, colors, 0, lpPx);
+		if (typeof fw_bottomFadeDraw === 'function') fw_bottomFadeDraw(gr, w, z.h, colors, 0);
 	} catch (eBand) {   }
 }
 
@@ -2625,7 +2625,7 @@ function lpDrawSpec(gr, z) {
 
 function lpRefreshColors() {
 	try {
-		if (typeof fw_bottomFadeApplyColors === 'function') fw_bottomFadeApplyColors(colors, !!lpP.darklayout, 39, 39);
+		if (typeof fw_bottomFadeApplyColors === 'function') fw_bottomFadeApplyColors(colors, !!lpP.darklayout);
 	} catch (eC) {   }
 }
 

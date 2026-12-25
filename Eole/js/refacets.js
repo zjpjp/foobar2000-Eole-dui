@@ -4543,7 +4543,7 @@ function get_colors() {
 		colors.btn_inactive_opacity = 130;
 		colors.btn_inactive_txt = GetGrey(185);
 
-		fw_bottomFadeApplyColors(colors, true, 50, 30);
+		fw_bottomFadeApplyColors(colors, true);
 	} else {
 		colors.grid_txt = GetGrey(255)
 		colors.grid_bg = GetGrey(0,190)
@@ -4554,7 +4554,7 @@ function get_colors() {
 		colors.btn_inactive_opacity = 110;
 		colors.btn_inactive_txt = colors.faded_txt;
 
-		fw_bottomFadeApplyColors(colors, false, 50, 30);
+		fw_bottomFadeApplyColors(colors, false);
 	}
 	colors.selected_txt = colors.normal_txt;
 	get_images();

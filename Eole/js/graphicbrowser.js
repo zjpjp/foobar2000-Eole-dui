@@ -6916,7 +6916,7 @@ function get_colors() {
 				colors.showlist_border_color = GetGrey(255,30);
 				break;
 		}
-		fw_bottomFadeApplyColors(colors, true, 65, 30);
+		fw_bottomFadeApplyColors(colors, true);
 
 		colors.flash_bg = GetGrey(255,40);
 		colors.flash_rectline = GetGrey(255,71);
@@ -7002,7 +7002,7 @@ function get_colors() {
 				colors.showlist_border_color = GetGrey(210);
 				break;
 		}
-		fw_bottomFadeApplyColors(colors, false, 65, 30);
+		fw_bottomFadeApplyColors(colors, false);
 
 		colors.flash_bg = GetGrey(0,10);
 		colors.flash_rectline = GetGrey(0,41);

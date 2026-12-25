@@ -2107,7 +2107,7 @@ function on_size(w, h) {
 function tsDrawBottomFade(gr) {
     try {
         if (typeof fw_bottomFadeAllowed === 'function' && !fw_bottomFadeAllowed()) return;
-        if (typeof fw_bottomFadeApplyColors === 'function') fw_bottomFadeApplyColors(colors, tsIsDark(), 39, 39);
+        if (typeof fw_bottomFadeApplyColors === 'function') fw_bottomFadeApplyColors(colors, tsIsDark());
         if (typeof fw_bottomFadeDraw === 'function') {
             fw_bottomFadeDraw(gr, ww, wh, colors, 0);
             return;

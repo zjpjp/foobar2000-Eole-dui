@@ -4523,7 +4523,7 @@ function get_colors() {
 		colors.node_outline_bold = GetGrey(255, 0);
 		colors.node_icon_bold = GetGrey(0);
 
-        fw_bottomFadeApplyColors(colors, true, 50, 30);
+        fw_bottomFadeApplyColors(colors, true);
 
 		colors.settings_hover_bg = GetGrey(255,40);
     } else {
@@ -4540,7 +4540,7 @@ function get_colors() {
 		colors.node_outline_bold = GetGrey(50, 0);
 		colors.node_icon_bold = GetGrey(255);
 
-        fw_bottomFadeApplyColors(colors, false, 50, 30);
+        fw_bottomFadeApplyColors(colors, false);
 
 		colors.settings_hover_bg = GetGrey(230);
     }

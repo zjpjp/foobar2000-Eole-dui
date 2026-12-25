@@ -394,30 +394,33 @@ function fw_bottomFadeAllowed(panelName) {
 	} catch (eBFEn) {   }
 	return true;
 }
+var EOLE_BOTTOM_FADE_HEIGHT = 39;
+function fw_bottomFadeHeight() {
+	var h = EOLE_BOTTOM_FADE_HEIGHT;
+	try {
+		if (typeof eolePx === 'function') {
+			var scaledH = eolePx(h);
+			if (typeof scaledH === 'number' && scaledH > 0) h = scaledH;
+		}
+	} catch (eBFH) {   }
+	return h;
+}
 function fw_bottomFadeBottomColor(isDark) {
 	return GetGrey(0, isDark ? 70 : 10);
 }
-function fw_bottomFadeApplyColors(colorsObj, isDark, darkHeight, lightHeight) {
+function fw_bottomFadeApplyColors(colorsObj, isDark) {
 	if (!colorsObj) return;
-	var h = isDark ? darkHeight : lightHeight;
-	if (typeof h !== 'number' || !(h > 0)) h = 39;
-	colorsObj.fading_bottom_height = h;
+	colorsObj.fading_bottom_height = fw_bottomFadeHeight();
 	colorsObj.grad_bottom_1 = fw_bottomFadeBottomColor(!!isDark);
 	colorsObj.grad_bottom_2 = GetGrey(0, 0);
 }
-function fw_bottomFadeDraw(gr, w, h, colorsObj, yOffset, scaleFn) {
+function fw_bottomFadeDraw(gr, w, h, colorsObj, yOffset) {
 	if (!fw_bottomFadeAllowed()) return;
 	var c = colorsObj;
 	if (!c) {
 		try { if (typeof colors !== 'undefined') c = colors; } catch (eBFCol) { c = null; }
 	}
-	var fadeH = (c && c.fading_bottom_height) ? c.fading_bottom_height : 39;
-	if (typeof scaleFn === 'function') {
-		try {
-			var scaled = scaleFn(fadeH);
-			if (typeof scaled === 'number' && scaled > 0) fadeH = scaled;
-		} catch (eBFScale) {   }
-	}
+	var fadeH = (c && c.fading_bottom_height) ? c.fading_bottom_height : fw_bottomFadeHeight();
 	if (fadeH > h) fadeH = h;
 	if (!(fadeH > 0)) return;
 	var top = (c && c.grad_bottom_2 !== undefined) ? c.grad_bottom_2 : 0x00000000;
