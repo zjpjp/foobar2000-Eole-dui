@@ -1418,7 +1418,7 @@ oBrowser = function(name) {
 						gr.DrawText("播放列表管理器", g_font.plus1, colors.faded_txt, this.x, py + 6, this.w, 20, DT_CENTER | DT_TOP | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 				}
 			}
-			gr.FillGradRect(0, wh-colors.fading_bottom_height+2, ww, colors.fading_bottom_height, 90, colors.grad_bottom_2,  colors.grad_bottom_1,1);
+			fw_bottomFadeDraw(gr, ww, wh, colors, 2);
 
             if(properties.showHeaderBar) {
                 if(globalProperties.fontAdjustement>=globalProperties.fontAdjustement_max-2) var boxText = this.rows.length;
@@ -2695,18 +2695,14 @@ function get_colors() {
 		colors.dragdrop_line_selected_item = GetGrey(255,45);
 		colors.dragdrop_disabled_item = RGBA(255,0,0,60)
 
-		colors.grad_bottom_1 = GetGrey(0,70);
-		colors.grad_bottom_2 = GetGrey(0,0);
-		colors.fading_bottom_height = 50;
+		fw_bottomFadeApplyColors(colors, true, 50, 39);
 	} else {
 		colors.icon_opacity = 255;		
 		colors.dragdrop_bg_selected_item = GetGrey(220);
 		colors.dragdrop_line_selected_item = GetGrey(205);
 		colors.dragdrop_disabled_item = RGBA(255,0,0,60);
 
-		colors.grad_bottom_1 = GetGrey(0,10);
-		colors.grad_bottom_2 = GetGrey(0,0);
-		colors.fading_bottom_height = 39;
+		fw_bottomFadeApplyColors(colors, false, 50, 39);
 	}
 }
 
@@ -3128,6 +3124,9 @@ function on_notify_data(name, info) {
 			globalProperties.colorsMainPanel = info;
 			window.SetProperty("全局·主面板配色", globalProperties.colorsMainPanel);
 			on_colours_changed();
+		break;
+		case "setGlobalParameter":
+			try { setGlobalParameter(info[0], info[1]); } catch (eSGP) {   }
 		break;
 		case "enableResizableBorders":
 			globalProperties.enableResizableBorders = info;

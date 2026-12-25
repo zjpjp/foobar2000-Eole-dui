@@ -6060,7 +6060,7 @@ function on_paint(gr) {
 	if(update_headerbar) g_headerbar.setDisplayedInfo();
 
     brw && brw.draw(gr);
-	gr.FillGradRect(0, wh-colors.fading_bottom_height, ww, colors.fading_bottom_height, 90, colors.grad_bottom_2,  colors.grad_bottom_1,1);
+	fw_bottomFadeDraw(gr, ww, wh, colors, 0);
 
 	if(!properties.showheaderbar && !properties.CoverGridNoText) gr.FillSolidRect(0, 0, ww-1, brw.marginTop+brw.headerBarHeight,colors.no_headerbar_top);
 
@@ -6916,9 +6916,7 @@ function get_colors() {
 				colors.showlist_border_color = GetGrey(255,30);
 				break;
 		}
-		colors.grad_bottom_1 = GetGrey(0,70);
-		colors.grad_bottom_2 = GetGrey(0,0);
-		colors.fading_bottom_height = 65;
+		fw_bottomFadeApplyColors(colors, true, 65, 30);
 
 		colors.flash_bg = GetGrey(255,40);
 		colors.flash_rectline = GetGrey(255,71);
@@ -7004,9 +7002,7 @@ function get_colors() {
 				colors.showlist_border_color = GetGrey(210);
 				break;
 		}
-		colors.grad_bottom_1 = GetGrey(0,10);
-		colors.grad_bottom_2 = GetGrey(0,0);
-		colors.fading_bottom_height = 30;
+		fw_bottomFadeApplyColors(colors, false, 65, 30);
 
 		colors.flash_bg = GetGrey(0,10);
 		colors.flash_rectline = GetGrey(0,41);

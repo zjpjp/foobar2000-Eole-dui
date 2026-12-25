@@ -2903,10 +2903,7 @@ oBrowser = function(name) {
 					};
 				};
 
-				if(main_panel_state.isEqual(0))
-					gr.FillGradRect(0, wh-colors.fading_bottom_height, ww, colors.fading_bottom_height, 90, colors.grad_bottom_color2,  colors.grad_bottom_color_library_panel,1);
-				else
-					gr.FillGradRect(0, wh-colors.fading_bottom_height, ww, colors.fading_bottom_height, 90, colors.grad_bottom_color2,  colors.grad_bottom_color1,1);
+				fw_bottomFadeDraw(gr, ww, wh, colors, 0);
 				if(cList.search_string.length > 0) {
 					brw.tt_x = Math.floor(((brw.w) / 2) - (((cList.search_string.length*13)+(10*2)) / 2));
 					brw.tt_y = brw.y + Math.floor((brw.h / 2) - 30);
@@ -4546,10 +4543,7 @@ function get_colors() {
 		colors.btn_inactive_opacity = 130;
 		colors.btn_inactive_txt = GetGrey(185);
 
-		colors.grad_bottom_color1 = GetGrey(0,70);
-		colors.grad_bottom_color_library_panel = GetGrey(0,70);
-		colors.grad_bottom_color2 = GetGrey(0,0);
-		colors.fading_bottom_height = 50;
+		fw_bottomFadeApplyColors(colors, true, 50, 30);
 	} else {
 		colors.grid_txt = GetGrey(255)
 		colors.grid_bg = GetGrey(0,190)
@@ -4560,10 +4554,7 @@ function get_colors() {
 		colors.btn_inactive_opacity = 110;
 		colors.btn_inactive_txt = colors.faded_txt;
 
-		colors.grad_bottom_color1 = GetGrey(0,10);
-		colors.grad_bottom_color_library_panel = GetGrey(0,10);
-		colors.grad_bottom_color2 = GetGrey(0,0);
-		colors.fading_bottom_height = 30;
+		fw_bottomFadeApplyColors(colors, false, 50, 30);
 	}
 	colors.selected_txt = colors.normal_txt;
 	get_images();

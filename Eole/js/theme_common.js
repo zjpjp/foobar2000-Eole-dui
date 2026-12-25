@@ -231,6 +231,7 @@ var globalProperties = {
 	fontAdjustement_min:-5,
 	fontAdjustement_max:20,
     fontAdjustement: window.GetProperty("全局·字体调整", 0),
+    bottomFade: window.GetProperty("全局·底部渐隐遮罩", true) !== false,
 	smoothProgress: window.GetProperty("全局·平滑进度条", true) === true,
 	mem_solicitation:window.GetProperty("全局·内存占用策略", 0),
 	lx_artist_cache_dir: "",
@@ -348,6 +349,7 @@ setMemoryParameters();
 var GLOBAL_PARAM_KEY = {
 	"keepProportion": "全局·保持比例",
 	"Font Adjustement": "全局·字体调整",
+	"bottomFade": "全局·底部渐隐遮罩",
 	"colorsMainPanel": "全局·主面板配色",
 	"colorsMiniPlayer": "全局·迷你播放器配色",
 	"mem_solicitation": "全局·内存占用策略",
@@ -368,6 +370,59 @@ function setGlobalParameter(parameter_name, parameter_value, notify_others){
 	if(parameter_name=="keepProportion") {
 g_image_cache.resetCache();
 	}
+	if(parameter_name=="bottomFade") {
+		try { window.Repaint(); } catch (eBFRepaint) {   }
+	}
+}
+function fw_bottomFadeAllowed(panelName) {
+	var n = '';
+	if (panelName !== undefined) {
+		n = String(panelName);
+	} else {
+		try { n = String(window.Name || ''); } catch (eBFN1) { n = ''; }
+		if (!n) {
+			try {
+				var si = window.ScriptInfo;
+				if (si && si.Name) n = String(si.Name);
+			} catch (eBFN2) {   }
+		}
+	}
+	n = n.replace(/\s+/g, '').toLowerCase();
+	if (n === 'playlistfilter1' || n === 'playlistfilter2' || n === 'playlistfilter3') return false;
+	try {
+		if (typeof globalProperties !== 'undefined' && globalProperties && globalProperties.bottomFade === false) return false;
+	} catch (eBFEn) {   }
+	return true;
+}
+function fw_bottomFadeBottomColor(isDark) {
+	return GetGrey(0, isDark ? 70 : 10);
+}
+function fw_bottomFadeApplyColors(colorsObj, isDark, darkHeight, lightHeight) {
+	if (!colorsObj) return;
+	var h = isDark ? darkHeight : lightHeight;
+	if (typeof h !== 'number' || !(h > 0)) h = 39;
+	colorsObj.fading_bottom_height = h;
+	colorsObj.grad_bottom_1 = fw_bottomFadeBottomColor(!!isDark);
+	colorsObj.grad_bottom_2 = GetGrey(0, 0);
+}
+function fw_bottomFadeDraw(gr, w, h, colorsObj, yOffset, scaleFn) {
+	if (!fw_bottomFadeAllowed()) return;
+	var c = colorsObj;
+	if (!c) {
+		try { if (typeof colors !== 'undefined') c = colors; } catch (eBFCol) { c = null; }
+	}
+	var fadeH = (c && c.fading_bottom_height) ? c.fading_bottom_height : 39;
+	if (typeof scaleFn === 'function') {
+		try {
+			var scaled = scaleFn(fadeH);
+			if (typeof scaled === 'number' && scaled > 0) fadeH = scaled;
+		} catch (eBFScale) {   }
+	}
+	if (fadeH > h) fadeH = h;
+	if (!(fadeH > 0)) return;
+	var top = (c && c.grad_bottom_2 !== undefined) ? c.grad_bottom_2 : 0x00000000;
+	var bottom = (c && c.grad_bottom_1 !== undefined) ? c.grad_bottom_1 : fw_bottomFadeBottomColor(false);
+	try { gr.FillGradRect(0, h - fadeH + (yOffset || 0), w, fadeH, 90, top, bottom, 1); } catch (eBFDraw) {   }
 }
 var cScrollBar = {
     enabled: window.GetProperty("显示·显示滚动条", true),

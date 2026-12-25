@@ -883,6 +883,12 @@ function tsRows() {
             set: function (i) { tsFontStepGlobal(i === 0 ? -1 : (i === 1 ? 0 : 1)); }
         });
         R.push({
+            id: 'bottomfade', label: '底部渐隐遮罩（所有与控制栏相邻的面板边界）', desc: '窗口底部渐变压暗，深浅色按主题略有差异；PlaylistFilter 1/2/3 始终不显示，LibraryFilter 跟随开关',
+            kind: 'toggle',
+            get: function () { return (globalProperties.bottomFade === false) ? 0 : 1; },
+            set: function (v) { setGlobalParameter('bottomFade', !!v, true); window.Repaint(); }
+        });
+        R.push({
             id: 'uiscale', label: '界面缩放',
             desc: '跟随系统＝按系统DPI自动设置；改档后需重启 foobar2000 才完全生效（栏高与侧栏宽度在启动时计算）',
             kind: 'menu',
@@ -2100,10 +2106,18 @@ function on_size(w, h) {
 
 function tsDrawBottomFade(gr) {
     try {
+        if (typeof fw_bottomFadeAllowed === 'function' && !fw_bottomFadeAllowed()) return;
+        if (typeof fw_bottomFadeApplyColors === 'function') fw_bottomFadeApplyColors(colors, tsIsDark(), 39, 39);
+        if (typeof fw_bottomFadeDraw === 'function') {
+            fw_bottomFadeDraw(gr, ww, wh, colors, 0);
+            return;
+        }
         var fadeH = 39;
         if (fadeH > wh) fadeH = wh;
         if (fadeH <= 0) return;
-        var bottom = tsIsDark() ? 0x46000000 : 0x0A000000;
+        var bottom = (typeof fw_bottomFadeBottomColor === 'function')
+            ? fw_bottomFadeBottomColor(tsIsDark())
+            : (tsIsDark() ? 0x46000000 : 0x0A000000);
         gr.FillGradRect(0, wh - fadeH, ww, fadeH, 90, 0x00000000, bottom, 1);
     } catch (eFade) {   }
 }
@@ -2319,6 +2333,10 @@ function on_notify_data(name, info) {
             try { if (typeof get_font === 'function') get_font(); } catch (eSF1) {   }
             tsFont._f = null;
             g_ts.rows = null;
+            window.Repaint();
+            break;
+        case 'setGlobalParameter':
+            try { setGlobalParameter(info[0], info[1]); } catch (eTSGP) {   }
             window.Repaint();
             break;
         case 'fullscreenWallpaper':

@@ -122,7 +122,8 @@ var lpP = {
 	spec_h: 76,
 	spec_fps: 60,
 	engine_iv: 16,
-	style_idx: 0
+	style_idx: 0,
+	immersed_fade: 0
 };
 var g_gapMigrated = false;
 
@@ -190,6 +191,7 @@ function lpLoadProps() {
 	lpP.engine_iv = lpGetNum("可视化·引擎间隔", 16, 8, 32);
 	if (lpP.engine_iv !== 8 && lpP.engine_iv !== 16 && lpP.engine_iv !== 32) lpP.engine_iv = 16;
 	lpP.style_idx = lpGetNum('可视化样式', 0, 0, 999);
+	lpP.immersed_fade = lpGetBool('沉浸歌词·底部渐隐遮罩', false);
 }
 
 function lpSetNum(key, v) {
@@ -2597,14 +2599,8 @@ function lpDrawImmersedCover(gr, z) {
 // ---------------- spectrum paint ----------------
 function lpDrawBottomFade(gr, w, z) {
 	try {
-		var fadeH = (colors && colors.fading_bottom_height) ? colors.fading_bottom_height : 39;
-		fadeH = lpPx(fadeH);
-		if (fadeH > z.h) fadeH = z.h;
-		if (fadeH <= 0) return;
-		var fadeTop = (colors && colors.grad_bottom_2 !== undefined) ? colors.grad_bottom_2 : 0x00000000;
-		var fadeBottom = (colors && colors.grad_bottom_1 !== undefined) ? colors.grad_bottom_1
-			: (lpP.darklayout ? 0x46000000 : 0x0A000000);
-		gr.FillGradRect(0, z.h - fadeH, w, fadeH, 90, fadeTop, fadeBottom, 1);
+		if (LP_IMMERSED && !lpP.immersed_fade) return;
+		if (typeof fw_bottomFadeDraw === 'function') fw_bottomFadeDraw(gr, w, z.h, colors, 0, lpPx);
 	} catch (eBand) {   }
 }
 
@@ -2629,14 +2625,7 @@ function lpDrawSpec(gr, z) {
 
 function lpRefreshColors() {
 	try {
-		colors.fading_bottom_height = 39;
-		if (lpP.darklayout) {
-			colors.grad_bottom_1 = GetGrey(0, 70);
-			colors.grad_bottom_2 = GetGrey(0, 0);
-		} else {
-			colors.grad_bottom_1 = GetGrey(0, 10);
-			colors.grad_bottom_2 = GetGrey(0, 0);
-		}
+		if (typeof fw_bottomFadeApplyColors === 'function') fw_bottomFadeApplyColors(colors, !!lpP.darklayout, 39, 39);
 	} catch (eC) {   }
 }
 
@@ -2654,6 +2643,7 @@ function on_paint(gr) {
 		lpDrawImmersedCover(gr, z);
 		lpDrawSpec(gr, z);
 		lpDrawLyrics(gr, z);
+		lpDrawBottomFade(gr, z.w, z);
 		lpDrawImmersedTopBar(gr);
 	} else {
 		lpDrawHead(gr, z);
@@ -2918,6 +2908,10 @@ function on_notify_data(name, info) {
 		lpClearHeadFonts();
 		lpInvalidateLayout();
 		try { window.Repaint(); } catch (eRp0) {   }
+		return;
+	}
+	if (name === 'setGlobalParameter') {
+		try { setGlobalParameter(info[0], info[1]); } catch (eSGP) {   }
 		return;
 	}
 	if (name === 'eole_theme_dark') {
@@ -3228,6 +3222,24 @@ function on_mouse_wheel(step, stepstrait, delta) {
 }
 
 // ---------------- menus ----------------
+function lpGlobalBottomFadeOn() {
+	try {
+		if (typeof globalProperties !== 'undefined' && globalProperties && globalProperties.bottomFade === false) return false;
+	} catch (eGBF) {   }
+	return true;
+}
+function lpAppendImmersedFadeMenuItem(m, id) {
+	if (!LP_IMMERSED) return;
+	if (!lpGlobalBottomFadeOn()) {
+		m.AppendMenuItem(LP_MF_GRAYED, 0, '底部渐隐遮罩（全局已关闭）');
+		return;
+	}
+	m.AppendMenuItem(LP_MF_STRING, id, '底部渐隐遮罩');
+	m.CheckMenuItem(id, !!lpP.immersed_fade);
+}
+function lpToggleImmersedFade() {
+	lpSetBool('沉浸歌词·底部渐隐遮罩', !lpP.immersed_fade);
+}
 function lpMenuStyle(parent, baseId) {
 	var styleMenu = window.CreatePopupMenu();
 	var flatIdx = 0;
@@ -3309,6 +3321,7 @@ function lpLyricMenu(x, y) {
 	m.CheckMenuItem(2056, !!lpP.fade);
 	m.AppendMenuItem(LP_MF_STRING, 2057, '交替行背景色');
 	m.CheckMenuItem(2057, !!lpP.alt_row);
+	lpAppendImmersedFadeMenuItem(m, 2060);
 	m.AppendMenuSeparator();
 
 	var trans = window.CreatePopupMenu();
@@ -3348,6 +3361,7 @@ function lpLyricMenu(x, y) {
 	else if (cmd === 2056) lpSetBool('歌词·渐隐', lpP.fade ? false : true);
 	else if (cmd === 2057) lpSetBool('歌词·交替行背景色', lpP.alt_row ? false : true);
 	else if (cmd === 2058) lpToggleSpec();
+	else if (cmd === 2060) lpToggleImmersedFade();
 	else if (cmd === 2100) lpSetNum('歌词·字号档位', 0);
 	else if (cmd === 2101) {
 		var rawG = '';
@@ -3369,6 +3383,7 @@ function lpSpecMenu(x, y) {
 	var m = window.CreatePopupMenu();
 	m.AppendMenuItem(LP_MF_STRING, 3001, '显示频谱');
 	m.CheckMenuItem(3001, !!lpP.spec_show);
+	lpAppendImmersedFadeMenuItem(m, 3002);
 
 	var styleCount = lpMenuStyle(m, 3100);
 
@@ -3399,6 +3414,7 @@ function lpSpecMenu(x, y) {
 	if (!cmd) return true;
 
 	if (cmd === 3001) { lpToggleSpec(); return true; }
+	if (cmd === 3002) { lpToggleImmersedFade(); return true; }
 	if (cmd >= 3100 && cmd < 3100 + styleCount) {
 		g_style_idx = cmd - 3100;
 		try { window.SetProperty('可视化样式', g_style_idx); } catch (eP) {   }

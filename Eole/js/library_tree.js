@@ -2425,7 +2425,7 @@ function populate() {
             gr.DrawText(nm, ui.font, txt_c, item_x, item_y, ui.w - item_x - p.r_mg-count_w-5, ui.row_h, p.lc);
 			gr.DrawText(count_text, ui.font_small, colors.faded_txt, item_x, item_y, ui.w-item_x-ui.margin-5, ui.row_h, p.rc);
         }
-		gr.FillGradRect(0, ui.h-colors.fading_bottom_height, ui.w, colors.fading_bottom_height, 90, colors.grad_bottom_2,  colors.grad_bottom_1,1);
+		fw_bottomFadeDraw(gr, ui.w, ui.h, colors, 0);
     }
 	this.lclick_action = function(x, y) {
         if (y < p.s_h) return;
@@ -4523,9 +4523,7 @@ function get_colors() {
 		colors.node_outline_bold = GetGrey(255, 0);
 		colors.node_icon_bold = GetGrey(0);
 
-        colors.grad_bottom_1 = GetGrey(0, 70);
-        colors.grad_bottom_2 = GetGrey(0, 0);
-        colors.fading_bottom_height = 50;
+        fw_bottomFadeApplyColors(colors, true, 50, 30);
 
 		colors.settings_hover_bg = GetGrey(255,40);
     } else {
@@ -4542,9 +4540,7 @@ function get_colors() {
 		colors.node_outline_bold = GetGrey(50, 0);
 		colors.node_icon_bold = GetGrey(255);
 
-        colors.grad_bottom_1 = GetGrey(0, 10);
-        colors.grad_bottom_2 = GetGrey(0, 0);
-        colors.fading_bottom_height = 30;
+        fw_bottomFadeApplyColors(colors, false, 50, 30);
 
 		colors.settings_hover_bg = GetGrey(230);
     }
@@ -4666,6 +4662,9 @@ function on_notify_data(name, info) {
 			globalProperties.colorsMainPanel = info;
 			window.SetProperty("全局·主面板配色", globalProperties.colorsMainPanel);
 			on_colours_changed();
+		break;
+		case "setGlobalParameter":
+			try { setGlobalParameter(info[0], info[1]); } catch (eSGP) {   }
 		break;
 		case "enableResizableBorders":
 			globalProperties.enableResizableBorders = info;

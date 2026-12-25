@@ -3828,7 +3828,7 @@ oBrowser = function(name) {
 
                 };
 				if(!(getTrackInfosState()==2 && window.Name!='BottomPlaylist'))
-					gr.FillGradRect(0, wh-colors.fading_bottom_height, ww, colors.fading_bottom_height, 90, colors.grad_bottom_2,  colors.grad_bottom_1,1);
+					fw_bottomFadeDraw(gr, ww, wh, colors, 0);
 
                 if(cList.search_string.length > 0) {
                     brw.tt_x = Math.floor(((brw.w) / 2) - (((cList.search_string.length*13)+(10*2)) / 2));
@@ -6032,9 +6032,7 @@ function get_colors() {
 		colors.grad_line_selected = GetGrey(255,35);
 		colors.grad_line_bg_selected = GetGrey(0,0);
 
-		colors.grad_bottom_1 = GetGrey(0,70);
-		colors.grad_bottom_2 = GetGrey(0,0);
-		colors.fading_bottom_height = 39;
+		fw_bottomFadeApplyColors(colors, true, 39, 39);
 
 		colors.progressbar = GetGrey(255,45);
 		colors.progressbar_bg_off = GetGrey(0,0);
@@ -6061,9 +6059,7 @@ function get_colors() {
 		colors.grad_line_selected = GetGrey(0,16);
 		colors.grad_line_bg_selected = GetGrey(255,0);
 
-		colors.grad_bottom_1 = GetGrey(0,10);
-		colors.grad_bottom_2 = GetGrey(0,0);
-		colors.fading_bottom_height = 39;
+		fw_bottomFadeApplyColors(colors, false, 39, 39);
 
 		colors.progressbar = GetGrey(0,70);
 		colors.progressbar_bg_off = GetGrey(255,0);
