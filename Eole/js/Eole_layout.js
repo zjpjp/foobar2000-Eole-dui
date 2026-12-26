@@ -103,6 +103,7 @@ function esPx(n) {
 var g_panelState = {};
 var g_layoutTimer = 0;
 var g_layoutForcePending = false;
+var g_panelReadyTimer = 0;
 
 var g_slotKeys = [];
 
@@ -406,9 +407,7 @@ function arrange(arg) {
         if (!force && st.glass === on && st.chromeReady === true) return;
         st.glass = on;
         st.chromeReady = true;
-        try { p.SupportPseudoTransparency = on; } catch (eG2) {   }
-        try { p.EraseBackground = false; } catch (eG4) {   }
-        try { p.ShowCaption = false; } catch (eG3) {   }
+        applyPanelGlass(p, on);
     }
 
     function glassNowPlayingAt(key, idx, force) {
@@ -422,11 +421,10 @@ function arrange(arg) {
         if (!force && st.glass === on && st.chromeReady === true) return;
         st.glass = on;
         st.chromeReady = true;
-        try { p.SupportPseudoTransparency = on; } catch (eN4) {   }
-        try { p.EraseBackground = false; } catch (eN6) {   }
-        try { p.ShowCaption = false; } catch (eN5) {   }
+        applyPanelGlass(p, on);
     }
 
+    panel('TitleBar', 0, 0, w, top);
     panel('CoverPanel', 0, h - bottom, coverWidth, bottom, false);
     panel('Controls', coverWidth, h - bottom, w - coverWidth, bottom);
 
@@ -501,7 +499,6 @@ function arrange(arg) {
             bodyHeight - infoHeight);
     }
 
-    panel('TitleBar', 0, 0, w, top);
     if (railOn) panel('Sidebar', 0, top, railW, bodyHeight);
 
     applyPlan();
@@ -636,6 +633,20 @@ function darkApply(area, val) {
 }
 
 function on_notify_data(name, info) {
+	if (name === 'eole_panel_ready') {
+		if (!g_panelReadyTimer) {
+			g_panelReadyTimer = window.SetTimeout(function () {
+				g_panelReadyTimer = 0;
+				try { wallGlassAll(true); } catch (ePR1) {   }
+				var readyOn = null;
+				try { fwSeedShared(); readyOn = fw_sharedState(true); } catch (ePR2) { readyOn = null; }
+				if (typeof readyOn === 'boolean') {
+					try { window.NotifyOthers("fullscreenWallpaper", readyOn); } catch (ePR3) {   }
+				}
+			}, 0);
+		}
+		return;
+	}
 	if (name === 'set_font') {
 		try {
 			if (typeof fw_onNotify === 'function') fw_onNotify(name, info);
@@ -730,6 +741,7 @@ var g_lastRestoreAt = 0;
 var wallBuilding = false;
 var wallLastW = 0, wallLastH = 0;
 var wallSeq = 0;
+var g_wallRepaintPending = false;
 
 function wallMakeKey(w, h) {
     var src = fw_pickSource();
@@ -811,16 +823,10 @@ function wallEnsure(force, qOverride) {
         return wallImg;
     }
 
-    if (!force && !low && !wallImg) {
+    if (!force && !low) {
         var nowMs = (new Date()).getTime();
         if (!wallTimer && !wallTimer2 && (nowMs - wallFailAt) > 1500) wallQueue(0);
-        return null;
-    }
-
-    if (!force && !low && wallImg) {
-        var nowMs2 = (new Date()).getTime();
-        if (!wallTimer && !wallTimer2 && (nowMs2 - wallFailAt) > 1500) wallQueue(0);
-        return wallImg;
+        return wallImg ? wallImg : null;
     }
 
     wallBuilding = true;
@@ -843,10 +849,11 @@ function wallEnsure(force, qOverride) {
 
 function wallQueueCommit(seq) {
     if (seq !== undefined && seq !== wallSeq) return;
+    var prevKey = wallKey;
     try { wallEnsure(true); } catch (e2) {   }
     if (seq !== undefined && seq !== wallSeq) return;
-    try { wallRepaintGlass(); } catch (e4) {   }
-    try { window.NotifyOthers("fullscreenWallpaperRepaint", true); } catch (e5) {   }
+    if (wallKey && wallKey !== prevKey) g_wallRepaintPending = true;
+    try { window.Repaint(); } catch (e4) {   }
 }
 
 function wallQueue(ms, soft) {
@@ -906,6 +913,12 @@ function isLayoutSurfaceObject(p) {
     return panelObjectName(p).toLowerCase() === "eole layout";
 }
 
+function applyPanelGlass(p, on) {
+    try { p.SupportPseudoTransparency = on; } catch (eGlass1) {   }
+    try { p.EraseBackground = false; } catch (eGlass2) {   }
+    try { p.ShowCaption = false; } catch (eGlass3) {   }
+}
+
 function wallGlassAll(force, noPaint) {
     var n = 0;
     try { n = window.GetPanelCount(); } catch (e1) { n = 0; }
@@ -932,9 +945,7 @@ function wallGlassAll(force, noPaint) {
         if (!force && st.glass === on && chromeReady) continue;
         st.glass = on;
         st.chromeReady = true;
-        try { p.SupportPseudoTransparency = on; } catch (e5) {   }
-        try { p.EraseBackground = false; } catch (eEB2) {   }
-        try { p.ShowCaption = false; } catch (e6) {   }
+        applyPanelGlass(p, on);
         if (!noPaint) { try { p.Repaint(); } catch (e7) {   } }
     }
 }
@@ -952,7 +963,6 @@ function wallRepaintGlass() {
 }
 
 function on_paint(gr) {
-    g_paintedOnce = true;
     var w = window.Width, h = window.Height;
     if (!fw_sharedOn()) {
         var bg = 0xff1e1e1e;
@@ -967,23 +977,14 @@ function on_paint(gr) {
         try { gr.FillSolidRect(0, 0, w, h, fw_isDark() ? GetGrey(30) : GetGrey(255)); } catch (eBase) {   }
     }
     fw_drawWallpaper(gr, w, h, wallImg);
+    if (g_wallRepaintPending) {
+        g_wallRepaintPending = false;
+        window.SetTimeout(function () {
+            try { wallRepaintGlass(); } catch (eWR1) {   }
+            try { window.NotifyOthers("fullscreenWallpaperRepaint", true); } catch (eWR2) {   }
+        }, 0);
+    }
 }
-
-var g_paintedOnce = false;
-var g_startupGuardTicks = 0;
-function startupGuardTick() {
-    var vis = true, min = false, max = false;
-    try { vis = (window.IsVisible !== false); } catch (eV) { vis = true; }
-    try { min = !!fb.Window.IsMinimized; } catch (eM) { min = false; }
-    try { max = !!fb.Window.IsMaximized; } catch (eX) { max = false; }
-    if (max) return;                                
-    if (vis && g_paintedOnce && !min) return;       
-    if (g_startupGuardTicks >= 40) return;          
-    g_startupGuardTicks++;
-    try { fb.Window.Restore(); } catch (eR) { return; }
-    window.SetTimeout(startupGuardTick, 150);
-}
-try { window.SetTimeout(startupGuardTick, 30); } catch (eGS) {   }
 
 window.SetTimeout(arrange, 30);
 window.SetTimeout(arrange, 150);

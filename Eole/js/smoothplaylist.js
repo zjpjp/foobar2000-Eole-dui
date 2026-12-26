@@ -436,7 +436,7 @@ function sgAutoApplyMode(mode, force) {
         sgAutoNotifyHeaders();
         sgNotifyGroupTemplateState();
     } catch (eAM) {
-        if (typeof console !== "undefined") eoleLog("ERROR:sgAutoApplyMode: " + (eAM && eAM.message));
+        eoleLog("ERROR:sgAutoApplyMode: " + (eAM && eAM.message));
     } finally {
         sgAutoApplying = false;
     }
@@ -5539,7 +5539,7 @@ function on_paint(gr) {
 		try {
 			eval(pending_update);
 		} catch (ePending) {
-			if (typeof console !== 'undefined') eoleLog('ERROR:deferred update: ' + (ePending && ePending.message));
+			eoleLog('ERROR:deferred update: ' + (ePending && ePending.message));
 		}
 	}
 
@@ -5551,14 +5551,14 @@ function on_paint(gr) {
         if (brw) {
             try { brw.draw(gr); }
             catch (eDraw) {
-                if (typeof console !== 'undefined') eoleLog('ERROR:brw.draw: ' + (eDraw && eDraw.message));
+                eoleLog('ERROR:brw.draw: ' + (eDraw && eDraw.message));
             }
         }
 
         if(properties.DropInplaylist && pman && pman.offset > 0) {
             try { pman.draw(gr); }
             catch (ePman) {
-                if (typeof console !== 'undefined') eoleLog('ERROR:pman.draw: ' + (ePman && ePman.message));
+                eoleLog('ERROR:pman.draw: ' + (ePman && ePman.message));
             }
         };
 
@@ -5633,7 +5633,7 @@ function on_mouse_lbtn_down(x, y, m) {
 	}
   } catch (eDown) {
     g_lbtn_click = false;
-    if (typeof console !== 'undefined') eoleLog('ERROR:on_mouse_lbtn_down: ' + (eDown && eDown.message));
+    eoleLog('ERROR:on_mouse_lbtn_down: ' + (eDown && eDown.message));
   }
 }
 
@@ -5724,7 +5724,7 @@ function on_mouse_lbtn_up(x, y, m) {
 
     g_lbtn_click = false;
   } catch (eUp) {
-    if (typeof console !== 'undefined') eoleLog('ERROR:on_mouse_lbtn_up: ' + (eUp && eUp.message));
+    eoleLog('ERROR:on_mouse_lbtn_up: ' + (eUp && eUp.message));
   } finally {
     g_avoid_on_item_focus_change = false;
     g_avoid_on_playlist_items_reordered = false;
@@ -7064,7 +7064,7 @@ function on_metadb_changed(metadbs, fromhook) {
 			}
 		}
 	} catch(e){
-		eoleLog("ERROR:on_metadb_changed, smoothplaylist try/catch");
+		eoleLog(e);
 		if(metadbs.Count==1) return;		
 	}
 
@@ -7206,7 +7206,7 @@ function on_notify_data(name, info) {
 		if (sgIsBottomPlaylistInstance()) {
 			try { sgSetGroupTemplate(info ? sgClassicalTemplateIndex() : 0, 6, true); }
 			catch (eGroupTpl) {
-				if (typeof console !== 'undefined') eoleLog('ERROR:groupTemplate_set: ' + (eGroupTpl && eGroupTpl.message));
+				eoleLog('ERROR:groupTemplate_set: ' + (eGroupTpl && eGroupTpl.message));
 			}
 		}
 		return;

@@ -395,7 +395,7 @@ function railWarn(kind) {
     var msg = (kind === 'milkdrop')
         ? 'MilkDrop 入口不可用：这套布局里没有 caption 为 MilkDrop 的 JS 面板。'
         : '视频面板入口不可用：未安装 foo_ui_webview2 组件，或布局里没有 caption 为 video 的视频面板。';
-    try { fb.ShowPopupMessage(msg, '折叠侧边栏'); } catch (eWarn) { eoleLog('[sidebar] ' + msg); }
+    try { fb.ShowPopupMessage(msg, '折叠侧边栏'); } catch (eWarn) {   }
 }
 
 function railDrawHeader(gr, iconFont, labelFont) {

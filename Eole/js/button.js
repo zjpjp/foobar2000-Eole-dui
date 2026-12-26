@@ -23,7 +23,6 @@
 	this.text = name;
     this.fonDown = fonDown;
     this.fonUp = fonUp;	
-    this.fonDbleClick = fonDbleClick;
     this.N_img = N_img;
     this.H_img = H_img;   
     this.D_img = H_img; 
@@ -35,8 +34,7 @@
     this.hover_bar_bottom = hover_bar_bottom ? hover_bar_bottom : false;
     this.display_label = true;
     this.opacity = 255;	
-	this.dbleClickActivated = false;
-	this.img_x_adjustement = 0;		
+    this.img_x_adjustement = 0;		
 	this.img_y_adjustement = 0;		
 	this.txt_x_adjustement = 0;	
 	this.txt_y_adjustement = 0;
@@ -214,19 +212,7 @@
 				if (this.containXY(x, y) && this.isVisible()) {
 					this.changeState(ButtonStates.hover);
 				} else this.changeState(ButtonStates.normal);
-				if(this.dbleClickActivated){
-					this.dbleClickActivated = false;
-					return;
-				}
 				this.fonUp && this.fonUp();				
-			break;
-			case 'dble_click':
-				if(this.fonDbleClick) {
-					this.fonDbleClick();
-					this.dbleClickActivated = true;
-				} else {
-					this.onMouse("lbtn_down",x,y);					
-				}			
 			break;
 			case 'rbtn_down':
 			break;		
@@ -260,7 +246,6 @@ function JSButtonGroup(alignment, x, y, name, adaptCursor){
 	this.hide = false;
 	this.buttons = {};
 	this.cur_btn = null;
-	this.cur_btn_down = null;
 	this.name = name;	
 	this.g_down = false;
 	this.w = -1;
@@ -442,14 +427,6 @@ function JSButtonGroup(alignment, x, y, name, adaptCursor){
 				return (this.cur_btn != null && typeof this.cur_btn === 'object');
 			break;
 			case 'rbtn_down':
-			break;				
-            case "dble_click":
-				this.cur_btn = this.chooseButton(x, y);		
-				if (this.cur_btn) {
-					this.cur_btn.onMouse('dble_click');
-					repaintJSButton(this.cur_btn, null);
-				}	
-				return (this.cur_btn != null && typeof this.cur_btn === 'object');
 			break;				
 		}
 	}	

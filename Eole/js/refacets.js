@@ -1817,7 +1817,7 @@ oBrowser = function(name) {
                     };
                 };
 				this.repaint();
-            } catch(e) {eoleLog(e)};
+            } catch(e) {   };
         };
     };
 
@@ -2646,7 +2646,7 @@ oBrowser = function(name) {
 										try{
 											gr.DrawText("所有项目", g_font.normal, txt_color1, ax + Math.round((aw - coverWidth) / 2), (coverTop + 5 + coverWidth), coverWidth, this.firstRowHeight, DT_CENTER | DT_TOP | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 											gr.DrawText(""+(total-1)+" items", g_font.min1, txt_color2, ax + Math.round((aw - coverWidth) / 2), (coverTop + 5 + coverWidth + this.firstRowHeight), coverWidth, this.secondRowHeight, DT_CENTER | DT_TOP | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
-										} catch(e) {eoleLog(e)}
+										} catch(e) {   }
 									} else {
 										if(!this.customGroups){
 											if(this.groups[i].album == "?") {

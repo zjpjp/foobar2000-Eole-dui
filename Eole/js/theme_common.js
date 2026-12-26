@@ -216,7 +216,7 @@ function fw_DrawProgressImage(gr, img, x, y, dw, dh, sx, sy, sw, sh, alpha) {
 }
 
 var globalProperties = {
-	theme_version: '2.2.7',
+	theme_version: '2.2.8',
     thumbnailWidthMax: window.GetProperty("全局·缩略图最大宽度", 200),
     coverCacheWidthMax: window.GetProperty("全局·封面缓存最大宽度", 400),
 	TextRendering: 4,
@@ -1342,7 +1342,6 @@ oFileSystObject = function () {
 		try {
            return this.fileObject.CreateTextFile(path);
         } catch (e) {
-			fb.ShowPopupMessage('Oupppppsssss, it look like an error\n\n'+"CreateTextFile call, "+path, "Error");
             eoleLog(e)
         }
     };
@@ -1350,7 +1349,6 @@ oFileSystObject = function () {
 		try {
            return utils.FileTest(path, "e")
         } catch (e) {
-			fb.ShowPopupMessage('Oupppppsssss, it look like an error\n\n'+"FileExists call, "+path, "Error");
 			eoleLog(e);
 		}
     };
@@ -1358,7 +1356,6 @@ oFileSystObject = function () {
 		try {
            return this.fileObject.MoveFile(target,dest);
         } catch (e) {
-			fb.ShowPopupMessage('Oupppppsssss, it look like an error\n\n'+"MoveFile call, from "+target+" to "+dest, "Error");
 			eoleLog(e);
 		}
     };
@@ -1369,7 +1366,6 @@ oFileSystObject = function () {
         try {
            return this.fileObject.FolderExists(path);
         } catch (e) {
-			fb.ShowPopupMessage('Oupppppsssss, it look like an error\n\n'+"FolderExists call, "+path, "Error");
 			eoleLog(e);
 		}
     };
@@ -1377,7 +1373,6 @@ oFileSystObject = function () {
         try {
            return this.fileObject.CreateFolder(path);
         } catch (e) {
-			fb.ShowPopupMessage('Oupppppsssss, it look like an error\n\n'+"CreateFolder call, "+path, "Error");
 			eoleLog(e);
 		}
     };
@@ -1385,7 +1380,6 @@ oFileSystObject = function () {
         try {
            return this.fileObject.DeleteFolder(path,force);
         } catch (e) {
-			fb.ShowPopupMessage('Oupppppsssss, it look like an error\n\n'+"DeleteFolder call, "+path+" force:"+force, "Error");
 			eoleLog(e);
 		}
     };
@@ -1393,7 +1387,6 @@ oFileSystObject = function () {
         try {
            return this.fileObject.GetFolder(path);
         } catch (e) {
-			fb.ShowPopupMessage('Oupppppsssss, it look like an error\n\n'+"GetFolder call, "+path, "Error");
 			eoleLog(e);
 		}
     };
@@ -1401,7 +1394,6 @@ oFileSystObject = function () {
         try {
             return this.fileObject.GetExtensionName(path);
         } catch (e) {
-			fb.ShowPopupMessage('Oupppppsssss, it look like an error\n\n'+"GetExtensionName call, "+path, "Error");
 			eoleLog(e);
 		}
     };
@@ -1409,7 +1401,6 @@ oFileSystObject = function () {
         try {
            return this.fileObject.OpenTextFile(path, openMode);
         } catch (e) {
-			fb.ShowPopupMessage('Oupppppsssss, it look like an error\n\n'+"OpenTextFile call, "+path, "Error");
 			eoleLog(e);
 		}
     };
@@ -1429,51 +1420,6 @@ function eoleLog() {
 	} catch (eLog) {   }
 }
 
-var g_dpiLastW = 0, g_dpiLastH = 0;
-function eoleDpiNoteSize(w, h) {
-	g_dpiLastW = w;
-	g_dpiLastH = h;
-}
-function eoleDpiMeasureH(font) {
-	try {
-		var bmp = gdi.CreateImage(8, 8);
-		var gr = bmp.GetGraphics();
-		var h = gr.CalcTextHeight('Eole HiDPI 0123456789', font);
-		bmp.ReleaseGraphics(gr);
-		return h;
-	} catch (eM) {   }
-	return -1;
-}
-function eoleDpiReport(role) {
-	try {
-		var dpi = -1, mode = -1, factor = -1, s100 = -1;
-		try { dpi = window.DPI; } catch (e1) {   }
-		try { mode = EoleScaling.getMode(); } catch (e2) {   }
-		try { factor = EoleScaling.getFactor(); } catch (e3) {   }
-		try { s100 = EoleScaling.scale(100); } catch (e4) {   }
-		var cui = null;
-		try { cui = (g_instancetype == 0) ? window.GetFontCUI(FontTypeCUI.items) : window.GetFontDUI(FontTypeDUI.playlists); } catch (e5) {   }
-		var body = [
-			'role=' + role,
-			'dpi=' + dpi,
-			'mode=' + mode,
-			'factor=' + factor,
-			'scale100=' + s100,
-			'cuiSize=' + (cui ? cui.Size : -1),
-			'cuiHeight=' + (cui ? eoleDpiMeasureH(cui) : -1),
-			'eoleSize=' + g_fsize,
-			'eoleDrawSize=' + g_fdsize,
-			'eoleFontNeed=' + g_fontDpi,
-			'eoleHeight=' + ((typeof g_font !== 'undefined' && g_font.normal) ? eoleDpiMeasureH(g_font.normal) : -1),
-			'windowW=' + g_dpiLastW,
-			'windowH=' + g_dpiLastH,
-			'fontAdjust=' + ((typeof globalProperties !== 'undefined') ? globalProperties.fontAdjustement : '?'),
-			'panelFontAdjust=' + ((typeof properties !== 'undefined') ? properties.panelFontAdjustement : '?')
-		].join('\r\n');
-		utils.WriteTextFile(SettingsPath + '.dpi_report.txt', body + '\r\n', false);
-		eoleLog('[Eole DPI] ' + body.replace(/\r\n/g, ' | '));
-	} catch (eR) {   }
-}
 var data_global_path = ProfilePath + "Eole";
 if(!g_files.FolderExists(data_global_path))
 g_files.CreateFolder(data_global_path);
@@ -6441,7 +6387,6 @@ function JSON_parse(info) {
 	try {
 	   return JSON.parse(info);
 	} catch (e) {
-		fb.ShowPopupMessage('Oupppppsssss, it look like an error\n\n'+"JSON_parse "+info, "Error");
 		eoleLog(e)
 		return null;
 	}
@@ -6450,7 +6395,6 @@ function JSON_stringify(info) {
 	try {
 	   return JSON.stringify(info);
 	} catch (e) {
-		fb.ShowPopupMessage('Oupppppsssss, it look like an error\n\n'+"JSON_stringify "+info, "Error");
 		eoleLog(e)
 	}
 }
@@ -7091,3 +7035,8 @@ try { fw_syncEraseMode(); } catch (eEraseInit) {   }
 window.SetTimeout(function () {
     try { fw_syncEraseMode(); } catch (eEraseTimer) {   }
 }, 0);
+try {
+    window.SetTimeout(function () {
+        try { window.NotifyOthers('eole_panel_ready', 1); } catch (eReady) {   }
+    }, 0);
+} catch (eReadySchedule) {   }

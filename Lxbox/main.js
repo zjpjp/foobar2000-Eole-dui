@@ -1,6 +1,6 @@
 ﻿/*
  * Lxbox · main.js 结构索引（JSplitter 面板入口，单文件维护）
- * 版本 2.2.7 · 15687 行（含本索引 36 行） · 824 个顶层函数 · 2026-12-12
+ * 版本 2.2.8 · 15687 行（含本索引 36 行） · 824 个顶层函数 · 2026-12-12
  * 行号会随改动漂移，检索优先 Grep 函数名；本表给功能域起点与代表函数。
  * 同目录依赖：JavaScript\crypto.js、tagwriter.js、lx.js、providers.js（loadModule 加载，共享全局作用域）。
  *
@@ -37,7 +37,7 @@
 
 window.DrawMode = 1;
 
-var APP_VERSION = '2.2.7';
+var APP_VERSION = '2.2.8';
 window.DefineScript('Lxbox', { version: APP_VERSION });
 
 function getP(k, d) {

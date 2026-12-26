@@ -6,7 +6,7 @@
 ; 组件与 payload 按所选目录里 foobar2000.exe 的位数自动二选一。
 ; ============================================================
 #define MyAppName "Eole.Lxbox"
-#define MyAppVersion "V2.2.6"
+#define MyAppVersion "V2.2.8"
 #define MyAppPublisher "zjpjp"
 #define MyAppURL "https://github.com/zjpjp/foobar2000-Eole-dui"
 #define Src "C:\Users\Administrator\Documents\GitHub\foobar2000-Eole-dui"
@@ -16,12 +16,12 @@
 [Setup]
 AppId={{8E1F4A52-6B0D-4E6E-9A3B-E01E00000001}
 AppName=Eole.Lxbox
-AppVersion=V2.2.6
-AppVerName=Eole.Lxbox V2.2.6
+AppVersion=V2.2.8
+AppVerName=Eole.Lxbox V2.2.8
 AppPublisher=zjpjp（qq 414901338）
 AppCopyright=(C) 2020-2026 Ottodix & zjpjp (x64/x86)
 AppPublisherURL=https://github.com/zjpjp/foobar2000-Eole-dui
-VersionInfoVersion=2.2.6.0
+VersionInfoVersion=2.2.8
 VersionInfoProductVersion={#BuildDate}
 DefaultDirName={code:GetDefaultFb2kRoot}
 UsePreviousAppDir=yes

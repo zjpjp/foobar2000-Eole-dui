@@ -2868,7 +2868,7 @@ function on_key_down(vkey) {
 						}
 						try{
 							if(sel_row && sel_row.idx >= 0) plman.ActivePlaylist = sel_row.idx;
-						} catch(e){eoleLog("active error")}
+						} catch(e){ eoleLog(e); }
                         cPlaylistManager.playlist_switch_pending = true;
                     };
                     break;
@@ -3053,7 +3053,7 @@ function on_playlist_items_added(playlist_idx) {
 		brw.rows[brw.getRowIdFromIdx(playlist_idx)].update_count();
 		if(window.IsVisible) brw.repaint();
 	} catch(e){
-		eoleLog('on_playlist_items_added failed');
+		eoleLog(e);
 	}
 }
 
@@ -3062,7 +3062,7 @@ function on_playlist_items_removed(playlist_idx, new_count) {
 		brw.rows[brw.getRowIdFromIdx(playlist_idx)].item_count = new_count;
 		if(window.IsVisible) brw.repaint();
 	} catch(e){
-		eoleLog('on_playlist_items_removed failed');
+		eoleLog(e);
 	}
 }
 

@@ -110,9 +110,7 @@ function md_applySidebar() {
     try {
         layout = md_sidebarHidden ? md_layoutNoSidebar : md_layoutOrig;
         drawSidebar = md_sidebarHidden ? md_sidebarNone : md_drawSidebarOrig;
-    } catch (eA) {
-        try { eoleLog('[MilkDrop] 侧栏开关接管失败：' + eA); } catch (eL) {   }
-    }
+    } catch (eA) {   }
 }
 
 function md_toggleSidebar() {
@@ -144,9 +142,7 @@ function md_applyPlaylistLock() {
             if (md_listClosed) return;
             return md_showPlaylistOrig();
         };
-    } catch (eL) {
-        try { eoleLog('[MilkDrop] 浮层列表开关接管失败：' + eL); } catch (eL2) {   }
-    }
+    } catch (eL) {   }
 }
 
 function md_togglePlaylistOverlay() {

@@ -20,7 +20,6 @@ function lpFontPx(n) {
 	try { if (typeof eoleFontPx === 'function') return eoleFontPx(n); } catch (e) {   }
 	return n;
 }
-function lpLog(s) { try { eoleLog('[LyricsPanel] ' + s); } catch (e) {   } }
 
 var LP_MF_STRING = (typeof MF_STRING !== 'undefined') ? MF_STRING : 0x00000000;
 var LP_MF_GRAYED = (typeof MF_GRAYED !== 'undefined') ? MF_GRAYED : 0x00000001;
@@ -785,7 +784,7 @@ function lpShowFbMainMenu(x, y) {
 		else if (idx >= 901 && idx < 1201) mm5.ExecuteByID(idx - 901);
 		else if (idx >= 1201 && idx < 1301) mm6.ExecuteByID(idx - 1201);
 		else if (idx >= 1301 && cm) cm.ExecuteByID(idx - 1301);
-	} catch (e) { lpLog('fb menu failed: ' + e); }
+	} catch (e) {   }
 }
 
 function lpDrawImmersedTopBar(gr) {
@@ -879,7 +878,7 @@ function lpEllipsize(gr, text, font, maxW) {
 }
 
 function lpOpenSearch() {
-	try { fb.RunMainMenuCommand('视图/ESLyric/搜索歌词...'); } catch (e) { lpLog('search failed'); }
+	try { fb.RunMainMenuCommand('视图/ESLyric/搜索歌词...'); } catch (e) {   }
 }
 
 function lpToggleSpec() {
@@ -1217,7 +1216,7 @@ function lpEslAutoSearch(meta, key) {
 	var title = lpTFVal(meta, '%title%');
 	var artist = lpTFVal(meta, '%artist%');
 	if (!title && !artist) return;
-	try { ctrl.RequestLyric(title, artist); } catch (eReq) { lpLog('esl request failed: ' + eReq); return; }
+	try { ctrl.RequestLyric(title, artist); } catch (eReq) { return; }
 	var delays = [1500, 3500, 7000, 12000];
 	for (var di = 0; di < delays.length; di++) {
 		(function (ms) {
@@ -1232,7 +1231,6 @@ function lpEslAutoSearch(meta, key) {
 				if (!rows.length) return;
 				g_rows = rows; g_src = r.src; g_missing = false; g_layout = null;
 				g_cur_idx = -1; g_offset = 0; g_offset_target = 0; g_offset_vel = 0;
-				lpLog('esl retry loaded ' + rows.length + ' lines, src=' + r.src);
 				try { window.Repaint(); } catch (eRp) {   }
 			}, ms));
 		})(delays[di]);
@@ -1287,7 +1285,6 @@ function lpLoadLyrics(force) {
 	g_offset = 0;
 	g_offset_target = 0;
 	g_offset_vel = 0;
-	lpLog('loaded ' + g_rows.length + ' lines, src=' + (g_src || 'none'));
 	try { window.Repaint(); } catch (e5) {   }
 }
 
@@ -2094,9 +2091,7 @@ function lpApplyStyle(idx) {
 		} else if (g_vis.single) {
 			lpApplyVisProps(g_vis.single, st.values);
 		}
-	} catch (eCreate) {
-		lpLog('applyStyle failed: ' + eCreate);
-	}
+	} catch (eCreate) {   }
 }
 
 function lpApplyEngineIv(v) {
@@ -2970,7 +2965,6 @@ function on_notify_data(name, info) {
 						var lxD = lxLyrPath.replace(/[\\\/][^\\\/]*$/, '');
 						if (lxD && typeof globalProperties !== 'undefined' && globalProperties) globalProperties.lx_lyric_dir = lxD;
 					} catch (eLd3) {   }
-					lpLog('lx lyric loaded ' + lxRows.length + ' lines, src=' + lxLyrPath);
 					try { window.Repaint(); } catch (eRp) {   }
 					return;
 				}
