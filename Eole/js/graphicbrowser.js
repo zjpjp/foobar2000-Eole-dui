@@ -1,4 +1,4 @@
-﻿window.DrawMode = 1;
+﻿window.DrawMode = 0;
 try { themeRefreshPlaceholderImages(); } catch (eRPI0) {   }
 var found=false;
 var doubleClick=false;
@@ -129,6 +129,7 @@ var track_gradient_size = 13;
 var x_previous_lbtn_up=0;
 var y_previous_lbtn_up=0;
 var already_saved=false;
+var g_lbtn_click = false;
 
 var properties = {
 	panelName: 'graphicbrowser',
@@ -1625,7 +1626,7 @@ oShowList = function(parentPanelName) {
 			var gb;
 			this.big_CloseButton = false;
 			var closeGlyphFont = buttonGlyphFont(12);
-			var closeGlyph = "\uE750";
+			var closeGlyph = "\uF78A";
 			var closeGlyphFlags = 0x00000001 | 0x00000004 | 0x00000020 | 0x00000800;
 			this.closeTracklist_off = gdi.CreateImage(18, 18);
 			gb = this.closeTracklist_off.GetGraphics();
@@ -1643,8 +1644,6 @@ oShowList = function(parentPanelName) {
 
 			this.closeTracklist_ov = gdi.CreateImage(18, 18);
 			gb = this.closeTracklist_ov.GetGraphics();
-				if(this.big_CloseButton) gb.FillSolidRect(0, 0, 17, 17, this.showlist_close_bg);
-				else gb.FillSolidRect(1, 2, 15, 15, this.showlist_close_bg);
 				gb.SetSmoothingMode(2);
 				if(closeGlyphFont) {
 					eoleDrawTextCompat(gb, closeGlyph, closeGlyphFont, this.showlist_close_iconhv, 0, 0, 18, 18, closeGlyphFlags);
@@ -2434,7 +2433,7 @@ oShowList = function(parentPanelName) {
 							gr.DrawText(this.length+',  '+this.total_tracks, g_font.normal, this.colorSchemeTextFaded, (brw.groups_draw.length>1) ? tx-32 : tx-13, ty-2, this.text_w, item_height, DT_RIGHT | DT_BOTTOM | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 							gr.DrawText(genreText, genre_font, genre_color, tx-13, ty + item_height +1, this.text_w, item_height, DT_RIGHT | DT_BOTTOM | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 							if(slh > this.paddingBot*2 && brw.groups_draw.length>1) {
-								this.close_bt.draw(gr, this.x+this.w-this.MarginRight-4-rightfix, ty +17-this.close_bt.img[0].Height, 255);
+								this.close_bt.draw(gr, this.x+this.w-this.MarginRight-4-rightfix, ty +16-this.close_bt.img[0].Height, 255);
 							}						
 						if(typeof this.firstRowLength == 'undefined') this.firstRowLength = gr.CalcTextWidth(this.firstRow,g_font.plus3);
 						if(typeof this.secondRowLength == 'undefined') this.secondRowLength = gr.CalcTextWidth(this.secondRow,g_font.plus2);
@@ -6095,6 +6094,7 @@ function on_mouse_mbtn_up(x, y, mask) {
 	}
 }
 function on_mouse_lbtn_down(x, y, m) {
+	g_lbtn_click = true;
 	var isResizing = g_resizing.on_mouse("lbtn_down", x, y, m, !g_scrollbar.ishover && ((g_showlist.idx > -1 && g_showlist.prev_bt.state != ButtonStates.hover && g_showlist.next_bt.state != ButtonStates.hover) || (g_showlist.idx<=-1)));
 	if(!isResizing){
 		gbScrollStop();
@@ -6222,6 +6222,8 @@ function on_mouse_lbtn_up_delayed(x, y){
 }
 
 function on_mouse_lbtn_up(x, y, m) {
+	if(!g_lbtn_click) return;
+	g_lbtn_click = false;
 	if(g_dragA || g_dragR) g_drag_up_action=true;
 	else g_drag_up_action=false;
 
@@ -6588,25 +6590,7 @@ function on_mouse_move(x, y, m) {
 	g_cursor.onMouse("move", x, y, m);
 
 	var isResizing = g_resizing.on_mouse("move", x, y, m, layout_state.isEqual(0));
-	if(isResizing){
-		if(g_resizing.resizing_right_active){
-			if(g_resizing.resizing_x>x+5){
-				g_resizing.resizing_x = x;
-				rightplaylist_width.increment(5);
-			} else if(g_resizing.resizing_x<x-5){
-				g_resizing.resizing_x = x;
-				rightplaylist_width.decrement(5);
-			}
-		} else {
-			if(g_resizing.resizing_x>x+5){
-				g_resizing.resizing_x = x;
-				libraryfilter_width.decrement(5);
-			} else if(g_resizing.resizing_x<x-5){
-				g_resizing.resizing_x = x;
-				libraryfilter_width.increment(5);
-			}
-		}
-	} else {
+	if(!isResizing){
 		g_ishover = (x > 0 && x < ww && y > 0 && y < wh);
 		g_ishover && brw.on_mouse("move", x, y);
 
@@ -6856,11 +6840,11 @@ function get_colors() {
 		g_color_flash_bg : GetGrey(255,40),
 		g_color_flash_rectline : GetGrey(255,71),
 		showlist_close_bg : RGB(232,17,35),
-		rating_icon_on : GetGrey(255),
-		rating_icon_off : GetGrey(255,60),
+		rating_icon_on : GetGrey(150),
+		rating_icon_off : GetGrey(95),
 		rating_icon_border : GetGrey(0,0),
 		showlist_close_icon : GetGrey(255),
-		showlist_close_iconhv : GetGrey(255),
+		showlist_close_iconhv : RGB(232,17,35),
 		border_color : GetGrey(255,30),
 		albumartprogressbar_overlay : GetGrey(255,30),
 	}
@@ -6880,11 +6864,11 @@ function get_colors() {
 		g_color_flash_bg : GetGrey(0,15),
 		g_color_flash_rectline : GetGrey(0,46),
 		showlist_close_bg : RGB(232,17,35),
-		rating_icon_on : GetGrey(0),
-		rating_icon_off : GetGrey(0,30),
+		rating_icon_on : GetGrey(100),
+		rating_icon_off : GetGrey(175),
 		rating_icon_border : GetGrey(0,0),
 		showlist_close_icon : GetGrey(0,165),
-		showlist_close_iconhv : GetGrey(255),
+		showlist_close_iconhv : RGB(232,17,35),
 		border_color : GetGrey(0,60),
 		border_color_colored : GetGrey(0,20),
 		border_color_colored_darklayout : GetGrey(255,30),
@@ -6966,7 +6950,7 @@ function get_colors() {
 		colors.showlist_color_overlay = GetGrey(0,80);
 		colors.showlist_close_bg = RGB(232,17,35);
 		colors.showlist_close_icon =  GetGrey(255);
-		colors.showlist_close_iconhv =  GetGrey(255);
+		colors.showlist_close_iconhv =  RGB(232,17,35);
 		colors.showlist_selected_grad1=GetGrey(255,0);
 		colors.showlist_selected_grad2=GetGrey(255,45);
 		colors.showlist_selected_grad2_play=GetGrey(255,30);
@@ -7053,7 +7037,7 @@ function get_colors() {
 		colors.showlist_color_overlay = GetGrey(0,80);
 		colors.showlist_close_bg = RGB(232,17,35);
 		colors.showlist_close_icon =  GetGrey(0,165);
-		colors.showlist_close_iconhv =  GetGrey(255);
+		colors.showlist_close_iconhv =  RGB(232,17,35);
 		colors.showlist_selected_grad1=GetGrey(255,0);
 		colors.showlist_selected_grad2=GetGrey(0,36);
 		colors.showlist_selected_grad2_play=GetGrey(0,26);
@@ -7363,6 +7347,7 @@ function on_drag_enter(action, x, y, mask) {
 }
 
 function on_drag_leave() {
+	g_lbtn_click = false;
 	g_resizing.on_mouse("lbtn_up", 0, 0, null);
 	if(properties.DragToPlaylist) {
 		len = g_plmanager.playlists.length;
@@ -7378,6 +7363,7 @@ function on_drag_leave() {
 }
 
 function on_drag_drop(action, x, y, mask) {
+	g_lbtn_click = false;
 	if(g_dragA || g_dragR) {
 		g_resizing.on_mouse("lbtn_up", 0, 0, null);
 	}
@@ -7423,6 +7409,44 @@ function on_notify_data(name, info) {
 	}
 	if (name === 'eole_theme_dark') { var _s = String(info === undefined ? '' : info), _i = _s.indexOf('|'), _a = (_i >= 0 ? _s.substring(0, _i) : _s), _v = ((_i >= 0 ? _s.substring(_i + 1) : '') === '1'); darkApply(_a, _v); return; }
 	if (typeof syncStateFromNotify === 'function' && syncStateFromNotify(name, info)) {
+		if (name === 'interface_scaling_mode') {
+			try {
+				try { if (typeof fw_scalingApplyMode === 'function') fw_scalingApplyMode(info); } catch (eScGb0) {   }
+				var _gbScaleAnchor = 0;
+				try {
+					if (brw && brw.rowHeight > 0) _gbScaleAnchor = scroll_ / Math.max(1, brw.rowHeight) * Math.max(1, brw.totalColumns || 1);
+				} catch (eScGbAn) { _gbScaleAnchor = 0; }
+				var _gbScaleExpanded = -1, _gbScaleColOffset = 0;
+				try { _gbScaleExpanded = g_showlist.idx; _gbScaleColOffset = g_showlist.columnsOffset; } catch (eScGbEx) {   }
+				try { if (typeof gbScrollStop === 'function') gbScrollStop(); } catch (eScGbSt) {   }
+				try { if (typeof on_mouse_leave === 'function') on_mouse_leave(); } catch (eScGbLv) {   }
+				try { if (typeof g_tooltip !== 'undefined' && g_tooltip) g_tooltip.Deactivate(); } catch (eScGbTt) {   }
+				try { get_font(); } catch (eScGb1) {   }
+				try { if (brw && brw.showheaderbar) brw.showheaderbar(); } catch (eScGb2) {   }
+				try { if (g_filterbox) { g_filterbox.paddingLeft = eolePx(30); g_filterbox.paddingTop = eolePx(2); } } catch (eScGb3) {   }
+				try {
+					if (typeof g_plmanager !== 'undefined' && g_plmanager) {
+						g_plmanager.rowHeight = eoleFontPx(g_fsize) * 3;
+						if (g_plmanager.isOpened) g_plmanager.setPlaylistList();
+					}
+				} catch (eScGb4) {   }
+				try { if (g_headerbar) g_headerbar.RightTextLength = -1; } catch (eScGb5) {   }
+				on_font_changed();
+				try {
+					if (brw) {
+						var _gbScaleScroll = _gbScaleAnchor / Math.max(1, brw.totalColumns || 1) * brw.rowHeight;
+						if (g_scrollbar && typeof g_scrollbar.check_scroll === 'function') _gbScaleScroll = g_scrollbar.check_scroll(_gbScaleScroll);
+						scroll = scroll_ = _gbScaleScroll;
+						if (_gbScaleExpanded > -1 && g_showlist.idx === _gbScaleExpanded) {
+							g_showlist.setColumnsOffset(Math.max(0, Math.min(_gbScaleColOffset, g_showlist.totalCols - g_showlist.totalColsVis)));
+						}
+						g_scrollbar.setCursor(brw.totalRowsVis * brw.rowHeight, brw.rowHeight * brw.rowsCount, scroll);
+						window.Repaint();
+					}
+				} catch (eScGbRs) {   }
+			} catch (eScGb6) {   }
+			return;
+		}
 		try { window.Repaint(); } catch (eSyncRp) {   }
 	}
 	if (lxNotify(name, info)) return;

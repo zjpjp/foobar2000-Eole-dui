@@ -157,6 +157,13 @@ function md_togglePlaylistOverlay() {
 
 function on_notify_data(name, info) {
 	if (typeof syncStateFromNotify === 'function' && syncStateFromNotify(name, info)) {
+		if (name === 'interface_scaling_mode') {
+			try {
+				if (typeof fw_scalingApplyMode === 'function') fw_scalingApplyMode(info);
+				if (typeof get_font === 'function') get_font();
+			} catch (eScMd) {   }
+			return;
+		}
 		try { window.Repaint(); } catch (eSyncRp) {   }
 	}
     if (name === 'milkdropvis_state') { md_applyVis(parseInt(info)); return; }

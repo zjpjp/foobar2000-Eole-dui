@@ -217,6 +217,12 @@ var lyrics_glyph_font = gdi.Font("Segoe Fluent Icons", 15, 0);
 var lyrics_glyph_left = "\uEDE2";
 var lyrics_glyph_right = "\uEDE1";
 var g_cursor = new oCursor();
+var g_bio_resizing = new Resizing("biography", false, true);
+function bioBorderResizeAllowed() {
+	try {
+		return main_panel_state.isEqual(2) && layout_state.isEqual(0) && lyrics_state.isActive();
+	} catch (eBioRA) { return false; }
+}
 var g_tooltip = new oTooltip();
 var btns_manager = new SimpleButtonManager();
 btns_manager.addButton("lyricsIncrease",-70, 48, 15, lyrics_btn_h, "Extend Lyrics", "缩小简介宽度", function () {

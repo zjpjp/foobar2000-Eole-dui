@@ -1,4 +1,4 @@
-﻿window.DrawMode = 1;
+﻿window.DrawMode = 0;
 try { if (typeof themeRefreshPlaceholderImages === 'function') themeRefreshPlaceholderImages(); } catch (eDM) {   }
 var ltNowPlayingGlyph = "\uE993";
 var ltNowPlayingFont = null;
@@ -905,18 +905,32 @@ function on_colours_changed() {
 	g_tagswitcherbar.getImages();
     if (p.s_show) {
         but.create_images();
-        but.refresh();
+        but.refresh(true);
     }
     window.Repaint();
 }
 
 function on_font_changed() {
+	var _ltScaleAnchor = null;
+	try { _ltScaleAnchor = sbar.delta / Math.max(1, ui.row_h); } catch (eLtAn) { _ltScaleAnchor = null; }
+	try { if (sbar.draw_timer) { clearInterval(sbar.draw_timer); sbar.draw_timer = false; } } catch (eLtTm) {   }
+	try { sbar.lbtn_up(-1, -1); } catch (eLtUp) {   }
+	try { on_mouse_leave(); } catch (eLtLv) {   }
+	try { if (typeof g_tooltip !== 'undefined' && g_tooltip) g_tooltip.Deactivate(); } catch (eLtTt) {   }
 	get_font();
 	themeRebuildImages();
     ui.get_font();
 	ui.setRowPadding();
     sbar.reset();
     on_size(window.Width, window.Height);
+	if (_ltScaleAnchor !== null) {
+		try {
+			var _ltScaleScroll = Math.max(0, Math.min(_ltScaleAnchor * ui.row_h, sbar.scrollable_lines * ui.row_h));
+			sbar.delta = sbar.scroll = _ltScaleScroll;
+			sbar.metrics(sbar.x, sbar.y, sbar.w, sbar.h, sbar.rows_drawn, ui.row_h);
+			window.Repaint();
+		} catch (eLtRs) {   }
+	}
     if (p.s_show || ui.scrollbar_show) but.refresh(true);
 }
 
@@ -1390,9 +1404,9 @@ function panel_operations() {
         this.node_y = Math.round((ui.row_h - ui.node_sz) / 2);
 		ui.scr_w = cScrollBar.activeWidth;
         var scr_w = ui.scr_w;
-        if (this.scrollbar_show) scr_w += 5;
+        if (ui.scrollbar_show) scr_w += 5;
         this.r_mg = Math.max(ui.margin, scr_w);
-        sbar.metrics(ui.w - ui.scr_w, this.s_h, Math.max(ui.scr_w, 0), ui.h -  this.s_h, this.rows, ui.row_h);
+        sbar.metrics(ui.w - ui.scr_w - 10, this.s_h, Math.max(ui.scr_w, 0), ui.h - this.s_h, this.rows, ui.row_h);
 
 		sL.setSize(0,0,ui.w,this.s_sp);
 
@@ -2423,7 +2437,7 @@ function populate() {
             if (ui.node_style>=0 || !this.tree[i].track) item_x = item_x + ui.symbol_w;
             var txt_c = this.tree[i].sel ? ui.textselcol : m_i == i ? ui.textcol_h : ui.textcol;
             gr.DrawText(nm, ui.font, txt_c, item_x, item_y, ui.w - item_x - p.r_mg-count_w-5, ui.row_h, p.lc);
-			gr.DrawText(count_text, ui.font_small, colors.faded_txt, item_x, item_y, ui.w-item_x-ui.margin-5, ui.row_h, p.rc);
+			gr.DrawText(count_text, ui.font_small, colors.faded_txt, item_x, item_y, ui.w-item_x-p.r_mg, ui.row_h, p.rc);
         }
 		fw_bottomFadeDraw(gr, ui.w, ui.h, colors, 0);
     }
@@ -2792,6 +2806,7 @@ function on_size(w, h) {
 
 		update_size = false;
 		first_on_size = false;
+		setTimeout(function() { try { window.Repaint(); } catch (eLtRp) {   } }, 50);
 	} else update_size = true;
 }
 
@@ -4438,15 +4453,7 @@ function on_mouse_move(x, y, m) {
 	g_cursor.onMouse("move", x, y, m);
 
 	var isResizing = g_resizing.on_mouse("move", x, y, m, !sbar.hover && !sbar.b_is_dragging);
-	if(isResizing){
-		if(g_resizing.resizing_x>x+5){
-			g_resizing.resizing_x = x;
-			libraryfilter_width.decrement(5);
-		} else if(g_resizing.resizing_x<x-5){
-			g_resizing.resizing_x = x;
-			libraryfilter_width.increment(5);
-		}
-	} else {
+	if(!isResizing){
 		if (p.s_show) sL.move(x, y);
 		if (p.s_show || ui.scrollbar_show) but.move(x, y);
 
@@ -4612,6 +4619,33 @@ function darkApply(area, val) {
 function on_notify_data(name, info) {
 	if (name === 'eole_theme_dark') { var _s = String(info === undefined ? '' : info), _i = _s.indexOf('|'), _a = (_i >= 0 ? _s.substring(0, _i) : _s), _v = ((_i >= 0 ? _s.substring(_i + 1) : '') === '1'); darkApply(_a, _v); return; }
 	if (typeof syncStateFromNotify === 'function' && syncStateFromNotify(name, info)) {
+		if (name === 'interface_scaling_mode') {
+			try {
+				try { if (typeof fw_scalingApplyMode === 'function') fw_scalingApplyMode(info); } catch (eScLt0) {   }
+				row_padding.tiny = eolePx(8);
+				row_padding.small = eolePx(10);
+				row_padding.large = eolePx(14);
+				row_padding.extralarge = eolePx(20);
+				cPlaylistManager.default_width = eolePx(230);
+				cPlaylistManager.default_topbarHeight = eolePx(39);
+				cPlaylistManager.topbarHeight = eolePx(39);
+				cPlaylistManager.default_botbarHeight = eolePx(8);
+				cPlaylistManager.botbarHeight = eolePx(8);
+				cPlaylistManager.default_scrollbarWidth = eolePx(10);
+				cPlaylistManager.scrollbarWidth = eolePx(10);
+				cPlaylistManager.default_rowHeight = eolePx(30);
+				cPlaylistManager.rowHeight = eolePx(30);
+				try { ui.row_p_min = eolePx(10); } catch (eScLt1) {   }
+				try {
+					if (typeof g_tagswitcherbar !== 'undefined' && g_tagswitcherbar) {
+						g_tagswitcherbar.default_height = eoleGlyphPx(properties.TagSwitcherBarHeight);
+						g_tagswitcherbar.getImages();
+					}
+				} catch (eScLt2) {   }
+				on_font_changed();
+			} catch (eScLt3) {   }
+			return;
+		}
 		try { window.Repaint(); } catch (eSyncRp) {   }
 	}
     switch(name) {
@@ -4665,10 +4699,6 @@ function on_notify_data(name, info) {
 		break;
 		case "setGlobalParameter":
 			try { setGlobalParameter(info[0], info[1]); } catch (eSGP) {   }
-		break;
-		case "enableResizableBorders":
-			globalProperties.enableResizableBorders = info;
-			window.SetProperty("全局·启用可调整边框", globalProperties.enableResizableBorders);
 		break;
 		case "libraryfilter_width":
 			libraryfilter_width.value=info;

@@ -188,6 +188,11 @@ function on_mouse_lbtn_dblclk(x, y) {
 }
 
 function on_mouse_lbtn_down(x, y) {
+	if (g_bio_resizing.on_mouse("lbtn_down", x, y, 1, bioBorderResizeAllowed())) {
+		g_cursor.x = x;
+		g_cursor.y = y;
+		return;
+	}
 	if(g_cursor.x!=x || g_cursor.y!=y) on_mouse_move(x,y);		
 	var hover_btn = btns_manager.on_mouse("lbtn_down",x, y);
 	if(!hover_btn){	
@@ -211,6 +216,7 @@ function on_mouse_lbtn_down(x, y) {
 }
 
 function on_mouse_lbtn_up(x, y) {
+	if (g_bio_resizing.on_mouse("lbtn_up", x, y, 0)) return;
 	var down_btn = btns_manager.on_mouse("lbtn_up",x, y);
 	if(!down_btn){		
 		if (!ppt.panelActive) {panel.inactivate(); return;}
@@ -230,6 +236,7 @@ function on_mouse_lbtn_up(x, y) {
 }
 
 function on_mouse_leave() {
+	g_bio_resizing.on_mouse("leave", -1, -1);
 	if (!ppt.panelActive) return;
 	panel.leave();
 	but.leave();
@@ -265,7 +272,8 @@ function on_mouse_mbtn_up(x, y, mask) {
 
 function on_mouse_move(x, y, m) {
     if(x == g_cursor.x && y == g_cursor.y) return;
-	g_cursor.onMouse("move", x, y, m);	  	
+	g_cursor.onMouse("move", x, y, m);
+	if (g_bio_resizing.on_mouse("move", x, y, m, bioBorderResizeAllowed())) return;
 	if (!ppt.panelActive) return;
 	if (panel.m.x == x && panel.m.y == y) return;
 	panel.move(x, y);

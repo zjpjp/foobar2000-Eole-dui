@@ -1,4 +1,4 @@
-﻿window.DrawMode = 1;
+﻿window.DrawMode = 0;
 try { if (typeof themeRefreshPlaceholderImages === 'function') themeRefreshPlaceholderImages(); } catch (eDM) {   }
 var colors = {};
 var properties = {
@@ -478,15 +478,7 @@ function on_mouse_move(x, y, m) {
     if(g_cursor.x == x && g_cursor.y == y) return;
 	g_cursor.onMouse("move", x, y, m);
 	var isResizing = g_resizing.on_mouse("move", x, y, m, layout_state.isEqual(0));
-	if(isResizing){
-		if(g_resizing.resizing_x>x+5){
-			g_resizing.resizing_x = x;
-			rightplaylist_width.increment(5);
-		} else if(g_resizing.resizing_x<x-5){
-			g_resizing.resizing_x = x;
-			rightplaylist_width.decrement(5);
-		}
-	} else {
+	if(!isResizing){
 		g_cover.onMouse("move", x, y, m);
 		g_infos.onMouse("move", x, y, m);
 		if(properties.showRating){
@@ -1208,6 +1200,20 @@ function darkApply(area, val) {
 function on_notify_data(name, info) {
 	if (name === 'eole_theme_dark') { var _s = String(info === undefined ? '' : info), _i = _s.indexOf('|'), _a = (_i >= 0 ? _s.substring(0, _i) : _s), _v = ((_i >= 0 ? _s.substring(_i + 1) : '') === '1'); darkApply(_a, _v); return; }
 	if (typeof syncStateFromNotify === 'function' && syncStateFromNotify(name, info)) {
+		if (name === 'interface_scaling_mode') {
+			try {
+				try { if (typeof fw_scalingApplyMode === 'function') fw_scalingApplyMode(info); } catch (eScTi0) {   }
+				get_font();
+				themeRebuildImages();
+				track_infos_height = eolePx(88);
+				rating_height = eolePx(12);
+				TI_SPEC_GAP = eolePx(5);
+				try { g_infos.line1_width = g_infos.line2_width = g_infos.line3_width = -1; } catch (eScTi1) {   }
+				on_size(window.Width, window.Height);
+				window.Repaint();
+			} catch (eScTi2) {   }
+			return;
+		}
 		try { window.Repaint(); } catch (eSyncRp) {   }
 	}
 	if (lxNotify(name, info)) return;

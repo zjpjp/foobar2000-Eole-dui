@@ -1,4 +1,4 @@
-﻿window.DrawMode = 1;
+﻿window.DrawMode = 0;
 try { if (typeof themeRefreshPlaceholderImages === 'function') themeRefreshPlaceholderImages(); } catch (eDM) {   }
 var rfNowPlayingGlyph = "\uE993";
 var rfNowPlayingFont = null;
@@ -4276,15 +4276,7 @@ function on_mouse_move(x, y, m) {
     if(g_cursor.x == x && g_cursor.y == y) return;
 	g_cursor.onMouse("move", x, y, m);
 	var isResizing = g_resizing.on_mouse("move", x, y, m, main_panel_state.isEqual(0) && !brw.scrollbar.cursorHover && !brw.scrollbar.cursorDrag);
-	if(isResizing){
-		if(g_resizing.resizing_x>x+5){
-			g_resizing.resizing_x = x;
-			libraryfilter_width.decrement(5);
-		} else if(g_resizing.resizing_x<x-5){
-			g_resizing.resizing_x = x;
-			libraryfilter_width.increment(5);
-		}
-	} else {
+	if(!isResizing){
 		if(properties.showPanelToggleButtons && filters_panel_state.isActive()){
 			var old = cur_btn;
 			cur_btn = chooseButton(x, y);
@@ -4482,8 +4474,7 @@ function get_metrics() {
     if(properties.MinNumberOfColumns<1) properties.MinNumberOfColumns=1;
 
     if(properties.showHeaderBar) {
-        properties.headerBarHeight = Math.round(properties.defaultHeaderBarHeight * g_zoom_percent / 100);
-        properties.headerBarHeight = Math.floor(properties.headerBarHeight / 2) != properties.headerBarHeight / 2 ? properties.headerBarHeight : properties.headerBarHeight - 1;
+        properties.headerBarHeight = Math.max(1, eolePx(properties.defaultHeaderBarHeight) - 1);
     } else {
         properties.headerBarHeight = 0;
     };
@@ -5080,6 +5071,40 @@ function darkApply(area, val) {
 function on_notify_data(name, info) {
 	if (name === 'eole_theme_dark') { var _s = String(info === undefined ? '' : info), _i = _s.indexOf('|'), _a = (_i >= 0 ? _s.substring(0, _i) : _s), _v = ((_i >= 0 ? _s.substring(_i + 1) : '') === '1'); darkApply(_a, _v); return; }
 	if (typeof syncStateFromNotify === 'function' && syncStateFromNotify(name, info)) {
+		if (name === 'interface_scaling_mode') {
+			try {
+				try { if (typeof fw_scalingApplyMode === 'function') fw_scalingApplyMode(info); } catch (eScRf0) {   }
+				var _rfScaleAnchor = 0;
+				try {
+					if (brw && properties.rowHeight > 0) _rfScaleAnchor = scroll_ / Math.max(1, properties.rowHeight) * Math.max(1, brw.totalColumns || 1);
+				} catch (eScRfAn) { _rfScaleAnchor = 0; }
+				try { if (typeof cScrollBar !== 'undefined' && cScrollBar.timerID) { window.ClearInterval(cScrollBar.timerID); cScrollBar.timerID = false; } } catch (eScRfTm) {   }
+				try { if (brw && brw.scrollbar && brw.scrollbar.on_mouse) brw.scrollbar.on_mouse('up', -1, -1); } catch (eScRfSb) {   }
+				try { on_mouse_leave(); } catch (eScRfLv) {   }
+				try {
+					var _rgz = (typeof eoleFactor === 'function') ? eoleFactor() : 1;
+					g_zoom_percent = (_rgz > 1.001) ? Math.round(100 * _rgz) : 100;
+				} catch (eScRfGz) { g_zoom_percent = 100; }
+				try {
+					if (typeof g_tagswitcherbar !== 'undefined' && g_tagswitcherbar) {
+						g_tagswitcherbar.default_height = eoleGlyphPx(properties.TagSwitcherBarHeight);
+						if (properties.showTagSwitcherBar) g_tagswitcherbar.getImages();
+					}
+				} catch (eScRf1) {   }
+				on_font_changed();
+				on_size(window.Width, window.Height);
+				try {
+					if (brw) {
+						var _rfScaleScroll = check_scroll(_rfScaleAnchor / Math.max(1, brw.totalColumns || 1) * properties.rowHeight);
+						scroll = scroll_ = scroll_prev = _rfScaleScroll;
+						isScrolling = false;
+						if (brw.scrollbar) brw.scrollbar.updateScrollbar();
+						brw.repaint();
+					}
+				} catch (eScRfRs) {   }
+			} catch (eScRf2) {   }
+			return;
+		}
 		try { window.Repaint(); } catch (eSyncRp) {   }
 	}
 	if (lxNotify(name, info)) return;
@@ -5109,10 +5134,6 @@ function on_notify_data(name, info) {
 			globalProperties.colorsMainPanel = info;
 			window.SetProperty("全局·主面板配色", globalProperties.colorsMainPanel);
 			on_colours_changed();
-		break;
-		case "enableResizableBorders":
-			globalProperties.enableResizableBorders = info;
-			window.SetProperty("全局·启用可调整边框", globalProperties.enableResizableBorders);
 		break;
 		case "libraryfilter_width":
 			libraryfilter_width.value=info;

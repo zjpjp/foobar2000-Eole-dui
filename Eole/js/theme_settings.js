@@ -1,4 +1,4 @@
-﻿window.DrawMode = 1;
+﻿window.DrawMode = 0;
 try { if (typeof themeRefreshPlaceholderImages === 'function') themeRefreshPlaceholderImages(); } catch (eDM) {   }
 
 if (typeof GetGrey === 'undefined') {
@@ -522,7 +522,7 @@ function tsSetFontMode(v) {
 	try { window.NotifyOthers('set_font', globalProperties.fontAdjustement); } catch (eFP6) {   }
 	window.Repaint();
 }
-var TS_SCALING_LABELS = ['跟随系统（ DPI ）', '100%（重启生效）', '125%（重启生效）', '150%（重启生效）', '175%（重启生效）', '200%（重启生效）'];
+var TS_SCALING_LABELS = ['跟随系统（ DPI ）', '100%', '125%', '150%', '175%', '200%'];
 
 var g_tsScalingCached = -1;
 
@@ -543,6 +543,16 @@ function tsScalingModeNow() {
 	return g_tsScalingCached;
 }
 
+function tsRefreshScalingLocal(v) {
+	g_tsScalingCached = tsClamp(tsInt(v, 0), 0, 5);
+	try { if (typeof fw_scalingApplyMode === 'function') fw_scalingApplyMode(g_tsScalingCached); } catch (eScS0) {   }
+	try { if (typeof get_font === 'function') get_font(); } catch (eScS1) {   }
+	try { tsFont._f = null; } catch (eScS2) {   }
+	try { tsMdl2Font._f = null; } catch (eScS3) {   }
+	try { tsMdl2Small._f = null; } catch (eScS4) {   }
+	try { g_ts.rows = null; } catch (eScS5) {   }
+	try { window.Repaint(); } catch (eScS6) {   }
+}
 function tsScalingModeSet(i) {
 	var v = tsClamp(tsInt(i, 0), 0, 5);
 	if (v === tsScalingModeNow()) return;
@@ -559,8 +569,7 @@ function tsScalingModeSet(i) {
 			interface_scaling_mode.setValue(v, false);
 		} catch (eSM2) {   }
 	}
-	window.Repaint();
-	g_tsScalingCached = v;
+	tsRefreshScalingLocal(v);
 }
 
 var g_ti = { val: 0, valid: false, timer: 0 };
@@ -862,6 +871,12 @@ function tsRows() {
             format: function (v) { return v + ' %'; }
         });
         R.push({
+            id: 'borderresize', label: '启用分割条拖动', desc: '允许拖动面板之间的分割条调整侧栏宽度与 PlaylistHeader 上方筛选区高度；关闭后不再响应分割条拖动和调整光标',
+            kind: 'toggle',
+            get: function () { return (globalProperties.enableResizableBorders === false) ? 0 : 1; },
+            set: function (v) { setGlobalParameter('enableResizableBorders', !!v, true); window.Repaint(); }
+        });
+        R.push({
             id: 'fontmode', label: '字体样式',
             desc: '默认＝微软雅黑 UI（主题内置）；跟随DUI＝用 foobar2000 播放列表字体；自定义＝系统字体对话框里选',
             kind: 'choice',
@@ -890,7 +905,7 @@ function tsRows() {
         });
         R.push({
             id: 'uiscale', label: '界面缩放',
-            desc: '跟随系统＝按系统DPI自动设置；改档后需重启 foobar2000 才完全生效（栏高与侧栏宽度在启动时计算）',
+            desc: '跟随系统＝按系统DPI自动设置；切换后立即更新所有面板（栏高、侧栏宽度、字号与图标）',
             kind: 'menu',
             menuW: 160,
             labels: TS_SCALING_LABELS,
@@ -2309,6 +2324,7 @@ function darkApply(area, val) {
 
 function on_notify_data(name, info) {
 	if (name === 'eole_theme_dark') { var _s = String(info === undefined ? '' : info), _i = _s.indexOf('|'), _a = (_i >= 0 ? _s.substring(0, _i) : _s), _v = ((_i >= 0 ? _s.substring(_i + 1) : '') === '1'); darkApply(_a, _v); return; }
+	if (name === 'interface_scaling_mode') { tsRefreshScalingLocal(info); return; }
     if (/^(trackinfos|nowplaying)/.test(name)) { g_ti.valid = false; tsQueryInfoLater(); }
     if (/^dark(lib|playlist|bio|lxbox)_state$/.test(name)) g_dark.valid = false;
     var st = (typeof panelSetting === 'function') ? panelSetting(name) : null;

@@ -1,5 +1,12 @@
-﻿window.DrawMode = 1;
+﻿window.DrawMode = 0;
 try { if (typeof themeRefreshPlaceholderImages === 'function') themeRefreshPlaceholderImages(); } catch (eDM) {   }
+var managerEmptyText = {};
+function managerEmptyTextHeight(gr, text, font, key) {
+	if (!text) return 0;
+	if (managerEmptyText.text !== text || managerEmptyText.font !== font) managerEmptyText = { text: text, font: font };
+	if (managerEmptyText[key] === undefined) managerEmptyText[key] = Math.max(1, Math.ceil(gr.CalcTextHeight(text, font)));
+	return managerEmptyText[key];
+}
 var properties = {
 	panelName: 'smoothplaylistmanager',
     defaultRowHeight: window.GetProperty("属性·行高", 46),
@@ -756,7 +763,7 @@ oScrollbar = function(themed) {
     this.setSize = function() {
         if(properties.drawUpAndDownScrollbar) this.buttonh = cScrollBar.width;
 		else this.buttonh = 0;
-        this.x = brw.x + brw.w-cScrollBar.activeWidth;
+        this.x = Math.max(brw.x, brw.x + brw.w - cScrollBar.activeWidth - 10);
         this.y = brw.y - properties.headerBarHeight*0;
         this.w = cScrollBar.activeWidth;
         this.h = brw.h + properties.headerBarHeight*0;
@@ -998,7 +1005,7 @@ oBrowser = function(name) {
         this.h = h;
         this.marginLR = 0;
         this.paddingLeft = 8;
-        this.paddingRight = 12;
+        this.paddingRight = 10 + cScrollBar.hoverWidth + 5; // 与 LibraryFilter 一致：滚动条可见悬停条右侧留 5px
         this.totalRows = Math.ceil(this.h / properties.rowHeight);
         this.totalRowsVis = Math.floor(this.h / properties.rowHeight);
 
@@ -1239,7 +1246,7 @@ oBrowser = function(name) {
 		var name_w = aw - tx - this.paddingRight - (properties.drawItemsCounter ? (cw + 8) : 0);
 		gr.DrawText(row.name, g_font.boldplus1, colors.normal_txt, tx, ay, name_w, ah, 0x00000004 | 0x00000020 | 0x00008000 | 0x00000010);
 		if(properties.drawItemsCounter) {
-			gr.DrawText(count_txt, g_font.min2, colors.faded_txt, ax + aw - cw - this.paddingRight, ay, cw + 2, ah, 0x00000002 | 0x00000004 | 0x00000020 | 0x00000010);
+			gr.DrawText(count_txt, g_font.min2, colors.faded_txt, ax + aw - cw - this.paddingRight - 2, ay, cw + 2, ah, 0x00000002 | 0x00000004 | 0x00000020 | 0x00000010);
 		}
 	};
 
@@ -1393,7 +1400,7 @@ oBrowser = function(name) {
 			if((properties.showNewPlaylistButton && this.rows.length <= 1) || (!properties.showNewPlaylistButton && this.rows.length == 0)) {
 				if(g_first_populate_done){
 						var px = 0;
-						var line_width = Math.min(150,Math.round(this.w-40));
+						var line_width = Math.min(eolePx(150), Math.max(1, Math.round(this.w - eolePx(40))));
 						var py = this.y + properties.rowHeight + Math.round(this.h  / 2)-1 - wh * 0.1;
 						if(g_filterbox.inputbox.text!='') {
 							var text1 = "没有项目";
@@ -1402,20 +1409,25 @@ oBrowser = function(name) {
 							var text1 = "";
 							var text2 = "未选择任何项";
 						}
+						var titleHeight = Math.max(36, managerEmptyTextHeight(gr, text1, g_font.plus5, 'title'));
+						var subtitleHeight = Math.max(20, managerEmptyTextHeight(gr, text2, g_font.plus1, 'subtitle'));
 						if(text1!='') {
-							gr.DrawText(text1, g_font.plus5, colors.normal_txt, this.x, py - 40, this.w, 36, DT_CENTER | DT_BOTTOM | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+							gr.DrawText(text1, g_font.plus5, colors.normal_txt, this.x, py - 4 - titleHeight, this.w, titleHeight, DT_CENTER | DT_BOTTOM | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 							gr.FillSolidRect(this.x+Math.round(this.w/2-line_width/2),py, line_width, 1, colors.border);
-							gr.DrawText(text2, g_font.plus1, colors.faded_txt, this.x, py + 6, this.w, 20, DT_CENTER | DT_TOP | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+							gr.DrawText(text2, g_font.plus1, colors.faded_txt, this.x, py + 6, this.w, subtitleHeight, DT_CENTER | DT_TOP | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 						} else {
-							gr.DrawText(text2, g_font.plus1, colors.faded_txt, this.x, py - 10, this.w, 20, DT_CENTER | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+							gr.DrawText(text2, g_font.plus1, colors.faded_txt, this.x, py - Math.round(subtitleHeight/2), this.w, subtitleHeight, DT_CENTER | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 						}
 				} else {
 						var px = 0;
-						var line_width = Math.min(150,Math.round(this.w-40));
+						var line_width = Math.min(eolePx(150), Math.max(1, Math.round(this.w - eolePx(40))));
 						var py = this.y + Math.round(this.h  / 2)-1;
-						gr.DrawText("加载中...", g_font.plus5, colors.normal_txt, this.x, py - 40, this.w, 36, DT_CENTER | DT_BOTTOM | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+						var loadingTitle = "加载中...", loadingSubtitle = "播放列表管理器";
+						var titleHeight = Math.max(36, managerEmptyTextHeight(gr, loadingTitle, g_font.plus5, 'title'));
+						var subtitleHeight = Math.max(20, managerEmptyTextHeight(gr, loadingSubtitle, g_font.plus1, 'subtitle'));
+						gr.DrawText(loadingTitle, g_font.plus5, colors.normal_txt, this.x, py - 4 - titleHeight, this.w, titleHeight, DT_CENTER | DT_BOTTOM | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 						gr.FillSolidRect(this.x+Math.round(this.w/2-line_width/2),py, line_width, 1, colors.border);
-						gr.DrawText("播放列表管理器", g_font.plus1, colors.faded_txt, this.x, py + 6, this.w, 20, DT_CENTER | DT_TOP | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+						gr.DrawText(loadingSubtitle, g_font.plus1, colors.faded_txt, this.x, py + 6, this.w, subtitleHeight, DT_CENTER | DT_TOP | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 				}
 			}
 			fw_bottomFadeDraw(gr, ww, wh, colors, 2);
@@ -2502,22 +2514,12 @@ function on_mouse_move(x, y, m) {
     }
 	g_cursor.onMouse("move", x, y, m);
 	var isResizing = g_resizing.on_mouse("move", x, y, m, !brw.scrollbar.cursorHover && !brw.scrollbar.cursorDrag);
-	if (isResizing){
-		if(g_resizing.resizing_x>x+5){
-			g_resizing.resizing_x = x;
-			playlistpanel_width.decrement(5);
-		} else if(g_resizing.resizing_x<x-5){
-			g_resizing.resizing_x = x;
-			playlistpanel_width.increment(5);
-		}
-	} else {
+	if (!isResizing) {
 		if (!cPlaylistManager.drag_moved) {
 			if(properties.showHeaderBar && properties.showFilterBox && g_filterbox.inputbox.visible) {
 				g_filterbox.on_mouse("move", x, y);
 			}
 		}
-
-		g_resizing.on_mouse("move", x, y, m);
 
 		if (g_dragndrop_status){
 			if(y < brw.y) {
@@ -2602,8 +2604,7 @@ function on_mouse_leave() {
 
 function get_metrics() {
     if(properties.showHeaderBar) {
-        properties.headerBarHeight = Math.round(properties.defaultHeaderBarHeight * g_zoom_percent / 100);
-        properties.headerBarHeight = Math.floor(properties.headerBarHeight / 2) != properties.headerBarHeight / 2 ? properties.headerBarHeight : properties.headerBarHeight - 1;
+        properties.headerBarHeight = Math.max(1, eolePx(properties.defaultHeaderBarHeight) - 1);
     } else {
         properties.headerBarHeight = 0;
     };
@@ -3102,6 +3103,33 @@ function darkApply(area, val) {
 function on_notify_data(name, info) {
 	if (name === 'eole_theme_dark') { var _s = String(info === undefined ? '' : info), _i = _s.indexOf('|'), _a = (_i >= 0 ? _s.substring(0, _i) : _s), _v = ((_i >= 0 ? _s.substring(_i + 1) : '') === '1'); darkApply(_a, _v); return; }
 	if (typeof syncStateFromNotify === 'function' && syncStateFromNotify(name, info)) {
+		if (name === 'interface_scaling_mode') {
+			try {
+				if (typeof fw_scalingApplyMode === 'function') fw_scalingApplyMode(info);
+				var _mgScaleAnchor = 0;
+				try { if (typeof scroll_ !== 'undefined' && properties.rowHeight > 0) _mgScaleAnchor = scroll_ / Math.max(1, properties.rowHeight); } catch (eScMgAn) { _mgScaleAnchor = 0; }
+				try { if (typeof g_tooltip !== 'undefined' && g_tooltip) g_tooltip.Deactivate(); } catch (eScMgTt) {   }
+				try { on_mouse_leave(); } catch (eScMgLv) {   }
+				try {
+					var _gz = (typeof eoleFactor === 'function') ? eoleFactor() : 1;
+					g_zoom_percent = (_gz > 1.001) ? Math.round(100 * _gz) : 100;
+				} catch (eScMg0) { g_zoom_percent = 100; }
+				on_font_changed();
+				try {
+					if (typeof brw !== 'undefined' && brw) {
+						var _mgScaleScroll = check_scroll(_mgScaleAnchor * properties.rowHeight);
+						scroll = scroll_ = scroll_prev = _mgScaleScroll;
+						isScrolling = false;
+						if (brw.scrollbar) {
+							brw.scrollbar.updateScrollbar();
+							if (typeof brw.scrollbar.setCursorButton === 'function') brw.scrollbar.setCursorButton();
+						}
+						brw.repaint();
+					}
+				} catch (eScMgRs) {   }
+			} catch (eScMg) {   }
+			return;
+		}
 		try { window.Repaint(); } catch (eSyncRp) {   }
 	}
     switch(name) {
@@ -3127,10 +3155,6 @@ function on_notify_data(name, info) {
 		break;
 		case "setGlobalParameter":
 			try { setGlobalParameter(info[0], info[1]); } catch (eSGP) {   }
-		break;
-		case "enableResizableBorders":
-			globalProperties.enableResizableBorders = info;
-			window.SetProperty("全局·启用可调整边框", globalProperties.enableResizableBorders);
 		break;
 		case "avoid_on_playlists_changed":
 			g_avoid_on_playlists_changed=info;

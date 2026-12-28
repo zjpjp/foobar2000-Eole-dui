@@ -6,6 +6,15 @@
 if (typeof get_colors_global !== 'function') {
 	try { include(fb.ProfilePath + 'Eole\\js\\theme_common.js'); } catch (eInc) {   }
 }
+if (typeof layout_state === 'undefined') {
+	try { include(fb.ProfilePath + 'Eole\\js\\pss_switch.js'); } catch (ePssInc) {   }
+}
+if (typeof layout_state === 'undefined') {
+	var layout_state = {
+		value: 0,
+		isEqual: function (v) { return Number(this.value) === Number(v); }
+	};
+}
 
 function lpPx(n) {
 	try { if (typeof eolePx === 'function') return eolePx(n); } catch (e) {   }
@@ -292,6 +301,10 @@ function lpWidthEnabled() {
 	try { if (typeof lyrics_state !== 'undefined' && lyrics_state) return !!lyrics_state.isActive(); } catch (eW0) {   }
 	return true;
 }
+function lpBorderResizeAllowed() {
+	if (LP_IMMERSED) return false;
+	try { return main_panel_state.isEqual(2) && layout_state.isEqual(0) && lyrics_state.isActive(); } catch (eLRA) { return false; }
+}
 function lpWidthVisible() {
 	return !!(lpP.show_buttons && !lpP.hide_info && lpWidthEnabled());
 }
@@ -412,7 +425,85 @@ function lpImmInfoBlockH(lines, lh) {
 	return h;
 }
 
+function lpImmersedIsMini() {
+	try {
+		return (typeof layout_state !== 'undefined') && layout_state &&
+			typeof layout_state.isEqual === 'function' && layout_state.isEqual(1);
+	} catch (eMini) {
+		return false;
+	}
+}
+
+function lpImmersedMiniZones(w, h) {
+	var mt = Math.max(lpPx(6), Math.round(h * 0.04));
+	var lead = lpImmersedLead() + lpPx(lpP.side_pad);
+	var contentW = Math.max(1, w - lead * 2);
+	var gapSpec = lpPx(10);
+	var gapLyr = lpPx(10);
+	var specH = lpSpecH();
+	if (specH > 0) {
+		var specCap = Math.max(lpPx(24), Math.round(h * 0.16));
+		if (specH > specCap) specH = specCap;
+	}
+	var infoLines = lpImmInfoLines();
+	var infoLH = lpImmInfoLineH();
+	var infoH = lpImmInfoBlockH(infoLines, infoLH);
+	var infoGap = infoH > 0 ? lpPx(10) : 0;
+	var lyrMinH = Math.max(lpPx(48), Math.round(h * 0.34));
+	var topBudget = Math.max(1, h - mt * 2 - gapLyr - lyrMinH);
+	var maxCover = Math.min(contentW, Math.max(lpPx(24), Math.round(w * 0.80)));
+	var gapBetweenInfoCover = infoGap;
+	var stackHeight = function (cov, inf, infGap) {
+		var total = inf + cov + specH;
+		if (inf > 0 && cov > 0) total += infGap;
+		if (specH > 0 && (cov > 0 || inf > 0)) total += gapSpec;
+		return total;
+	};
+	var minCover = Math.max(lpPx(16), 16);
+	var miniCoverW = function () {
+		return Math.max(0, Math.min(maxCover, topBudget - stackHeight(0, infoH, gapBetweenInfoCover)));
+	};
+	var coverW = miniCoverW();
+	if (coverW < minCover && infoH > 0) {
+		infoH = 0;
+		infoGap = 0;
+		gapBetweenInfoCover = 0;
+		coverW = miniCoverW();
+	}
+	if (coverW < minCover && specH > 0) {
+		specH = 0;
+		coverW = miniCoverW();
+	}
+	if (coverW < minCover) coverW = 0;
+
+	var curY = mt;
+	var infoY = curY;
+	if (infoH > 0) curY += infoH;
+	var coverY = curY + ((infoH > 0 && coverW > 0) ? gapBetweenInfoCover : 0);
+	if (coverW > 0) curY = coverY + coverW;
+	var specY = curY + ((coverW > 0 || infoH > 0) && specH > 0 ? gapSpec : 0);
+	if (specH > 0) curY = specY + specH;
+
+	var infoX = Math.round((w - contentW) / 2);
+	if (infoX < 0) infoX = 0;
+	var coverX = Math.round((w - coverW) / 2);
+	if (coverX < 0) coverX = 0;
+	var specX = infoX;
+	var specW = contentW;
+	var lyrY = curY + gapLyr;
+	var lyrH = Math.max(0, h - mt - lyrY);
+	return {
+		w: w, h: h, immersive: true, headH: 0, specGap: 0,
+		infoX: infoX, infoY: infoY, infoW: contentW, infoH: infoH, infoLineH: infoLH,
+		coverX: coverX, coverY: coverY, coverW: coverW,
+		reflY: 0, reflH: 0,
+		specX: specX, specY: specY, specW: specW, specH: specH,
+		lyrX: 0, lyrY: lyrY, lyrW: w, lyrH: lyrH
+	};
+}
+
 function lpImmersedZones() {
+	if (lpImmersedIsMini()) return lpImmersedMiniZones(ww, wh);
 	var w = ww, h = wh;
 	var mt = Math.max(0, Math.round(h * 0.07));
 	var leftW = Math.max(1, Math.round(w * 0.40));
@@ -2754,6 +2845,7 @@ function lpTick() {
 // ---------------- events ----------------
 var g_mx = 0, g_my = 0;
 var g_cursor = null;
+var g_lp_resizing = null;
 var g_lp_tooltip = null;
 
 function _lpTooltipDeactivate() {
@@ -2887,6 +2979,27 @@ function lpApplyThemeColors() {
 }
 
 function on_notify_data(name, info) {
+	if (name === 'layout_state') {
+		try {
+			var lpLayoutSynced = (typeof syncStateFromNotify === 'function') ? syncStateFromNotify(name, info) : false;
+			if (!lpLayoutSynced && typeof layout_state !== 'undefined' && layout_state) {
+				var lpLayoutVal = Number(info);
+				if (isFinite(lpLayoutVal)) layout_state.value = lpLayoutVal;
+			}
+		} catch (eLyLayout) {   }
+		lpInvalidateLayout();
+		try { window.Repaint(); } catch (eLyLayoutR) {   }
+		return;
+	}
+	if (name === 'interface_scaling_mode') {
+		try {
+			if (typeof fw_scalingApplyMode === 'function') fw_scalingApplyMode(info);
+			if (typeof get_font === 'function') get_font();
+			if (typeof themeRebuildImages === 'function') themeRebuildImages();
+			on_font_changed();
+		} catch (eScLy) {   }
+		return;
+	}
 	if (name === 'set_font') {
 		try {
 			var fa = Number(info);
@@ -3016,6 +3129,11 @@ function on_notify_data(name, info) {
 function on_mouse_move(x, y, m) {
 	g_mx = x; g_my = y;
 	try { if (g_cursor) g_cursor.onMouse('move', x, y, m); } catch (eCm) {   }
+	if (g_lp_resizing && g_lp_resizing.on_mouse('move', x, y, m, lpBorderResizeAllowed())) {
+		if (g_hover_btn) { g_hover_btn = ''; window.Repaint(); }
+		_lpTooltipDeactivate();
+		return;
+	}
 	if (g_font_slider_drag) {
 		g_font_slider_hover = true;
 		_lpTooltipDeactivate();
@@ -3037,6 +3155,7 @@ function on_mouse_move(x, y, m) {
 }
 
 function on_mouse_leave() {
+	if (g_lp_resizing) g_lp_resizing.on_mouse('leave', -1, -1);
 	try { if (g_cursor) g_cursor.onMouse('leave', -10, -10, 0); } catch (eCl) {   }
 	_lpTooltipDeactivate();
 	if (g_font_slider_hover || g_font_slider_drag) {
@@ -3070,6 +3189,7 @@ function lpPropStep(delta) {
 	if (next !== g_prop_scroll) { g_prop_scroll = next; window.Repaint(); }
 }
 function on_mouse_lbtn_down(x, y, m) {
+	if (g_lp_resizing && g_lp_resizing.on_mouse('lbtn_down', x, y, 1, lpBorderResizeAllowed())) return true;
 	if (LP_IMMERSED) {
 		if (lpBtnAt(x, y)) return true;
 		var topH = lpPx(44);
@@ -3091,6 +3211,7 @@ function on_mouse_lbtn_down(x, y, m) {
 }
 
 function on_mouse_lbtn_up(x, y) {
+	if (g_lp_resizing && g_lp_resizing.on_mouse('lbtn_up', x, y, 0)) return;
 	if (LP_IMMERSED) {
 		var bi = lpBtnAt(x, y);
 		if (bi) lpImmBtnClick(bi);
@@ -3436,6 +3557,7 @@ function lpInit() {
 	ww = window.Width;
 	wh = window.Height;
 	try { if (typeof oCursor === 'function' && !g_cursor) g_cursor = new oCursor(); } catch (eCur0) {   }
+	try { if (!LP_IMMERSED && !g_lp_resizing && typeof Resizing === 'function') g_lp_resizing = new Resizing('lyrics_panel', true, false); } catch (eRes0) {   }
 	try { if (typeof oTooltip === 'function') g_lp_tooltip = new oTooltip('lyrics_panel'); } catch (eTip0) {   }
 	lpLoadProps();
 	lpSyncThemeProps();

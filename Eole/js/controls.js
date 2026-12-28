@@ -1,4 +1,4 @@
-﻿window.DrawMode = 1;
+﻿window.DrawMode = 0;
 
 var colors = {};
 var properties = {
@@ -404,14 +404,10 @@ function ctl_bar_top_m(baseBias){
 	return Math.max(0, Math.round(over / 2) - bias);
 }
 
-var HOVER_CIRCLE_GLYPH = '\uEA3B';           
 var HOVER_CIRCLE_SCALE = 0.88;               
+var HOVER_CIRCLE_SHAPE_SCALE = 0.95;
 var HOVER_CIRCLE_REF = 41;                   
 var HOVER_CIRCLE_REF_MIN = 0.75;             
-function hover_circle_font(px){
-	if(!g_transport_glyph_ok) return null;
-	return buttonGlyphFont(px);
-}
 function hover_circle_px(rc_w, rc_h){
 	var ref = ctl_px(HOVER_CIRCLE_REF);
 	var own = Math.min(rc_w, rc_h);
@@ -419,17 +415,27 @@ function hover_circle_px(rc_w, rc_h){
 }
 function draw_hover_circle(gr, btn, rc_x, rc_y, rc_w, rc_h){
 	var px = hover_circle_px(rc_w, rc_h);
-	var f = hover_circle_font(px);
-	if(!f) return;
 	var col;
 	if(btn.state == ButtonStates.down)
 		col = properties.darklayout ? GetGrey(255, 80) : GetGrey(0, 45);
 	else
 		col = properties.darklayout ? GetGrey(255, 50) : GetGrey(0, 27);
-	var box = Math.ceil(Math.max(px * 1.6, rc_w, rc_h));
+	var diam = Math.max(1, Math.round(px * HOVER_CIRCLE_SHAPE_SCALE));
 	var cx = rc_x + rc_w / 2, cy = rc_y + rc_h / 2;
-	gr.DrawText(HOVER_CIRCLE_GLYPH, f, col, cx - box / 2, cy - box / 2, box, box,
-		DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+	try { gr.SetSmoothingMode(2); } catch(eHS0) {   }
+	gr.FillEllipse(Math.round(cx - diam / 2), Math.round(cy - diam / 2), diam, diam, col);
+	try { gr.SetSmoothingMode(0); } catch(eHS1) {   }
+}
+function ctl_drawGlyphCentered(gr, text, font, col, x, y, w, h){
+	var th = 0;
+	try { th = Number(gr.CalcTextHeight(text, font)) || 0; } catch(eCGC0) { th = 0; }
+	if(!(th > 0)){
+		gr.DrawText(text, font, col, x, y, w, h, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+		return;
+	}
+	var dy = 2;
+	try { dy = Math.max(1, Math.round(Number(font.Size) * 0.1)); } catch(eCGC1) { dy = 2; }
+	gr.DrawText(text, font, col, x, y + (h - th) / 2 + dy, w, th, DT_CENTER | DT_TOP | DT_SINGLELINE | DT_NOPREFIX);
 }
 function play_ring_color(){
 	var col = 0;
@@ -1098,9 +1104,8 @@ function on_paint(gr) {
 	if(VolumeSliderActive) {
 		if(layout_state.isEqual(1)) {
 			var vgf = volume_glyph_font();
-			if(vgf) gr.DrawText(volume_glyph_for_level(volume_vars.gradvolume), vgf, colors.normal_txt,
-				volume_vars.margin_left-ctl_px(20)-ctl_px(10), volume_vars.margin_top-ctl_px(10), ctl_px(20), ctl_px(20),
-				DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+			if(vgf) ctl_drawGlyphCentered(gr, volume_glyph_for_level(volume_vars.gradvolume), vgf, colors.normal_txt,
+				volume_vars.margin_left-ctl_px(20)-ctl_px(10), volume_vars.margin_top-ctl_px(10), ctl_px(20), ctl_px(20));
 		}
 		if(properties.cursor_style==2 && !(volume_vars.hover_slider || volume_vars.drag)) var ellipse_radius = 0;
 		else var ellipse_radius = Math.ceil(volume_vars.ellipse_diameter/2);
@@ -1745,6 +1750,17 @@ function darkApply(area, val) {
 function on_notify_data(name, info) {
 	if (name === 'eole_theme_dark') { var _s = String(info === undefined ? '' : info), _i = _s.indexOf('|'), _a = (_i >= 0 ? _s.substring(0, _i) : _s), _v = ((_i >= 0 ? _s.substring(_i + 1) : '') === '1'); darkApply(_a, _v); return; }
 	if (typeof syncStateFromNotify === 'function' && syncStateFromNotify(name, info)) {
+		if (name === 'interface_scaling_mode') {
+			try {
+				try { if (typeof fw_scalingApplyMode === 'function') fw_scalingApplyMode(info); } catch (eScC0) {   }
+				get_font();
+				themeRebuildImages();
+				adapt_display_to_layout();
+				on_size(window.Width, window.Height);
+				window.Repaint();
+			} catch (eScC1) {   }
+			return;
+		}
 		try {
 			build_buttons();
 			adapt_display_to_layout();
@@ -3073,13 +3089,11 @@ function SimpleButton(x, y, w, h, text, tooltip_text, fonDown, fonUp, fonDbleCli
             if(!rgf) return;
             if(this.state == ButtonStates.hover || this.state == ButtonStates.down) draw_hover_circle(gr, this, real_x_position, this.y, this.w, this.h);
             var rcol = colors.normal_txt;
-            gr.DrawText(RATING_GLYPHS.empty, rgf, rcol,
-                real_x_position, this.y, this.w, this.h,
-                DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+            ctl_drawGlyphCentered(gr, RATING_GLYPHS.empty, rgf, rcol,
+                real_x_position, this.y, this.w, this.h);
             var rnf = rating_num_font(ctl_px(8));
-            if(rnf) gr.DrawText(String(rating_value()), rnf, rcol,
-                real_x_position, this.y, this.w, this.h,
-                DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+            if(rnf) ctl_drawGlyphCentered(gr, String(rating_value()), rnf, rcol,
+                real_x_position, this.y, this.w, this.h);
             return;
         }
         b_img=this.N_img;
@@ -3195,9 +3209,8 @@ function SimpleButton(x, y, w, h, text, tooltip_text, fonDown, fonUp, fonDbleCli
 			if(vgf){
 				if(this.state == ButtonStates.hover || this.state == ButtonStates.down) draw_hover_circle(gr, this, real_x_position, this.y, this.w, this.h);
 				var vcol = colors.normal_txt;
-				gr.DrawText(volume_glyph_for_level(volume_vars.gradvolume), vgf, vcol,
-					real_x_position, this.y, this.w, this.h,
-					DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+				ctl_drawGlyphCentered(gr, volume_glyph_for_level(volume_vars.gradvolume), vgf, vcol,
+					real_x_position, this.y, this.w, this.h);
 				return;
 			}
         }
@@ -3210,19 +3223,18 @@ function SimpleButton(x, y, w, h, text, tooltip_text, fonDown, fonUp, fonDbleCli
 					tg = (!fb.IsPaused && fb.IsPlaying) ? this.transportGlyphPause : this.transportGlyph;
 				}
 				if(this.state == ButtonStates.hover || this.state == ButtonStates.down) draw_hover_circle(gr, this, real_x_position, this.y, this.w, this.h);
-				if(this.text == "播放") draw_play_ring(gr, real_x_position, this.y, this.w, this.h);
+				if(this.text == "播放" && !layout_state.isEqual(1)) draw_play_ring(gr, real_x_position, this.y, this.w, this.h);
 				var tcol = colors.normal_txt;
+				var tgs = g_ctl_scale || 1;
 				if(this.text == "播放"){
-					var tgs = g_ctl_scale || 1;
 					var tgIsPause = (!fb.IsPaused && fb.IsPlaying);
-					var tgx = real_x_position + (tgIsPause ? 0.9 : 2.2) * tgs;
-					var tgy = this.y + 0.4 * tgs;
-					gr.DrawText(tg, tgf, tcol, tgx, tgy, this.w, this.h,
-						DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+					var tgx = real_x_position + (tgIsPause ? 2.2 : 2.2) * tgs;
+					var tgy = this.y + (tgIsPause ? -1.1 : 0.4) * tgs;
+					ctl_drawGlyphCentered(gr, tg, tgf, tcol, tgx, tgy, this.w, this.h);
 					return;
 				}
-				gr.DrawText(tg, tgf, tcol, real_x_position, this.y, this.w, this.h,
-					DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+				var tgOffset = (this.text == "停止") ? 1 : 2;
+				ctl_drawGlyphCentered(gr, tg, tgf, tcol, real_x_position + tgOffset * tgs, this.y, this.w, this.h);
 				return;
 			}
         }
@@ -3249,8 +3261,7 @@ function SimpleButton(x, y, w, h, text, tooltip_text, fonDown, fonUp, fonDbleCli
 				if(this.text == "桌面歌词"){
 					rcol = properties.desktopLyricOn ? colors.normal_txt : colors.normal_txt_secondary;
 				}
-				gr.DrawText(this.buttonGlyph, rgf, rcol, real_x_position, this.y, this.w, this.h,
-					DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+				ctl_drawGlyphCentered(gr, this.buttonGlyph, rgf, rcol, real_x_position, this.y, this.w, this.h);
 				return;
 			}
         }

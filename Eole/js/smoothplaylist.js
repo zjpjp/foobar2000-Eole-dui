@@ -1,4 +1,4 @@
-﻿window.DrawMode = 1;
+﻿window.DrawMode = 0;
 try { if (typeof themeRefreshPlaceholderImages === 'function') themeRefreshPlaceholderImages(); } catch (eDM) {   }
 var spNowPlayingGlyph0 = "\uE993";
 var spNowPlayingGlyph1 = "\uE995";
@@ -5803,15 +5803,7 @@ function on_mouse_move(x, y, m) {
     };
 
 	var isResizing = g_resizing.on_mouse("move", x, y, m, layout_state.isEqual(0));
-	if(isResizing){
-		if(g_resizing.resizing_x>x+5){
-			g_resizing.resizing_x = x;
-			rightplaylist_width.increment(5);
-		} else if(g_resizing.resizing_x<x-5){
-			g_resizing.resizing_x = x;
-			rightplaylist_width.decrement(5);
-		}
-	} else {
+	if(!isResizing){
 		if(properties.DropInplaylist && pman.state == 1) {
 			pman.on_mouse("move", x, y);
 		} else if(brw.drag_tracks){
@@ -5905,8 +5897,8 @@ function get_metrics(finalize_groups) {
     cPlaylistManager.scrollbarWidth = Math.floor(cPlaylistManager.default_scrollbarWidth * g_zoom_percent / 100);
 
     if(properties.showHeaderBar) {
-		if(main_panel_state.isEqual(0) && properties.ParentName=="MainPanel") properties.headerBarHeight = Math.round((properties.libraryHeaderBarHeight-1) * _spDpi);
-		else properties.headerBarHeight = Math.round((properties.defaultHeaderBarHeight-1) * _spDpi);
+		var _spHeaderTotal = (main_panel_state.isEqual(0) && properties.ParentName=="MainPanel") ? properties.libraryHeaderBarHeight : properties.defaultHeaderBarHeight;
+		properties.headerBarHeight = Math.max(1, eolePx(_spHeaderTotal) - 1);
     } else {
         properties.headerBarHeight = 0;
     };
@@ -7218,6 +7210,13 @@ function on_notify_data(name, info) {
 		return;
 	}
 	if (typeof syncStateFromNotify === 'function' && syncStateFromNotify(name, info)) {
+		if (name === 'interface_scaling_mode') {
+			try {
+				try { if (typeof fw_scalingApplyMode === 'function') fw_scalingApplyMode(info); } catch (eScSp0) {   }
+				on_font_changed();
+			} catch (eScSp1) {   }
+			return;
+		}
 		try { window.Repaint(); } catch (eSyncRp) {   }
 	}
 	if (lxNotify(name, info)) return;
@@ -7280,10 +7279,6 @@ function on_notify_data(name, info) {
 			if(window.Name!="BottomPlaylist") g_resizing.show_resize_border = info;
 			window.Repaint();
 			break;
-		case "enableResizableBorders":
-			globalProperties.enableResizableBorders = info;
-			window.SetProperty("全局·启用可调整边框", globalProperties.enableResizableBorders);
-		break;
 		case "MemSolicitation":
 			applyMemoryParametersLocally(info);
 		break;

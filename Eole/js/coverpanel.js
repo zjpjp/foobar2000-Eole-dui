@@ -896,6 +896,19 @@ function on_notify_data(name, info) {
 		return;
 	}
 	if (typeof syncStateFromNotify === 'function' && syncStateFromNotify(name, info)) {
+		if (name === 'interface_scaling_mode') {
+			try {
+				try { if (typeof fw_scalingApplyMode === 'function') fw_scalingApplyMode(info); } catch (eScCv0) {   }
+				get_font();
+				themeRebuildImages();
+				setButtons();
+				adaptButtons();
+				on_size(window.Width, window.Height);
+				positionButtons();
+				window.Repaint();
+			} catch (eScCv1) {   }
+			return;
+		}
 		try { window.Repaint(); } catch (eSyncRp) {   }
 	}
   switch(name) {

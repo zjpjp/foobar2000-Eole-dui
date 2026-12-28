@@ -155,13 +155,15 @@ function syncStateFromNotify(name, info) {
 	if (!isFinite(v)) return false;
 	if (v < ps.min_value) v = ps.min_value;
 	if (v > ps.max_value) v = ps.max_value;
-	if (v === ps.value) return false;
-	ps.value = v;
-	if (ps.grouped && typeof eoleStateAdopt === 'function') {
-		try { eoleStateAdopt(ps.key, v); } catch (eAdopt) {   }
-	}
-	if (typeof onPanelSettingChanged === 'function') {
-		try { onPanelSettingChanged(name, v); } catch (eHookSync) {   }
+	if (v === ps.value && name !== 'interface_scaling_mode') return false;
+	if (v !== ps.value) {
+		ps.value = v;
+		if (ps.grouped && typeof eoleStateAdopt === 'function') {
+			try { eoleStateAdopt(ps.key, v); } catch (eAdopt) {   }
+		}
+		if (typeof onPanelSettingChanged === 'function') {
+			try { onPanelSettingChanged(name, v); } catch (eHookSync) {   }
+		}
 	}
 	return true;
 }

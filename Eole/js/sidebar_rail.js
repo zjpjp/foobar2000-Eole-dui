@@ -1,4 +1,4 @@
-﻿window.DrawMode = 1;
+﻿window.DrawMode = 0;
 
 if (typeof GetGrey === 'undefined') {
     try { include(fb.ProfilePath + 'Eole\\js\\theme_common.js'); } catch (e0) {   }
@@ -54,6 +54,61 @@ var g_rail = {
     items: []
 };
 
+var RAIL_INDICATOR_MS = 180;
+var g_rail_indicator = {
+    mode: undefined,
+    idx: -1,
+    curY: 0,
+    fromY: 0,
+    toY: 0,
+    start: 0,
+    side: 0,
+    animating: false,
+    timer: 0
+};
+
+function railStopIndicatorTimer() {
+    var ind = g_rail_indicator;
+    if (ind.timer) {
+        try { window.ClearInterval(ind.timer); } catch (eIT) {   }
+        ind.timer = 0;
+    }
+    ind.animating = false;
+}
+
+function railIndicatorReset() {
+    railStopIndicatorTimer();
+    var ind = g_rail_indicator;
+    ind.mode = undefined;
+    ind.idx = -1;
+    ind.curY = 0;
+    ind.fromY = 0;
+    ind.toY = 0;
+    ind.side = 0;
+}
+
+function railIndicatorStart(fromY, toY) {
+    railStopIndicatorTimer();
+    var ind = g_rail_indicator;
+    ind.fromY = fromY;
+    ind.toY = toY;
+    ind.curY = fromY;
+    ind.start = (new Date()).getTime();
+    ind.animating = true;
+    ind.timer = setInterval(function () {
+        var elapsed = (new Date()).getTime() - ind.start;
+        var t = elapsed / RAIL_INDICATOR_MS;
+        if (t >= 1) {
+            ind.curY = ind.toY;
+            railStopIndicatorTimer();
+        } else {
+            var p = 1 - Math.pow(1 - t, 3);
+            ind.curY = ind.fromY + (ind.toY - ind.fromY) * p;
+        }
+        try { window.Repaint(); } catch (eIR) {   }
+    }, 16);
+}
+
 var g_cursor = new oCursor();
 var g_tooltip = new oTooltip('rail');
 
@@ -91,7 +146,7 @@ function railIconHeight() {
 
 function get_colors() {
     get_colors_global();
-    colors.rail_accent = RGB(176, 91, 36);
+    colors.rail_accent = RGB(0, 130, 210);
     if (properties.darklayout || properties.stick2darklayout) {
         colors.rail_hover = GetGrey(255, 42);
         colors.rail_active = GetGrey(255, 26);
@@ -111,23 +166,16 @@ function get_colors() {
     colors.rail_txt_dim = colors.faded_txt;
 }
 
-var RAIL_HOVER_CIRCLE_GLYPH = '\uE978';
-var RAIL_HOVER_CIRCLE_SCALE = 1.06;
-
-function railCircleFont(px) {
-    if (!g_rail_glyphOk) return null;
-    return buttonGlyphFont(px);
-}
-
-function railDrawHoverCircle(gr, r, col) {
-    var px = Math.min(r.w, r.h) * RAIL_HOVER_CIRCLE_SCALE;
-    var f = railCircleFont(px);
-    if (!f) return false;
-    var box = Math.ceil(Math.max(px * 1.6, r.w, r.h));
-    var cx = r.x + r.w / 2, cy = r.y + r.h / 2;
-    gr.DrawText(RAIL_HOVER_CIRCLE_GLYPH, f, col, cx - box / 2, cy - box / 2, box, box,
-        DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
-    return true;
+function railDrawGlyphCentered(gr, text, font, col, x, y, w, h) {
+    var th = 0;
+    try { th = Number(gr.CalcTextHeight(text, font)) || 0; } catch (eRGC0) { th = 0; }
+    if (!(th > 0)) {
+        gr.DrawText(text, font, col, x, y, w, h, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+        return;
+    }
+    var dy = 2;
+    try { dy = Math.max(1, Math.round(Number(font.Size) * 0.1)); } catch (eRGC1) { dy = 2; }
+    gr.DrawText(text, font, col, x, y + (h - th) / 2 + dy, w, th, DT_CENTER | DT_TOP | DT_SINGLELINE | DT_NOPREFIX);
 }
 
 function railDrawTextUnderline(gr, tx, text, font, r) {
@@ -167,23 +215,13 @@ function railSyncExpandedWidth(force) {
     try { window.NotifyOthers('rail_expanded_w', want); } catch (eRW) {   }
 }
 
-function railItemGap(iconH, scale) {
-    if (railExpanded() || ww <= 0) return 2;
-    var base = eolePx(typeof RAIL_W_COLLAPSED === 'number' ? RAIL_W_COLLAPSED : 47);
-    var byWidth = 2 * ww / Math.max(1, base);
-    var byScale = 2 * (scale || 1);
-    var byIcon = (iconH || railIconHeight()) * 0.08;
-    return Math.max(2, Math.round(Math.max(byWidth, byScale, byIcon) * 10) / 10);
-}
-
 function railRecalc() {
     g_rail.items = railVisibleItems();
     var n = g_rail.items.length;
-    var expanded = railExpanded();
     var scale = railScale();
     var iconH = railIconHeight();
     var iconBox = Math.max(eolePx(24), Math.round(iconH * 1.05));
-    var gap = expanded ? 2 : railItemGap(iconH, scale);
+    var gap = 0;
     var rowH = Math.max(eolePx(44), Math.round(44 * scale), iconH + 8);
     var fitRowH = Math.floor((wh - n * gap) / (n + 1));
     if (fitRowH >= iconH + 8) rowH = Math.min(rowH, fitRowH);
@@ -196,8 +234,9 @@ function railRecalc() {
     g_rail.scrollMax = Math.max(0, total - wh);
     if (g_rail.scroll > g_rail.scrollMax) g_rail.scroll = g_rail.scrollMax;
     if (g_rail.scroll < 0) g_rail.scroll = 0;
-    if (g_rail.hover >= n) g_rail.hover = -1;
+    if (g_rail.scroll >= n) g_rail.hover = -1;
     railSyncExpandedWidth(false);
+    railIndicatorReset();
 }
 
 function railCellSize() {
@@ -213,6 +252,26 @@ function railCollapsedRowX() {
     return Math.max(0, Math.round((ww - railCellSize()) / 2));
 }
 
+function railIconCellX() {
+    if (!railExpanded()) return railCollapsedRowX();
+    var c = railCellSize();
+    return Math.max(0, Math.round((railIconColumnW() - c) / 2));
+}
+
+function railIconCellRect(i) {
+    var c = railCellSize();
+    return {
+        x: railIconCellX(),
+        y: (i + 1) * (g_rail.rowH + g_rail.gap) - g_rail.scroll + railCellOffsetY(),
+        w: c, h: c
+    };
+}
+
+function railHeaderIconCellRect() {
+    var c = railCellSize();
+    return { x: railIconCellX(), y: railCellOffsetY() - g_rail.scroll, w: c, h: c };
+}
+
 function railCellOffsetY() {
     return Math.max(0, Math.round((eoleGlyphPx(33) - railCellSize()) / 2));
 }
@@ -220,10 +279,6 @@ function railCellOffsetY() {
 function railItemOffsetY(rowH) {
     var c = railCellSize();
     return railCellOffsetY() + Math.round((c - (rowH || g_rail.rowH || 44)) / 2);
-}
-
-function railCellRadius(r) {
-    return Math.max(6, Math.round((r.w || 24) * 0.22));
 }
 
 function railExpandedRadius() {
@@ -288,8 +343,33 @@ function railItemRect(i) {
     };
 }
 
+function railHeaderSlotRect() {
+    var rowH = g_rail.rowH || 44;
+    var slotH = rowH + (g_rail.gap || 0);
+    var centerY = railCellOffsetY() - g_rail.scroll + railCellSize() / 2;
+    return {
+        x: 0,
+        y: centerY - slotH / 2,
+        w: Math.max(1, ww),
+        h: slotH
+    };
+}
+
+function railItemSlotRect(i) {
+    var rowH = g_rail.rowH || 44;
+    var slotH = rowH + (g_rail.gap || 0);
+    var centerY = (i + 1) * (rowH + (g_rail.gap || 0)) - g_rail.scroll + railCellOffsetY() + railCellSize() / 2;
+    return {
+        x: 0,
+        y: centerY - slotH / 2,
+        w: Math.max(1, ww),
+        h: slotH
+    };
+}
+
 function railHeaderHit(x, y) {
-    var r = railHeaderRect();
+    if (x < 0 || x >= ww || y < 0 || y >= wh) return false;
+    var r = railHeaderSlotRect();
     if (y < r.y || y >= r.y + r.h) return false;
     return (x >= r.x && x < r.x + r.w);
 }
@@ -299,11 +379,77 @@ function railExpanded() { return ww >= 100; }
 function railItemAt(x, y) {
     if (x < 0 || x >= ww || y < 0 || y >= wh) return -1;
     for (var i = 0; i < g_rail.items.length; ++i) {
-        var r = railItemRect(i);
+        var r = railItemSlotRect(i);
         if (y >= r.y && y < r.y + r.h &&
             (x >= r.x && x < r.x + r.w)) return i;
     }
     return -1;
+}
+
+function railSyncIndicator(activeIdx) {
+    var ind = g_rail_indicator;
+    if (activeIdx < 0) {
+        railStopIndicatorTimer();
+        ind.mode = undefined;
+        ind.idx = -1;
+        return;
+    }
+    var cell = railIconCellRect(activeIdx);
+    var lineH = Math.max(2, Math.round(cell.h * 0.75));
+    var targetY = cell.y + (cell.h - lineH) / 2;
+    var side = lineH;
+    var mode = g_rail.items[activeIdx] ? g_rail.items[activeIdx].mode : activeIdx;
+    if (ind.mode === undefined || ind.idx < 0) {
+        ind.mode = mode;
+        ind.idx = activeIdx;
+        ind.curY = targetY;
+        ind.toY = targetY;
+        ind.side = side;
+        return;
+    }
+    if (mode !== ind.mode || activeIdx !== ind.idx) {
+        var fromY = ind.curY;
+        ind.mode = mode;
+        ind.idx = activeIdx;
+        ind.side = side;
+        if (Math.abs(targetY - fromY) < 0.5) {
+            railStopIndicatorTimer();
+            ind.curY = targetY;
+            ind.toY = targetY;
+            return;
+        }
+        railIndicatorStart(fromY, targetY);
+        return;
+    }
+    if (ind.animating) {
+        if (Math.abs(ind.toY - targetY) > 0.01 || ind.side !== side) {
+            railStopIndicatorTimer();
+            ind.curY = targetY;
+            ind.toY = targetY;
+            ind.side = side;
+        }
+    } else {
+        ind.curY = targetY;
+        ind.toY = targetY;
+        ind.side = side;
+    }
+}
+
+function railDrawIndicator(gr) {
+    var ind = g_rail_indicator;
+    if (ind.idx < 0 || ind.side <= 0) return;
+    var y = Math.round(ind.curY);
+    var h = Math.max(1, Math.round(ind.side));
+    if (y + h < 0 || y > wh) return;
+    var w = 3;
+    try {
+        gr.SetSmoothingMode(2);
+        gr.FillRoundRect(0, y, w, h, 1.5, 1.5, colors.rail_accent);
+        gr.SetSmoothingMode(0);
+    } catch (eRI) {
+        try { gr.SetSmoothingMode(0); } catch (eRI0) {   }
+        gr.FillSolidRect(0, y, w, h, colors.rail_accent);
+    }
 }
 
 function railDrawItem(gr, i, iconFont, labelFont) {
@@ -315,42 +461,17 @@ function railDrawItem(gr, i, iconFont, labelFont) {
     var mode = (typeof main_panel_state !== 'undefined') ? Number(main_panel_state.value) : -1;
     var active = (mode === item.mode);
     var hover = (g_rail.hover === i);
-    var rad = railExpanded() ? railExpandedRadius() : railCellRadius(r);
     var iconBox = g_rail.iconBox || 24;
     var iconX = railIconX();
+    var cellRect = railIconCellRect(i);
 
-    if (railExpanded()) {
-        var cs = railCellSize();
-        var iconRect = {
-            x: Math.round(iconX + (iconBox - cs) / 2),
-            y: Math.round(r.y + (r.h - cs) / 2),
-            w: cs, h: cs
-        };
-        if (active) railDrawHoverCircle(gr, iconRect, colors.rail_circle_active);
-        else if (hover) railDrawHoverCircle(gr, iconRect, colors.rail_circle_hover);
-    } else {
-        if (active) {
-            if (!railDrawHoverCircle(gr, r, colors.rail_circle_active))
-                gr.FillRoundRect(r.x, r.y, r.w, r.h, rad, rad, colors.rail_active);
-        } else if (hover) {
-            if (!railDrawHoverCircle(gr, r, colors.rail_circle_hover))
-                gr.FillRoundRect(r.x, r.y, r.w, r.h, rad, rad, colors.rail_hover);
-        }
-    }
-    if (active) {
-        var lineH = Math.max(1, (g_rail.rowH || r.h) - 12);
-        var lineY = Math.round(r.y + r.h / 2 - lineH / 2);
-        gr.FillSolidRect(0, lineY, 3, lineH, colors.rail_accent);
-    }
-
-    var txt = active ? colors.normal_txt : colors.rail_txt;
-    var drawX = railExpanded() ? iconX : r.x;
-    var drawW = railExpanded() ? iconBox : r.w;
-    var drawY = railExpanded() ? r.y + Math.round((r.h - iconBox) / 2) : r.y;
-    var drawH = railExpanded() ? iconBox : r.h;
+    var txt = active ? colors.rail_accent : colors.rail_txt;
+    var drawX = cellRect.x;
+    var drawW = cellRect.w;
+    var drawY = cellRect.y;
+    var drawH = cellRect.h;
     if (iconFont) {
-        gr.DrawText(item.glyph, iconFont, txt, drawX, drawY, drawW, drawH,
-            DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+        railDrawGlyphCentered(gr, item.glyph, iconFont, txt, drawX, drawY, drawW, drawH);
     }
     if (railExpanded() && labelFont) {
         var tx = iconX + iconBox + eolePx(10);
@@ -385,8 +506,16 @@ function on_paint(gr) {
     if (g_rail.iconH !== iconHNow || g_rail.scale !== scaleNow) railRecalc();
     railMeasureLabels(gr, labelFont);
     var iconFont = railEnsureIconFont();
+    var activeIdx = -1;
+    var activeMode = (typeof main_panel_state !== 'undefined') ? Number(main_panel_state.value) : -1;
+    for (var ai = 0; ai < g_rail.items.length; ++ai) {
+        if (g_rail.items[ai].mode === activeMode) { activeIdx = ai; break; }
+    }
+    var indicatorIdx = (g_rail.hover >= 0 && g_rail.hover < g_rail.items.length) ? g_rail.hover : activeIdx;
+    railSyncIndicator(indicatorIdx);
     for (var i = 0; i < g_rail.items.length; ++i) railDrawItem(gr, i, iconFont, labelFont);
     railDrawHeader(gr, iconFont, labelFont);
+    railDrawIndicator(gr);
     fw_bottomFadeDraw(gr, ww, wh, colors, 0);
     railDrawScrollbar(gr);
 }
@@ -402,29 +531,14 @@ function railDrawHeader(gr, iconFont, labelFont) {
     var r = railHeaderRect();
     var iconX = railIconX();
     var iconBox = g_rail.iconBox || 24;
-    if (g_rail.hoverHeader) {
-        if (railExpanded()) {
-            var csH = railCellSize();
-            var hIconRect = {
-                x: Math.round(iconX + (iconBox - csH) / 2),
-                y: Math.round(r.y + (r.h - csH) / 2),
-                w: csH, h: csH
-            };
-            railDrawHoverCircle(gr, hIconRect, colors.rail_circle_hover);
-        } else {
-            var rad = railCellRadius(r);
-            if (!railDrawHoverCircle(gr, r, colors.rail_circle_hover))
-                gr.FillRoundRect(r.x, r.y, r.w, r.h, rad, rad, colors.rail_hover);
-        }
-    }
-    var drawX = railExpanded() ? iconX : r.x;
-    var drawW = railExpanded() ? iconBox : r.w;
-    var drawY = railExpanded() ? r.y + Math.round((r.h - iconBox) / 2) : r.y;
-    var drawH = railExpanded() ? iconBox : r.h;
+    var cellRect = railHeaderIconCellRect();
+    var drawX = cellRect.x;
+    var drawW = cellRect.w;
+    var drawY = cellRect.y;
+    var drawH = cellRect.h;
     if (iconFont) {
         var headerGlyph = railExpanded() ? RAIL_HEADER_GLYPH_EXPANDED : RAIL_HEADER_GLYPH_COLLAPSED;
-        gr.DrawText(headerGlyph, iconFont, colors.rail_txt, drawX, drawY, drawW, drawH,
-            DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+        railDrawGlyphCentered(gr, headerGlyph, iconFont, colors.rail_txt, drawX, drawY, drawW, drawH);
     }
     if (railExpanded() && labelFont) {
         var tx = iconX + iconBox + eolePx(10);
@@ -530,6 +644,7 @@ function on_mouse_wheel(step) {
     g_rail.scroll -= delta * 40;
     if (g_rail.scroll < 0) g_rail.scroll = 0;
     if (g_rail.scroll > g_rail.scrollMax) g_rail.scroll = g_rail.scrollMax;
+    railStopIndicatorTimer();
     window.Repaint();
 }
 
@@ -558,6 +673,13 @@ function darkApply(area, val) {
 function on_notify_data(name, info) {
 	if (name === 'eole_theme_dark') { var _s = String(info === undefined ? '' : info), _i = _s.indexOf('|'), _a = (_i >= 0 ? _s.substring(0, _i) : _s), _v = ((_i >= 0 ? _s.substring(_i + 1) : '') === '1'); darkApply(_a, _v); return; }
     if (typeof syncStateFromNotify === 'function' && syncStateFromNotify(name, info)) {
+        if (name === 'interface_scaling_mode') {
+            try {
+                if (typeof fw_scalingApplyMode === 'function') fw_scalingApplyMode(info);
+                on_font_changed();
+            } catch (eScSb) {   }
+            return;
+        }
         window.Repaint();
     }
     if (name === 'rail_width_query') {

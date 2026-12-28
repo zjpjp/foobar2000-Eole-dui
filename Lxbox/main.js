@@ -35,7 +35,7 @@
  * 面板属性靠 getP/setP 存取，新增属性名一律 lx. 前缀。
  */
 
-window.DrawMode = 1;
+window.DrawMode = 0;
 
 var APP_VERSION = '2.2.8';
 window.DefineScript('Lxbox', { version: APP_VERSION });
@@ -6890,6 +6890,54 @@ function txResolve(track, want) {
   });
 }
 
+function bridgePlayableId(t) {
+  if (!t) return '';
+  return t.songmid || t.hash || t.rid || t.id || t.songId || t.musicId || t.copyrightId || '';
+}
+
+function playSingleViaBridge(track, enqueue, opts, token) {
+  opts = opts || {};
+  if (!track || !track.source || !bridgePlayableId(track)) return false;
+  setStatus('正在通过桥取链：' + (track.title || '') + ' …');
+  bridgeEnsureStarted().then(function (up) {
+    if (!tokenAlive(token)) { finishOnce(opts, false, '已被新的播放请求取消'); return; }
+    if (!up) {
+      setStatus('桥没启动成功，未播放', true);
+      finishOnce(opts, false, '桥没启动成功');
+      return;
+    }
+    pushViaBridge([track], {
+      playlistName: PLAYLIST_TRY,
+      append: true,
+      autoplay: !enqueue,
+      playLast: true,
+      token: token
+    }).then(function (ok) {
+      if (!ok) {
+        setStatus('桥播放请求失败', true);
+        finishOnce(opts, false, '桥播放请求失败');
+        return;
+      }
+      if (!enqueue && !tokenAlive(token)) {
+        finishOnce(opts, false, '已被新的播放请求取消');
+        return;
+      }
+      if (!enqueue) {
+        try { pushStreamCover(track); } catch (eSC) {}
+        if (lyricAutoOn()) { try { prepareTagData(track); } catch (ePL) {} }
+        setStatus('播放：' + (track.title || '') + '（在线桥）');
+      } else {
+        setStatus('已加入「' + PLAYLIST_TRY + '」：' + (track.title || ''));
+      }
+      finishOnce(opts, true);
+    }, function () {
+      setStatus('桥播放请求失败', true);
+      finishOnce(opts, false, '桥播放请求失败');
+    });
+  });
+  return true;
+}
+
 function playTrack(track, enqueue, opts) {
   if (!track) return;
   opts = opts || {};
@@ -6915,6 +6963,8 @@ function playTrack(track, enqueue, opts) {
     playCachedFile(track, pre0.path, q0, enqueue, token, opts.onDone, { playlistName: opts.playlistName });
     return;
   }
+
+  if (playSingleViaBridge(track, enqueue, opts, token)) return;
 
   setStatus('正在取链：' + track.title + ' …');
   txResolve(track, quality).then(function (res) {
@@ -12847,6 +12897,7 @@ function pushViaBridge(list, opts) {
         if ((list[i].source || '') + '|' + (list[i].songmid || list[i].hash || list[i].rid || list[i].id || list[i].songId || list[i].musicId || list[i].copyrightId || '') === en.key) { t0 = list[i]; break; }
       }
       if (t0) {
+        if (opts.playLast && opts.autoplay) LAST_PLAY_URL = u;
         try { lxUrlMapPut(u, t0); } catch (eUM) { }
         try {
           dbN.items[u.toLowerCase()] = {
@@ -12869,6 +12920,8 @@ function pushViaBridge(list, opts) {
       try { plman.ClearPlaylist(idx); }
       catch (eC) { NM.lx.pushLog('warn', '清空播放列表失败，仍按原内容追加：' + name); }
     }
+    var countBefore = 0;
+    try { countBefore = lxItemCount(idx); } catch (eCnt) {}
     try { plman.AddLocations(idx, [m3u], true); } catch (e) { return false; }
     setTimeout(function () {
       try {
@@ -12877,12 +12930,41 @@ function pushViaBridge(list, opts) {
       } catch (eW) {}
     }, 400);
     if (opts.autoplay) {
-      setTimeout(function () {
-        try { plman.ExecutePlaylistDefaultAction(idx, 0); } catch (e1) { try { fb.Play(); } catch (e2) { } }
-        try { showPlayingPlaylist(); } catch (eRP) { }
-        setTimeout(function () { try { showPlayingPlaylist(); } catch (eRP2) { } }, 250);
-        refreshBackground(false);
-      }, 120);
+      if (opts.playLast) {
+        var waitTries = 0;
+        (function waitPlayLast() {
+          if (opts.token && !tokenAlive(opts.token)) return;
+          var cnt = 0;
+          try { cnt = lxItemCount(idx); } catch (eGC) { cnt = 0; }
+          if (cnt > countBefore) {
+            var playIdx = cnt - 1;
+            setTimeout(function () {
+              if (opts.token && !tokenAlive(opts.token)) return;
+              try {
+                plman.SetPlaylistFocusItem(idx, playIdx);
+                plman.SetPlaylistSelectionSingle(idx, playIdx, true);
+              } catch (eSel) {}
+              try { plman.ExecutePlaylistDefaultAction(idx, playIdx); } catch (e1) { try { fb.Play(); } catch (e2) { } }
+              try { showPlayingPlaylist(); } catch (eRP) { }
+              setTimeout(function () { try { showPlayingPlaylist(); } catch (eRP2) { } }, 250);
+              refreshBackground(false);
+            }, 80);
+            return;
+          }
+          if (++waitTries > 60) {
+            setStatus('加入「' + name + '」超时，未播放', true);
+            return;
+          }
+          setTimeout(waitPlayLast, 100);
+        })();
+      } else {
+        setTimeout(function () {
+          try { plman.ExecutePlaylistDefaultAction(idx, 0); } catch (e1) { try { fb.Play(); } catch (e2) { } }
+          try { showPlayingPlaylist(); } catch (eRP) { }
+          setTimeout(function () { try { showPlayingPlaylist(); } catch (eRP2) { } }, 250);
+          refreshBackground(false);
+        }, 120);
+      }
     }
     setStatus((opts.autoplay ? '已推送并播放' : '已推送') + '「' + name + '」：' +
               entries.length + ' 首（在线桥）');

@@ -1,4 +1,4 @@
-﻿window.DrawMode = 1;
+﻿window.DrawMode = 0;
 
 var properties = {
 	panelName: 'playlistheader',
@@ -29,6 +29,11 @@ var sgTemplateLabelW = 28, sgTemplateLabelTxt = "乐章";
 var sgAutoLabelW = 28, sgAutoLabelTxt = "自动";
 var sgToggleW = eolePx(72), sgToggleH = eolePx(22), sgToggleShift = eolePx(24), sgToggleGap = eolePx(10);
 var sgTemplateToggleW = eolePx(72), sgAutoToggleW = eolePx(72);
+function sgRefreshScaleMetrics() {
+	sgSwitchW = eolePx(38); sgSwitchH = eolePx(18); sgSwitchGap = eolePx(6); sgKnobD = eolePx(12); sgKnobPad = eolePx(3);
+	sgToggleW = eolePx(72); sgToggleH = eolePx(22); sgToggleShift = eolePx(24); sgToggleGap = eolePx(10);
+	sgTemplateToggleW = eolePx(72); sgAutoToggleW = eolePx(72);
+}
 var sgAuto = window.GetProperty("主面板·自动分组状态", false);
 var sgTemplateRetry1 = false, sgTemplateRetry2 = false;
 var sgToggleNeedRebuild = true;
@@ -199,27 +204,29 @@ buttons.autoToggle.draw = function (gr) {
 	sgDrawPillToggle(gr, this, sgAutoLabelTxt, sgAutoLabelW, sgAuto);
 };
 
-var PH_HOVER_CIRCLE_GLYPH = '\uEA3B';
 var PH_HOVER_CIRCLE_SCALE = 0.88;
-var g_ph_circle_fonts = {};
-function phHoverCircleFont(px) {
-	px = Math.max(2, Math.round(px));
-	if (typeof g_ph_circle_fonts[px] === 'undefined') {
-		try { g_ph_circle_fonts[px] = phGlyphFont(px); } catch (ePHC0) { g_ph_circle_fonts[px] = null; }
-	}
-	return g_ph_circle_fonts[px];
-}
+var PH_HOVER_CIRCLE_SHAPE_SCALE = 0.95;
 function phDrawHoverCircle(gr, btn) {
 	var px = Math.min(btn.w, btn.h) * PH_HOVER_CIRCLE_SCALE;
-	var f = phHoverCircleFont(px);
-	if (!f) return;
 	var col;
 	if (btn.state == ButtonStates.down) col = properties.darklayout ? GetGrey(255, 80) : GetGrey(0, 45);
 	else col = properties.darklayout ? GetGrey(255, 50) : GetGrey(0, 27);
-	var box = Math.ceil(Math.max(px * 1.6, btn.w, btn.h));
+	var diam = Math.max(1, Math.round(px * PH_HOVER_CIRCLE_SHAPE_SCALE));
 	var cx = btn.x + btn.w / 2, cy = btn.y + btn.h / 2;
-	gr.DrawText(PH_HOVER_CIRCLE_GLYPH, f, col, cx - box / 2, cy - box / 2, box, box,
-		DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+	try { gr.SetSmoothingMode(2); } catch (ePHHS0) {   }
+	gr.FillEllipse(Math.round(cx - diam / 2), Math.round(cy - diam / 2), diam, diam, col);
+	try { gr.SetSmoothingMode(0); } catch (ePHHS1) {   }
+}
+function phDrawGlyphCentered(gr, text, font, col, x, y, w, h) {
+	var th = 0;
+	try { th = Number(gr.CalcTextHeight(text, font)) || 0; } catch (ePGC0) { th = 0; }
+	if (!(th > 0)) {
+		gr.DrawText(text, font, col, x, y, w, h, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+		return;
+	}
+	var dy = 2;
+	try { dy = Math.max(1, Math.round(Number(font.Size) * 0.1)); } catch (ePGC1) { dy = 2; }
+	gr.DrawText(text, font, col, x, y + (h - th) / 2 + dy, w, th, DT_CENTER | DT_TOP | DT_SINGLELINE | DT_NOPREFIX);
 }
 buttons.Settings.draw = function (gr) {
 	if (this.state == ButtonStates.hide) return;
@@ -303,6 +310,7 @@ var timers = {
 }
 var cur_btn = null;
 var g_down = false;
+var filterSplitDrag = false;
 
 function phGlyphFont(size) {
 	return buttonGlyphFont(size);
@@ -354,10 +362,10 @@ function SimpleButton(x, y, w, h, text, tooltip_text, fonClick, fonDbleClick, N_
             var gf = phGlyphFont(b_img.size || 20);
             if (!gf) return;
             var gw = b_img.Width || this.w, gh = b_img.Height || this.h;
-            gr.DrawText(String.fromCharCode(b_img.glyph), gf,
+            phDrawGlyphCentered(gr, String.fromCharCode(b_img.glyph), gf,
                 properties.darklayout ? GetGrey(255) : GetGrey(0),
                 this.x + Math.round((this.w - gw) / 2), this.y + Math.round((this.h - gh) / 2),
-                gw, gh, 0x00000001 | 0x00000004 | 0x00000020 | 0x00000800);
+                gw, gh);
             return;
         }
         switch (this.state)
@@ -1157,6 +1165,25 @@ function repaintHeaderButtons(a, b) {
 	}
 }
 function on_mouse_move(x, y, m) {
+	if (filterSplitDrag) {
+		if (typeof m === 'number' && !(m & 1)) { on_mouse_lbtn_up(x, y); return; }
+		window.NotifyOthers('playlist_filters_splitter', ['move', x, y, m]);
+		return;
+	}
+	if (filters_panel_state.isActive() && !filters_panel_state.isMaximumValue() && eoleBorderResizeEnabled() && y >= 0 && y < eolePx(7) && !chooseButton(x, y)) {
+		if (cur_btn) {
+			cur_btn.changeState(ButtonStates.normal);
+			cur_btn.onMouse("leave", -1, -1);
+			repaintHeaderButtons(cur_btn, null);
+			cur_btn = null;
+		}
+		g_down = false;
+		g_tooltip.Deactivate();
+		g_cursor.onMouse("move", x, y, m);
+		g_cursor.setCursor(IDC_SIZENS, 'playlistFilters');
+		return;
+	}
+	if (g_cursor.getActiveZone() === 'playlistFilters') g_cursor.setCursor(IDC_ARROW, 'playlistFilters');
 	if(g_cursor.x==x && g_cursor.y==y) return;
 	g_cursor.onMouse("move", x, y, m);
 
@@ -1192,6 +1219,7 @@ function is_hover_title(x,y){
 	return (x > margin_left && x < margin_left + main_txt_space)
 }
 function on_mouse_leave() {
+	if (!filterSplitDrag && g_cursor.getActiveZone() === 'playlistFilters') g_cursor.setCursor(IDC_ARROW, 'playlistFilters');
 	g_cursor.onMouse("leave", -1, -1);
     g_down = false;
 	g_tooltip.Deactivate();
@@ -1203,6 +1231,13 @@ function on_mouse_leave() {
     }
 }
 function on_mouse_lbtn_down(x, y) {
+	if (filters_panel_state.isActive() && !filters_panel_state.isMaximumValue() && eoleBorderResizeEnabled() && y >= 0 && y < eolePx(7) && !chooseButton(x, y)) {
+		filterSplitDrag = true;
+		cur_btn_down = null;
+		g_down = false;
+		window.NotifyOthers('playlist_filters_splitter', ['down', x, y, 1]);
+		return;
+	}
     cur_btn_down = chooseButton(x, y);
     if (cur_btn_down && plman.PlaylistItemCount(plman.ActivePlaylist)>0) {
 		g_down = true;
@@ -1211,6 +1246,12 @@ function on_mouse_lbtn_down(x, y) {
     }
 }
 function on_mouse_lbtn_up(x, y) {
+	if (filterSplitDrag) {
+		filterSplitDrag = false;
+		window.NotifyOthers('playlist_filters_splitter', ['up', x, y, 0]);
+		g_cursor.setCursor(IDC_ARROW, 'playlistFilters');
+		return;
+	}
     g_down = false;
     cur_btn = chooseButton(x, y);
     if (typeof cur_btn_down === 'object' && cur_btn_down != null) {
@@ -1247,8 +1288,25 @@ function darkApply(area, val) {
 }
 
 function on_notify_data(name, info) {
+	if (name === 'setGlobalParameter') {
+		try { setGlobalParameter(info[0], info[1]); } catch (ePHGP) {   }
+		if (info && info[0] === 'enableResizableBorders' && info[1] === false) {
+			filterSplitDrag = false;
+			if (g_cursor.getActiveZone() === 'playlistFilters') g_cursor.setCursor(IDC_ARROW, 'playlistFilters');
+		}
+		return;
+	}
 	if (name === 'eole_theme_dark') { var _s = String(info === undefined ? '' : info), _i = _s.indexOf('|'), _a = (_i >= 0 ? _s.substring(0, _i) : _s), _v = ((_i >= 0 ? _s.substring(_i + 1) : '') === '1'); darkApply(_a, _v); return; }
 	if (typeof syncStateFromNotify === 'function' && syncStateFromNotify(name, info)) {
+		if (name === 'interface_scaling_mode') {
+			try {
+				if (typeof fw_scalingApplyMode === 'function') fw_scalingApplyMode(info);
+				sgRefreshScaleMetrics();
+				on_font_changed();
+				on_size(window.Width, window.Height);
+			} catch (eScPh) {   }
+			return;
+		}
 		try { window.Repaint(); } catch (eSyncRp) {   }
 	}
     switch(name) {

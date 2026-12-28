@@ -1,4 +1,4 @@
-﻿window.DrawMode = 1;
+﻿window.DrawMode = 0;
 try { window.SupportPseudoTransparency = true; } catch (eTBGlass0) {   }
 try { window.EraseOnRepaint = false; } catch (eTBGlass1) {   }
 try { window.EraseBackground = false; } catch (eTBGlass2) {   }
@@ -3003,7 +3003,15 @@ function on_notify_data(name, info) {
 	if (name === 'eole_theme_dark') { var _s = String(info === undefined ? '' : info), _i = _s.indexOf('|'), _a = (_i >= 0 ? _s.substring(0, _i) : _s), _v = ((_i >= 0 ? _s.substring(_i + 1) : '') === '1'); darkApply(_a, _v); return; }
 	if (typeof syncStateFromNotify === 'function' && syncStateFromNotify(name, info)) {
 		try {
-			if (name === 'interface_scaling_mode' || name === 'compacttitlebar' || name === 'layout_state')
+			if (name === 'interface_scaling_mode') {
+				try { if (typeof fw_scalingApplyMode === 'function') fw_scalingApplyMode(info); } catch (eScT0) {   }
+				btn_initialized = false;
+				get_colors();
+				on_font_changed();
+				window.SetTimeout(function () { try { SetPseudoCaption(); } catch (eSynPC) {   } }, 200);
+				return;
+			}
+			if (name === 'compacttitlebar' || name === 'layout_state')
 				btn_initialized = false;
 			get_colors();
 			adapt_buttons_to_layout();
