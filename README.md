@@ -10,7 +10,8 @@
 
 ## 🖼️ 截图展示
 
-<img width="1000" height="680" alt="预览动图" src="https://github.com/user-attachments/assets/9e1ef89e-ad3d-4dec-9d54-f8697df60b8d" />
+<img width="1102" height="682" alt="image" src="https://github.com/user-attachments/assets/e05f92eb-457d-440d-befb-c23db0f5429e" />
+
 
 ## 🛠️ 依赖环境
 
