@@ -83,7 +83,7 @@ var buttons_right_top_m=global_top_m+4;
 var button_left_m=28;
 var button_right_m=60;
 var button_width = 32;
-var button_padding = 14;
+var button_padding = 10;
 var items_removed=items_added=false;
 var Randomsetfocus=false;
 var is_over_panel = false;
@@ -233,6 +233,7 @@ function calculate_progress_ellipse_vars(hover_state){
 	progress_vars.ellipse_margin_top=-Math.ceil(progress_vars.ellipse_diameter/2);
 }
 var g_ctl_scale = 1;
+var CTL_ICON_PX = 20;
 var g_transport_glyph_ok = false;
 try { g_transport_glyph_ok = !!utils.CheckFont('Segoe Fluent Icons'); } catch(eTG) { g_transport_glyph_ok = false; }
 var TRANSPORT_GLYPHS = {
@@ -244,7 +245,7 @@ var TRANSPORT_GLYPHS = {
 };
 function transport_glyph_font(px){
 	if(!g_transport_glyph_ok) return null;
-	var s = (typeof px === 'number' && px > 0) ? px : ctl_px(20);
+	var s = (typeof px === 'number' && px > 0) ? px : ctl_px(CTL_ICON_PX);
 	return buttonGlyphFont(s);
 }
 var g_volume_glyph_ok = false;
@@ -257,7 +258,7 @@ var VOLUME_GLYPHS = {
 };
 function volume_glyph_font(){
 	if(!g_volume_glyph_ok) return null;
-	return buttonGlyphFont(ctl_px(20));
+	return buttonGlyphFont(ctl_px(CTL_ICON_PX));
 }
 function volume_glyph_for_level(v){
 	if(v <= 0.1) return VOLUME_GLYPHS.mute;
@@ -282,22 +283,13 @@ var RIGHT_GLYPHS = {
 };
 function right_glyph_font(){
 	if(!g_right_glyph_ok) return null;
-	return buttonGlyphFont(ctl_px(20));
+	return buttonGlyphFont(ctl_px(CTL_ICON_PX));
 }
 var g_rating_glyph_ok = false;
 try { g_rating_glyph_ok = !!utils.CheckFont('Segoe Fluent Icons'); } catch(eRGK) { g_rating_glyph_ok = false; }
-var g_rating_num_fonts = {};
 function rating_glyph_font(px){
 	if(!g_rating_glyph_ok) return null;
 	return buttonGlyphFont(px);
-}
-function rating_num_font(px){
-	px = Math.max(7, Math.round(px));
-	if(!g_rating_num_fonts[px]){
-		try { g_rating_num_fonts[px] = gdi.Font('Segoe UI', px, 1); }
-		catch(eRNF) { g_rating_num_fonts[px] = null; }
-	}
-	return g_rating_num_fonts[px];
 }
 var RATING_GLYPHS = { empty: '\uE734', full: '\uE735' };
 var g_rating = 0;
@@ -358,7 +350,7 @@ function applyRatingValue(n){
 	else g_rating = Number(ret);
 	if(isNaN(g_rating)) g_rating = old;
 	try { setRatingBtn(track, g_rating); } catch (eRC) {   }
-	try { window.NotifyOthers('rating_updated', track); } catch (eRV) {   }
+	try { fw_notify('rating_updated', track); } catch (eRV) {   }
 	window.Repaint();
 	setTimeout(function(){
 		try { if(track) { setRatingBtn(track); window.Repaint(); } } catch (eRW) {   }
@@ -404,38 +396,40 @@ function ctl_bar_top_m(baseBias){
 	return Math.max(0, Math.round(over / 2) - bias);
 }
 
-var HOVER_CIRCLE_SCALE = 0.88;               
-var HOVER_CIRCLE_SHAPE_SCALE = 0.95;
-var HOVER_CIRCLE_REF = 41;                   
-var HOVER_CIRCLE_REF_MIN = 0.75;             
-function hover_circle_px(rc_w, rc_h){
-	var ref = ctl_px(HOVER_CIRCLE_REF);
-	var own = Math.min(rc_w, rc_h);
-	return (own < ref * HOVER_CIRCLE_REF_MIN ? own : ref) * HOVER_CIRCLE_SCALE;
+function ctlButtonCenterX(rc_x, rc_w){ return Math.round(rc_x + rc_w / 2); }
+function ctlButtonCenterY(rc_y, rc_h){ return Math.round(rc_y + rc_h / 2); }
+function ctlEvenPx(n){ var v = Math.max(2, Math.round(Number(n) || 0)); return (v % 2) ? v + 1 : v; }
+function ctlHoverDiameter(rc_w, rc_h){
+	var d = ctlEvenPx(ctl_px(30));
+	var maxD = Math.max(2, Math.floor(Math.min(rc_w, rc_h) - 2));
+	if (maxD % 2) maxD--;
+	if (maxD < 2) maxD = 2;
+	if (d > maxD) d = maxD;
+	return d;
+}
+function ctl_drawGlyphCentered(gr, text, font, col, x, y, w, h, dx){
+	var cx = ctlButtonCenterX(x, w) + (Number(dx) || 0), cy = ctlButtonCenterY(y, h);
+	var tw = 0, th = 0;
+	try { tw = Number(gr.CalcTextWidth(text, font)) || 0; } catch(eCGCW) { tw = 0; }
+	try { th = Number(gr.CalcTextHeight(text, font)) || 0; } catch(eCGC0) { th = 0; }
+	if(!(tw > 0 && th > 0)){
+		gr.DrawText(text, font, col, x + (Number(dx) || 0), y, w, h, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+		return;
+	}
+	gr.DrawText(text, font, col, Math.round(cx - tw / 2), Math.round(cy - th / 2),
+		Math.max(1, Math.ceil(tw)), Math.max(1, Math.ceil(th)), DT_LEFT | DT_TOP | DT_SINGLELINE | DT_NOPREFIX);
 }
 function draw_hover_circle(gr, btn, rc_x, rc_y, rc_w, rc_h){
-	var px = hover_circle_px(rc_w, rc_h);
+	var cx = ctlButtonCenterX(rc_x, rc_w), cy = ctlButtonCenterY(rc_y, rc_h);
+	var d = ctlHoverDiameter(rc_w, rc_h);
 	var col;
 	if(btn.state == ButtonStates.down)
 		col = properties.darklayout ? GetGrey(255, 80) : GetGrey(0, 45);
 	else
 		col = properties.darklayout ? GetGrey(255, 50) : GetGrey(0, 27);
-	var diam = Math.max(1, Math.round(px * HOVER_CIRCLE_SHAPE_SCALE));
-	var cx = rc_x + rc_w / 2, cy = rc_y + rc_h / 2;
 	try { gr.SetSmoothingMode(2); } catch(eHS0) {   }
-	gr.FillEllipse(Math.round(cx - diam / 2), Math.round(cy - diam / 2), diam, diam, col);
+	gr.FillEllipse(cx - d / 2, cy - d / 2, d, d, col);
 	try { gr.SetSmoothingMode(0); } catch(eHS1) {   }
-}
-function ctl_drawGlyphCentered(gr, text, font, col, x, y, w, h){
-	var th = 0;
-	try { th = Number(gr.CalcTextHeight(text, font)) || 0; } catch(eCGC0) { th = 0; }
-	if(!(th > 0)){
-		gr.DrawText(text, font, col, x, y, w, h, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
-		return;
-	}
-	var dy = 2;
-	try { dy = Math.max(1, Math.round(Number(font.Size) * 0.1)); } catch(eCGC1) { dy = 2; }
-	gr.DrawText(text, font, col, x, y + (h - th) / 2 + dy, w, th, DT_CENTER | DT_TOP | DT_SINGLELINE | DT_NOPREFIX);
 }
 function play_ring_color(){
 	var col = 0;
@@ -444,13 +438,11 @@ function play_ring_color(){
 }
 function draw_play_ring(gr, rc_x, rc_y, rc_w, rc_h){
 	var sc = g_ctl_scale || 1;
-	var px = hover_circle_px(rc_w, rc_h);
-	var diam = Math.max(1, Math.round(px - 2 * sc));
-	var cx = rc_x + rc_w / 2, cy = rc_y + rc_h / 2;
-	var x = Math.round(cx - diam / 2), y = Math.round(cy - diam / 2);
-	var lw = Math.max(1, 1.55 * sc);
+	var cx = ctlButtonCenterX(rc_x, rc_w), cy = ctlButtonCenterY(rc_y, rc_h);
+	var d = ctlHoverDiameter(rc_w, rc_h);
+	var lw = Math.max(1, Math.round(1.55 * sc));
 	try { gr.SetSmoothingMode(2); } catch(ePS0) {   }
-	try { gr.DrawEllipse(x, y, diam, diam, lw, play_ring_color()); } catch(ePD0) {   }
+	try { gr.DrawEllipse(cx - d / 2, cy - d / 2, d, d, lw, play_ring_color()); } catch(ePD0) {   }
 	try { gr.SetSmoothingMode(0); } catch(ePS1) {   }
 }
 function build_images(){
@@ -647,8 +639,9 @@ function adapt_display_to_layout(new_track){
 		volume_vars.margin_right = button_right_m + ctl_px(10);
 		volume_vars.margin_left = ctl_px(36)+ctl_px(20);
 		volume_vars.width = window.Width-volume_vars.margin_right-volume_vars.margin_left;
-		buttons_mini.Prev.y = global_top_m+ctl_px(11);
-		buttons_mini.Next.y = global_top_m+ctl_px(11);
+		var ctlMiniCenterY = global_top_m + ctl_px(41) / 2;
+		buttons_mini.Prev.y = ctlMiniCenterY - ctl_px(21) / 2;
+		buttons_mini.Next.y = ctlMiniCenterY - ctl_px(21) / 2;
 		buttons_mini.Prev.x = ctl_px(27);
 		buttons_mini.Next.x = -ctl_px(77);
 		var roomLimit = Math.max(ctl_px(120), window.Width - ctl_px(80));
@@ -688,8 +681,9 @@ function adapt_display_to_layout(new_track){
 			progress_margin_top = global_top_m+ctl_px(20);
 			time_margin_top = 0;
 		}
-		button_top_m=global_top_m;
-		buttons_right_top_m=global_top_m+ctl_px(4);
+		var ctlCenterY = global_top_m + ctl_px(41) / 2;
+		button_top_m = ctlCenterY - ctl_px(41) / 2;
+		buttons_right_top_m = ctlCenterY - ctl_px(32) / 2;
 		for (var i in buttons) {
 			buttons[i].y = button_top_m;
 		}
@@ -738,7 +732,7 @@ function build_buttons(){
 	mini_btns.button_left_m = ctl_px(20);
 	mini_btns.button_top_m = ctl_px(8);
 	button_width = ctl_px(32);
-	button_padding = ctl_px(14);
+	button_padding = ctl_px(10);
 	if(mini_controlbar.isActive()) {
 		button_right_m=ctl_px(55);
 		button_left_m=ctl_px(22);
@@ -799,8 +793,8 @@ function build_buttons(){
 	}
 	buttons_mini.Prev.transportGlyph = '\uE76B';
 	buttons_mini.Next.transportGlyph = '\uE76C';
-	buttons_mini.Prev.transportGlyphSize = ctl_px(21);
-	buttons_mini.Next.transportGlyphSize = ctl_px(21);
+	buttons_mini.Prev.transportGlyphSize = ctl_px(CTL_ICON_PX);
+	buttons_mini.Next.transportGlyphSize = ctl_px(CTL_ICON_PX);
 	if(properties.displayScheduler) schedulerPosition = 5 + (properties.displayEqualizer ? 1 : 0) + (properties.displayRating ? 1 : 0);
 	else schedulerPosition = 2;
 	displayed_button = 0;
@@ -1020,6 +1014,7 @@ function showVolumeSliderTemp(){
 }
 
 function on_size(w, h) {
+    fw_setResizeBg();
     ww = Math.max(w,globalProperties.miniMode_minwidth-50);
     wh = h;
 
@@ -1048,7 +1043,8 @@ function calculate_onsize_vars(w, h){
     ww_progress = w-progress_margin_left-progress_margin_right;
 }
 
-function on_paint(gr) {
+function on_paint(gr, x, y, width, height, rects) {
+	if (rects && rects.length === 0) return;
 	try { window.SupportPseudoTransparency = true; } catch (ePT) {   }
 	try { window.EraseOnRepaint = false; } catch (eER) {   }
 	gr.SetTextRenderingHint(globalProperties.TextRendering);
@@ -1187,7 +1183,7 @@ function on_mouse_lbtn_down(x,y,m){
     if (is_hover_time_elapsed(x,y) && TimeTotalSeconds!=EOLE_LIVE_TEXT) {
 		properties.remaining_time=!properties.remaining_time;
         window.SetProperty("显示剩余时间", properties.remaining_time);
-        window.NotifyOthers("remainingToggle", properties.remaining_time);
+        fw_notify("remainingToggle", properties.remaining_time);
 		evalTimeDisplayed('',true);
         window.Repaint();
     }
@@ -1245,7 +1241,6 @@ function addButtonRepaintRect(list, btn) {
 	if (x < 0) x = window.Width + x;
 	if (!(btn.w > 0) || !(btn.h > 0) || x < 0 || btn.y < 0) { list.bad = true; return; }
 	var pad = 2;
-	try { pad = Math.max(2, Math.ceil((hover_circle_px(btn.w, btn.h) - Math.min(btn.w, btn.h)) / 2) + 2); } catch (eHRP) { pad = 2; }
 	var left = Math.max(0, x - pad);
 	var top = Math.max(0, btn.y - pad);
 	var right = Math.min(window.Width, x + btn.w + pad);
@@ -1438,8 +1433,8 @@ function on_mouse_wheel(step, stepstrait, delta){
 			};
 			if(previous != globalProperties.fontAdjustement) {
 				timers.mouseWheel = setTimeout(function() {
-					on_notify_data('set_font',globalProperties.fontAdjustement);
-					window.NotifyOthers('set_font',globalProperties.fontAdjustement);
+					fw_onBusMessage('set_font',globalProperties.fontAdjustement);
+					fw_notify('set_font',globalProperties.fontAdjustement);
 					timers.mouseWheel && clearTimeout(timers.mouseWheel);
 					timers.mouseWheel = false;
 				}, 100);
@@ -1717,7 +1712,7 @@ function on_key_down(vkey) {
 }
 function pushControlStateNow() {
 	try {
-		window.NotifyOthers("ts_control_state", {
+		fw_notify("ts_control_state", {
 			volume: properties.volumeA1waysVisible ? 1 : 0,
 			cursor: properties.cursor_style,
 			btn_stop: properties.displayStop ? 1 : 0,
@@ -1747,7 +1742,7 @@ function darkApply(area, val) {
 	try { window.Repaint(); } catch (eP4) {   }
 }
 
-function on_notify_data(name, info) {
+function fw_onBusMessage(name, info) {
 	if (name === 'eole_theme_dark') { var _s = String(info === undefined ? '' : info), _i = _s.indexOf('|'), _a = (_i >= 0 ? _s.substring(0, _i) : _s), _v = ((_i >= 0 ? _s.substring(_i + 1) : '') === '1'); darkApply(_a, _v); return; }
 	if (typeof syncStateFromNotify === 'function' && syncStateFromNotify(name, info)) {
 		if (name === 'interface_scaling_mode') {
@@ -1773,7 +1768,7 @@ function on_notify_data(name, info) {
 		try { if (typeof fw_coverNotify === 'function') fw_coverNotify(info); } catch (eCV) {   }
 		g_sliderScheme.key = '';
 		g_sliderScheme.loaded = false;
-		try { window.Repaint(); } catch (eCR) {   }
+		try { if (typeof fw_wallSensitiveRepaint === 'function') fw_wallSensitiveRepaint(30); else window.Repaint(); } catch (eCR) {   }
 	}
 	if (name === 'fw_accent') {
 		var _acChanged = false;
@@ -1781,19 +1776,18 @@ function on_notify_data(name, info) {
 		if (_acChanged) {
 			g_sliderScheme.key = '';
 			g_sliderScheme.loaded = false;
-			try { window.Repaint(); } catch (eAR) {   }
+			try { if (typeof fw_wallSensitiveRepaint === 'function') fw_wallSensitiveRepaint(30); else window.Repaint(); } catch (eAR) {   }
 		}
 	}
     switch(name) {
-		case "fw_values": try { fw_adopt(info); } catch (eFV) {   } window.Repaint(); break;
+		case "fw_values": try { fw_adopt(info); } catch (eFV) {   } break;
 		case "fullscreenWallpaper":
 			fw_setOn(info);
 			try { window.SupportPseudoTransparency = !!info; } catch (e) {   }
 			try { get_colors(); } catch (eGC) {   }
-			window.Repaint();
 		break;
 		case "fullscreenWallpaperRepaint":
-			window.Repaint();
+			try { if (typeof fw_wallSwitchAccept !== 'function' || fw_wallSwitchAccept(info)) { if (typeof fw_wallRepaintNow === 'function') fw_wallRepaintNow(); else window.Repaint(); } } catch (eWRp) {   }
 		break;
 		case "mini_controlbar":
 			try { mini_controlbar.value = info ? 1 : 0; } catch (eMC) {   }
@@ -1806,7 +1800,7 @@ function on_notify_data(name, info) {
 		case "ts_control_get":			 
 
 			try {
-				window.NotifyOthers("ts_control_state", {
+				fw_notify("ts_control_state", {
 					volume: properties.volumeA1waysVisible ? 1 : 0,
 					cursor: properties.cursor_style,
 					btn_stop: properties.displayStop ? 1 : 0,
@@ -1948,14 +1942,14 @@ function on_notify_data(name, info) {
 		break;
 	   case "giveMeGenreList":
 			if(!g_genre_cache.isEmpty()){
-				window.NotifyOthers("hereIsGenreList",JSON_stringify(g_genre_cache));
+				fw_notify("hereIsGenreList",JSON_stringify(g_genre_cache));
 			}
 		break;
 	}
 }
 function setScheduler(schedulerState,dontNotify){
 	dontNotify = typeof dontNotify !== 'undefined' ? dontNotify : false;
-	if(!dontNotify) window.NotifyOthers("schedulerState",schedulerState);
+	if(!dontNotify) fw_notify("schedulerState",schedulerState);
 	switch (true) {
 		case (schedulerState == 0):
 			scheduler.hibernate_after_current = false;
@@ -2118,32 +2112,32 @@ function randomPlayMenu(x, y){
             case (idx == 2):
                 properties.random_function = '20_albums';
                 window.SetProperty("随机函数", properties.random_function);
-				window.NotifyOthers("playRandom", properties.random_function);
+				fw_notify("playRandom", properties.random_function);
                 break;
             case (idx == 3):
                 properties.random_function = '200_tracks';
                 window.SetProperty("随机函数", properties.random_function);
-				window.NotifyOthers("playRandom", properties.random_function);
+				fw_notify("playRandom", properties.random_function);
                 break;
             case (idx == 4):
                 properties.random_function = '1_genre';
                 window.SetProperty("随机函数", properties.random_function);
-				window.NotifyOthers("playRandom", properties.random_function);
+				fw_notify("playRandom", properties.random_function);
                 break;
             case (idx == 5):
                 properties.random_function = '1_artist';
                 window.SetProperty("随机函数", properties.random_function);
-				window.NotifyOthers("playRandom", properties.random_function);
+				fw_notify("playRandom", properties.random_function);
                 break;
 			case (idx >= 1000 && idx < 2001):
                 properties.random_function = '1_genre';
                 window.SetProperty("随机函数", properties.random_function);
-                window.NotifyOthers("playRandom", idx);
+                fw_notify("playRandom", idx);
 				break;
             case (idx == 6):
                 properties.random_function = 'default';
                 window.SetProperty("随机函数", properties.random_function);
-				window.NotifyOthers("playRandom", properties.random_function);
+				fw_notify("playRandom", properties.random_function);
                 break;
             default:
 				return true;
@@ -2372,37 +2366,37 @@ function moreMenu(x, y){
             case (idx == 502):
                 properties.random_function = '20_albums';
                 window.SetProperty("随机函数", properties.random_function);
-                window.NotifyOthers("SetRandom", properties.random_function);
+                fw_notify("SetRandom", properties.random_function);
 				play_random(properties.random_function);
                 break;
             case (idx == 503):
                 properties.random_function = '200_tracks';
                 window.SetProperty("随机函数", properties.random_function);
-                window.NotifyOthers("SetRandom", properties.random_function);
+                fw_notify("SetRandom", properties.random_function);
 				play_random(properties.random_function);
                 break;
             case (idx == 504):
                 properties.random_function = '1_genre';
                 window.SetProperty("随机函数", properties.random_function);
-                window.NotifyOthers("SetRandom", properties.random_function);
+                fw_notify("SetRandom", properties.random_function);
 				play_random(properties.random_function);
                 break;
             case (idx == 505):
                 properties.random_function = '1_artist';
                 window.SetProperty("随机函数", properties.random_function);
-				window.NotifyOthers("SetRandom", properties.random_function);
+				fw_notify("SetRandom", properties.random_function);
 				play_random(properties.random_function);
                 break;
 			case (idx >= 1000 && idx < 2001):
                 properties.random_function = idx;
                 window.SetProperty("随机函数", properties.random_function);
-                window.NotifyOthers("SetRandom", properties.random_function);
+                fw_notify("SetRandom", properties.random_function);
 				play_random(idx);
 				break;
             case (idx == 507):
                 properties.random_function = 'default';
                 window.SetProperty("随机函数", properties.random_function);
-                window.NotifyOthers("SetRandom", properties.random_function);
+                fw_notify("SetRandom", properties.random_function);
 				play_random(properties.random_function);
                 break;
             case (idx == 2001):
@@ -3030,7 +3024,7 @@ function draw_settings_menu(x,y){
 				return true;
         }
 
-        try { window.NotifyOthers("ts_control_refresh", 1); } catch (eTRC) {   }
+        try { fw_notify("ts_control_refresh", 1); } catch (eTRC) {   }
         _menu = undefined;
 		_menu_button = undefined;
         return true;
@@ -3080,19 +3074,14 @@ function SimpleButton(x, y, w, h, text, tooltip_text, fonDown, fonUp, fonDbleCli
 
         if (this.state == ButtonStates.hide || this.hide) return;
 		if(this.cornerHover && (this.state == ButtonStates.hover || this.state == ButtonStates.down)){
-			var cbg = (this.state == ButtonStates.down) ? (properties.darklayout ? GetGrey(255, 80) : GetGrey(0, 45)) : (properties.darklayout ? GetGrey(255, 50) : GetGrey(0, 27));
-			var carc = ctl_px(6);
-			gr.FillRoundRect(real_x_position, this.y, this.w, this.h, carc, carc, cbg);
+			draw_hover_circle(gr, this, real_x_position, this.y, this.w, this.h);
 		}
         if(this.ratingGlyph){
-            var rgf = rating_glyph_font(ctl_px(21));
+            var rgf = rating_glyph_font(ctl_px(CTL_ICON_PX));
             if(!rgf) return;
             if(this.state == ButtonStates.hover || this.state == ButtonStates.down) draw_hover_circle(gr, this, real_x_position, this.y, this.w, this.h);
             var rcol = colors.normal_txt;
             ctl_drawGlyphCentered(gr, RATING_GLYPHS.empty, rgf, rcol,
-                real_x_position, this.y, this.w, this.h);
-            var rnf = rating_num_font(ctl_px(8));
-            if(rnf) ctl_drawGlyphCentered(gr, String(rating_value()), rnf, rcol,
                 real_x_position, this.y, this.w, this.h);
             return;
         }
@@ -3225,16 +3214,7 @@ function SimpleButton(x, y, w, h, text, tooltip_text, fonDown, fonUp, fonDbleCli
 				if(this.state == ButtonStates.hover || this.state == ButtonStates.down) draw_hover_circle(gr, this, real_x_position, this.y, this.w, this.h);
 				if(this.text == "播放" && !layout_state.isEqual(1)) draw_play_ring(gr, real_x_position, this.y, this.w, this.h);
 				var tcol = colors.normal_txt;
-				var tgs = g_ctl_scale || 1;
-				if(this.text == "播放"){
-					var tgIsPause = (!fb.IsPaused && fb.IsPlaying);
-					var tgx = real_x_position + (tgIsPause ? 2.2 : 2.2) * tgs;
-					var tgy = this.y + (tgIsPause ? -1.1 : 0.4) * tgs;
-					ctl_drawGlyphCentered(gr, tg, tgf, tcol, tgx, tgy, this.w, this.h);
-					return;
-				}
-				var tgOffset = (this.text == "停止") ? 1 : 2;
-				ctl_drawGlyphCentered(gr, tg, tgf, tcol, real_x_position + tgOffset * tgs, this.y, this.w, this.h);
+				ctl_drawGlyphCentered(gr, tg, tgf, tcol, real_x_position, this.y, this.w, this.h, (this.text == "播放") ? ctl_px(1) : 0);
 				return;
 			}
         }
@@ -3242,9 +3222,8 @@ function SimpleButton(x, y, w, h, text, tooltip_text, fonDown, fonUp, fonDbleCli
 			var rgf = right_glyph_font();
 			if(!rgf) return;
 			if(rgf){
-				if(!this.noHoverBg && (this.state == ButtonStates.hover || this.state == ButtonStates.down)) draw_hover_circle(gr, this, real_x_position, this.y, this.w, this.h);
+				if(this.state == ButtonStates.hover || this.state == ButtonStates.down) draw_hover_circle(gr, this, real_x_position, this.y, this.w, this.h);
 				var rcol = colors.normal_txt;
-				if(this.noHoverBg && (this.state == ButtonStates.hover || this.state == ButtonStates.down)) rcol = colors.full_txt;
 				if(this.text == "乱序"){
 					var shuffle_on = (plman.PlaybackOrder==3 || plman.PlaybackOrder==4 || plman.PlaybackOrder==5 || plman.PlaybackOrder==6);
 					this.buttonGlyph = shuffle_on ? RIGHT_GLYPHS.shuffleOn : RIGHT_GLYPHS.shuffleOff;

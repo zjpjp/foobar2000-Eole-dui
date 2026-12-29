@@ -124,7 +124,7 @@ var md_fullscreen = false;
 
 function md_setFullscreen(on) {
     md_fullscreen = !!on;
-    try { window.NotifyOthers('milkdrop_fullscreen', md_fullscreen); } catch (eN) {   }
+    try { fw_notify('milkdrop_fullscreen', md_fullscreen); } catch (eN) {   }
 }
 
 function md_playlistVisible() {
@@ -155,7 +155,7 @@ function md_togglePlaylistOverlay() {
     }
 }
 
-function on_notify_data(name, info) {
+function fw_onBusMessage(name, info) {
 	if (typeof syncStateFromNotify === 'function' && syncStateFromNotify(name, info)) {
 		if (name === 'interface_scaling_mode') {
 			try {

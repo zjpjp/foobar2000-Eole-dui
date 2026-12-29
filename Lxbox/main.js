@@ -28,7 +28,7 @@
  *     5 个分类的分区数据按 look/tag/maint/src 顺序排列
  * 12 绘制  drawHeader 9512 / drawRightPanel 10932 / drawButtons 12049 / drawSearchBox 12003 / drawTrackList 12102 / drawCollList 11050
  *     纯绘制，不改状态；命中判定在事件段
- * 13 事件与入口  on_paint 14209 / on_notify_data 14334 / on_mouse_move 14579 / on_mouse_lbtn_up 14907 / on_key_down 15271 / init 15520 / on_playback_new_track 15612 / on_script_unload 15659
+ * 13 事件与入口  on_paint 14209 / fw_onBusMessage 14334 / on_mouse_move 14579 / on_mouse_lbtn_up 14907 / on_key_down 15271 / init 15520 / on_playback_new_track 15612 / on_script_unload 15659
  *     鼠标/键盘分发在 on_mouse_move 与 on_mouse_lbtn_up，最后是 init 与卸载清理
  *
  * 改代码时的顺序约定：状态与常量 → 工具 → 布局 → 绘制 → 面板/功能 → 事件入口；
@@ -498,6 +498,13 @@ var PALETTE = {
 
 var THEME = '';
 var C = {};
+
+try { window.UseUpdateRegion = true; } catch (eUseUR) {}
+function lxSetResizeBg() {
+  var c = 0x1e1e1e;
+  try { if (C && typeof C.bg === 'number') c = C.bg & 0xffffff; } catch (eRBgC) {}
+  try { window.ResizeBackgroundColor = ((c | 0xff000000) >>> 0); } catch (eRBgS) {}
+}
 
 function A(colour, alpha) {
   alpha = clamp(Math.round(alpha), 0, 255);
@@ -1746,9 +1753,9 @@ function cvrAnnounce(force) {
 
   var mf = '';
   try { mf = cvrWriteMap(); } catch (eW) { mf = ''; }
-  if (mf) { try { window.NotifyOthers('lx_cover_map_file', mf); } catch (e1) {} }
+  if (mf) { try { fw_notify('lx_cover_map_file', mf); } catch (e1) {} }
 
-  try { window.NotifyOthers('lx_cover_warm', true); } catch (e) {}
+  try { fw_notify('lx_cover_warm', true); } catch (e) {}
 }
 
 function cvrWarmDone() {
@@ -2383,11 +2390,11 @@ function notifyCoverReady(file, track, handle) {
     title: String((track && track.title) || ''),
     artist: String((track && track.artist) || '')
   };
-  try { window.NotifyOthers('lx_cover_ready', payload); } catch (e) {}
-  try { window.NotifyOthers('lx_cover_path', payload); } catch (e2) {}
+  try { fw_notify('lx_cover_ready', payload); } catch (e) {}
+  try { fw_notify('lx_cover_path', payload); } catch (e2) {}
   try { lxRefreshNowCover(p); } catch (e3) {}
   if (propStr('lx.streamWake', '0') !== '1') return;
-  try { window.NotifyOthers('rigthsidebar_shownowplaying', true); } catch (e2) {}
+  try { fw_notify('rigthsidebar_shownowplaying', true); } catch (e2) {}
 }
 
 function lxRefreshNowCover(file) {
@@ -2737,9 +2744,9 @@ function lxPublishNow(tries) {
   }
   nowInfoWrite(db);
 
-  try { window.NotifyOthers('lx_now_info', info); } catch (e5) {}
-  try { window.NotifyOthers('lx_now_json', JSON.stringify(info)); } catch (e6) {}
-  try { window.NotifyOthers('lx_now_text', (info.artist ? info.artist + ' - ' : '') + info.title); } catch (e7) {}
+  try { fw_notify('lx_now_info', info); } catch (e5) {}
+  try { fw_notify('lx_now_json', JSON.stringify(info)); } catch (e6) {}
+  try { fw_notify('lx_now_text', (info.artist ? info.artist + ' - ' : '') + info.title); } catch (e7) {}
 
   NM.lx.pushLog('info', '已广播曲目信息：' + (info.artist ? info.artist + ' - ' : '') + info.title);
 
@@ -2771,7 +2778,7 @@ function lxClearNow() {
   if (!db.now) return;
   db.now = null;
   nowInfoWrite(db);
-  try { window.NotifyOthers('lx_now_clear', true); } catch (e) {}
+  try { fw_notify('lx_now_clear', true); } catch (e) {}
 }
 
 function lxBroadcastNow() {
@@ -4496,16 +4503,16 @@ function cacheSubDir(name) {
 function publishCacheDir() {
   var dir = '';
   try { dir = cacheSubDir('artist'); } catch (e) { dir = ''; }
-  try { window.NotifyOthers('lx_cache_dir', dir || ''); } catch (e2) {}
+  try { fw_notify('lx_cache_dir', dir || ''); } catch (e2) {}
   var mapFile = '';
   try { var cd = cacheSubDir('covers'); mapFile = cd ? (cd + '\\map.json') : ''; } catch (e3) { mapFile = ''; }
-  if (mapFile) { try { window.NotifyOthers('lx_cover_map_file', mapFile); } catch (e4) {} }
+  if (mapFile) { try { fw_notify('lx_cover_map_file', mapFile); } catch (e4) {} }
 }
 
 function publishLyricDir() {
   var dir = '';
   try { dir = profileLyricsDir(); } catch (e) { dir = ''; }
-  try { window.NotifyOthers('lx_lyric_dir', dir || ''); } catch (e2) {}
+  try { fw_notify('lx_lyric_dir', dir || ''); } catch (e2) {}
 }
 
 function cleanName(s, max) {
@@ -5389,7 +5396,7 @@ function saveProfileLyric(track, text) {
 
 function notifyLyricReady(track, file) {
   try {
-    window.NotifyOthers('lx_lyric_ready', {
+    fw_notify('lx_lyric_ready', {
       title: String((track && track.title) || ''),
       artist: String((track && track.artist) || ''),
       source: String((track && track.source) || ''),
@@ -16023,8 +16030,9 @@ function drawFooter(gr) {
 }
 
 var WATCH_BOOTED = false;
-function on_paint(gr) {
+function on_paint(gr, x, y, width, height, rects) {
   if (W <= 0 || H <= 0) return;
+  if (rects && rects.length === 0) return;
 
   syncEraseMode();
 
@@ -16098,6 +16106,7 @@ function syncPanelSize() {
 
 function on_size() {
   refreshUiScale();
+  lxSetResizeBg();
   syncPanelSize();
   syncEraseMode();
   computeLayout();
@@ -16111,6 +16120,7 @@ function on_size() {
 
 function on_colours_changed() {
   applyTheme(true);
+  lxSetResizeBg();
   if (W > 0 && H > 0) {
     if (bgFxTimer) { try { clearTimeout(bgFxTimer); } catch (eBC) {} bgFxTimer = 0; }
     if (bgSchedTimer) { try { clearTimeout(bgSchedTimer); } catch (eBC2) {} bgSchedTimer = 0; }
@@ -16140,7 +16150,7 @@ function lxWallpaperChanged() {
   }, 60);
 }
 
-function on_notify_data(name, info) {
+function fw_onBusMessage(name, info) {
   if (name === 'fullscreenWallpaperRepaint' || name === 'fullscreenWallpaper' || name === 'fw_values') {
     lxWallpaperChanged();
     return;
@@ -16148,7 +16158,7 @@ function on_notify_data(name, info) {
   if (name === 'lx_play_url') {
     var uu = (info && (info.url || info.path)) || (typeof info === 'string' ? info : '');
     var tr = uu ? lxUrlMapGet(uu) : null;
-    try { window.NotifyOthers('lx_play_ack', { url: uu, ok: !!tr }); } catch (eAck) { }
+    try { fw_notify('lx_play_ack', { url: uu, ok: !!tr }); } catch (eAck) { }
     if (tr) {
       NM.lx.pushLog('info', '播放列表死链 → 重新取链：' + (tr.artist ? tr.artist + ' - ' : '') + (tr.title || ''));
       setStatus('重新取链：' + (tr.title || '') + ' …');
@@ -17488,7 +17498,7 @@ function init() {
   startThemeWatch();
 
   setTimeout(function () {
-    try { window.NotifyOthers('fw_theme_request', true); } catch (e) {}
+    try { fw_notify('fw_theme_request', true); } catch (e) {}
   }, 900);
 
   setTimeout(function () {
@@ -17885,6 +17895,14 @@ function on_script_unload() {
   disposeObj(brandLogo);
   brandLogo = null;
   brandLogoChecked = false;
+  try { if (typeof fw_busClose === 'function') fw_busClose(); } catch (eBusClose) { }
 }
+
+try {
+  if (typeof fw_busInit === 'undefined' && typeof include === 'function') {
+    include(fb.ProfilePath + 'Eole\\js\\fw_bus.js');
+  }
+  if (typeof fw_busInit === 'function') fw_busInit();
+} catch (eFwBusInit) { }
 
 init();

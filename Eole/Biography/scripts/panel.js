@@ -17,7 +17,7 @@ class Panel {
 		}
 
 		this.notifyTimestamp = Date.now();
-		window.NotifyOthers(`bio_notServer${ppt.serverName}`, this.notifyTimestamp);
+		fw_notify(`bio_notServer${ppt.serverName}`, this.notifyTimestamp);
 		this.tf = {};
 		this.w = 0;
 
@@ -265,7 +265,7 @@ class Panel {
 					focus: focus,
 					arr: this.alb.list.slice(0)
 				}, notify);
-				if (!$.server || ppt.multiServer) window.NotifyOthers(notify, [{
+				if (!$.server || ppt.multiServer) fw_notify(notify, [{
 					ix: this.art.ix,
 					focus: focus,
 					arr: this.art.list.slice(0)
@@ -331,7 +331,7 @@ class Panel {
 
 	checkNumServers() {
 		ppt.multiServer = false;
-		window.NotifyOthers('bio_checkNumServers', 0);
+		fw_notify('bio_checkNumServers', 0);
 		this.id.numServersChecked = true;
 	}
 
@@ -638,7 +638,7 @@ class Panel {
 	exportStyle(n) {
 		const continue_confirmation = (status, confirmed) => {
 			if (confirmed) {
-				window.NotifyOthers('bio_customStyle', JSON.stringify(this.style.free[n - 6]));
+				fw_notify('bio_customStyle', JSON.stringify(this.style.free[n - 6]));
 			}
 		}
 		const caption = 'Export Current Style To Other Biography Panels';
@@ -989,7 +989,7 @@ class Panel {
 
 	inactivate() {
 		ppt.toggle('panelActive');
-		window.NotifyOthers('bio_status', ppt.panelActive);
+		fw_notify('bio_status', ppt.panelActive);
 		window.Reload();
 	}
 

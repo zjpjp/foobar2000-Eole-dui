@@ -67,7 +67,7 @@ timers = {
     hideVolume: false,
 };
 function toggleImmersedLyrics(){
-	try { window.NotifyOthers('immersed_lyrics_toggle', true); } catch (e) {   }
+	try { fw_notify('immersed_lyrics_toggle', true); } catch (e) {   }
 }
 function applyImmersedLyricsVisual(){
 	var glyph = immersedLyricsActive ? 0xE70D : 0xE70E;
@@ -431,7 +431,9 @@ function paint_cover_panel(gr) {
 	drawAllButtons(gr);
 
 }
-function on_paint(gr) {
+var g_cover_round_tmp = null;
+var g_cover_round_tmp_key = '';
+function on_paint(gr, x, y, width, height, rects) {
 	dont_resize = false;
 
 	try { window.SupportPseudoTransparency = true; } catch (ePT0) {   }
@@ -440,29 +442,41 @@ function on_paint(gr) {
 	if (ww === 0 || wh === 0) {
     return;
   }
+	if (rects && rects.length === 0) return;
 
 	if (properties.roundedCover) {
 		var tmp = null, tg = null;
 		try {
-			tmp = gdi.CreateImage(ww, wh);
+			var tmpKey = ww + 'x' + wh;
+			if (!g_cover_round_tmp || g_cover_round_tmp_key !== tmpKey) {
+				g_cover_round_tmp = gdi.CreateImage(ww, wh);
+				g_cover_round_tmp_key = tmpKey;
+			}
+			tmp = g_cover_round_tmp;
 			tg = tmp.GetGraphics();
+			tg.Clear(0);
 			paint_cover_panel(tg);
 			tmp.ReleaseGraphics(tg);
 			tg = null;
 			var rad = Math.min(cover_corner_radius_px(), Math.floor(Math.min(ww, wh) / 2));
 			if (rad > 0) tmp.ApplyMask(cover_round_mask(ww, wh, rad));
-			gr.DrawImage(tmp, 0, 0, ww, wh, 0, 0, ww, wh);
+			fw_runPaintRects(gr, rects, function () {
+				gr.DrawImage(tmp, 0, 0, ww, wh, 0, 0, ww, wh);
+			});
 			return;
 		} catch (eCR4) {
 			if (tg) { try { tmp.ReleaseGraphics(tg); } catch (eCR5) {   } }
 		}
 	}
-	paint_cover_panel(gr);
+	fw_runPaintRects(gr, rects, function () {
+		paint_cover_panel(gr);
+	});
 }
 
 function on_size(w, h) {
   ww = w;
   wh = h;
+  fw_setResizeBg();
 	calculate_visu_margin_left();
 	text_height=wh-8;
 	properties.showVisualization > 0 && startAnimation();
@@ -540,7 +554,7 @@ function on_mouse_lbtn_dblclk(x, y) {
 		switch(true){
 			case (properties.dble_click_action==0):
 				fb.Pause();
-				window.NotifyOthers("stopFlashNowPlaying",true);
+				fw_notify("stopFlashNowPlaying",true);
 			break;
 			case (properties.dble_click_action==1):
 				showNowPlaying(true);
@@ -552,7 +566,7 @@ function on_mouse_lbtn_dblclk(x, y) {
 				runContextCommand("打开所在文件夹", fb.GetNowPlaying(), 8);
 			break;
 			case (properties.dble_click_action==4):
-				window.NotifyOthers('toggleLayoutMode',true);
+				fw_notify('toggleLayoutMode',true);
 			break;
 		}
 	}
@@ -887,7 +901,7 @@ function darkApply(area, val) {
 	try { window.Repaint(); } catch (eP4) {   }
 }
 
-function on_notify_data(name, info) {
+function fw_onBusMessage(name, info) {
 
 	if (name === 'eole_theme_dark') { var _s = String(info === undefined ? '' : info), _i = _s.indexOf('|'), _a = (_i >= 0 ? _s.substring(0, _i) : _s), _v = ((_i >= 0 ? _s.substring(_i + 1) : '') === '1'); darkApply(_a, _v); return; }
 	if (name === 'immersed_lyrics_state') {
@@ -924,7 +938,7 @@ function on_notify_data(name, info) {
 				var lxImg = lxPath ? gdi.Image(String(lxPath)) : null;
 				if (lxImg) {
 					g_cover.setArtwork(lxImg, true, false);
-					window.Repaint();
+					try { if (typeof fw_wallSensitiveRepaint === 'function') fw_wallSensitiveRepaint(30); else window.Repaint(); } catch (eCRp) {   }
 				}
 			} catch (eLxCover) {   }
 		break;
@@ -948,10 +962,9 @@ function on_notify_data(name, info) {
 			try { window.SupportPseudoTransparency = !!info; } catch (eFS2) {   }
 			try { cover_dark_invalidate(); } catch (eFS3) {   }
 			try { get_colors(); } catch (eFS4) {   }
-			window.Repaint();
 		break;
 		case "fullscreenWallpaperRepaint":
-			window.Repaint();
+			try { if (typeof fw_wallSwitchAccept !== 'function' || fw_wallSwitchAccept(info)) { if (typeof fw_wallRepaintNow === 'function') fw_wallRepaintNow(); else window.Repaint(); } } catch (eWRp) {   }
 		break;
 		case "MemSolicitation":
 			applyMemoryParametersLocally(info);
@@ -1081,7 +1094,7 @@ function on_notify_data(name, info) {
 		break;
 		case "giveMeGenreList":
 			if(!g_genre_cache.isEmpty()){
-				window.NotifyOthers("hereIsGenreList",JSON_stringify(g_genre_cache));
+				fw_notify("hereIsGenreList",JSON_stringify(g_genre_cache));
 			}
 		break;
 	}
@@ -1167,37 +1180,37 @@ function on_mouse_rbtn_up(x, y) {
       case 2:
         properties.random_function = '20_albums';
         window.SetProperty("随机函数", properties.random_function);
-        window.NotifyOthers("SetRandom", properties.random_function);
+        fw_notify("SetRandom", properties.random_function);
         play_random(properties.random_function);
         break;
       case 3:
         properties.random_function = '200_tracks';
         window.SetProperty("随机函数", properties.random_function);
-        window.NotifyOthers("SetRandom", properties.random_function);
+        fw_notify("SetRandom", properties.random_function);
         play_random(properties.random_function);
         break;
       case 4:
         properties.random_function = '1_genre';
         window.SetProperty("随机函数", properties.random_function);
-        window.NotifyOthers("SetRandom", properties.random_function);
+        fw_notify("SetRandom", properties.random_function);
         play_random(properties.random_function);
         break;
       case 5:
         properties.random_function = '1_artist';
         window.SetProperty("随机函数", properties.random_function);
-        window.NotifyOthers("SetRandom", properties.random_function);
+        fw_notify("SetRandom", properties.random_function);
         play_random(properties.random_function);
         break;
       case (idx >= 1000 && idx < 2001):
         properties.random_function = idx;
         window.SetProperty("随机函数", properties.random_function);
-        window.NotifyOthers("SetRandom", properties.random_function);
+        fw_notify("SetRandom", properties.random_function);
         play_random(idx);
         break;
       case 7:
         properties.random_function = 'default';
         window.SetProperty("随机函数", properties.random_function);
-        window.NotifyOthers("SetRandom", properties.random_function);
+        fw_notify("SetRandom", properties.random_function);
         play_random(properties.random_function);
         break;
       case 6:
@@ -1205,7 +1218,7 @@ function on_mouse_rbtn_up(x, y) {
         break;
       case 8:
         g_cover.refresh(now_playing_track, true);
-        window.NotifyOthers("RefreshImageCover",now_playing_track);
+        fw_notify("RefreshImageCover",now_playing_track);
         break;
       case 9:
         showNowPlaying(true);
@@ -1362,8 +1375,8 @@ function on_mouse_wheel(step, stepstrait, delta) {
 			};
 			if(previous != globalProperties.fontAdjustement) {
 				timers.mouseWheel = setTimeout(function() {
-					on_notify_data('set_font',globalProperties.fontAdjustement);
-					window.NotifyOthers('set_font',globalProperties.fontAdjustement);
+					fw_onBusMessage('set_font',globalProperties.fontAdjustement);
+					fw_notify('set_font',globalProperties.fontAdjustement);
 					timers.mouseWheel && clearTimeout(timers.mouseWheel);
 					timers.mouseWheel = false;
 				}, 100);
@@ -1371,7 +1384,7 @@ function on_mouse_wheel(step, stepstrait, delta) {
 		};
 	} else {
 		fb.Volume=fb.Volume + Math.pow((120+fb.Volume)/100,1/1000)*intern_step*2;
-		window.NotifyOthers("AdjustVolume", true);
+		fw_notify("AdjustVolume", true);
 	}
 }
 

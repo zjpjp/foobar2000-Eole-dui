@@ -1185,7 +1185,7 @@ class MenuItems {
 			'blacklist': $.sortKeys(this.img.list.blacklist)
 		}, null, 3), true);
 		img.check();
-		window.NotifyOthers('bio_blacklist', 'bio_blacklist');
+		fw_notify('bio_blacklist', 'bio_blacklist');
 	}
 
 	setPaste(i) {
@@ -1204,7 +1204,7 @@ class MenuItems {
 					ppt[`source${b}`] = 0;
 					txt[n].source[s] = true;
 				}
-				window.NotifyOthers('bio_getText', 'bio_getText');
+				fw_notify('bio_getText', 'bio_getText');
 				txt.grab();
 				if (ppt.text_only) txt.paint();
 				break;
@@ -1219,7 +1219,7 @@ class MenuItems {
 			case 4:
 				if (!this.undo.text.length && $.file(this.undo.path)) {
 					fso.DeleteFile(this.undo.path);
-					window.NotifyOthers('bio_reload', 'bio_reload');
+					fw_notify('bio_reload', 'bio_reload');
 					if (panel.stndItem()) window.Reload();
 					else {
 						txt.artistFlush();
@@ -1232,7 +1232,7 @@ class MenuItems {
 				$.buildPth(this.undo.folder);
 				$.save(this.undo.path, this.undo.text, true);
 				this.undo.text = '#!#';
-				window.NotifyOthers('bio_getText', 'bio_getText');
+				fw_notify('bio_getText', 'bio_getText');
 				txt.grab();
 				if (ppt.text_only) txt.paint();
 				break;

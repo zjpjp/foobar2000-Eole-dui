@@ -101,7 +101,7 @@ class Server {
 
 		if ((cfg.dlAmRev || cfg.dlLfmRev || cfg.dlWikiRev) && !track_done) {
 			if (ppt.showTrackRevOptions) this.getTrack(tr);
-			else window.NotifyOthers('bio_chkTrackRev', tr);
+			else fw_notify('bio_chkTrackRev', tr);
 		}
 	}
 
@@ -656,7 +656,7 @@ class Server {
 	}
 
 	res() {
-		window.NotifyOthers('bio_getText', 'bio_getText');
+		fw_notify('bio_getText', 'bio_getText');
 		txt.grab();
 	}
 
@@ -703,7 +703,7 @@ class Server {
 		const done = this.urlRequested[n] ? true : false;
 		if (!done) {
 			this.urlRequested[n] = now;
-			window.NotifyOthers('bio_webRequest', n);
+			fw_notify('bio_webRequest', n);
 		}
 		return done;
 	}

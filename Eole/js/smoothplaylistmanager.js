@@ -675,9 +675,14 @@ oScrollbar = function(themed) {
     };
 
     this.setCursorButton = function() {
+        var nW = fw_scrollbarNormalWidth(1);
+        var hW = fw_scrollbarHoverWidth(1);
+        var dW = fw_scrollbarDownWidth(1);
+        var thumbTop = fw_scrollbarThumbTop(1);
+        var thumbH = fw_scrollbarThumbHeight(this.cursorh, 1);
         this.cursorImage_normal = gdi.CreateImage(this.cursorw, this.cursorh);
         var gb = this.cursorImage_normal.GetGraphics();
-		gb.FillSolidRect(this.cursorw-cScrollBar.normalWidth-1, cScrollBar.marginTop, cScrollBar.normalWidth-2, this.cursorh-cScrollBar.marginTop-cScrollBar.marginBottom, colors.scrollbar_normal_cursor);
+		fw_scrollbarDrawThumb(gb, this.cursorw-cScrollBar.normalWidth, thumbTop, nW, thumbH, colors.scrollbar_normal_cursor);
         this.cursorImage_normal.ReleaseGraphics(gb);
 
         this.cursorImage_hover = gdi.CreateImage(this.cursorw, this.cursorh);
@@ -694,7 +699,7 @@ oScrollbar = function(themed) {
                 gb.FillSolidRect(1, 0, this.cursorw-2, this.cursorh, blendColors(this.color_txt, this.color_bg, 0.3));
             };
         } else {
-			gb.FillSolidRect(this.cursorw-cScrollBar.hoverWidth, 0, cScrollBar.hoverWidth, this.cursorh,colors.scrollbar_hover_cursor);
+			fw_scrollbarDrawThumb(gb, this.cursorw-hW, thumbTop, hW, thumbH, colors.scrollbar_hover_cursor);
         };
         this.cursorImage_hover.ReleaseGraphics(gb);
 
@@ -712,7 +717,7 @@ oScrollbar = function(themed) {
                 gb.FillSolidRect(1, 0, this.cursorw-2, this.cursorh, blendColors(this.color_txt, this.color_bg, 0.05));
             };
         } else {
-			gb.FillSolidRect(this.cursorw-cScrollBar.downWidth, 0, cScrollBar.downWidth, this.cursorh,colors.scrollbar_down_cursor);
+			fw_scrollbarDrawThumb(gb, this.cursorw-dW, thumbTop, dW, thumbH, colors.scrollbar_down_cursor);
         };
         this.cursorImage_down.ReleaseGraphics(gb);
 
@@ -1005,7 +1010,7 @@ oBrowser = function(name) {
         this.h = h;
         this.marginLR = 0;
         this.paddingLeft = 8;
-        this.paddingRight = 10 + cScrollBar.hoverWidth + 5; // 与 LibraryFilter 一致：滚动条可见悬停条右侧留 5px
+        this.paddingRight = 10 + 10 + 5; // 与 LibraryFilter 一致：滚动条可见悬停条右侧留 5px（固定预留不随视觉宽度变化）
         this.totalRows = Math.ceil(this.h / properties.rowHeight);
         this.totalRowsVis = Math.floor(this.h / properties.rowHeight);
 
@@ -1492,7 +1497,7 @@ oBrowser = function(name) {
 					this.scrollbar && this.scrollbar.on_mouse(event, x, y);
 				} else {
 					if(!cTouch.down && !timers.mouseDown && this.ishover && this.activeRow > -1 && Math.abs(scroll - scroll_) < 2) {
-						window.NotifyOthers("g_avoid_on_focus_change",true);
+						fw_notify("g_avoid_on_focus_change",true);
 						this.selectedRow = this.activeRow;
 						if(this.rows[this.activeRow].isGroup) {
 							var pause_gid = this.rows[this.activeRow].groupId;
@@ -2334,6 +2339,7 @@ var scroll_ = 0, scroll = 0, scroll_prev = 0;
 var g_start_ = 0, g_end_ = 0;
 var g_seconds = 0;
 function on_size(w, h) {
+    fw_setResizeBg();
     window.DlgCode = 0x0004;
 
     ww = w;
@@ -2371,7 +2377,8 @@ function get_update_function(){
 	return to_return;
 }
 
-function on_paint(gr) {
+function on_paint(gr, x, y, width, height, rects) {
+	if (rects && rects.length === 0) return;
 	try { window.SupportPseudoTransparency = true; } catch (ePT) {   }
 	try { window.EraseOnRepaint = false; } catch (eER) {   }
 	update_size && on_size(window.Width, window.Height);
@@ -2577,8 +2584,8 @@ function on_mouse_wheel(step){
 			}
 			if(previous != globalProperties.fontAdjustement) {
 				timers.mouseWheel = setTimeout(function() {
-					on_notify_data('set_font',globalProperties.fontAdjustement);
-					window.NotifyOthers('set_font',globalProperties.fontAdjustement);
+					fw_onBusMessage('set_font',globalProperties.fontAdjustement);
+					fw_notify('set_font',globalProperties.fontAdjustement);
 					timers.mouseWheel && clearTimeout(timers.mouseWheel);
 					timers.mouseWheel = false;
 				}, 100);
@@ -2959,8 +2966,8 @@ function on_key_down(vkey) {
                                 globalProperties.fontAdjustement = 0;
                                 if(previous != globalProperties.fontAdjustement) {
 									timers.mouseWheel = setTimeout(function() {
-										on_notify_data('set_font',globalProperties.fontAdjustement);
-										window.NotifyOthers('set_font',globalProperties.fontAdjustement);
+										fw_onBusMessage('set_font',globalProperties.fontAdjustement);
+										fw_notify('set_font',globalProperties.fontAdjustement);
 										timers.mouseWheel && clearTimeout(timers.mouseWheel);
 										timers.mouseWheel = false;
 									}, 100);
@@ -3023,11 +3030,9 @@ function on_playback_time(time) {
 	if(window.IsVisible) window.RepaintRect(brw.playing_icon_x,brw.playing_icon_y,brw.playing_icon_w,brw.playing_icon_h);
 }
 
-function on_playlists_changed() {
-	pmLoadGroups();
-	pmSanitizeGroups();
-	pmSaveGroups();
-	if(!g_avoid_on_playlists_changed && g_first_populate_done && window.IsVisible){
+var pmPlaylistsChangedTimer = 0;
+function pmApplyPlaylistsChangedRefresh() {
+	if(g_first_populate_done && window.IsVisible){
 		if(cPlaylistManager.drag_droped) {
 			g_cursor.setCursor(IDC_ARROW,46);
 		} else {
@@ -3037,9 +3042,24 @@ function on_playlists_changed() {
 
 		brw.repaint();
 		brw.delete_pending = false;
-	} else if(!g_avoid_on_playlists_changed) set_update_function('brw.populate(false, 4, false)');
+	} else set_update_function('brw.populate(false, 4, false)');
 }
-
+function on_playlists_changed() {
+	pmLoadGroups();
+	pmSanitizeGroups();
+	pmSaveGroups();
+	if(g_avoid_on_playlists_changed) return;
+	if(window.IsVisible) {
+		if(pmPlaylistsChangedTimer) clearTimeout(pmPlaylistsChangedTimer);
+		pmPlaylistsChangedTimer = setTimeout(function() {
+			pmPlaylistsChangedTimer = 0;
+			if(g_avoid_on_playlists_changed) return;
+			pmApplyPlaylistsChangedRefresh();
+		}, 120);
+		return;
+	}
+	pmApplyPlaylistsChangedRefresh();
+}
 function on_playlist_switch() {	
 	if(window.IsVisible) {
 		g_active_playlist = plman.ActivePlaylist;
@@ -3100,7 +3120,7 @@ function darkApply(area, val) {
 	try { brw.repaint(); } catch (eD3) {   }
 }
 
-function on_notify_data(name, info) {
+function fw_onBusMessage(name, info) {
 	if (name === 'eole_theme_dark') { var _s = String(info === undefined ? '' : info), _i = _s.indexOf('|'), _a = (_i >= 0 ? _s.substring(0, _i) : _s), _v = ((_i >= 0 ? _s.substring(_i + 1) : '') === '1'); darkApply(_a, _v); return; }
 	if (typeof syncStateFromNotify === 'function' && syncStateFromNotify(name, info)) {
 		if (name === 'interface_scaling_mode') {
@@ -3133,15 +3153,14 @@ function on_notify_data(name, info) {
 		try { window.Repaint(); } catch (eSyncRp) {   }
 	}
     switch(name) {
-		case "fw_values": try { fw_adopt(info); } catch (eFV) {   } window.Repaint(); break;
+		case "fw_values": try { fw_adopt(info); } catch (eFV) {   } break;
 		case "fullscreenWallpaper":
 			fw_setOn(info);
 			try { window.SupportPseudoTransparency = !!info; } catch (e) {   }
 			try { get_colors(); } catch (eGC) {   }
-			window.Repaint();
 		break;
 		case "fullscreenWallpaperRepaint":
-			window.Repaint();
+			try { if (typeof fw_wallSwitchAccept !== 'function' || fw_wallSwitchAccept(info)) { if (typeof fw_wallRepaintNow === 'function') fw_wallRepaintNow(); else window.Repaint(); } } catch (eWRp) {   }
 		break;
         case "use_ratings_file_tags":
             globalProperties.use_ratings_file_tags = info;
@@ -3156,9 +3175,6 @@ function on_notify_data(name, info) {
 		case "setGlobalParameter":
 			try { setGlobalParameter(info[0], info[1]); } catch (eSGP) {   }
 		break;
-		case "avoid_on_playlists_changed":
-			g_avoid_on_playlists_changed=info;
-			break;
 		case "UpdatePlaylistsManager":			
 		case "UpdatePlaylists":
 			g_avoid_on_playlists_changed=false;
@@ -3179,7 +3195,7 @@ function on_notify_data(name, info) {
 			break;
 		case "layout_state":
 			layout_state.value = info;
-			if(layout_state.isEqual(1)) window.NotifyOthers("pmanager_height",window.Height);
+			if(layout_state.isEqual(1)) fw_notify("pmanager_height",window.Height);
 			break;
 		case "WSH_panels_reload":
 			reloadPanelSafe();

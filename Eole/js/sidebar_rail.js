@@ -212,7 +212,7 @@ function railSyncExpandedWidth(force) {
     var want = railExpandedWidth();
     if (!force && want === g_rail.expandedW) return;
     g_rail.expandedW = want;
-    try { window.NotifyOthers('rail_expanded_w', want); } catch (eRW) {   }
+    try { fw_notify('rail_expanded_w', want); } catch (eRW) {   }
 }
 
 function railRecalc() {
@@ -493,7 +493,8 @@ function railDrawScrollbar(gr) {
     }
 }
 
-function on_paint(gr) {
+function on_paint(gr, x, y, width, height, rects) {
+    if (rects && rects.length === 0) return;
     try { window.SupportPseudoTransparency = true; } catch (ePT) {   }
     try { window.EraseOnRepaint = false; } catch (eER) {   }
     if (!ww || !wh || ww < 8 || wh < 8) return;
@@ -569,7 +570,7 @@ function railToggleCollapse() {
         }
     }
     try { if (typeof railCollapsePrefSet === 'function') railCollapsePrefSet(next); } catch (ePS) {   }
-    try { window.NotifyOthers('eole_layout', true); } catch (eEL) {   }
+    try { fw_notify('eole_layout', true); } catch (eEL) {   }
     window.Repaint();
 }
 
@@ -649,6 +650,7 @@ function on_mouse_wheel(step) {
 }
 
 function on_size(w, h) {
+    fw_setResizeBg();
     ww = w;
     wh = h;
     railRecalc();
@@ -670,7 +672,7 @@ function darkApply(area, val) {
 	try { window.Repaint(); } catch (eD3) {   }
 }
 
-function on_notify_data(name, info) {
+function fw_onBusMessage(name, info) {
 	if (name === 'eole_theme_dark') { var _s = String(info === undefined ? '' : info), _i = _s.indexOf('|'), _a = (_i >= 0 ? _s.substring(0, _i) : _s), _v = ((_i >= 0 ? _s.substring(_i + 1) : '') === '1'); darkApply(_a, _v); return; }
     if (typeof syncStateFromNotify === 'function' && syncStateFromNotify(name, info)) {
         if (name === 'interface_scaling_mode') {
@@ -715,14 +717,12 @@ function on_notify_data(name, info) {
             try { fw_setOn(info); } catch (eFS0) {   }
             try { window.SupportPseudoTransparency = !!info; } catch (eFS) {   }
             try { get_colors(); } catch (eGC) {   }
-            window.Repaint();
             break;
         case 'fullscreenWallpaperRepaint':
-            window.Repaint();
+            try { if (typeof fw_wallSwitchAccept !== 'function' || fw_wallSwitchAccept(info)) { if (typeof fw_wallRepaintNow === 'function') fw_wallRepaintNow(); else window.Repaint(); } } catch (eWRp) {   }
             break;
         case 'fw_values':
             try { fw_adopt(info); } catch (eFV) {   }
-            window.Repaint();
             break;
         case 'setGlobalParameter':
             try { setGlobalParameter(info[0], info[1]); } catch (eSGP) {   }
@@ -734,7 +734,7 @@ function railEnsureMarker() {
     try {
         if (typeof railCollapsePref === 'function' && railCollapsePref() < 0) {
             if (typeof railCollapsePrefSet === 'function') railCollapsePrefSet(0);
-            try { window.NotifyOthers('eole_layout', true); } catch (eEL) {   }
+            try { fw_notify('eole_layout', true); } catch (eEL) {   }
         }
     } catch (eMk) {   }
 }
@@ -744,8 +744,8 @@ function railEnsureMarker() {
     try { if (typeof fw_isDark === 'function') properties.darklayout = !!fw_isDark(); } catch (eDk) {   }
     get_colors();
     railEnsureMarker();
-    try { window.NotifyOthers('rail_query', true); } catch (eQ) {   }
-    window.SetTimeout(function () { try { window.NotifyOthers('rail_query', true); } catch (eQ2) {   } }, 900);
+    try { fw_notify('rail_query', true); } catch (eQ) {   }
+    window.SetTimeout(function () { try { fw_notify('rail_query', true); } catch (eQ2) {   } }, 900);
     railRecalc();
     window.Repaint();
 })();

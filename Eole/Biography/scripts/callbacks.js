@@ -17,7 +17,7 @@ var ww = 0,
 var eoleDarkState = null;
 setTimeout(function () {
 	if (typeof ui === 'undefined' || !ui || typeof on_colours_changed !== 'function') return;
-	try { window.NotifyOthers('fw_theme_request', true); } catch (e) {}
+	try { fw_notify('fw_theme_request', true); } catch (e) {}
 	try {
 		const v = bioGetGlobalFontAdjust();
 		window.SetProperty('全局·字体调整', v);
@@ -357,7 +357,7 @@ function lxRefresh() {
 	} catch (e) { }
 }
 
-function on_notify_data(name, info) {
+function fw_onBusMessage(name, info) {
 
 	if (name === 'lx_cover_ready' || name === 'lx_cover_path') {
 		try {
@@ -412,15 +412,23 @@ function on_notify_data(name, info) {
 			try { if (typeof fw_setOn === 'function') fw_setOn(fwOn); } catch (eFW0) { }
 			try { window.SupportPseudoTransparency = fwOn; } catch (eFW1) { }
 			try { on_colours_changed(); } catch (eFW2) { }
-			window.Repaint();
 			break;
 		}
-		case 'fullscreenWallpaperCfg':
-		case 'fullscreenWallpaperRepaint': {
+		case 'fullscreenWallpaperCfg': {
 			let fwOn = false;
 			try { fwOn = (typeof fw_sharedOn === 'function') ? fw_sharedOn(true) : false; } catch (eFW3) { fwOn = false; }
 			try { window.SupportPseudoTransparency = fwOn; } catch (eFW4) { }
 			window.Repaint();
+			break;
+		}
+		case 'fullscreenWallpaperRepaint': {
+			let fwWallOk = true;
+			try { if (typeof fw_wallSwitchAccept === 'function') fwWallOk = fw_wallSwitchAccept(info); } catch (eFWAcc) { fwWallOk = true; }
+			if (!fwWallOk) break;
+			let fwOn = false;
+			try { fwOn = (typeof fw_sharedOn === 'function') ? fw_sharedOn(true) : false; } catch (eFW3) { fwOn = false; }
+			try { window.SupportPseudoTransparency = fwOn; } catch (eFW4) { }
+			try { if (typeof fw_wallRepaintNow === 'function') fw_wallRepaintNow(); else window.Repaint(); } catch (eFW5) {   }
 			break;
 		}
 		case 'show_lyrics_btns':
@@ -436,7 +444,7 @@ function on_notify_data(name, info) {
 			if (!$.server && ppt.showTrackRevOptions) {
 				clone = JSON.parse(JSON.stringify(info));
 				clone.inclTrackRev = true;
-				window.NotifyOthers('bio_isTrackRev', clone);
+				fw_notify('bio_isTrackRev', clone);
 			}
 			break;
 		case 'bio_isTrackRev':
@@ -454,7 +462,7 @@ function on_notify_data(name, info) {
 			img.checkArr(clone);
 			break;
 		case 'bio_checkNumServers':
-			window.NotifyOthers('bio_serverName', ppt.serverName);
+			fw_notify('bio_serverName', ppt.serverName);
 			break;
 		case 'bio_serverName':
 			if (info != ppt.serverName) ppt.multiServer = true;
@@ -509,7 +517,7 @@ function on_notify_data(name, info) {
 		case `bio_scriptUnload${ppt.serverName}`:
 			$.server = true;
 			panel.notifyTimestamp = Date.now();
-			window.NotifyOthers(`bio_notServer${ppt.serverName}`, panel.notifyTimestamp);
+			fw_notify(`bio_notServer${ppt.serverName}`, panel.notifyTimestamp);
 			break;
 		case 'bio_refresh':
 			window.Reload();
@@ -595,26 +603,31 @@ function bioDrawBottomFade(gr) {
 	} catch (eFade) {}
 }
 
-function on_paint(gr) {
+function on_paint(gr, x, y, width, height, rects) {
 	if (ui.pss.checkOnSize) on_size();
 	publishHeadingGeom(false);
-	ui.draw(gr);
-	if (!ppt.panelActive) {
-		panel.draw(gr);
+	if (rects && rects.length === 0) return;
+	var drawBiography = function () {
+		ui.draw(gr);
+		if (!ppt.panelActive) {
+			panel.draw(gr);
+			drawLyricsBtns(gr);
+			bioDrawBottomFade(gr);
+			return;
+		}
+		img.draw(gr);
+		seeker.draw(gr);
+		txt.draw(gr);
+		if (panel.id.lyricsSource) lyrics.draw(gr);
+		filmStrip.draw(gr);
+		but.draw(gr);
+		resize.drawEd(gr);
+		ui.lines(gr);
 		drawLyricsBtns(gr);
 		bioDrawBottomFade(gr);
-		return;
-	}
-	img.draw(gr);
-	seeker.draw(gr);
-	txt.draw(gr);
-	if (panel.id.lyricsSource) lyrics.draw(gr);
-	filmStrip.draw(gr);
-	but.draw(gr);
-	resize.drawEd(gr);
-	ui.lines(gr);
-	drawLyricsBtns(gr);
-	bioDrawBottomFade(gr);
+	};
+	if (typeof fw_runPaintRects === 'function') fw_runPaintRects(gr, rects, drawBiography);
+	else drawBiography();
 }
 
 function drawLyricsBtns(gr) {
@@ -648,7 +661,7 @@ function publishHeadingGeom(force) {
 		var geo = lineY + '|' + top + '|' + fh;
 		if (!force && geo === g_headingGeo) return;
 		g_headingGeo = geo;
-		window.NotifyOthers('bio_heading_geom', geo);
+		fw_notify('bio_heading_geom', geo);
 	} catch (eGeoP) { }
 }
 
@@ -734,7 +747,7 @@ function on_playlists_changed() {
 function on_script_unload() {
 	try { if (typeof img !== 'undefined' && img && img.lxboxArtRetryStop) img.lxboxArtRetryStop(); } catch (eLxArt) {}
 	if ($.server) {
-		window.NotifyOthers(`bio_scriptUnload${ppt.serverName}`, 0);
+		fw_notify(`bio_scriptUnload${ppt.serverName}`, 0);
 		timer.clear(timer.img);
 	}
 	but.on_script_unload();
@@ -744,7 +757,8 @@ function on_script_unload() {
 const windowMetricsPath = `${fb.ProfilePath}settings\\themed\\windowMetrics.json`;
 function on_size() {
 	ww = window.Width;
-	wh = window.Height;	
+	wh = window.Height;
+	try { if (typeof fw_setResizeBg === 'function') fw_setResizeBg(); } catch (eBioBg) {   }	
 	txt.repaint = false;
 	panel.w = window.Width;
 	panel.h = window.Height;
@@ -780,3 +794,10 @@ function on_size() {
 	}
 	$.save(windowMetricsPath, JSON.stringify(windowMetrics, null, 3), true);
 }
+
+try {
+	if (typeof fw_busInit === 'undefined' && typeof include === 'function') {
+		include(fb.ProfilePath + 'Eole\\js\\fw_bus.js');
+	}
+	if (typeof fw_busInit === 'function') fw_busInit();
+} catch (eFwBusInit) { }

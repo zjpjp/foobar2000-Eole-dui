@@ -185,7 +185,7 @@ var tsDarkTxtCache = null;
 function tsDarkTxt() {
     if (tsDarkTxtCache) return tsDarkTxtCache;
     try {
-        if (typeof get_colors_global === 'function') get_colors_global();
+        if (typeof get_colors_global === 'function') get_colors_global(tsIsDark());
         if (typeof darkcolors !== 'undefined' && darkcolors &&
             typeof darkcolors.normal_txt === 'number' && darkcolors.normal_txt) {
             tsDarkTxtCache = darkcolors.normal_txt;
@@ -198,7 +198,7 @@ function tsDarkTxt() {
 function tsColors() {
     var duiBg = null, duiNav = null;
     try {
-        if (typeof get_colors_global === 'function' && (!colors || colors.normal_bg === undefined || colors.normal_bg === null)) get_colors_global();
+        if (typeof get_colors_global === 'function' && (!colors || colors.normal_bg === undefined || colors.normal_bg === null)) get_colors_global(tsIsDark());
         var fwOff = false;
         try { fwOff = (typeof fw_sharedOn === 'function' && !fw_sharedOn()); } catch (eFO) { fwOff = false; }
         if (fwOff && colors && colors.normal_bg !== undefined && colors.normal_bg !== null) {
@@ -320,14 +320,14 @@ function tsOpenFolder(path) {
 function tsSetDiskCache(v) {
     globalProperties.enableDiskCache = !!v;
     window.SetProperty('封面·磁盘缓存', globalProperties.enableDiskCache);
-    try { window.NotifyOthers('DiskCacheState', globalProperties.enableDiskCache); } catch (e) {   }
+    try { fw_notify('DiskCacheState', globalProperties.enableDiskCache); } catch (e) {   }
     window.Repaint();
 }
 
 function tsSetDeleteCache(v) {
     globalProperties.deleteDiskCache = !!v;
     window.SetProperty('封面·下次启动时删除缓存', globalProperties.deleteDiskCache);
-    try { window.NotifyOthers('DeleteCacheState', globalProperties.deleteDiskCache); } catch (eDC) {   }
+    try { fw_notify('DeleteCacheState', globalProperties.deleteDiskCache); } catch (eDC) {   }
     window.Repaint();
 }
 
@@ -335,7 +335,7 @@ function tsFwApply() {
     try { fw_cfgWrite(); } catch (e0) {   }
     try { fw_publish(); } catch (eP) {   }       
     try { fw_broadcast(fw_enabled()); } catch (eB) {   }
-    try { window.NotifyOthers('fullscreenWallpaperRefit', true); } catch (e1) {   }
+    try { fw_notify('fullscreenWallpaperRefit', true); } catch (e1) {   }
     try { fw_setOn(fw_enabled()); } catch (e2) {   }
     window.Repaint();
 }
@@ -427,7 +427,7 @@ var g_ctrl = {
 function tsQueryControl() {
     g_ctrl.querying = true;
     g_ctrl.valid = false;
-    try { window.NotifyOthers('ts_control_get', 1); } catch (e) {   }
+    try { fw_notify('ts_control_get', 1); } catch (e) {   }
     g_ctrl.querying = false;
 }
 
@@ -440,7 +440,7 @@ var g_tb = {
 
 function tsQueryTitlebar() {
     g_tb.valid = false;
-    try { window.NotifyOthers('ts_titlebar_get', 1); } catch (e) {   }
+    try { fw_notify('ts_titlebar_get', 1); } catch (e) {   }
 }
 
 var TS_PROP_FONT_MODE = '全局·字体样式';
@@ -519,7 +519,7 @@ function tsSetFontMode(v) {
 	tsMdl2Font._f = null;
 	tsMdl2Small._f = null;
 	g_ts.rows = null;
-	try { window.NotifyOthers('set_font', globalProperties.fontAdjustement); } catch (eFP6) {   }
+	try { fw_notify('set_font', globalProperties.fontAdjustement); } catch (eFP6) {   }
 	window.Repaint();
 }
 var TS_SCALING_LABELS = ['跟随系统（ DPI ）', '100%', '125%', '150%', '175%', '200%'];
@@ -576,7 +576,7 @@ var g_ti = { val: 0, valid: false, timer: 0 };
 
 function tsQueryInfo() {
     g_ti.timer = 0;
-    try { window.NotifyOthers('ts_info_get', 1); } catch (e) {   }
+    try { fw_notify('ts_info_get', 1); } catch (e) {   }
 }
 
 function tsQueryInfoLater() {
@@ -712,7 +712,7 @@ function tsRows() {
             kind: 'button', button: '刷新',
             get: function () { return 0; }, set: function () {},
             action: function () {
-                try { window.NotifyOthers('fullscreenWallpaperRefit', true); } catch (e4) {   }
+                try { fw_notify('fullscreenWallpaperRefit', true); } catch (e4) {   }
                 window.Repaint();
             }
         });
@@ -798,7 +798,7 @@ function tsRows() {
                             s.hideaccent = v ? true : false;
                             winCfgWriteRaw(s);
                         } catch (eAB1) {   }
-                        try { window.NotifyOthers('eole_frame_style', 1); } catch (eAB2) {   }
+                        try { fw_notify('eole_frame_style', 1); } catch (eAB2) {   }
                         window.Repaint();
                     }
                 }
@@ -813,13 +813,13 @@ function tsRows() {
             setW: function (v) {
                 try { window.SetProperty("窗口·宽", tsInt(v, 0)); } catch (eW1s) {   }
                 var wNow = tsInt(v, 0), hNow = tsInt(window.GetProperty("窗口·高", 0), 0);
-                try { window.NotifyOthers('eole_window_size', [wNow, hNow]); } catch (eW2s) {   }
+                try { fw_notify('eole_window_size', [wNow, hNow]); } catch (eW2s) {   }
                 try { eoleClientSizeApply(wNow, hNow); } catch (eW3s) {   }
             },
             setH: function (v) {
                 try { window.SetProperty("窗口·高", tsInt(v, 0)); } catch (eH1s) {   }
                 var hNow2 = tsInt(v, 0), wNow2 = tsInt(window.GetProperty("窗口·宽", 0), 0);
-                try { window.NotifyOthers('eole_window_size', [wNow2, hNow2]); } catch (eH2s) {   }
+                try { fw_notify('eole_window_size', [wNow2, hNow2]); } catch (eH2s) {   }
                 try { eoleClientSizeApply(wNow2, hNow2); } catch (eH3s) {   }
             }
         });
@@ -841,7 +841,7 @@ function tsRows() {
                 try { window.SetProperty("迷你播放器·逻辑宽度", lw); } catch (eML2) {   }
                 var pw = 0;
                 try { pw = lw > 0 ? eolePx(lw) : 0; } catch (eML3) { pw = lw; }
-                try { window.NotifyOthers('eole_mini_width', [lw, pw]); } catch (eML4) {   }
+                try { fw_notify('eole_mini_width', [lw, pw]); } catch (eML4) {   }
                 window.Repaint();
             },
             format: function (v) { return v > 0 ? v + ' px' : '不设置'; }
@@ -1670,8 +1670,8 @@ function tsDrawControl(gr, c, row, cr, y) {
 
 function tsScrollGeom(cr) {
     var k = tsK();
-    var wN = Math.max(3, Math.round(cScrollBar.normalWidth * k));
-    var wH = Math.max(wN + 2, Math.round(cScrollBar.hoverWidth * k));
+    var wN = fw_scrollbarNormalWidth(k);
+    var wH = fw_scrollbarHoverWidth(k);
     var hot = !!g_ts.sbHot || g_ts.scrollDrag;
     var w = hot ? wH : wN;
     var minH = Math.round(cScrollBar.defaultMinCursorHeight * k);
@@ -1685,11 +1685,16 @@ function tsScrollGeom(cr) {
 
 function tsDrawScrollbar(gr, c, cr) {
     if (g_ts.contentH <= cr.h) return;
+    try { if (typeof get_colors_global === 'function') get_colors_global(tsIsDark()); } catch (eSBC) {   }
     var gm = tsScrollGeom(cr);
-    var hot = gm.hot;
-    var col = c.ctrlBorder;
-    if (hot || g_ts.scrollDrag) col = c.sub;
-    gr.FillSolidRect(ww - gm.w, gm.y, gm.w, gm.h, col);
+    var col = colors.scrollbar_normal_cursor;
+    if (g_ts.scrollDrag) col = colors.scrollbar_down_cursor;
+    else if (gm.hot) col = colors.scrollbar_hover_cursor;
+    if (typeof fw_scrollbarDrawThumb === 'function') {
+        fw_scrollbarDrawThumb(gr, ww - gm.w, gm.y, gm.w, gm.h, col);
+    } else {
+        gr.FillSolidRect(ww - gm.w, gm.y, gm.w, gm.h, col);
+    }
 }
 
 function tsHitAt(x, y) {
@@ -2092,8 +2097,8 @@ function tsApplyClick(hit, row, x, y) {
 function tsReloadAll() {
     try { main_panel_state.setValue(0); } catch (e0) {   }
     window.SetTimeout(function () {
-        try { window.NotifyOthers('WSH_panels_reload', true); } catch (e1) {   }
-        try { window.NotifyOthers('eole_layout', true); } catch (e2) {   }
+        try { fw_notify('WSH_panels_reload', true); } catch (e1) {   }
+        try { fw_notify('eole_layout', true); } catch (e2) {   }
         try { reloadPanelSafe(); } catch (e3) {   }
     }, 350);
 }
@@ -2113,6 +2118,7 @@ function tsPollStart() {
 }
 
 function on_size(w, h) {
+    fw_setResizeBg();
     tsPollStart();
     tsRowHNormalize();    
     ww = Math.max(1, w);
@@ -2137,7 +2143,8 @@ function tsDrawBottomFade(gr) {
     } catch (eFade) {   }
 }
 
-function on_paint(gr) {
+function on_paint(gr, x, y, width, height, rects) {
+    if (rects && rects.length === 0) return;
     if (!ww || !wh) return;
     var c = tsColors();
     try { window.SupportPseudoTransparency = true; } catch (ePTTS) {   }
@@ -2208,7 +2215,7 @@ function on_mouse_lbtn_down(x, y, m) {
 
 function tsExitSettings() {
     var asked = false;
-    try { window.NotifyOthers('ts_exit_theme_settings', 1); asked = true; } catch (eAsk) { asked = false; }
+    try { fw_notify('ts_exit_theme_settings', 1); asked = true; } catch (eAsk) { asked = false; }
     try {
         window.SetTimeout(function () {
             try {
@@ -2322,7 +2329,7 @@ function darkApply(area, val) {
 	try { window.Repaint(); } catch (eD2) {   }
 }
 
-function on_notify_data(name, info) {
+function fw_onBusMessage(name, info) {
 	if (name === 'eole_theme_dark') { var _s = String(info === undefined ? '' : info), _i = _s.indexOf('|'), _a = (_i >= 0 ? _s.substring(0, _i) : _s), _v = ((_i >= 0 ? _s.substring(_i + 1) : '') === '1'); darkApply(_a, _v); return; }
 	if (name === 'interface_scaling_mode') { tsRefreshScalingLocal(info); return; }
     if (/^(trackinfos|nowplaying)/.test(name)) { g_ti.valid = false; tsQueryInfoLater(); }
@@ -2343,7 +2350,7 @@ function on_notify_data(name, info) {
         case 'ts_panel_query':
             tsAnnounce();
             break;
-        case 'fw_values': try { fw_adopt(info); } catch (eFV) {   } window.Repaint(); break;
+        case 'fw_values': try { fw_adopt(info); } catch (eFV) {   } break;
         case 'set_font':
             try { globalProperties.fontAdjustement = tsInt(info, 0); } catch (eSF0) {   }
             try { if (typeof get_font === 'function') get_font(); } catch (eSF1) {   }
@@ -2359,12 +2366,11 @@ function on_notify_data(name, info) {
             try { fw_setOn(info); } catch (eFWSet) {   }
             try {
                 window.SupportPseudoTransparency = (info === true || Number(info) === 1);
-                if (typeof get_colors_global === 'function') get_colors_global();
+                if (typeof get_colors_global === 'function') get_colors_global(tsIsDark());
             } catch (eFW) {   }
-            window.Repaint();
             break;
         case 'fullscreenWallpaperRepaint':
-            window.Repaint();
+            try { if (typeof fw_wallSwitchAccept !== 'function' || fw_wallSwitchAccept(info)) { if (typeof fw_wallRepaintNow === 'function') fw_wallRepaintNow(); else window.Repaint(); } } catch (eWRp) {   }
             break;
         case 'ts_control_refresh':
             tsQueryControl();
@@ -2466,7 +2472,7 @@ try { tsQueryInfo(); } catch (eQI) {   }
 window.SetTimeout(function () { try { window.Repaint(); } catch (e) {   } }, 300);
 
 function tsAnnounce() {
-    try { window.NotifyOthers('ts_panel_ready', 1); } catch (eA) {   }
+    try { fw_notify('ts_panel_ready', 1); } catch (eA) {   }
 }
 try {
     tsAnnounce();

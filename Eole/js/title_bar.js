@@ -113,12 +113,12 @@ function railTitleMode() {
 })();
 
 function railAskState() {
-	try { window.NotifyOthers('rail_query', true); } catch (eRQ) {   }
+	try { fw_notify('rail_query', true); } catch (eRQ) {   }
 }
 
 function railPanelQuery() {
 	g_railPanelState = -1;
-	try { window.NotifyOthers('rail_panel_query', true); } catch (eRPQ) {   }
+	try { fw_notify('rail_panel_query', true); } catch (eRPQ) {   }
 	return g_railPanelState;
 }
 
@@ -197,7 +197,7 @@ function fwWriteWallDark(dark) {
     try { window.SetProperty(fwWallRefName(), fwWallBgDark() ? 1 : 0); } catch (e2) {   }
     try { window.SetProperty("显示·全屏壁纸深色·写入时刻", (new Date()).getTime()); } catch (eAt) {   }
     try { if (typeof fw_setThemeDark === 'function') fw_setThemeDark(dark); } catch (e3) {   }
-    try { window.NotifyOthers("eole_theme_dark", "wall|" + (dark ? "1" : "0")); } catch (e4) {   }
+    try { fw_notify("eole_theme_dark", "wall|" + (dark ? "1" : "0")); } catch (e4) {   }
     return dark;
 }
 
@@ -308,7 +308,7 @@ var btn_initialized = false;
 
 function setScheduler(schedulerState, dontNotify) {
 	dontNotify = typeof dontNotify !== 'undefined' ? dontNotify : false;
-	!dontNotify && window.NotifyOthers("schedulerState", schedulerState);
+	!dontNotify && fw_notify("schedulerState", schedulerState);
 
 	scheduler.hibernate_after_current = false;
 	scheduler.shutdown_after_current = false;
@@ -620,7 +620,7 @@ function toggleTrackInfosState(switch_all,new_state, refresh_panel){
 function saveFilterState(){
 	properties.savedFilterState = filters_panel_state.value;
 	window.SetProperty("属性·已保存的筛选状态", properties.savedFilterState);
-	window.NotifyOthers("save_filter_state",properties.savedFilterState);
+	fw_notify("save_filter_state",properties.savedFilterState);
 }
 function setMaxButton(){
 	if(g_uihacks.getMainWindowState()==WindowState.Normal) buttons.Max.H_img = images.max_icon;
@@ -902,7 +902,7 @@ function build_buttons(){
 				toggleSearch();
 				g_cursor.setCursor(IDC_ARROW,2);
 			}, false,false,images.search_toggle_img,images.search_toggle_img,-1, false, false, true),
-			Settings: new JSButton(2, -1, Settings_width, btn.height-3, "Foobar Eole", "Foobar", "主菜单", function () {
+			Settings: new JSButton(2, -1, Settings_width, btn.height-3, "Foobar", "Foobar", "主菜单", function () {
 				g_tooltip.Deactivate();
 				draw_main_menu(0, 28);
 			}, false,false,((compact_titlebar.isEqual(2) && layout_state.isEqual(0))?images.global_settings_big_img:images.global_settings_img),((compact_titlebar.isEqual(2) && layout_state.isEqual(0))?images.global_settings_big_img:images.global_settings_img),-1, false, false, false,'normal'),
@@ -1388,6 +1388,7 @@ function on_visibility_changed(is_visible) {
 }
 
 function on_size(w, h) {
+    fw_setResizeBg();
     ww = Math.max(w,globalProperties.miniMode_minwidth);
     wh = h;
 	try {
@@ -1545,7 +1546,8 @@ function tbTopBorderColor(){
 	if (lum < 0.5) return blendColors(bg, 0xffffffff, 0.16);
 	return blendColors(bg, 0xff000000, 0.45);
 }
-function on_paint(gr) {
+function on_paint(gr, x, y, width, height, rects) {
+	if (rects && rects.length === 0) return;
 	gr.SetTextRenderingHint(globalProperties.TextRendering);
 
     drawAllButtons(gr);
@@ -1596,7 +1598,7 @@ function themeSettingsPanelFind() {
 	return null;
 }
 function themeSettingsHandshake() {
-	try { window.NotifyOthers('ts_panel_query', 1); } catch (eHandshake) {   }
+	try { fw_notify('ts_panel_query', 1); } catch (eHandshake) {   }
 }
 function themeSettingsPanelOn() {
 	if (!g_themeSettingsReady) themeSettingsHandshake();
@@ -1794,8 +1796,8 @@ function on_mouse_wheel(step, stepstrait, delta){
 			};
 			if(previous != globalProperties.fontAdjustement) {
 				timers.mouseWheel = setTimeout(function() {
-					on_notify_data('set_font',globalProperties.fontAdjustement);
-					window.NotifyOthers('set_font',globalProperties.fontAdjustement);
+					fw_onBusMessage('set_font',globalProperties.fontAdjustement);
+					fw_notify('set_font',globalProperties.fontAdjustement);
 					timers.mouseWheel && clearTimeout(timers.mouseWheel);
 					timers.mouseWheel = false;
 				}, 100);
@@ -1908,7 +1910,7 @@ function on_mouse_rbtn_up(x, y){
             default:
 				return true;
         }
-        try { window.NotifyOthers("ts_titlebar_refresh", 1); } catch (eTR1) {   }
+        try { fw_notify("ts_titlebar_refresh", 1); } catch (eTR1) {   }
         _menu = undefined;
         return true;
 }
@@ -1978,14 +1980,14 @@ function draw_settings_menu(x,y){
 				window.SetProperty("显示·显示深浅色切换按钮", properties.showLightswitchBtn);
 				adapt_buttons_to_layout();
 				window.Repaint();
-				 try { window.NotifyOthers("ts_titlebar_refresh", 1); } catch (eNRT) {   }
+				 try { fw_notify("ts_titlebar_refresh", 1); } catch (eNRT) {   }
 				break;
 			case (idx == 1804):
 				properties.showFullscreenBtn = !properties.showFullscreenBtn;
 				window.SetProperty("显示·显示全屏按钮", properties.showFullscreenBtn);
 				adapt_buttons_to_layout();
 				window.Repaint();
-				 try { window.NotifyOthers("ts_titlebar_refresh", 1); } catch (eNRT) {   }
+				 try { fw_notify("ts_titlebar_refresh", 1); } catch (eNRT) {   }
 				break;
 			case (idx == 1805):
 				properties.toUpperCase = !properties.toUpperCase;
@@ -2000,14 +2002,14 @@ function draw_settings_menu(x,y){
 				window.SetProperty("显示·显示正在播放按钮", properties.showNowPlayingBtn);
 				adapt_buttons_to_layout();
 				window.Repaint();
-				 try { window.NotifyOthers("ts_titlebar_refresh", 1); } catch (eNRT) {   }
+				 try { fw_notify("ts_titlebar_refresh", 1); } catch (eNRT) {   }
 				break;
 			case (idx == 1814):
 				properties.showThemeSettingsBtn = !properties.showThemeSettingsBtn;
 				window.SetProperty("显示·显示主题设置按钮", properties.showThemeSettingsBtn);
 				adapt_buttons_to_layout();
 				window.Repaint();
-				try { window.NotifyOthers("ts_titlebar_refresh", 1); } catch (eNRT2) {   }
+				try { fw_notify("ts_titlebar_refresh", 1); } catch (eNRT2) {   }
 				break;
 			case (idx == 1816):
 				properties.showSearchBtn = !properties.showSearchBtn;
@@ -2016,21 +2018,21 @@ function draw_settings_menu(x,y){
 				syncSearchBtn();
 				g_searchbox.on_size();
 				window.Repaint();
-				try { window.NotifyOthers("ts_titlebar_refresh", 1); } catch (eHSB) {   }
+				try { fw_notify("ts_titlebar_refresh", 1); } catch (eHSB) {   }
 				break;
 			case (idx == 1807):
 				properties.showRightSidebarBtn = !properties.showRightSidebarBtn;
 				window.SetProperty("显示·显示右侧栏按钮", properties.showRightSidebarBtn);
 				adapt_buttons_to_layout();
 				window.Repaint();
-				 try { window.NotifyOthers("ts_titlebar_refresh", 1); } catch (eNRT) {   }
+				 try { fw_notify("ts_titlebar_refresh", 1); } catch (eNRT) {   }
 				break;
 			case (idx == 1808):
 				properties.showConfigLayoutBtn = !properties.showConfigLayoutBtn;
 				window.SetProperty("显示·显示布局配置按钮", properties.showConfigLayoutBtn);
 				adapt_buttons_to_layout();
 				window.Repaint();
-				 try { window.NotifyOthers("ts_titlebar_refresh", 1); } catch (eNRT) {   }
+				 try { fw_notify("ts_titlebar_refresh", 1); } catch (eNRT) {   }
 				break;				
 			case (idx == 1809):
 				try {
@@ -2129,7 +2131,7 @@ function draw_settings_menu(x,y){
 				return true;
         }
 
-        try { window.NotifyOthers("ts_titlebar_refresh", 1); } catch (eTR1) {   }
+        try { fw_notify("ts_titlebar_refresh", 1); } catch (eTR1) {   }
         _menu = undefined;
 		_menu_button = undefined;
         return true;
@@ -2195,7 +2197,7 @@ function draw_layout_menu(x,y){
 		FiltersMenu.CheckMenuItem(4994, (filter2_state.isActive()));
 		FiltersMenu.AppendMenuItem((filters_panel_state.isActive() ? MF_STRING : MF_GRAYED | MF_DISABLED), 4995, "启用第 3 个筛选器");
 		FiltersMenu.CheckMenuItem(4995, (filter3_state.isActive()));
-		FiltersMenu.AppendTo(basemenu, MF_STRING, "筛选器");
+		FiltersMenu.AppendTo(basemenu, MF_STRING, "筛选器（分面）");
 		if(!filters_panel_state.isMaximumValue()) basemenu.AppendMenuItem(MF_STRING, 4996, "隐藏底部播放列表");
 		else basemenu.AppendMenuItem(MF_STRING, 4997, "显示底部播放列表");
 	} else if(main_panel_state.isEqual(2)){
@@ -2385,17 +2387,17 @@ function draw_layout_menu(x,y){
 		lyrics_state.increment(1);
         break;
     case (idx == 6000):
-		window.NotifyOthers("show_lyrics_btns",true);
+		fw_notify("show_lyrics_btns",true);
         break;		
     case (idx == 6001):
-		window.NotifyOthers("show_lyrics_btns",false);
+		fw_notify("show_lyrics_btns",false);
         break;			
     case (idx == 5000):
 		lyrics_state.setValue(0);
         break;
     }
 
-    try { window.NotifyOthers("ts_titlebar_refresh", 1); } catch (eTR2) {   }
+    try { fw_notify("ts_titlebar_refresh", 1); } catch (eTR2) {   }
     basemenu = undefined;
     contextman = undefined;
     menuman1 = undefined;
@@ -2495,7 +2497,7 @@ function draw_main_menu(x,y){
 		FiltersMenu.CheckMenuItem(4994, (filter2_state.isActive()));
 		FiltersMenu.AppendMenuItem((filters_panel_state.isActive() ? MF_STRING : MF_GRAYED | MF_DISABLED), 4995, "启用第 3 个筛选器");
 		FiltersMenu.CheckMenuItem(4995, (filter3_state.isActive()));
-		FiltersMenu.AppendTo(playlists_menu, MF_STRING, "筛选器");
+		FiltersMenu.AppendTo(playlists_menu, MF_STRING, "筛选器（分面）");
 		if(!filters_panel_state.isMaximumValue()) playlists_menu.AppendMenuItem(MF_STRING, 4996, "隐藏底部播放列表");
 		else playlists_menu.AppendMenuItem(MF_STRING, 4997, "显示底部播放列表");
 	} else if(main_panel_state.isEqual(2)){
@@ -2826,13 +2828,13 @@ function draw_main_menu(x,y){
 		globalProperties.use_ratings_file_tags = true;
 		WriteRatingMode(true);
 		window.SetProperty("全局·评级存入文件标签", globalProperties.use_ratings_file_tags);
-		window.NotifyOthers("use_ratings_file_tags",globalProperties.use_ratings_file_tags);
+		fw_notify("use_ratings_file_tags",globalProperties.use_ratings_file_tags);
 		break;
 	case (idx == 4048):
 		globalProperties.use_ratings_file_tags = false;
 		WriteRatingMode(false);
 		window.SetProperty("全局·评级存入文件标签", globalProperties.use_ratings_file_tags);
-		window.NotifyOthers("use_ratings_file_tags",globalProperties.use_ratings_file_tags);
+		fw_notify("use_ratings_file_tags",globalProperties.use_ratings_file_tags);
 		break;
     case (idx == 4988):
 		if(properties.savedFilterState>=0 && !properties.displayToggleBtns) filters_panel_state.setValue(properties.savedFilterState);
@@ -2891,12 +2893,12 @@ function draw_main_menu(x,y){
 			get_colors();
 			try { g_searchbox.adapt_look_to_layout(); } catch (eSG) {   }
 			window.Repaint();
-			try { window.NotifyOthers('fullscreenWallpaperRepaint', true); } catch (eFR) {   }
+			try { fw_notify('fullscreenWallpaperRepaint', true); } catch (eFR) {   }
 		}
 		break;
     }
 
-    try { window.NotifyOthers("ts_titlebar_refresh", 1); } catch (eTR2) {   }
+    try { fw_notify("ts_titlebar_refresh", 1); } catch (eTR2) {   }
     basemenu = undefined;
     contextman = undefined;
     menuman1 = undefined;
@@ -2992,7 +2994,7 @@ function darkApply(area, val) {
 	try { window.Repaint(); } catch (eD8) {   }
 }
 
-function on_notify_data(name, info) {
+function fw_onBusMessage(name, info) {
 	if (name === 'immersed_lyrics_state') {
 		g_immersed_lyrics_active = (info === true || String(info) === '1' || Number(info) === 1);
 		try { SetPseudoCaption(); } catch (ePCims) {   }
@@ -3055,7 +3057,7 @@ function on_notify_data(name, info) {
 					dReq = (vReq === 0 || vReq === 1) ? (vReq === 1) : fwWallBgDark();
 				}
 			} catch (eReq) { dReq = !!properties.darklayout; }
-			window.NotifyOthers("eole_theme_dark", "wall|" + (dReq ? "1" : "0"));
+			fw_notify("eole_theme_dark", "wall|" + (dReq ? "1" : "0"));
 			break;
 		}
 		case "use_ratings_file_tags":
@@ -3067,11 +3069,11 @@ function on_notify_data(name, info) {
 			g_themeSettingsReady = true;
 		break;
 		case "ts_info_get":
-			try { window.NotifyOthers("ts_info_state", getTrackInfosState()); } catch (eTIG) {   }
+			try { fw_notify("ts_info_state", getTrackInfosState()); } catch (eTIG) {   }
 		break;
 		case "ts_titlebar_get":			 
 			try {
-				window.NotifyOthers("ts_titlebar_state", {
+				fw_notify("ts_titlebar_state", {
 					titleinfo: properties.tracktitle_ontop ? 1 : 0,
 					uppercase: properties.toUpperCase ? 1 : 0,
 					minimenu: properties.mini_mainmenu_button ? 1 : 0,
@@ -3200,7 +3202,7 @@ function on_notify_data(name, info) {
 					} catch (eTF) {   }
 					window.Repaint();
 				}
-				try { window.NotifyOthers("ts_titlebar_refresh", 1); } catch (eTBR) {   }
+				try { fw_notify("ts_titlebar_refresh", 1); } catch (eTBR) {   }
 			} catch (eTBS) {   }
 		break;
 		case "toggleLayoutMode":
@@ -3253,14 +3255,13 @@ function on_notify_data(name, info) {
 		case "lyrics_state":
 			lyrics_state.value = info;
 		break;
-		case "fw_values": try { fw_adopt(info); } catch (eFV) {   } window.Repaint(); break;
+		case "fw_values": try { fw_adopt(info); } catch (eFV) {   } break;
 		case "fullscreenWallpaper":
 			fw_setOn(info);
 			try { get_colors(); } catch (eGC) {   }
-			window.Repaint();
 		break;
 		case "fullscreenWallpaperRepaint":
-			window.Repaint();
+			try { if (typeof fw_wallSwitchAccept !== 'function' || fw_wallSwitchAccept(info)) { if (typeof fw_wallRepaintNow === 'function') fw_wallRepaintNow(); else window.Repaint(); } } catch (eWRp) {   }
 		break;
 		case "WSH_panels_reload":
 			reloadPanelSafe();
@@ -3349,7 +3350,7 @@ function on_notify_data(name, info) {
 		break;
 		case "giveMeGenreList":
 			if(!g_genre_cache.isEmpty()){
-				window.NotifyOthers("hereIsGenreList",JSON_stringify(g_genre_cache));
+				fw_notify("hereIsGenreList",JSON_stringify(g_genre_cache));
 			}
 		break;
 	}
@@ -3492,7 +3493,7 @@ oSearch = function() {
 			this.inputbox.text = "";
 			this.inputbox.offset = 0;
 			this.reset_bt.state=ButtonStates.normal;
-			if(reset_filters) window.NotifyOthers("reset_filters",0);
+			if(reset_filters) fw_notify("reset_filters",0);
         };
     };
 
@@ -3606,7 +3607,7 @@ oSearch = function() {
 			g_searchHistory.writeSearchHistoryIni();
 		} else if(code!="")	{
 			this.inputbox.on_char(code);
-			if(this.inputbox.text.length==0) window.NotifyOthers("reset_filters",0);
+			if(this.inputbox.text.length==0) fw_notify("reset_filters",0);
 		}
 		if(properties.autosearch || code==13) this.showSearchResults();
     };
@@ -3646,7 +3647,7 @@ function g_launchSearch(play_results) {
 	}
 	apply_playlist(search_results,play_results,true,false);
 	search_results = undefined;
-	window.NotifyOthers("refresh_filters",0);
+	fw_notify("refresh_filters",0);
 	g_searchbox.repaint();
 	if (library_list) library_list = undefined;
 
@@ -3751,7 +3752,7 @@ function draw_searchHistory_menu(x, y) {
 			g_searchHistory.reset();
 		break;
     }
-    try { window.NotifyOthers("ts_titlebar_refresh", 1); } catch (eTR2) {   }
+    try { fw_notify("ts_titlebar_refresh", 1); } catch (eTR2) {   }
     basemenu = undefined;
 }
 
@@ -3970,7 +3971,7 @@ function fw_handle_menu(idx) {
 
 	if (dirty) { try { fw_cfgWrite(); } catch (eW) {   } }
 	try { fw_publish(); } catch (eP) {   }       
-	try { window.NotifyOthers("fullscreenWallpaperRefit", true); } catch (e) {   }
+	try { fw_notify("fullscreenWallpaperRefit", true); } catch (e) {   }
 	fw_setOn(fw_enabled());
 	window.Repaint();
 	return true;

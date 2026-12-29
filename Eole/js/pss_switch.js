@@ -90,8 +90,8 @@ oPanelSetting = function (name, file_prefix, default_value, min_value, max_value
 		if (typeof onPanelSettingChanged === 'function') {
 			try { onPanelSettingChanged(this.name, this.value); } catch (eHook) {   }
 		}
-		window.NotifyOthers("g_avoid_on_metadb_changed",true);			
-		window.NotifyOthers(this.name,this.value);	
+					
+		fw_notify(this.name,this.value);	
 		if(refresh_panel!==false) RefreshPSS();
 	}
 	this.setDefault = function () {
@@ -142,7 +142,7 @@ oPanelSetting = function (name, file_prefix, default_value, min_value, max_value
 	this.getFileValue();
 	g_panelSettings.push(this);
 }
-function RefreshPSS() { window.NotifyOthers("eole_layout", true); }
+function RefreshPSS() { fw_notify("eole_layout", true); }
 
 function syncStateFromNotify(name, info) {
 	var ps = panelSetting(name);
@@ -220,7 +220,7 @@ var EoleScaling = {
 		if (!this.isValidMode(mode)) return;
 		try { interface_scaling_mode.getFileValue(); } catch (eGFV) {   }
 		interface_scaling_mode.setValue(mode, false);
-		try { window.NotifyOthers("interface_scaling_mode", mode); } catch (eN0) {   }
+		try { fw_notify("interface_scaling_mode", mode); } catch (eN0) {   }
 		if (typeof RefreshPSS === 'function') RefreshPSS();
 	},
 	onNotify: function (name, info) {

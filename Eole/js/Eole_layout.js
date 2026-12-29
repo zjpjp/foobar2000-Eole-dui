@@ -104,7 +104,20 @@ var g_panelState = {};
 var g_layoutTimer = 0;
 var g_layoutForcePending = false;
 var g_panelReadyTimer = 0;
-
+var g_pendingHide = null;
+var g_finishPendingHideFn = null;
+var g_paintWatchSeq = 0;
+var g_switchLogBuf = [];
+function eoleSwitchTrace(msg) {
+    try {
+        var d = new Date();
+        var ms = d.getMilliseconds();
+        var ts = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ':' + ('0' + d.getSeconds()).slice(-2) + '.' + ('00' + ms).slice(-3);
+        g_switchLogBuf.push(ts + ' ' + String(msg));
+        if (g_switchLogBuf.length > 160) g_switchLogBuf.shift();
+        utils.WriteTextFile(fb.ProfilePath + 'Eole\\\\switch-timing.log', g_switchLogBuf.join('\\r\\n'));
+    } catch (eST) {   }
+}
 var g_slotKeys = [];
 
 var g_railExpandedW = (typeof RAIL_W_EXPANDED === 'number') ? RAIL_W_EXPANDED : 110;
@@ -148,7 +161,7 @@ var videoFsPrevWinFs = false;
 
 var immersedLyricsFullscreen = false;
 function immersedLyricsNotify(on) {
-    try { window.NotifyOthers('immersed_lyrics_state', on ? '1' : '0'); } catch (eIN) {   }
+    try { fw_notify('immersed_lyrics_state', on ? '1' : '0'); } catch (eIN) {   }
 }
 
 var INFO_EXTRA_HEIGHT = 41;
@@ -365,6 +378,10 @@ function arrange(arg) {
         if (arg !== 'force' && layoutKey === previousLayout) return;
         previousLayout = layoutKey;
     }
+    if (g_pendingHide) {
+        if (g_pendingHide.timer) { try { clearTimeout(g_pendingHide.timer); } catch (ePHC) {   } }
+        g_pendingHide = null; g_finishPendingHideFn = null;
+    }
 
     var mode = eoleSetting('MAINPANEL', 0), mini = eoleSetting('LAYOUT', 0);
     var compact = eoleSetting('COMPACTTITLEBAR', 3);
@@ -477,9 +494,31 @@ function arrange(arg) {
         return p;
     }
 
+    function settlePendingHideLocal() {
+        if (!g_pendingHide || g_pendingHide.settling) return;
+        var ph = g_pendingHide;
+        ph.settling = true;
+        if (ph.timer) { try { clearTimeout(ph.timer); } catch (ePHS) {   } ph.timer = 0; }
+        var tokS = ph.token;
+        try { eoleSwitchTrace('settle tok=' + tokS + ' dt=' + (Date.now() - ph.startedAt)); } catch (ePHT0) {   }
+        ph.timer = window.SetTimeout(function () {
+            if (g_pendingHide && g_pendingHide.token === tokS) finishPendingHideLocal('signal+settle');
+        }, 32);
+    }
+    function finishPendingHideLocal(reason) {
+        if (!g_pendingHide) return;
+        var ph = g_pendingHide;
+        g_pendingHide = null; g_finishPendingHideFn = null;
+        try { var remNames = []; for (var rk in ph.remaining) { if (Object.prototype.hasOwnProperty.call(ph.remaining, rk)) remNames.push(rk); } eoleSwitchTrace('finish reason=' + reason + ' tok=' + ph.token + ' dt=' + (Date.now() - ph.startedAt) + ' remain=' + remNames.join(',')); } catch (eTR) {   }
+        if (ph.timer) { try { clearTimeout(ph.timer); } catch (ePHT) {   } ph.timer = 0; }
+        for (var hi = 0; hi < ph.absentIdx.length; ++hi) hideIdx(ph.absentIdx[hi]);
+        for (var ti = 0; ti < ph.targets.length; ++ti) { try { ph.targets[ti].p.Repaint(); } catch (ePHR) {   } }
+        try { window.Repaint(); } catch (ePHR2) {   }
+    }
     function applyPlan() {
         var n = 0;
         var absentIdx = [];
+        var paintTargets = [];
         try { n = window.GetPanelCount(); } catch (e0) { n = 0; }
         for (var i = 0; i < n; ++i) {
             if (i === selfIdx) continue;
@@ -510,9 +549,62 @@ function arrange(arg) {
                 p.Show(true);
                 cur.x = it.x; cur.y = it.y; cur.w = it.w; cur.h = it.h;
                 cur.on = true; cur.opaque = !!it.opaque;
+                paintTargets.push({ p: p, key: it.key });
             } catch (e4) {   }
         }
-        for (var ai = 0; ai < absentIdx.length; ++ai) hideIdx(absentIdx[ai]);
+        if (absentIdx.length) {
+            var oldVisible = [];
+            for (var oi = 0; oi < absentIdx.length; ++oi) {
+                var okey = g_slotKeys[absentIdx[oi]] || ("#" + absentIdx[oi]);
+                var ost = g_panelState[okey];
+                if (ost && ost.on === true) oldVisible.push(absentIdx[oi]);
+            }
+            if (oldVisible.length && paintTargets.length) {
+                var aliases = {};
+                var remaining = {};
+                var aliasNames = [];
+                for (var pi = 0; pi < paintTargets.length; ++pi) {
+                    var pt = paintTargets[pi];
+                    var tid = String(pi);
+                    remaining[tid] = true;
+                    var cand = [];
+                    try { var tx = String(pt.p.Text === undefined ? '' : pt.p.Text).replace(/^\s+|\s+$/g, ''); if (tx) cand.push(tx); } catch (ePTx) {   }
+                    try { var ky = String(pt.key === undefined ? '' : pt.key).replace(/^\s+|\s+$/g, ''); if (ky) cand.push(ky); } catch (ePKy) {   }
+                    try {
+                        var nm = String(pt.name === undefined ? '' : pt.name);
+                        var parts = nm.replace(/^\[|\]$/g, '').split(',');
+                        for (var ci = 0; ci < parts.length; ++ci) {
+                            var cp = String(parts[ci]).replace(/^\s+|\s+$/g, '').replace(/^['"]|['"]$/g, '');
+                            if (cp) cand.push(cp);
+                        }
+                    } catch (ePNm) {   }
+                    for (var cj = 0; cj < cand.length; ++cj) {
+                        var ck = cand[cj].toLowerCase();
+                        if (!ck || ck === 'jsplitter') continue;
+                        aliases[ck] = tid;
+                        if (aliasNames.indexOf(ck) < 0) aliasNames.push(ck);
+                    }
+                }
+                var hasExpected = false;
+                for (var ek in remaining) { if (Object.prototype.hasOwnProperty.call(remaining, ek)) { hasExpected = true; break; } }
+                if (hasExpected) {
+                    var tok = ++g_paintWatchSeq;
+                    g_pendingHide = { token: tok, aliases: aliases, remaining: remaining, absentIdx: oldVisible, targets: paintTargets, timer: 0, startedAt: Date.now() };
+                    g_finishPendingHideFn = settlePendingHideLocal;
+                    try { eoleSwitchTrace('defer tok=' + tok + ' old=' + oldVisible.length + ' targets=' + aliasNames.join(',')); } catch (eTD) {   }
+                    g_pendingHide.timer = window.SetTimeout(function () {
+                        if (g_pendingHide && g_pendingHide.token === tok) finishPendingHideLocal('timeout');
+                    }, 300);
+                    try { fw_notify('eole_paint_watch', tok); } catch (ePWS) {   }
+                    for (var pj = 0; pj < paintTargets.length; ++pj) { try { paintTargets[pj].p.Repaint(); } catch (ePWR) {   } }
+                    try { window.Repaint(); } catch (ePWR2) {   }
+                } else {
+                    for (var ai0 = 0; ai0 < absentIdx.length; ++ai0) hideIdx(absentIdx[ai0]);
+                }
+            } else {
+                for (var ai1 = 0; ai1 < absentIdx.length; ++ai1) hideIdx(absentIdx[ai1]);
+            }
+        }
     }
 
     function mp(names, x, y, width, height, opaque) {
@@ -573,9 +665,11 @@ function arrange(arg) {
             playlistSplitter.y = top + filterHeight;
             playlistSplitter.size = (filterMode > 0 && filterMode < 5) ? Math.min(headerHeight, esPx(7)) : 0;
             var enabled = [1, 2, 3].filter(function(n) { return eoleSetting('FILTER' + n, 1); });
+            var filterStart = Math.round(manager), filterEnd = Math.round(mainWidth);
             if (enabled.length && filterHeight) enabled.forEach(function(n, i) {
-                mp('PlaylistFilter' + n, manager + area * i / enabled.length, top,
-                    area / enabled.length, filterHeight);
+                var fl = filterStart + Math.round((filterEnd - filterStart) * i / enabled.length);
+                var fr = filterStart + Math.round((filterEnd - filterStart) * (i + 1) / enabled.length);
+                mp('PlaylistFilter' + n, fl, top, fr - fl, filterHeight);
             });
             mp('PlaylistHeader', manager, top + filterHeight, area, headerHeight);
             mp(['BottomPlaylist', 'NowPlayingPlaylist'], manager, top + filterHeight + headerHeight, area,
@@ -648,7 +742,7 @@ function arrange(arg) {
     var railStateNow = railOn ? '1' : '0';
     if (railStateNow !== g_railStateSig) {
         g_railStateSig = railStateNow;
-        try { window.NotifyOthers('rail_answer', railStateNow); } catch (eRAS) {   }
+        try { fw_notify('rail_answer', railStateNow); } catch (eRAS) {   }
     }
 }
 
@@ -664,7 +758,7 @@ function railReportPanels() {
     var sig = railPanelsSig();
     if (sig === g_railPanelsSig) return;
     g_railPanelsSig = sig;
-    try { window.NotifyOthers('rail_panels', sig); } catch (eN) {   }
+    try { fw_notify('rail_panels', sig); } catch (eN) {   }
 }
 
 function scheduleResizeSettle() {
@@ -676,8 +770,7 @@ function scheduleResizeSettle() {
         if (w < 1 || h < 1) { rsLive = false; return; }
         if (w === rsLastW && h === rsLastH) {
             rsLive = false;
-            try { window.Repaint(); } catch (eR0) {   }
-            try { window.NotifyOthers("fullscreenWallpaperRepaint", true); } catch (eR1) {   }
+            try { wallRequestSwitch(); } catch (eR0) {   }
             return;
         }
         rsLastW = w; rsLastH = h;
@@ -687,13 +780,12 @@ function scheduleResizeSettle() {
         if (!recentRestore) { try { fwApplyCfg(); } catch (e2) {   } }
         try { wallCancelPending(); } catch (eWc) {   }
         try { wallEnsure(true); } catch (e3) {   }
-        try { window.Repaint(recentRestore); } catch (e4) {   }
-        if (!recentRestore) { try { wallRepaintGlass(); } catch (e5) {   } }
-        try { window.NotifyOthers("fullscreenWallpaperRepaint", true); } catch (e6) {   }
+        try { wallRequestSwitch(recentRestore); } catch (e4) {   }
     }, 260);
 }
 
 function on_size() {
+    try { fw_setResizeBg(); } catch (eRsBg) {   }
     rsLive = true;
     if (fb.Window.IsMinimized) {
         g_wasMinimized = true;
@@ -718,9 +810,7 @@ function on_size() {
         try { wallGlassAll(true, true); } catch (eGA) {   }
         try { arrange('force'); } catch (eAF) {   }
         if (isFirstRestore) { try { fwApplyCfg(); } catch (eC) {   } }
-        try { wallRepaintGlass(); } catch (eRGx) {   }
-        try { window.Repaint(true); } catch (eR2) {   }
-        try { window.NotifyOthers("fullscreenWallpaperRepaint", true); } catch (eN) {   }
+        try { wallRequestSwitch(true); } catch (eR2) {   }
         scheduleResizeSettle();
         return;
     }
@@ -744,7 +834,7 @@ function on_colours_changed() {
     var dark = false;
     try { if (typeof fw_syncThemeOnColours === 'function') dark = !!fw_syncThemeOnColours(); } catch (eS) { dark = false; }
     try { if (fw_sharedOn()) wallQueue(60); } catch (e) {   }
-    try { window.NotifyOthers('eole_theme_dark', 'wall|' + (dark ? '1' : '0')); } catch (eB) {   }
+    try { fw_notify('eole_theme_dark', 'wall|' + (dark ? '1' : '0')); } catch (eB) {   }
 }
 
 function relayoutSoon(force) {
@@ -774,7 +864,22 @@ function on_focus(is_focused) {
     }
 }
 
-function on_notify_data(name, info) {
+function fw_onBusMessage(name, info) {
+	if (name === 'eole_panel_painted') {
+		if (g_pendingHide && info && Number(info.token) === g_pendingHide.token) {
+			var pNm = String(info.name || '');
+			var pKey = pNm.toLowerCase();
+			var matchedPaint = !!(pNm && g_pendingHide.aliases && g_pendingHide.aliases[pKey] !== undefined && g_pendingHide.remaining[g_pendingHide.aliases[pKey]] === true);
+			eoleSwitchTrace('paint tok=' + info.token + ' name=' + pNm + ' match=' + matchedPaint);
+			if (matchedPaint) {
+				delete g_pendingHide.remaining[g_pendingHide.aliases[pKey]];
+				var remain = false;
+				for (var pe in g_pendingHide.remaining) { if (Object.prototype.hasOwnProperty.call(g_pendingHide.remaining, pe)) { remain = true; break; } }
+				if (!remain && typeof g_finishPendingHideFn === 'function') g_finishPendingHideFn('signal');
+			}
+		}
+		return;
+	}
 	if (name === 'setGlobalParameter') {
 		try { setGlobalParameter(info[0], info[1]); } catch (eSGL) {   }
 		if (info && info[0] === 'enableResizableBorders' && info[1] === false) {
@@ -824,12 +929,13 @@ function on_notify_data(name, info) {
 		if (!g_panelReadyTimer) {
 			g_panelReadyTimer = window.SetTimeout(function () {
 				g_panelReadyTimer = 0;
-				try { wallGlassAll(true); } catch (ePR1) {   }
+				try { wallGlassAll(true, true); } catch (ePR1) {   }
 				var readyOn = null;
 				try { fwSeedShared(); readyOn = fw_sharedState(true); } catch (ePR2) { readyOn = null; }
 				if (typeof readyOn === 'boolean') {
-					try { window.NotifyOthers("fullscreenWallpaper", readyOn); } catch (ePR3) {   }
+					try { fw_notify("fullscreenWallpaper", readyOn); } catch (ePR3) {   }
 				}
+				try { wallRequestSwitch(); } catch (ePR4) {   }
 			}, 0);
 		}
 		return;
@@ -888,15 +994,15 @@ function on_notify_data(name, info) {
         if (g_settingIndex === null) refreshSettingIndex();
         var rqOn = !eoleSetting('LAYOUT', 0) && eoleSetting('COMPACTTITLEBAR', 3) === 3 && !!getPanel('Sidebar');
         g_railStateSig = rqOn ? '1' : '0';
-        try { window.NotifyOthers('rail_answer', g_railStateSig); } catch (eRA) {   }
-        try { window.NotifyOthers('rail_panels', railPanelsSig()); } catch (eRP) {   }
-        try { window.NotifyOthers('rail_width_query', true); } catch (eRWQ) {   }
+        try { fw_notify('rail_answer', g_railStateSig); } catch (eRA) {   }
+        try { fw_notify('rail_panels', railPanelsSig()); } catch (eRP) {   }
+        try { fw_notify('rail_width_query', true); } catch (eRWQ) {   }
         return;
     }
     if (name === 'rail_panel_query') {
         var rqHas = false;
         try { rqHas = !!getPanel('Sidebar'); } catch (eRQP) { rqHas = false; }
-        try { window.NotifyOthers('rail_panel_answer', rqHas ? '1' : '0'); } catch (eRQA) {   }
+        try { fw_notify('rail_panel_answer', rqHas ? '1' : '0'); } catch (eRQA) {   }
         return;
     }
     if (name === 'milkdrop_fullscreen') {
@@ -938,11 +1044,27 @@ var wallBuilding = false;
 var wallLastW = 0, wallLastH = 0;
 var wallSeq = 0;
 var g_wallRepaintPending = false;
+var g_wallSwitchGen = 0;
+var g_wallSwitchTimer = 0;
+
+function wallAccentStyle() {
+    try { return (typeof fw_styleRaw === 'function') && fw_styleRaw() === 4; }
+    catch (eWAccS) { return false; }
+}
 
 function wallMakeKey(w, h) {
     var src = fw_pickSource();
+    var effStyle = 0;
+    try { effStyle = fw_style(); } catch (eStKey) { effStyle = 0; }
+    var satKey = 100;
+    try { satKey = (effStyle >= 1) ? fw_sat(effStyle) : 100; } catch (eSatKey) { satKey = 100; }
+    var grainKey = 0, glossKey = 0, refractKey = 0;
+    try { grainKey = fw_grain(); } catch (eGrKey) { grainKey = 0; }
+    try { glossKey = fw_gloss(); } catch (eGlKey) { glossKey = 0; }
+    try { refractKey = fw_refract(); } catch (eRfKey) { refractKey = 0; }
     var key = [w, h, fw_isDark() ? 1 : 0, fw_source(), src.path || "-",
         fw_blurValue(), fw_maskAlpha(), fw_quality(),
+        effStyle, satKey, grainKey, glossKey, refractKey,
         (typeof g_fwExtCover === 'string' ? g_fwExtCover : '')].join(":");
     key += ":" + wallArtKeyPart();
     return key;
@@ -983,12 +1105,45 @@ function wallCommit(img, key, w, h) {
     wallLastW = w;
     wallLastH = h;
     wallFailAt = 0;
+    g_wallRepaintPending = true;
     return true;
+}
+
+function wallNotifyPending() {
+    try { fw_notify("fullscreenWallpaperPending", 1); } catch (eWallPnd) {   }
+}
+
+function wallCancelSwitchTimer() {
+    if (g_wallSwitchTimer) {
+        try { clearTimeout(g_wallSwitchTimer); } catch (eS0) {   }
+        g_wallSwitchTimer = 0;
+    }
+}
+
+function wallRequestSwitch(immediate) {
+    g_wallRepaintPending = true;
+    wallNotifyPending();
+    wallCancelSwitchTimer();
+    try {
+        if (immediate) window.Repaint(true);
+        else window.Repaint();
+    } catch (eRq) {   }
+}
+
+function wallScheduleSwitch() {
+    wallCancelSwitchTimer();
+    g_wallSwitchTimer = setTimeout(function () {
+        g_wallSwitchTimer = 0;
+        var now = (new Date()).getTime();
+        g_wallSwitchGen = Math.max(g_wallSwitchGen + 1, now);
+        try { fw_notify("fullscreenWallpaperRepaint", { gen: g_wallSwitchGen }); } catch (eSw) {   }
+    }, 0);
 }
 
 function wallCancelPending() {
     if (wallTimer) { clearTimeout(wallTimer); wallTimer = 0; }
     if (wallTimer2) { clearTimeout(wallTimer2); wallTimer2 = 0; }
+    wallCancelSwitchTimer();
     wallSeq++;
     return wallSeq;
 }
@@ -996,6 +1151,9 @@ function wallCancelPending() {
 function wallEnsure(force, qOverride) {
     if (!fw_sharedOn()) {
         return null;
+    }
+    if (wallAccentStyle()) {
+        return wallImg;
     }
     var w = window.Width, h = window.Height;
     if (!(w > 0 && h > 0)) return null;
@@ -1045,26 +1203,32 @@ function wallEnsure(force, qOverride) {
 
 function wallQueueCommit(seq) {
     if (seq !== undefined && seq !== wallSeq) return;
-    var prevKey = wallKey;
+    if (wallAccentStyle()) { wallRequestSwitch(); return; }
     try { wallEnsure(true); } catch (e2) {   }
     if (seq !== undefined && seq !== wallSeq) return;
-    if (wallKey && wallKey !== prevKey) g_wallRepaintPending = true;
+    wallNotifyPending();
+    g_wallRepaintPending = true;
+    wallCancelSwitchTimer();
     try { window.Repaint(); } catch (e4) {   }
 }
 
 function wallQueue(ms, soft) {
     var seq = wallCancelPending();
+    wallNotifyPending();
     wallTimer = setTimeout(function () {
         wallTimer = 0;
         if (seq !== wallSeq) return;
         if (rsLive) { wallQueue(200, soft); return; }
         try { fwApplyCfg(); } catch (eA) {   }
+        if (wallAccentStyle()) {
+            wallRequestSwitch();
+            return;
+        }
         if (soft) {
             var same = false;
             try { same = wallKeySame(); } catch (eK) { same = false; }
             if (same) {
-                try { window.Repaint(); } catch (eR0) {   }
-
+                wallRequestSwitch();
                 return;
             }
         }
@@ -1084,7 +1248,6 @@ function wallQueue(ms, soft) {
         if (preview && seq === wallSeq) {
             if (wallCommit(preview, key + "|low", w, h)) {
                 try { window.Repaint(); } catch (eP1) {   }
-                try { window.NotifyOthers("fullscreenWallpaperRepaint", true); } catch (eP2) {   }
             }
         }
         wallTimer2 = setTimeout(function () {
@@ -1158,27 +1321,31 @@ function wallRepaintGlass() {
     }
 }
 
-function on_paint(gr) {
+function on_paint(gr, x, y, width, height, rects) {
     var w = window.Width, h = window.Height;
+    if (rects && rects.length === 0) rects = null;
     if (!fw_sharedOn()) {
         var bg = 0xff1e1e1e;
         try {
             bg = ((window.InstanceType === 1) ? window.GetColourDUI(1) : window.GetColourCUI(3)) | 0xff000000;
         } catch (eB) {   }
-        gr.FillSolidRect(0, 0, w, h, bg);
+        fw_runPaintRects(gr, rects, function () { gr.FillSolidRect(0, 0, w, h, bg); });
+        if (g_wallRepaintPending) {
+            g_wallRepaintPending = false;
+            wallScheduleSwitch();
+        }
         return;
     }
     try { gr.SetSmoothingMode(0); } catch (eSM) {   }
-    if (g_fwDrawModeOk) {
-        try { gr.FillSolidRect(0, 0, w, h, fw_isDark() ? GetGrey(30) : GetGrey(255)); } catch (eBase) {   }
-    }
-    fw_drawWallpaper(gr, w, h, wallImg);
+    fw_runPaintRects(gr, rects, function () {
+        if (g_fwDrawModeOk) {
+            try { gr.FillSolidRect(0, 0, w, h, fw_isDark() ? GetGrey(30) : GetGrey(255)); } catch (eBase) {   }
+        }
+        fw_drawWallpaper(gr, w, h, wallImg);
+    });
     if (g_wallRepaintPending) {
         g_wallRepaintPending = false;
-        window.SetTimeout(function () {
-            try { wallRepaintGlass(); } catch (eWR1) {   }
-            try { window.NotifyOthers("fullscreenWallpaperRepaint", true); } catch (eWR2) {   }
-        }, 0);
+        wallScheduleSwitch();
     }
 }
 
@@ -1192,14 +1359,14 @@ window.SetTimeout(function () {
         try { readyOn = fw_sharedState(true); } catch (e2) { readyOn = null; }
     }
     if (typeof readyOn === 'boolean') {
-        try { window.NotifyOthers("fullscreenWallpaper", readyOn); } catch (eN) {   }
+        try { fw_notify("fullscreenWallpaper", readyOn); } catch (eN) {   }
     }
     try { if (fw_sharedOn()) wallQueue(0); } catch (eF) {   }
 }, 300);
 
 window.SetInterval(function () {
     try { arrange(); } catch (e) {   }
-    try { if (!wallImg && !wallTimer && !wallTimer2 && fw_sharedOn()) wallQueue(0); } catch (eF) {   }
+    try { if (!wallImg && !wallTimer && !wallTimer2 && fw_sharedOn() && !wallAccentStyle()) wallQueue(0); } catch (eF) {   }
 }, 4000);
 
 try { utils.WriteTextFile(VIDEO_FS_REQ, '0'); } catch (eVR0) {   }
@@ -1283,8 +1450,8 @@ function videoFrameBroadcastCover(npPath, meta, framePath) {
         path: framePath || VIDEO_FRAME_IMG, how: 'video_frame', url: npPath,
         title: meta ? meta.title : '', artist: meta ? meta.artist : ''
     };
-    try { window.NotifyOthers('lx_cover_ready', payload); } catch (eVC1) {   }
-    try { window.NotifyOthers('lx_cover_path', payload); } catch (eVC2) {   }
+    try { fw_notify('lx_cover_ready', payload); } catch (eVC1) {   }
+    try { fw_notify('lx_cover_path', payload); } catch (eVC2) {   }
 }
 
 function videoFrameBroadcastMeta(npPath, meta, framePath) {
@@ -1296,7 +1463,7 @@ function videoFrameBroadcastMeta(npPath, meta, framePath) {
     g_vmetaActive = true;
     g_vmetaUrl = String(npPath);
     g_vmetaSig = meta.url + '|' + meta.title + '|' + meta.artist + '|' + (meta.ts || 0);
-    try { window.NotifyOthers('lx_now_json', JSON.stringify(info)); } catch (eVM2) {   }
+    try { fw_notify('lx_now_json', JSON.stringify(info)); } catch (eVM2) {   }
 }
 
 function videoFrameClearMeta() {
@@ -1309,7 +1476,7 @@ function videoFrameClearMeta() {
     try { playing = !!fb.IsPlaying; } catch (eVM4) { playing = false; }
     try { var h = playing ? fb.GetNowPlaying() : null; curPath = h ? String(h.Path || '').toLowerCase() : ''; } catch (eVM5) { curPath = ''; }
     if (curPath && mu && curPath !== mu && /\/lx\/play\//i.test(curPath)) return;
-    try { window.NotifyOthers('lx_now_clear', true); } catch (eVM6) {   }
+    try { fw_notify('lx_now_clear', true); } catch (eVM6) {   }
 }
 
 function videoFrameApply() {

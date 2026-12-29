@@ -1216,7 +1216,7 @@ oRow = function(metadb,itemIndex) {
 							setTimeout(() => { try { this.refresh(); brw.repaint(); } catch (eRR) {   } }, 350);
 						};
 						if(trackinfoslib_state.isActive() && nowplayinglib_state.isActive() && properties.right_panel_follow_cursor)
-							window.NotifyOthers("trigger_on_focus_change",Array(brw.getSourcePlaylist(),playlistTrackId,this.metadb));
+							fw_notify("trigger_on_focus_change",Array(brw.getSourcePlaylist(),playlistTrackId,this.metadb));
 					}
 					brw.repaint();
 
@@ -2834,7 +2834,7 @@ oHeaderBar = function(name) {
 				if(!this.FullLibraryButton.hide && this.FullLibraryButton.state == ButtonStates.hover) {
 					window.RepaintRect(this.x,this.y,this.w,this.h);
 					g_history.fullLibrary();
-					window.NotifyOthers("history_previous",true);
+					fw_notify("history_previous",true);
 				}
 				if(properties.showGridModeButton && this.GridModeButton.state == ButtonStates.hover) {
 					brw.switch_display_mode();
@@ -2864,7 +2864,7 @@ oHeaderBar = function(name) {
 				if((brw.playlistName != globalProperties.whole_library && !libraryfilter_state.isActive())  && this.FullLibraryButton.state == ButtonStates.hover) {
 					g_history.fullLibrary();
 					g_history.reset();
-					window.NotifyOthers("history_previous",true);
+					fw_notify("history_previous",true);
 				}
                 break;
             case "move":
@@ -3470,25 +3470,25 @@ function draw_settings_menu(x,y,right_align,sort_group){
 		case (idx == 51):
 			properties.showInLibrary_RightPlaylistOn = true;
 			window.SetProperty("主面板·正在播放适配(右播放列表开)", properties.showInLibrary_RightPlaylistOn);
-			window.NotifyOthers("showInLibrary_RightPlaylistOn", properties.showInLibrary_RightPlaylistOn);
+			fw_notify("showInLibrary_RightPlaylistOn", properties.showInLibrary_RightPlaylistOn);
 			setShowInLibrary();
 			break;
 		case (idx == 52):
 			properties.showInLibrary_RightPlaylistOn = false;
 			window.SetProperty("主面板·正在播放适配(右播放列表开)", properties.showInLibrary_RightPlaylistOn);
-			window.NotifyOthers("showInLibrary_RightPlaylistOn", properties.showInLibrary_RightPlaylistOn);
+			fw_notify("showInLibrary_RightPlaylistOn", properties.showInLibrary_RightPlaylistOn);
 			setShowInLibrary();
 			break;
 		case (idx == 53):
 			properties.showInLibrary_RightPlaylistOff = true;
 			window.SetProperty("主面板·正在播放适配(右播放列表关)", properties.showInLibrary_RightPlaylistOff);
-			window.NotifyOthers("showInLibrary_RightPlaylistOff", properties.showInLibrary_RightPlaylistOff);
+			fw_notify("showInLibrary_RightPlaylistOff", properties.showInLibrary_RightPlaylistOff);
 			setShowInLibrary();
 			break;
 		case (idx == 54):
 			properties.showInLibrary_RightPlaylistOff = false;
 			window.SetProperty("主面板·正在播放适配(右播放列表关)", properties.showInLibrary_RightPlaylistOff);
-			window.NotifyOthers("showInLibrary_RightPlaylistOff", properties.showInLibrary_RightPlaylistOff);
+			fw_notify("showInLibrary_RightPlaylistOff", properties.showInLibrary_RightPlaylistOff);
 			setShowInLibrary();
 			break;
 		case (idx == 55):
@@ -3639,7 +3639,7 @@ function draw_settings_menu(x,y,right_align,sort_group){
 		case (idx == 39):
 			properties.displayToggleBtns = !properties.displayToggleBtns;
 			window.SetProperty("显示·切换按钮", properties.displayToggleBtns);
-			window.NotifyOthers("showFiltersTogglerBtn",properties.displayToggleBtns);
+			fw_notify("showFiltersTogglerBtn",properties.displayToggleBtns);
 			brw.repaint();
 			break;
 		case (idx == 40):
@@ -5006,7 +5006,7 @@ oBrowser = function(name) {
 			plman.ExecutePlaylistDefaultAction(PlaybackPlaylist, 0);
 			if(!fb.IsPlaying) fb.Play();
 			setTimeout(function(){
-				window.NotifyOthers("expand_playing_group", true);
+				fw_notify("expand_playing_group", true);
 			}, 120);
 			this.avoidDlbePlay = true;
 			timers.showItem = setTimeout(function(brw){
@@ -5228,7 +5228,7 @@ oBrowser = function(name) {
     this.timerScript = function() {
 
 		if(randomStartTime>0 && Date.now()-10000>randomStartTime){
-			window.NotifyOthers("Randomsetfocus", false);
+			fw_notify("Randomsetfocus", false);
 			randomStartTime=0;
 		}
 
@@ -5996,6 +5996,7 @@ function fwListPlainBg() {
 }
 
 function on_size(w, h) {
+    fw_setResizeBg();
     gbPlayingGlyphRefresh();
     ww = Math.max(w,globalProperties.fullMode_minwidth);
     wh = Math.max(h,globalProperties.fullMode_minheight);
@@ -6052,7 +6053,8 @@ function on_visibility_changed(is_visible) {
 	} catch (eGVis) {   }
 }
 
-function on_paint(gr) {
+function on_paint(gr, x, y, width, height, rects) {
+	if (rects && rects.length === 0) return;
 	try { window.SupportPseudoTransparency = true; } catch (ePT) {   }
 	try { window.EraseOnRepaint = false; } catch (eER) {   }
 	gbFlushDeferredOnShow();
@@ -6535,7 +6537,7 @@ function on_mouse_rbtn_down(x, y){
 				delete_file_cache(brw.groups[brw.groups_draw[check__]].metadb, brw.groups_draw[check__]);
 				brw.refresh_one_image(check__);
 				brw.refresh_thumbnails();
-				window.NotifyOthers("RefreshImageCover",brw.groups[brw.groups_draw[check__]].metadb);
+				fw_notify("RefreshImageCover",brw.groups[brw.groups_draw[check__]].metadb);
                 break;
             case (idx == 30):
 				quickSearch(track_clicked_metadb,"artist");
@@ -6751,8 +6753,8 @@ function on_mouse_wheel(step, stepstrait, delta){
 			};
 			if(previous != globalProperties.fontAdjustement) {
 				timers.mouseWheel = setTimeout(function() {
-					on_notify_data('set_font',globalProperties.fontAdjustement);
-					window.NotifyOthers('set_font',globalProperties.fontAdjustement);
+					fw_onBusMessage('set_font',globalProperties.fontAdjustement);
+					fw_notify('set_font',globalProperties.fontAdjustement);
 					timers.mouseWheel && clearTimeout(timers.mouseWheel);
 					timers.mouseWheel = false;
 				}, 100);
@@ -7233,7 +7235,8 @@ function on_playlist_items_reordered(playlist) {
 		} else set_update_function('on_playlist_items_reordered('+playlist+')');
 	}
 }
-function on_playlists_changed() {
+var gbPlaylistsChangedTimer = 0;
+function gbApplyPlaylistsChanged() {
 	new_playlist_idx = brw.calculateSourcePlaylist();
 	if(new_playlist_idx!=brw.SourcePlaylistIdx && !g_avoid_on_playlists_changed) brw.populate(46);
 	if(brw.followActivePlaylist){
@@ -7251,7 +7254,19 @@ function on_playlists_changed() {
 		if(properties.DropInplaylist) g_plmanager.refresh_required = true;
 	}
 }
-function on_playlist_items_selection_change() {
+function on_playlists_changed() {
+	if(window.IsVisible) {
+		if(g_avoid_on_playlists_changed) return;
+		if(gbPlaylistsChangedTimer) clearTimeout(gbPlaylistsChangedTimer);
+		gbPlaylistsChangedTimer = setTimeout(function() {
+			gbPlaylistsChangedTimer = 0;
+			if(g_avoid_on_playlists_changed) return;
+			gbApplyPlaylistsChanged();
+		}, 120);
+		return;
+	}
+	gbApplyPlaylistsChanged();
+}function on_playlist_items_selection_change() {
 	if(window.IsVisible) brw.repaint();
 	else g_showlist.resetSelection();
 };
@@ -7394,7 +7409,7 @@ function darkApply(area, val) {
 	try { brw.repaint(); } catch (eD3) {   }
 }
 
-function on_notify_data(name, info) {
+function fw_onBusMessage(name, info) {
 	if (name === 'library_selection_reloaded') {
 		var _lp = parseInt(info, 10);
 		if (brw && !isNaN(_lp) && _lp === brw.SourcePlaylistIdx) {
@@ -7453,27 +7468,26 @@ function on_notify_data(name, info) {
 	if (name === 'lx_cover_ready' || name === 'lx_cover_path') {
 		try { if (typeof fw_coverNotify === 'function') fw_coverNotify(info); } catch (esCv) {   }
 		try { g_showlist.pbOverlay = 0; g_showlist.pbRectline = 0; } catch (esPb) {   }
-		try { window.Repaint(); } catch (esRp) {   }
+		try { if (typeof fw_wallSensitiveRepaint === 'function') fw_wallSensitiveRepaint(30); else window.Repaint(); } catch (esRp) {   }
 	}
 	if (name === 'fw_accent') {
 		var _gbAccChanged = false;
 		try { if (typeof fw_accentIngest === 'function') _gbAccChanged = fw_accentIngest(info); } catch (esAi) { _gbAccChanged = false; }
 		if (_gbAccChanged) {
 			try { g_showlist.pbOverlay = 0; g_showlist.pbRectline = 0; } catch (esPb2) {   }
-			try { window.Repaint(); } catch (esRp2) {   }
+			try { if (typeof fw_wallSensitiveRepaint === 'function') fw_wallSensitiveRepaint(30); else window.Repaint(); } catch (esRp2) {   }
 		}
 	}
     switch(name) {
-		case "fw_values": try { fw_adopt(info); } catch (eFV) {   } try { g_showlist.reset(); } catch (eFW2) {   } window.Repaint(); break;
+		case "fw_values": try { fw_adopt(info); } catch (eFV) {   } try { g_showlist.reset(); } catch (eFW2) {   } break;
 		case "fullscreenWallpaper":
 			fw_setOn(info);
 			try { window.SupportPseudoTransparency = !!info; } catch (e) {   }
 			try { g_showlist.reset(); } catch (eFW3) {   }
 			try { get_colors(); } catch (eGC) {   }
-			window.Repaint();
 		break;
 		case "fullscreenWallpaperRepaint":
-			window.Repaint();
+			try { if (typeof fw_wallSwitchAccept !== 'function' || fw_wallSwitchAccept(info)) { if (typeof fw_wallRepaintNow === 'function') fw_wallRepaintNow(); else window.Repaint(); } } catch (eWRp) {   }
 		break;
 		case "setGlobalParameter":
 			setGlobalParameter(info[0],info[1]);
@@ -7688,16 +7702,13 @@ function on_notify_data(name, info) {
 			var genreParsed = JSON_parse(info);
 			if (genreParsed) g_genre_cache = genreParsed;
 			break;
-		case "avoid_on_playlists_changed":
-			g_avoid_on_playlists_changed=info;
-			break;
 		case "giveMeGenreList":
 			if(!timers.returnGenre && !g_genre_cache.isEmpty()){
 				timers.returnGenre=true;
 				timers.returnGenre = setTimeout(function() {
 					clearTimeout(timers.returnGenre);
 					timers.returnGenre=false;
-					window.NotifyOthers("hereIsGenreList",JSON_stringify(g_genre_cache));
+					fw_notify("hereIsGenreList",JSON_stringify(g_genre_cache));
 				}, 150);
 			}
             break;

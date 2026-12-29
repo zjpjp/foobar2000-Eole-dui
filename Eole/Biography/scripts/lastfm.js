@@ -204,7 +204,7 @@ class DldLastfmBio {
 		$.save(this.pth_bio, this.con, true);
 		server.res();
 		panel.getList();
-		window.NotifyOthers('bio_getLookUpList', 'bio_getLookUpList');
+		fw_notify('bio_getLookUpList', 'bio_getLookUpList');
 	}
 }
 
@@ -869,7 +869,7 @@ class LfmSimilarArtists {
 					$.save(this.fn_sim, JSON.stringify(list), true);
 					if (cfg.lfmSim) {
 						panel.getList();
-						window.NotifyOthers('bio_getLookUpList', 'bio_getLookUpList');
+						fw_notify('bio_getLookUpList', 'bio_getLookUpList');
 					}
 				}
 				break;

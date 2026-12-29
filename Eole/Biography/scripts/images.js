@@ -445,7 +445,7 @@ class Images {
 		if (this.art.images[this.art.ix] != info[2] && !this.id.w2 && this.art.checkNo < 10) {
 			this.art.checkNo++;
 			this.art.checkArr = [window.ID, this.art.images[this.art.ix], this.art.displayedOtherPanel];
-			window.NotifyOthers('bio_checkImgArr', this.art.checkArr);
+			fw_notify('bio_checkImgArr', this.art.checkArr);
 		}
 		if (window.ID > info[0]) return;
 		if (this.art.images[this.art.ix] == this.art.displayedOtherPanel && this.art.validate.length < 2) this.changePhoto(1);
@@ -1169,7 +1169,7 @@ class Images {
 					const pth_cov = pth.pe[!cfg.supCache ? 0 : 1];
 					const fn_cov = pth_cov + pth.fe;
 					if ($.server) server.getRevImg(a, l, pth_cov, fn_cov, false);
-					else window.NotifyOthers('bio_getRevImg', [a, l, pth_cov, fn_cov]);
+					else fw_notify('bio_getRevImg', [a, l, pth_cov, fn_cov]);
 					this.cov.done = pth.fe;
 				}
 				this.setStub(cov, this.stub[0].path, false, 0, this.stub[0].user);
@@ -1438,7 +1438,7 @@ class Images {
 					const pth_cov = pth.pe[!cfg.supCache ? 0 : 1];
 					const fn_cov = pth_cov + pth.fe;
 					if ($.server) server.getRevImg(a, l, pth_cov, fn_cov, false);
-					else window.NotifyOthers('bio_getRevImg', [a, l, pth_cov, fn_cov]);
+					else fw_notify('bio_getRevImg', [a, l, pth_cov, fn_cov]);
 					this.cov.done = pth.fe;
 				}
 				this.setStub(cov, this.stub[0].path, false, 0, this.stub[0].user);
@@ -1922,7 +1922,7 @@ class Images {
 
 	setCheckArr(arr_ix) {
 		this.art.checkArr = [window.ID, arr_ix, this.art.displayedOtherPanel];
-		window.NotifyOthers('bio_checkImgArr', this.art.checkArr);
+		fw_notify('bio_checkImgArr', this.art.checkArr);
 	}
 
 	setCrop(sz) {

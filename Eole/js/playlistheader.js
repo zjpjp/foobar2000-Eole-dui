@@ -109,14 +109,14 @@ buttons = {
         try { window.SetProperty("主面板·分组标题状态", sgState); } catch (eSGS0) {   }
         refreshGroupToggleBtn();
         window.Repaint();
-        try { window.NotifyOthers("showGroupHeaders_set", sgState); } catch (eSGS1) {   }
+        try { fw_notify("showGroupHeaders_set", sgState); } catch (eSGS1) {   }
     },false,null,null,ButtonStates.normal),
     autoToggle: new SimpleButton(1, 8, 20, 20, "autoToggle", "自动分组：关（仅底部播放列表）", function () {
         sgAuto = !sgAuto;
         try { window.SetProperty("主面板·自动分组状态", sgAuto); } catch (eSGA0) {   }
         refreshAutoToggleBtn();
         window.Repaint();
-        try { window.NotifyOthers("autoGroup_set", sgAuto); } catch (eSGA1) {   }
+        try { fw_notify("autoGroup_set", sgAuto); } catch (eSGA1) {   }
     },false,null,null,ButtonStates.normal),
     templateToggle: new SimpleButton(1, 8, 20, 20, "templateToggle", "分组方式：按专辑（默认）（点击切换）", function () {
         sgClassical = !sgClassical;
@@ -124,7 +124,7 @@ buttons = {
         refreshTemplateToggleBtn();
         window.Repaint();
         var sgSendTemplateState = function () {
-            try { window.NotifyOthers("groupTemplate_set", sgClassical); } catch (eSGT1) {   }
+            try { fw_notify("groupTemplate_set", sgClassical); } catch (eSGT1) {   }
         };
         sgSendTemplateState();
         if (sgTemplateRetry1) clearTimeout(sgTemplateRetry1);
@@ -453,7 +453,7 @@ function toggleHeaderVisible(id) {
 	case 4962: properties.showAutoToggle = !properties.showAutoToggle; window.SetProperty("显示·自动开关", properties.showAutoToggle); break;
 	case 4989:
 		properties.displayToggleBtns = !properties.displayToggleBtns;
-		window.NotifyOthers("display_toggle_buttons", properties.displayToggleBtns);
+		fw_notify("display_toggle_buttons", properties.displayToggleBtns);
 		window.SetProperty("显示·切换按钮", properties.displayToggleBtns);
 		break;
 	case 4970: properties.showStats = !properties.showStats; window.SetProperty("显示·统计", properties.showStats); g_pinfo.items_width = -1; break;
@@ -498,7 +498,7 @@ function draw_settings_menu(x, y) {
         break;
     case (idx == 4989):
 		properties.displayToggleBtns=!properties.displayToggleBtns;
-        window.NotifyOthers("display_toggle_buttons",properties.displayToggleBtns);
+        fw_notify("display_toggle_buttons",properties.displayToggleBtns);
 		window.SetProperty("显示·切换按钮", properties.displayToggleBtns);
 		positionButtons();
         window.Repaint();
@@ -648,7 +648,7 @@ function draw_menu(x, y) {
         break;
     case (idx == 2989):
 		properties.displayToggleBtns=!properties.displayToggleBtns;
-        window.NotifyOthers("display_toggle_buttons",properties.displayToggleBtns);
+        fw_notify("display_toggle_buttons",properties.displayToggleBtns);
 		window.SetProperty("显示·切换按钮", properties.displayToggleBtns);
 		positionButtons();
         window.Repaint();
@@ -732,7 +732,7 @@ function draw_menu(x, y) {
 			if (!(new_TFsorting == "" || typeof new_TFsorting == 'undefined')) {
 				properties.TFsorting = new_TFsorting;
 				window.SetProperty("主面板·播放列表排序格式", properties.TFsorting);
-				window.NotifyOthers("playlist_titleformat", properties.TFsorting);
+				fw_notify("playlist_titleformat", properties.TFsorting);
 				plman.SortByFormat(plman.ActivePlaylist, properties.TFsorting);
 			}
 		}
@@ -830,8 +830,8 @@ function on_mouse_wheel(step, stepstrait, delta){
 			};
 			if(previous != globalProperties.fontAdjustement) {
 				timers.mouseWheel = setTimeout(function() {
-					on_notify_data('set_font',globalProperties.fontAdjustement);
-					window.NotifyOthers('set_font',globalProperties.fontAdjustement);
+					fw_onBusMessage('set_font',globalProperties.fontAdjustement);
+					fw_notify('set_font',globalProperties.fontAdjustement);
 					timers.mouseWheel && clearTimeout(timers.mouseWheel);
 					timers.mouseWheel = false;
 				}, 100);
@@ -854,7 +854,7 @@ function chooseButton(x, y) {
 function saveFilterState(){
 	properties.savedFilterState = filters_panel_state.value;
 	window.SetProperty("属性·已保存的筛选状态", properties.savedFilterState);
-	window.NotifyOthers("save_filter_state",properties.savedFilterState);
+	fw_notify("save_filter_state",properties.savedFilterState);
 }
 
 playlistInfo = function(){
@@ -1036,12 +1036,14 @@ playlistInfo = function(){
 }
 
 function on_size(w, h) {
+    fw_setResizeBg();
     ww = w;
     wh = h;
 	positionButtons();
 }
 
-function on_paint(gr) {
+function on_paint(gr, x, y, width, height, rects) {
+	if (rects && rects.length === 0) return;
 	if (sgToggleNeedRebuild) {
 		try {
 			if (typeof g_fname !== 'undefined' && g_fname) {
@@ -1167,7 +1169,7 @@ function repaintHeaderButtons(a, b) {
 function on_mouse_move(x, y, m) {
 	if (filterSplitDrag) {
 		if (typeof m === 'number' && !(m & 1)) { on_mouse_lbtn_up(x, y); return; }
-		window.NotifyOthers('playlist_filters_splitter', ['move', x, y, m]);
+		fw_notify('playlist_filters_splitter', ['move', x, y, m]);
 		return;
 	}
 	if (filters_panel_state.isActive() && !filters_panel_state.isMaximumValue() && eoleBorderResizeEnabled() && y >= 0 && y < eolePx(7) && !chooseButton(x, y)) {
@@ -1235,7 +1237,7 @@ function on_mouse_lbtn_down(x, y) {
 		filterSplitDrag = true;
 		cur_btn_down = null;
 		g_down = false;
-		window.NotifyOthers('playlist_filters_splitter', ['down', x, y, 1]);
+		fw_notify('playlist_filters_splitter', ['down', x, y, 1]);
 		return;
 	}
     cur_btn_down = chooseButton(x, y);
@@ -1248,7 +1250,7 @@ function on_mouse_lbtn_down(x, y) {
 function on_mouse_lbtn_up(x, y) {
 	if (filterSplitDrag) {
 		filterSplitDrag = false;
-		window.NotifyOthers('playlist_filters_splitter', ['up', x, y, 0]);
+		fw_notify('playlist_filters_splitter', ['up', x, y, 0]);
 		g_cursor.setCursor(IDC_ARROW, 'playlistFilters');
 		return;
 	}
@@ -1287,7 +1289,7 @@ function darkApply(area, val) {
 	try { window.Repaint(); } catch (eD4) {   }
 }
 
-function on_notify_data(name, info) {
+function fw_onBusMessage(name, info) {
 	if (name === 'setGlobalParameter') {
 		try { setGlobalParameter(info[0], info[1]); } catch (ePHGP) {   }
 		if (info && info[0] === 'enableResizableBorders' && info[1] === false) {
@@ -1310,15 +1312,14 @@ function on_notify_data(name, info) {
 		try { window.Repaint(); } catch (eSyncRp) {   }
 	}
     switch(name) {
-		case "fw_values": try { fw_adopt(info); } catch (eFV) {   } window.Repaint(); break;
+		case "fw_values": try { fw_adopt(info); } catch (eFV) {   } break;
 		case "fullscreenWallpaper":
 			fw_setOn(info);
 			try { window.SupportPseudoTransparency = !!info; } catch (e) {   }
 			try { get_colors(); } catch (eGC) {   }
-			window.Repaint();
 		break;
 		case "fullscreenWallpaperRepaint":
-			window.Repaint();
+			try { if (typeof fw_wallSwitchAccept !== 'function' || fw_wallSwitchAccept(info)) { if (typeof fw_wallRepaintNow === 'function') fw_wallRepaintNow(); else window.Repaint(); } } catch (eWRp) {   }
 		break;
 		case "colors":
 			globalProperties.colorsMainPanel = info;
@@ -1404,7 +1405,7 @@ function on_notify_data(name, info) {
 			window.Repaint();
 		break;
 		case "autoGroup_query_header":
-			try { window.NotifyOthers("autoGroup_set", !!sgAuto); } catch (eAGQH) {   }
+			try { fw_notify("autoGroup_set", !!sgAuto); } catch (eAGQH) {   }
 		break;
 		case "autoGroup_state_bottom":
 			sgAuto = !!info;
@@ -1437,11 +1438,11 @@ function on_init(){
 	g_pinfo = new playlistInfo();
 	g_pinfo.refresh_needed = 4;
 	positionButtons();
-	try { window.NotifyOthers("showGroupHeaders_query", true); } catch (eSGQ) {   }
-	try { window.NotifyOthers("groupTemplate_query", true); } catch (eGTQ) {   }
-	try { window.NotifyOthers("autoGroup_set", !!sgAuto); } catch (eAGS0) {   }
+	try { fw_notify("showGroupHeaders_query", true); } catch (eSGQ) {   }
+	try { fw_notify("groupTemplate_query", true); } catch (eGTQ) {   }
+	try { fw_notify("autoGroup_set", !!sgAuto); } catch (eAGS0) {   }
 	setTimeout(function(){
-		try { window.NotifyOthers("autoGroup_set", !!sgAuto); } catch (eAGS) {   }
+		try { fw_notify("autoGroup_set", !!sgAuto); } catch (eAGS) {   }
 	}, 400);
 }
 on_init();

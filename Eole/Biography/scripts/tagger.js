@@ -392,7 +392,7 @@ class Tagger {
 		let i = rem.length;
 		while (i--) handles.RemoveById(rem[i]);
 		if (handles.Count && tags.length && notify) {
-			window.NotifyOthers('biographyTags', {
+			fw_notify('biographyTags', {
 				artist: artists[0],
 				album: albums[0],
 				handle: handles[0],

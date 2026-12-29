@@ -276,7 +276,7 @@ function sgClassicalTemplateIndex(){
 function sgNotifyGroupTemplateState(){
     if (typeof sgIsBottomPlaylistInstance === 'function' && !sgIsBottomPlaylistInstance()) return;
     try {
-        window.NotifyOthers("groupTemplate_state", {
+        fw_notify("groupTemplate_state", {
             index: properties.groupTemplateIndex || 0,
             classical: !!properties.isClassicalTemplate
         });
@@ -301,7 +301,7 @@ function sgSetGroupTemplate(gmIdx, call_id, force, fromAuto){
     brw.repaint();
     sgNotifyGroupTemplateState();
     if (typeof sgIsBottomPlaylistInstance === 'function' && sgIsBottomPlaylistInstance()) {
-        try { window.NotifyOthers("showGroupHeaders_state_bottom", properties.showGroupHeaders); } catch (eGMS2) {   }
+        try { fw_notify("showGroupHeaders_state_bottom", properties.showGroupHeaders); } catch (eGMS2) {   }
     }
     return true;
 }
@@ -405,12 +405,12 @@ function sgAutoDecide(stats) {
 
 function sgAutoNotifyState() {
     if (!sgIsBottomPlaylistInstance()) return;
-    try { window.NotifyOthers("autoGroup_state_bottom", !!sgAutoGroupEnabled); } catch (eANS) {   }
+    try { fw_notify("autoGroup_state_bottom", !!sgAutoGroupEnabled); } catch (eANS) {   }
 }
 
 function sgAutoNotifyHeaders() {
     if (!sgIsBottomPlaylistInstance()) return;
-    try { window.NotifyOthers("showGroupHeaders_state_bottom", !!properties.showGroupHeaders); } catch (eANH) {   }
+    try { fw_notify("showGroupHeaders_state_bottom", !!properties.showGroupHeaders); } catch (eANH) {   }
 }
 
 function sgAutoApplyMode(mode, force) {
@@ -1167,7 +1167,6 @@ oPlaylistManager = function(name) {
                         brw.metadblist_selection = plman.GetPlaylistSelectedItems(g_active_playlist);
                         if(this.activeRow == 0) {
                             this.drop_done = true;
-                            window.NotifyOthers("JSSmoothPlaylist->JSSmoothBrowser:avoid_on_playlist_switch_callbacks_on_sendItemToPlaylist", true);
                             runMainMenuCommand("File/New playlist");
                             plman.InsertPlaylistItems(plman.PlaylistCount-1, 0, brw.metadblist_selection, false);
                         } else {
@@ -1528,9 +1527,14 @@ oScrollbar = function(themed) {
     };
 
     this.setCursorButton = function() {
+        var nW = fw_scrollbarNormalWidth(1);
+        var hW = fw_scrollbarHoverWidth(1);
+        var dW = fw_scrollbarDownWidth(1);
+        var thumbTop = fw_scrollbarThumbTop(1);
+        var thumbH = fw_scrollbarThumbHeight(this.cursorh, 1);
         this.cursorImage_normal = gdi.CreateImage(this.cursorw, this.cursorh);
         var gb = this.cursorImage_normal.GetGraphics();
-		gb.FillSolidRect(this.cursorw-cScrollBar.normalWidth, cScrollBar.marginTop, cScrollBar.normalWidth-2, this.cursorh-cScrollBar.marginTop-cScrollBar.marginBottom, colors.scrollbar_normal_cursor);
+		fw_scrollbarDrawThumb(gb, this.cursorw-cScrollBar.normalWidth, thumbTop, nW, thumbH, colors.scrollbar_normal_cursor);
         this.cursorImage_normal.ReleaseGraphics(gb);
 
         this.cursorImage_hover = gdi.CreateImage(this.cursorw, this.cursorh);
@@ -1547,7 +1551,7 @@ oScrollbar = function(themed) {
                 gb.FillSolidRect(1, 0, this.cursorw-2, this.cursorh, blendColors(this.color_txt, this.color_bg, 0.3));
             };
         } else {
-			gb.FillSolidRect(this.cursorw-cScrollBar.hoverWidth, 0, cScrollBar.hoverWidth, this.cursorh,colors.scrollbar_hover_cursor);
+			fw_scrollbarDrawThumb(gb, this.cursorw-hW, thumbTop, hW, thumbH, colors.scrollbar_hover_cursor);
         };
         this.cursorImage_hover.ReleaseGraphics(gb);
 
@@ -1565,7 +1569,7 @@ oScrollbar = function(themed) {
                 gb.FillSolidRect(1, 0, this.cursorw-2, this.cursorh, blendColors(this.color_txt, this.color_bg, 0.05));
             };
         } else {
-			gb.FillSolidRect(this.cursorw-cScrollBar.downWidth, 0, cScrollBar.downWidth, this.cursorh,colors.scrollbar_down_cursor);
+			fw_scrollbarDrawThumb(gb, this.cursorw-dW, thumbTop, dW, thumbH, colors.scrollbar_down_cursor);
         };
         this.cursorImage_down.ReleaseGraphics(gb);
 
@@ -3100,8 +3104,8 @@ oBrowser = function(name) {
 									width = this.groups[g].cover_img.Width;
 									height = this.groups[g].cover_img.Height;
 									coverMask = this.coverMask.Resize(width, height, 7);
-									if(this.groups[g].is_fallback || properties.AlbumArtProgressbar) this.groups[g].cover_img = this.groups[g].cover_img.Clone(0, 0, width, height);
-									this.groups[g].cover_img.ApplyMask(coverMask);
+									if(this.groups[g].is_fallback || properties.AlbumArtProgressbar) this.groups[g].cover_img = this.groups[g].cover_img.ApplyMaskNew(coverMask);
+									else this.groups[g].cover_img.ApplyMask(coverMask);
 									this.groups[g].mask_applied = true;
 								};
 								if(properties.doubleRowText){
@@ -3442,8 +3446,8 @@ oBrowser = function(name) {
 													width = this.groups[g].cover_img.Width;
 													height = this.groups[g].cover_img.Height;
 													coverMask = this.coverMask.Resize(width, height, 7);
-													if(this.groups[g].is_fallback || properties.AlbumArtProgressbar) this.groups[g].cover_img = this.groups[g].cover_img.Clone(0, 0, width, height);
-													this.groups[g].cover_img.ApplyMask(coverMask);
+if(this.groups[g].is_fallback || properties.AlbumArtProgressbar) this.groups[g].cover_img = this.groups[g].cover_img.ApplyMaskNew(coverMask);
+													else this.groups[g].cover_img.ApplyMask(coverMask);
 													this.groups[g].mask_applied = true;
 												}
 												var Track_row_cover = this.getTrackRowCoverFor(this.rows[i], g, TrackCover_w, TrackCover_h);
@@ -3513,8 +3517,8 @@ oBrowser = function(name) {
 													width = this.groups[g].cover_img.Width;
 													height = this.groups[g].cover_img.Height;
 													coverMask = this.coverMask.Resize(width, height, 7);
-													if(this.groups[g].is_fallback || properties.AlbumArtProgressbar) this.groups[g].cover_img = this.groups[g].cover_img.Clone(0, 0, width, height);
-													this.groups[g].cover_img.ApplyMask(coverMask);
+if(this.groups[g].is_fallback || properties.AlbumArtProgressbar) this.groups[g].cover_img = this.groups[g].cover_img.ApplyMaskNew(coverMask);
+													else this.groups[g].cover_img.ApplyMask(coverMask);
 													this.groups[g].mask_applied = true;
 												}
 												var Track_row_cover = this.getTrackRowCoverFor(this.rows[i], g, TrackCover_w, TrackCover_h);
@@ -4098,7 +4102,7 @@ oBrowser = function(name) {
 										if(g_focus_id!=playlistTrackId || this.sentTrackId != playlistTrackId) {
 											this.sentTrackId = playlistTrackId;
 											this.sentAlbumId = -1;
-											window.NotifyOthers("trigger_on_focus_change",Array(g_active_playlist,playlistTrackId, this.rows[this.activeRow].metadb));
+											fw_notify("trigger_on_focus_change",Array(g_active_playlist,playlistTrackId, this.rows[this.activeRow].metadb));
 											plman.SetPlaylistFocusItem(g_active_playlist, playlistTrackId);
 											focus_changes.collapse = true;
 										}
@@ -4109,7 +4113,7 @@ oBrowser = function(name) {
 										focus_changes.collapse = true;
 										this.sentTrackId = playlistTrackId;
 										this.sentAlbumId = -1;
-										window.NotifyOthers("trigger_on_focus_change",Array(g_active_playlist,playlistTrackId, this.rows[this.activeRow].metadb));
+										fw_notify("trigger_on_focus_change",Array(g_active_playlist,playlistTrackId, this.rows[this.activeRow].metadb));
                                     };
                                     this.SHIFT_start_id = null;
                                 };
@@ -4753,10 +4757,10 @@ oBrowser = function(name) {
                     this.groups[albumIndex].cover_img = null;
                     this.groups[albumIndex].cover_type = null;
                     this.repaint();
-                    window.NotifyOthers("RefreshImageCover",this.groups[albumIndex].metadb)
+                    fw_notify("RefreshImageCover",this.groups[albumIndex].metadb)
                     break;
                 case 1011:
-                    window.NotifyOthers("JSSmoothPlaylist->JSSmoothBrowser:show_item", this.metadblist_selection[0]);
+                    fw_notify("JSSmoothPlaylist->JSSmoothBrowser:show_item", this.metadblist_selection[0]);
                     break;
                 case 1020:
                     removeItems(this.metadblist_selection,g_active_playlist);
@@ -4850,7 +4854,7 @@ oBrowser = function(name) {
 						if (!(new_TFsorting == "" || typeof new_TFsorting == 'undefined')) {
 							properties.TFsorting = new_TFsorting;
 							window.SetProperty("主面板·播放列表排序格式", properties.TFsorting);
-							window.NotifyOthers("playlist_titleformat", properties.TFsorting);
+							fw_notify("playlist_titleformat", properties.TFsorting);
 							plman.SortByFormat(plman.ActivePlaylist, properties.TFsorting);
 						}
 					}
@@ -5469,7 +5473,6 @@ var g_focus_id = -1;
 var g_focus_id_prev = -1;
 var g_focus_row = 0;
 var g_focus_album_id = -1;
-var g_avoid_on_playlists_changed = false;
 var g_avoid_on_playlist_switch = false;
 var g_avoid_on_item_focus_change = false;
 var g_avoid_on_playlist_items_added = false;
@@ -5490,6 +5493,7 @@ var g_rating_updated = false;
 var g_image_cache = false;
 
 function on_size() {
+    fw_setResizeBg();
     spNowPlayingRefresh();
     window.DlgCode = 0x0004;
 
@@ -5530,7 +5534,8 @@ function set_update_function(string){
 	Update_Required_function = string;
 }
 
-function on_paint(gr) {
+function on_paint(gr, x, y, width, height, rects) {
+	if (rects && rects.length === 0) return;
 	try { window.SupportPseudoTransparency = true; } catch (ePT) {   }
 	try { window.EraseOnRepaint = false; } catch (eER) {   }
 	if(Update_Required_function!="") {
@@ -5850,8 +5855,8 @@ function on_mouse_wheel(step, stepstrait, delta){
 			};
             if(previous != globalProperties.fontAdjustement) {
                 timers.mouseWheel = setTimeout(function() {
-					on_notify_data('set_font',globalProperties.fontAdjustement);
-					window.NotifyOthers('set_font',globalProperties.fontAdjustement);
+					fw_onBusMessage('set_font',globalProperties.fontAdjustement);
+					fw_notify('set_font',globalProperties.fontAdjustement);
                     timers.mouseWheel && clearTimeout(timers.mouseWheel);
                     timers.mouseWheel = false;
                 }, 100);
@@ -6632,8 +6637,8 @@ function on_key_down(vkey) {
                             globalProperties.fontAdjustement = 0;
                             if(previous != globalProperties.fontAdjustement) {
 								timers.mouseWheel = setTimeout(function() {
-									on_notify_data('set_font',globalProperties.fontAdjustement);
-									window.NotifyOthers('set_font',globalProperties.fontAdjustement);
+									fw_onBusMessage('set_font',globalProperties.fontAdjustement);
+									fw_notify('set_font',globalProperties.fontAdjustement);
 									timers.mouseWheel && clearTimeout(timers.mouseWheel);
 									timers.mouseWheel = false;
 								}, 100);
@@ -6847,31 +6852,40 @@ function playlist_display_resync(call_id) {
 	return true;
 }
 
-function on_playlists_changed() {
-	if(!g_avoid_on_playlists_changed){
-		if(!(properties.lockOnNowPlaying || properties.lockOnPlaylistNamed!="") && window.IsVisible) {
-			if(plman.ActivePlaylist < 0 || plman.ActivePlaylist > plman.PlaylistCount - 1) {
-				plman.ActivePlaylist = 0;
-			};
-			if(properties.DropInplaylist && pman.drop_done) {
-				plman.ActivePlaylist = g_active_playlist;
-			} else {
-				if(g_active_playlist != plman.ActivePlaylist) {
-					changed = brw.setActivePlaylist(2);
-					if(changed) brw.populate(is_first_populate = true,7, false);
-				};
-			};
+var spPlaylistsChangedTimer = 0;
+function spApplyPlaylistsChanged() {
+	if(!(properties.lockOnNowPlaying || properties.lockOnPlaylistNamed!="") && window.IsVisible) {
+		if(plman.ActivePlaylist < 0 || plman.ActivePlaylist > plman.PlaylistCount - 1) {
+			plman.ActivePlaylist = 0;
+		};
+		if(properties.DropInplaylist && pman.drop_done) {
+			plman.ActivePlaylist = g_active_playlist;
 		} else {
-			if(playlist_display_resync(7)) {
-				if(properties.DropInplaylist) pman.refresh_required = true;
-				return;
-			}
-			set_update_function('on_playlists_changed();');
+			if(g_active_playlist != plman.ActivePlaylist) {
+				changed = brw.setActivePlaylist(2);
+				if(changed) brw.populate(is_first_populate = true,7, false);
+			};
+		};
+	} else {
+		if(playlist_display_resync(7)) {
 			if(properties.DropInplaylist) pman.refresh_required = true;
+			return;
 		}
+		set_update_function('on_playlists_changed();');
+		if(properties.DropInplaylist) pman.refresh_required = true;
 	}
+}
+function on_playlists_changed() {
+	if(window.IsVisible) {
+		if(spPlaylistsChangedTimer) clearTimeout(spPlaylistsChangedTimer);
+		spPlaylistsChangedTimer = setTimeout(function() {
+			spPlaylistsChangedTimer = 0;
+			spApplyPlaylistsChanged();
+		}, 120);
+		return;
+	}
+	spApplyPlaylistsChanged();
 };
-
 var sg_switch_retry_timer = false;
 var sg_switch_retry_count = 0;
 function sg_schedule_switch_retry(){
@@ -7162,7 +7176,7 @@ function sgToggleGroupHeaders(target, fromAuto){
     var want = (typeof target === 'boolean') ? target : !properties.showGroupHeaders;
     if (want === !!properties.showGroupHeaders) {
         if (sgIsBottomPlaylistInstance()) {
-            try { window.NotifyOthers("showGroupHeaders_state_bottom", properties.showGroupHeaders); } catch (eSG0) {   }
+            try { fw_notify("showGroupHeaders_state_bottom", properties.showGroupHeaders); } catch (eSG0) {   }
         }
         return;
     }
@@ -7176,7 +7190,7 @@ function sgToggleGroupHeaders(target, fromAuto){
     brw.populate(is_first_populate = false, 3, false);
     brw.repaint();
     if (sgIsBottomPlaylistInstance()) {
-        try { window.NotifyOthers("showGroupHeaders_state_bottom", properties.showGroupHeaders); } catch (eSG1) {   }
+        try { fw_notify("showGroupHeaders_state_bottom", properties.showGroupHeaders); } catch (eSG1) {   }
     }
 }
 function darkApply(area, val) {
@@ -7192,7 +7206,16 @@ function darkApply(area, val) {
 	try { brw.repaint(); } catch (eS3) {   }
 }
 
-function on_notify_data(name, info) {
+function spArmAvoidMetaChanged() {
+    g_avoid_on_metadb_changed = true;
+    if (timers.avoidMetaChanged) clearTimeout(timers.avoidMetaChanged);
+    timers.avoidMetaChanged = setTimeout(function() {
+        g_avoid_on_metadb_changed = false;
+        clearTimeout(timers.avoidMetaChanged);
+        timers.avoidMetaChanged = false;
+    }, 1500);
+}
+function fw_onBusMessage(name, info) {
 	if (name === 'eole_theme_dark') { var _s = String(info === undefined ? '' : info), _i = _s.indexOf('|'), _a = (_i >= 0 ? _s.substring(0, _i) : _s), _v = ((_i >= 0 ? _s.substring(_i + 1) : '') === '1'); darkApply(_a, _v); return; }
 	if (name === "groupTemplate_set") {
 		if (sgIsBottomPlaylistInstance()) {
@@ -7210,6 +7233,7 @@ function on_notify_data(name, info) {
 		return;
 	}
 	if (typeof syncStateFromNotify === 'function' && syncStateFromNotify(name, info)) {
+		spArmAvoidMetaChanged();
 		if (name === 'interface_scaling_mode') {
 			try {
 				try { if (typeof fw_scalingApplyMode === 'function') fw_scalingApplyMode(info); } catch (eScSp0) {   }
@@ -7233,7 +7257,7 @@ function on_notify_data(name, info) {
 		g_pbScheme.loaded = false;
 		g_pbScheme.retry = 0;
 		try { pbApplyScheme(); } catch (ePBPB) {   }
-		try { window.Repaint(); } catch (ePBCR) {   }
+		try { if (typeof fw_wallSensitiveRepaint === 'function') fw_wallSensitiveRepaint(30); else window.Repaint(); } catch (ePBCR) {   }
 	}
 	if (name === 'fw_accent') {
 		var _pbAccChanged = false;
@@ -7243,19 +7267,18 @@ function on_notify_data(name, info) {
 			g_pbScheme.loaded = false;
 			g_pbScheme.retry = 0;
 			try { pbApplyScheme(); } catch (ePBPB2) {   }
-			try { window.Repaint(); } catch (ePBAR2) {   }
+			try { if (typeof fw_wallSensitiveRepaint === 'function') fw_wallSensitiveRepaint(30); else window.Repaint(); } catch (ePBAR2) {   }
 		}
 	}
     switch(name) {
-		case "fw_values": try { fw_adopt(info); } catch (eFV) {   } window.Repaint(); break;
+		case "fw_values": try { fw_adopt(info); } catch (eFV) {   } break;
 		case "fullscreenWallpaper":
 			fw_setOn(info);
 			try { window.SupportPseudoTransparency = !!info; } catch (e) {   }
 			try { get_colors(); } catch (eGC) {   }
-			window.Repaint();
 		break;
 		case "fullscreenWallpaperRepaint":
-			window.Repaint();
+			try { if (typeof fw_wallSwitchAccept !== 'function' || fw_wallSwitchAccept(info)) { if (typeof fw_wallRepaintNow === 'function') fw_wallRepaintNow(); else window.Repaint(); } } catch (eWRp) {   }
 		break;
 		case "setGlobalParameter":
 			setGlobalParameter(info[0],info[1]);
@@ -7295,15 +7318,11 @@ function on_notify_data(name, info) {
 			window.SetProperty("全局·字体调整", globalProperties.fontAdjustement);
 			on_font_changed();
 		break;
+
 		case "g_avoid_on_metadb_changed":
-			g_avoid_on_metadb_changed = true;
-			if (timers.avoidMetaChanged) clearTimeout(timers.avoidMetaChanged);
-			timers.avoidMetaChanged = setTimeout(function() {
-				g_avoid_on_metadb_changed = false;
-				clearTimeout(timers.avoidMetaChanged);
-				timers.avoidMetaChanged = false;
-			}, 1500);
+			spArmAvoidMetaChanged();
 			break;
+
 		case "libraryfilter_width":
 			libraryfilter_width.value = info;
 			break;
@@ -7364,9 +7383,6 @@ function on_notify_data(name, info) {
 			brw.refreshThumbnails();
 			brw.repaint();
 		break;
-		case "avoid_on_playlists_changed":
-			g_avoid_on_playlists_changed=info;
-		break;
 		case "expand_playing_group":
 			if(properties.autocollapse && properties.showGroupHeaders && brw && brw.rows && brw.rows.length){
 				var sgTryExpandPlayingGroup = function(){
@@ -7409,7 +7425,7 @@ function on_notify_data(name, info) {
 				}
 				on_colours_changed(true);
 				brw.refreshThumbnails();
-				if(layout_state.isEqual(0) && window.IsVisible) window.NotifyOthers("playlist_height",window.Height);
+				if(layout_state.isEqual(0) && window.IsVisible) fw_notify("playlist_height",window.Height);
 				if(layout_state.isEqual(1) && g_active_playlist==plman.PlayingPlaylist){
 					brw.showNowPlaying(false);
 				}
@@ -7508,7 +7524,7 @@ function on_notify_data(name, info) {
 		break;
 		case "showGroupHeaders_query":
 			if(sgIsBottomPlaylistInstance()) {
-				try { window.NotifyOthers("showGroupHeaders_state_bottom", properties.showGroupHeaders); } catch (eSGQ) {   }
+				try { fw_notify("showGroupHeaders_state_bottom", properties.showGroupHeaders); } catch (eSGQ) {   }
 			}
 			break;
 		case "doubletrackline":
@@ -7709,7 +7725,7 @@ function on_drag_drop(action, x, y, mask) {
 			} else plman.ClearPlaylist(toPlaylistIdx);
 		}
 		if(properties.lockOnNowPlaying) {
-			window.NotifyOthers("nowPlayingTrack",true);
+			fw_notify("nowPlayingTrack",true);
 			plman.PlayingPlaylist = toPlaylistIdx;
 		} else plman.ActivePlaylist = toPlaylistIdx;
         action.Effect = 1;
@@ -7826,7 +7842,7 @@ function on_init() {
 
     if (sgIsBottomPlaylistInstance()) {
         setTimeout(function () {
-            try { window.NotifyOthers("autoGroup_query_header", true); } catch (eAGQH) {   }
+            try { fw_notify("autoGroup_query_header", true); } catch (eAGQH) {   }
         }, 0);
     }
 };

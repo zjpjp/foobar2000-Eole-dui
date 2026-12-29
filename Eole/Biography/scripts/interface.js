@@ -17,7 +17,7 @@ function bioStepGlobalFont(step) {
 	try { window.SetProperty('全局·字体调整', next); } catch (eGF0) {}
 	try { if (typeof globalProperties !== 'undefined' && globalProperties) globalProperties.fontAdjustement = next; } catch (eGF1) {}
 	try { if (typeof ui !== 'undefined' && ui && ui.applyGlobalFontAdjust) ui.applyGlobalFontAdjust(next); } catch (eGF2) {}
-	try { window.NotifyOthers('set_font', next); } catch (eGF3) {}
+	try { fw_notify('set_font', next); } catch (eGF3) {}
 }
 
 class UserInterface {
@@ -790,7 +790,7 @@ class UserInterface {
 		this.refreshProp();
 		if (serverName != ppt.serverName) {
 			window.Reload();
-			window.NotifyOthers('bio_refresh', 'bio_refresh');
+			fw_notify('bio_refresh', 'bio_refresh');
 		}
 	}
 

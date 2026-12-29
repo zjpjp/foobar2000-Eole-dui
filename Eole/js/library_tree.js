@@ -87,21 +87,21 @@ oTagSwitcherBar = function() {
 			function() {}
 		,
 			function() {
-				window.NotifyOthers("libraryFilter_tagMode",1);
+				fw_notify("libraryFilter_tagMode",1);
 				librarytree.setValue(0);
-				window.NotifyOthers("left_filter_state","album");
+				fw_notify("left_filter_state","album");
 			}
 		,
 			function() {
-				window.NotifyOthers("libraryFilter_tagMode",2);
+				fw_notify("libraryFilter_tagMode",2);
 				librarytree.setValue(0);
-				window.NotifyOthers("left_filter_state","artist");
+				fw_notify("left_filter_state","artist");
 			}
 		,
 			function() {
-				window.NotifyOthers("libraryFilter_tagMode",3);
+				fw_notify("libraryFilter_tagMode",3);
 				librarytree.setValue(0);
-				window.NotifyOthers("left_filter_state","genre");
+				fw_notify("left_filter_state","genre");
 			}
 		);
 		this.items_txt = new Array("媒体库树","专辑", "艺术家", "流派");
@@ -963,20 +963,19 @@ function scrollbar() {
     this.draw = function(gr) {
         if (this.scrollable_lines > 0) {
             try {
-				if(this.hover || this.b_is_dragging) {
-					width = cScrollBar.hoverWidth;
-					color = colors.scrollbar_hover_cursor;
-					x_pos = this.x+(this.w-width);
-					y_pos = this.y + this.bar_y + cScrollBar.marginTop;
-					height = this.bar_ht-cScrollBar.marginTop-cScrollBar.marginBottom;
-				} else {
-					width = cScrollBar.normalWidth-2;
-					color = colors.scrollbar_normal_cursor;
-					x_pos = this.x+(this.w-width)-3;
-					y_pos = this.y + this.bar_y + cScrollBar.marginTop;
-					height = this.bar_ht;
-				}
-                gr.FillSolidRect(x_pos, this.y + this.bar_y + cScrollBar.marginTop, width, this.bar_ht-cScrollBar.marginTop-cScrollBar.marginBottom, color);
+                var width, color, x_pos;
+                var y_pos = this.y + this.bar_y + fw_scrollbarThumbTop(1);
+                var height = fw_scrollbarThumbHeight(this.bar_ht, 1);
+                if(this.hover || this.b_is_dragging) {
+                    width = fw_scrollbarHoverWidth(1);
+                    color = this.b_is_dragging ? colors.scrollbar_down_cursor : colors.scrollbar_hover_cursor;
+                    x_pos = this.x + (this.w - width);
+                } else {
+                    width = fw_scrollbarNormalWidth(1);
+                    color = colors.scrollbar_normal_cursor;
+                    x_pos = this.x + this.w - cScrollBar.normalWidth;
+                }
+                fw_scrollbarDrawThumb(gr, x_pos, y_pos, width, height, color);
             } catch (e) {   }
         }
     }
@@ -2312,7 +2311,7 @@ function populate() {
             var c = (plman.PlaybackOrder == 3 || plman.PlaybackOrder == 4) ? Math.ceil(plman.PlaylistItemCount(this.pln) * Math.random() - 1) : 0;
             plman.ExecutePlaylistDefaultAction(this.pln, c);
         }
-        window.NotifyOthers('library_selection_reloaded', this.pln);
+        fw_notify('library_selection_reloaded', this.pln);
     }
 
     this.draw = function(gr) {
@@ -2789,6 +2788,7 @@ function populate() {
 }
 
 function on_size(w, h) {
+    fw_setResizeBg();
 	ltNowPlayingRefresh();
 	ui.w = w;
 	ui.h = h;
@@ -3322,7 +3322,8 @@ function on_visibility_changed(is_visible) {
 	} catch (eLVis) {   }
 }
 
-function on_paint(gr) {
+function on_paint(gr, x, y, width, height, rects) {
+	if (rects && rects.length === 0) return;
 	try { window.SupportPseudoTransparency = true; } catch (ePT) {   }
 	try { window.EraseOnRepaint = false; } catch (eER) {   }
 	if(update_size) on_size(window.Width, window.Height);
@@ -4039,7 +4040,7 @@ function showSettingsMenu(x,y){
 	} else if(idx==7018){
 		p.showFiltersTogglerBtn = !p.showFiltersTogglerBtn;
 		window.SetProperty("属性·显示筛选切换按钮", p.showFiltersTogglerBtn);
-		window.NotifyOthers("showFiltersTogglerBtn",p.showFiltersTogglerBtn);
+		fw_notify("showFiltersTogglerBtn",p.showFiltersTogglerBtn);
 		window.Repaint();
 	} else if(idx==7020){
 		ui.setRowPadding(ui.row_p+2);
@@ -4190,7 +4191,7 @@ function showOptionsMenu(x,y,reduced){
 	} else if(idx==7018){
 		p.showFiltersTogglerBtn = !p.showFiltersTogglerBtn;
 		window.SetProperty("属性·显示筛选切换按钮", p.showFiltersTogglerBtn);
-		window.NotifyOthers("showFiltersTogglerBtn",p.showFiltersTogglerBtn);
+		fw_notify("showFiltersTogglerBtn",p.showFiltersTogglerBtn);
 		window.Repaint();
 	} else if(idx==7020){
 		ui.setRowPadding(ui.row_p+2);
@@ -4489,8 +4490,8 @@ function on_mouse_wheel(step, stepstrait, delta) {
 			};
 			if(previous != properties.globalFontAdjustement) {
 				timers.mouseWheel = setTimeout(function() {
-					on_notify_data('set_font',globalProperties.fontAdjustement);
-					window.NotifyOthers('set_font',globalProperties.fontAdjustement);
+					fw_onBusMessage('set_font',globalProperties.fontAdjustement);
+					fw_notify('set_font',globalProperties.fontAdjustement);
 					timers.mouseWheel && clearTimeout(timers.mouseWheel);
 					timers.mouseWheel = false;
 				}, 100);
@@ -4616,7 +4617,7 @@ function darkApply(area, val) {
 	try { window.Repaint(); } catch (eD3) {   }
 }
 
-function on_notify_data(name, info) {
+function fw_onBusMessage(name, info) {
 	if (name === 'eole_theme_dark') { var _s = String(info === undefined ? '' : info), _i = _s.indexOf('|'), _a = (_i >= 0 ? _s.substring(0, _i) : _s), _v = ((_i >= 0 ? _s.substring(_i + 1) : '') === '1'); darkApply(_a, _v); return; }
 	if (typeof syncStateFromNotify === 'function' && syncStateFromNotify(name, info)) {
 		if (name === 'interface_scaling_mode') {
@@ -4649,15 +4650,14 @@ function on_notify_data(name, info) {
 		try { window.Repaint(); } catch (eSyncRp) {   }
 	}
     switch(name) {
-		case "fw_values": try { fw_adopt(info); } catch (eFV) {   } window.Repaint(); break;
+		case "fw_values": try { fw_adopt(info); } catch (eFV) {   } break;
 		case "fullscreenWallpaper":
 			fw_setOn(info);
 			try { window.SupportPseudoTransparency = !!info; } catch (e) {   }
 			try { get_colors(); } catch (eGC) {   }
-			window.Repaint();
 		break;
 		case "fullscreenWallpaperRepaint":
-			window.Repaint();
+			try { if (typeof fw_wallSwitchAccept !== 'function' || fw_wallSwitchAccept(info)) { if (typeof fw_wallRepaintNow === 'function') fw_wallRepaintNow(); else window.Repaint(); } } catch (eWRp) {   }
 		break;
         case "use_ratings_file_tags":
             globalProperties.use_ratings_file_tags = info;

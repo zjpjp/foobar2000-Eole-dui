@@ -40,7 +40,7 @@ class Timers {
 	}
 
 	res(force) {
-		window.NotifyOthers('bio_getImg', force);
+		fw_notify('bio_getImg', force);
 		if ($.server) img.grab(force);
 	}
 

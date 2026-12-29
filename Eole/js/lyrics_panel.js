@@ -810,7 +810,7 @@ function lpImmBtnRects() {
 }
 
 function lpCollapseImmersed() {
-	try { window.NotifyOthers('immersed_lyrics_close', true); } catch (e) {   }
+	try { fw_notify('immersed_lyrics_close', true); } catch (e) {   }
 }
 
 // TitleBar's oUIHacks pseudo-caption drag region is a native per-panel request that persists after
@@ -2716,28 +2716,31 @@ function lpRefreshColors() {
 }
 
 // ---------------- paint ----------------
-function on_paint(gr) {
+function on_paint(gr, x, y, width, height, rects) {
 	var z = lpZones();
 	if (z.w <= 0 || z.h <= 0) return;
+	if (rects && rects.length === 0) return;
 
 	try { window.SupportPseudoTransparency = true; } catch (ePT) {   }
 	try { window.EraseOnRepaint = false; } catch (eER) {   }
 
-	try { gr.SetSmoothingMode(2); } catch (eS) {   }
-	if (LP_IMMERSED) {
-		lpDrawImmersedInfo(gr, z);
-		lpDrawImmersedCover(gr, z);
-		lpDrawSpec(gr, z);
-		lpDrawLyrics(gr, z);
-		lpDrawBottomFade(gr, z.w, z);
-		lpDrawImmersedTopBar(gr);
-	} else {
-		lpDrawHead(gr, z);
-		lpDrawLyrics(gr, z);
-		lpDrawSpec(gr, z);
-		lpDrawBottomFade(gr, z.w, z);
-	}
-	try { gr.SetSmoothingMode(0); } catch (eS2) {   }
+	fw_runPaintRects(gr, rects, function () {
+		try { gr.SetSmoothingMode(2); } catch (eS) {   }
+		if (LP_IMMERSED) {
+			lpDrawImmersedInfo(gr, z);
+			lpDrawImmersedCover(gr, z);
+			lpDrawSpec(gr, z);
+			lpDrawLyrics(gr, z);
+			lpDrawBottomFade(gr, z.w, z);
+			lpDrawImmersedTopBar(gr);
+		} else {
+			lpDrawHead(gr, z);
+			lpDrawLyrics(gr, z);
+			lpDrawSpec(gr, z);
+			lpDrawBottomFade(gr, z.w, z);
+		}
+		try { gr.SetSmoothingMode(0); } catch (eS2) {   }
+	});
 }
 
 // ---------------- tick ----------------
@@ -2864,6 +2867,7 @@ function _lpTooltipUpdate(x, y, b) {
 function on_size() {
 	ww = window.Width;
 	wh = window.Height;
+	fw_setResizeBg();
 	lpSyncImmersedPseudoCaption();
 	g_head_measured = 0;
 	lpInvalidateLayout();
@@ -2882,7 +2886,7 @@ function on_colours_changed() {
 	lpThemeDark(lpThemeDarkGuess());
 	try { get_colors_global(); } catch (e) {   }
 	lpRefreshColors();
-	try { window.NotifyOthers('fw_theme_request', ''); } catch (eReq) {   }
+	try { fw_notify('fw_theme_request', ''); } catch (eReq) {   }
 	window.Repaint();
 }
 
@@ -2971,14 +2975,16 @@ function on_visibility_changed(is_visible) {
 	window.Repaint();
 }
 
-function lpApplyThemeColors() {
+function lpApplyThemeColors(noRepaint) {
 	try { if (typeof get_colors_global === 'function') get_colors_global(); } catch (eC) {   }
 	lpRefreshColors();
 	// Colors only: keep fonts and measured layout untouched so switching dark/light does not shift lyric rows.
-	try { window.Repaint(); } catch (eR) {   }
+	if (!noRepaint) {
+		try { window.Repaint(); } catch (eR) {   }
+	}
 }
 
-function on_notify_data(name, info) {
+function fw_onBusMessage(name, info) {
 	if (name === 'layout_state') {
 		try {
 			var lpLayoutSynced = (typeof syncStateFromNotify === 'function') ? syncStateFromNotify(name, info) : false;
@@ -3102,26 +3108,45 @@ function on_notify_data(name, info) {
 			lpImmResetCarousel();
 		}
 		try { if (typeof fw_onNotify === 'function') fw_onNotify(name, info); } catch (eLxN) {   }
-		try { window.Repaint(); } catch (eLxR) {   }
+		try { if (typeof fw_wallSensitiveRepaint === 'function') fw_wallSensitiveRepaint(30); else window.Repaint(); } catch (eLxR) {   }
 		return;
 	}
 	if (name === 'fw_values') {
 		try { if (typeof fw_onNotify === 'function') fw_onNotify(name, info); } catch (eFv) {   }
 		lpThemeDark(lpThemeDarkGuess());
-		lpApplyThemeColors();
+		lpApplyThemeColors(true);
+		return;
+	}
+	if (name === 'fullscreenWallpaper') {
+		try { if (typeof fw_onNotify === 'function') fw_onNotify(name, info); } catch (eFwOn) {   }
+		try { if (typeof fw_syncEraseMode === 'function') fw_syncEraseMode(); } catch (e1) {   }
+		lpThemeDark(lpThemeDarkGuess());
+		lpApplyThemeColors(true);
+		return;
+	}
+	if (name === 'fullscreenWallpaperRepaint') {
+		var fwWallOk = true;
+		try { if (typeof fw_wallSwitchAccept === 'function') fwWallOk = fw_wallSwitchAccept(info); } catch (eFwAcc) { fwWallOk = true; }
+		if (!fwWallOk) return;
+		try { if (typeof fw_syncEraseMode === 'function') fw_syncEraseMode(); } catch (eFwSync) {   }
+		lpThemeDark(lpThemeDarkGuess());
+		lpApplyThemeColors(true);
+		try { if (typeof fw_wallRepaintNow === 'function') fw_wallRepaintNow(); else window.Repaint(); } catch (eLpWrp) {   }
 		return;
 	}
 	try { if (typeof fw_onNotify === 'function' && fw_onNotify(name, info)) {
 		if (name === 'fullscreenWallpaper' || name === 'fullscreenWallpaperRepaint') {
 			lpThemeDark(lpThemeDarkGuess());
-			lpApplyThemeColors();
+			lpApplyThemeColors(true);
+			try { if (typeof fw_wallRepaintNow === 'function') fw_wallRepaintNow(); else window.Repaint(); } catch (eLpWrp2) {   }
 		}
 		return;
 	} } catch (eN) {   }
 	if (name === 'fullscreenWallpaper' || name === 'fullscreenWallpaperRepaint') {
 		try { if (typeof fw_syncEraseMode === 'function') fw_syncEraseMode(); } catch (e1) {   }
 		lpThemeDark(lpThemeDarkGuess());
-		lpApplyThemeColors();
+		lpApplyThemeColors(true);
+		try { if (typeof fw_wallRepaintNow === 'function') fw_wallRepaintNow(); else window.Repaint(); } catch (eLpWrp3) {   }
 		return;
 	}
 }
@@ -3565,7 +3590,7 @@ function lpInit() {
 	try { if (typeof get_font === 'function') get_font(); } catch (eF0) {   }
 	try { get_colors_global(); } catch (eC0) {   }
 	lpRefreshColors();
-	try { window.NotifyOthers('fw_theme_request', ''); } catch (eReq0) {   }
+	try { fw_notify('fw_theme_request', ''); } catch (eReq0) {   }
 	try { if (typeof fw_applyChildSurface === 'function') fw_applyChildSurface(); } catch (eS) {   }
 
 	try { if (window.DrawMode !== 1) window.DrawMode = 1; } catch (eDM) {   }

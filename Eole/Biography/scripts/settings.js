@@ -341,7 +341,7 @@ class Settings {
 					this.setCacheMode();
 					return;
 				}
-				window.NotifyOthers(`bio_newCfg${ppt.serverName}`, new_cfg);
+				fw_notify(`bio_newCfg${ppt.serverName}`, new_cfg);
 				if (lang_ix != this.lang.ix) this.setLanguage(this.lang.ix);
 			}
 			if (new_ppt || new_cfg) return;
@@ -554,12 +554,12 @@ class Settings {
 	resetCfg() {
 		cfg.move(true);
 		window.Reload();
-		window.NotifyOthers('bio_refresh', 'bio_refresh');
+		fw_notify('bio_refresh', 'bio_refresh');
 	}
 
 	setCacheMode() {
 		window.Reload();
-		window.NotifyOthers('bio_refresh', 'bio_refresh');
+		fw_notify('bio_refresh', 'bio_refresh');
 	}
 
 	setLanguage(i) {
@@ -609,11 +609,11 @@ class Settings {
 		txt.albCalc();
 		$.server = true;
 		panel.notifyTimestamp = Date.now();
-		window.NotifyOthers(`bio_notServer${ppt.serverName}`, panel.notifyTimestamp);
+		fw_notify(`bio_notServer${ppt.serverName}`, panel.notifyTimestamp);
 		if ($.server) {
 			server.setLanguage(this.language);
 			panel.callServer(2, panel.id.focus, '', 1);
-			window.NotifyOthers('bio_refresh', 'bio_refresh');
+			fw_notify('bio_refresh', 'bio_refresh');
 		}
 	}
 
@@ -655,7 +655,7 @@ class Settings {
 				break;
 			}
 		}
-		if (i < 12) window.NotifyOthers('bio_refresh', 'bio_refresh');
+		if (i < 12) fw_notify('bio_refresh', 'bio_refresh');
 	}
 
 	updateCfg(new_cfg) {

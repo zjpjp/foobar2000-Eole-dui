@@ -12,6 +12,13 @@ let stColor = window.GetColourDUI(3);
 
 if (typeof my_utils === 'undefined') include(fb.ProfilePath + 'Eole\\Biography\\scripts\\utils.js');
 
+try {
+	if (typeof fw_busInit === 'undefined' && typeof include === 'function') {
+		include(fb.ProfilePath + 'Eole\\js\\fw_bus.js');
+	}
+	if (typeof fw_busInit === 'function') fw_busInit();
+} catch (eFwBusEarly) { }
+
 let isRadioStreamParser = false;
 const loadAsync = false; // window.GetProperty('Load Biography Asynchronously', true); // changed to false: issue on loading fth with many panels
 
