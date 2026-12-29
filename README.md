@@ -16,7 +16,7 @@
 ## 🛠️ 依赖环境
 
 运行此主题需要以下组件：
-- foo_uie_jsplitter、 foo_uie_eslyric、foo_ui_webview2、foo_playcount；
+- foo_uie_jsplitter（v4.4.9+）、 foo_uie_eslyric、foo_ui_webview2、foo_playcount；
 - 组件目录：64 位为 `profile\user-components-x64\`，32 位为 `profile\user-components\`。
 - 无需再安装：foo_ui_columns、foo_ui_hacks、foo_uie_panel_splitter、foo_spider_monkey_panel、foo_Shpeck。
 
