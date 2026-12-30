@@ -1012,10 +1012,21 @@ function mixColour(a, b, t) {
   return (0xFF000000 | (r << 16) | (g << 8) | bl) >>> 0;
 }
 
+var altRowColourKey = null;
+var altRowColourValid = false;
+var altRowColourVal = 0;
+
 function altRowColour() {
+  var bg = C.bg;
+  if (altRowColourValid && altRowColourKey === bg) return altRowColourVal;
+  altRowColourKey = bg;
+  altRowColourValid = true;
   try {
-    return A(0x000000, luminanceOf(C.bg) < 0.5 ? 30 : 3);
-  } catch (e) { return A(0x000000, 3); }
+    altRowColourVal = A(0x000000, luminanceOf(bg) < 0.5 ? 30 : 3);
+  } catch (e) {
+    altRowColourVal = A(0x000000, 3);
+  }
+  return altRowColourVal;
 }
 
 function fbUiColours() {
@@ -4279,11 +4290,27 @@ function formatDuration(sec) {
 }
 
 function subtitleOf(t) {
-  var parts = [];
-  if (t.artist) parts.push(t.artist);
-  if (t.album) parts.push(t.album);
-  if (t.duration) parts.push(formatDuration(t.duration));
-  return parts.join(' · ');
+  if (!t) return '';
+  var artist = t.artist || '';
+  var album = t.album || '';
+  var duration = t.duration || 0;
+  var c = t._lxSubCache;
+  if (c && c.artist === artist && c.album === album && c.duration === duration) return c.text;
+
+  var text = '';
+  if (artist) text = String(artist);
+  if (album) text += (text ? ' · ' : '') + album;
+  if (duration) text += (text ? ' · ' : '') + formatDuration(duration);
+
+  var cache = { artist: artist, album: album, duration: duration, text: text };
+  try {
+    Object.defineProperty(t, '_lxSubCache', {
+      value: cache, writable: true, configurable: true, enumerable: false
+    });
+  } catch (e) {
+    try { t._lxSubCache = cache; } catch (e2) {}
+  }
+  return text;
 }
 
 function buildMusicInfo(track) {
@@ -4477,6 +4504,7 @@ function resetCachePaths() {
   NOW_INFO_CACHE = null;
   NOW_INFO_CACHE_AT = 0;
   NOW_INFO_CACHE_FILE = '';
+  resetDurCache();
   try { if (coverMem) coverMem._loaded = false; } catch (e) {}
 }
 
@@ -5646,13 +5674,17 @@ function tagMetaOf(track) {
 var IC_CHECK = '\uE73A';
 var IC_BOX = '\uE739';
 
+function drawCheckGlyphAt(gr, x, y, w, h, on, hot) {
+  var col = on ? C.accent : (hot ? C.accent : C.text);
+  var sz = Math.max(w, h) + 8;
+  gr.DrawText(on ? IC_CHECK : IC_BOX, F.mdl2, col,
+                 x + Math.round((w - sz) / 2), y + Math.round((h - sz) / 2),
+                 sz, sz, FLAG_CENTER);
+}
+
 function drawCheckGlyph(gr, r, on, hot) {
   if (!r) return;
-  var col = on ? C.accent : (hot ? C.accent : C.text);
-  var sz = Math.max(r.w, r.h) + 8;
-  gr.DrawText(on ? IC_CHECK : IC_BOX, F.mdl2, col,
-                 r.x + Math.round((r.w - sz) / 2), r.y + Math.round((r.h - sz) / 2),
-                 sz, sz, FLAG_CENTER);
+  drawCheckGlyphAt(gr, r.x, r.y, r.w, r.h, on, hot);
 }
 
 function fetchLyricText(track) {
@@ -9617,6 +9649,35 @@ function textWidth(gr, text, font, size) {
   return estimateTextWidth(text, size || FONT_BASE);
 }
 
+var titleWidthCacheFont = null;
+var titleWidthCacheSize = -1;
+var titleWidthCacheScale = -1;
+var titleWidthCache = Object.create(null);
+var titleWidthCacheCount = 0;
+var TITLE_WIDTH_CACHE_MAX = 5000;
+
+function titleWidthOf(gr, text) {
+  var s = String(text == null ? '' : text);
+  if (titleWidthCacheFont !== F.normal || titleWidthCacheSize !== FONT_BASE ||
+      titleWidthCacheScale !== UI_S) {
+    titleWidthCacheFont = F.normal;
+    titleWidthCacheSize = FONT_BASE;
+    titleWidthCacheScale = UI_S;
+    titleWidthCache = Object.create(null);
+    titleWidthCacheCount = 0;
+  }
+  var w = titleWidthCache[s];
+  if (w !== undefined) return w;
+  if (titleWidthCacheCount >= TITLE_WIDTH_CACHE_MAX) {
+    titleWidthCache = Object.create(null);
+    titleWidthCacheCount = 0;
+  }
+  w = textWidth(gr, s, F.normal, FONT_BASE);
+  titleWidthCache[s] = w;
+  titleWidthCacheCount++;
+  return w;
+}
+
 function wrapInto(out, text, width, size, cls) {
   var s = String(text == null ? '' : text).replace(/\r/g, '');
   var base = size || FONT_BASE;
@@ -11579,6 +11640,8 @@ function rightCoverCacheClear() {
 }
 
 var DUR_CACHE = {};
+var DUR_CACHE_COUNT = 0;
+var DUR_MAX_CACHE = 20000;
 
 var DUR_SR = {
   3: [44100, 48000, 32000],
@@ -11738,24 +11801,77 @@ function durMp3(b, size) {
   return 0;
 }
 
-var DUR_BUDGET = 0;
-var DUR_PENDING = 0;
+var DUR_QUEUE = [];
+var DUR_QUEUED = Object.create(null);
+var DUR_TIMER = 0;
+var DUR_REPAINT_TIMER = 0;
+var DUR_PROBE_DELAY = 20;
 
-function durProbeLater() {
-  if (DUR_PENDING) return;
-  DUR_PENDING = setTimeout(function () { DUR_PENDING = 0; repaint(); }, 30);
+function durCachePut(key, sec) {
+  if (DUR_CACHE[key] === undefined) DUR_CACHE_COUNT++;
+  DUR_CACHE[key] = sec;
+  if (DUR_CACHE_COUNT > DUR_MAX_CACHE) {
+    var keys = Object.keys(DUR_CACHE);
+    var drop = keys.length - Math.floor(DUR_MAX_CACHE * 0.8);
+    for (var i = 0; i < drop; i++) {
+      if (DUR_CACHE[keys[i]] !== undefined) {
+        delete DUR_CACHE[keys[i]];
+        DUR_CACHE_COUNT--;
+      }
+    }
+  }
 }
 
-function durProbe(path) {
-  var p = String(path || '');
-  if (!p) return 0;
-  if (/^https?:/i.test(p)) return 0;
-  var key = p.toLowerCase();
-  if (DUR_CACHE[key] !== undefined) return DUR_CACHE[key];
+function durProbeStop() {
+  if (DUR_TIMER) { clearTimeout(DUR_TIMER); DUR_TIMER = 0; }
+  if (DUR_REPAINT_TIMER) { clearTimeout(DUR_REPAINT_TIMER); DUR_REPAINT_TIMER = 0; }
+  DUR_QUEUE = [];
+  DUR_QUEUED = Object.create(null);
+}
 
-  if (DUR_BUDGET <= 0) { durProbeLater(); return 0; }
-  DUR_BUDGET--;
+function resetDurCache() {
+  durProbeStop();
+  DUR_CACHE = {};
+  DUR_CACHE_COUNT = 0;
+}
 
+function durProbeRepaint() {
+  if (DUR_REPAINT_TIMER) return;
+  DUR_REPAINT_TIMER = setTimeout(function () {
+    DUR_REPAINT_TIMER = 0;
+    try {
+      var r = L.right;
+      if (overlay || !r || r.w <= 0 || r.h <= 0) return;
+      var s = UI_S;
+      window.RepaintRect(Math.round(r.x * s), Math.round(r.y * s),
+                         Math.max(1, Math.round(r.w * s)), Math.max(1, Math.round(r.h * s)));
+    } catch (e) {
+      repaint();
+    }
+  }, 120);
+}
+
+function durProbeSchedule(key, path) {
+  if (DUR_QUEUED[key]) return;
+  DUR_QUEUED[key] = 1;
+  DUR_QUEUE.push({ k: key, p: path });
+  if (!DUR_TIMER) DUR_TIMER = setTimeout(durProbeWorker, DUR_PROBE_DELAY);
+}
+
+function durProbeWorker() {
+  DUR_TIMER = 0;
+  var job = DUR_QUEUE.shift();
+  if (job) {
+    delete DUR_QUEUED[job.k];
+    if (DUR_CACHE[job.k] === undefined) {
+      durCachePut(job.k, durProbeRead(job.p));
+      durProbeRepaint();
+    }
+  }
+  if (DUR_QUEUE.length) DUR_TIMER = setTimeout(durProbeWorker, DUR_PROBE_DELAY);
+}
+
+function durProbeRead(p) {
   var sec = 0;
   try {
     var size = Number(utils.GetFileSize(p)) || 0;
@@ -11799,8 +11915,17 @@ function durProbe(path) {
   } catch (e) { sec = 0; }
 
   if (!(sec > 0) || !isFinite(sec)) sec = 0;
-  DUR_CACHE[key] = sec;
   return sec;
+}
+
+function durProbe(path) {
+  var p = String(path || '');
+  if (!p) return 0;
+  if (/^https?:/i.test(p)) return 0;
+  var key = p.toLowerCase();
+  if (DUR_CACHE[key] !== undefined) return DUR_CACHE[key];
+  durProbeSchedule(key, p);
+  return 0;
 }
 
 function rightRowLabel(n) {
@@ -12044,7 +12169,6 @@ function drawRightPanel(gr) {
 
   var r = L.right;
   rightEnsure();
-  DUR_BUDGET = 10;
   drawRightModeBtns(gr);
 
   var c = rightCols(gr);
@@ -13189,46 +13313,54 @@ function drawCollSearchBox(gr) {
   if (cr) ctrText(gr, IC_CLOSE, F.mdl2, crHot ? C.text : C.dim, cr);
 }
 
-function drawButtons(gr, i) {
-  var r = rowButtonRects(i);
+function drawRowBtn(gr, x, y, w, h, glyph, label, hot, compact) {
+  gr.DrawText(compact ? glyph : label, compact ? F.mdl2 : F.tiny,
+              hot ? C.accent : C.dim, x, y, w, h, FLAG_CENTER);
+}
+
+function drawButtons(gr, i, cr, ry, rh, compact) {
+  if (!cr) cr = trackColRect(trackColOf(i));
+  if (ry == null) {
+    if (rh == null) rh = rowH();
+    ry = L.track.y + (trackRowOf(i) - trackScroll) * rh;
+  } else if (rh == null) {
+    rh = rowH();
+  }
+  if (compact == null) compact = headCompact();
+
   var isHover = hoverRow === i && hoverKind === 'track';
   var playHot = isHover && hoverBtn === 'play';
   var queueHot = isHover && hoverBtn === 'queue';
   var dlHot = isHover && hoverBtn === 'download';
-  var compact = headCompact();
+  var bh = 22;
+  var by = ry + Math.round((rh - bh) / 2);
+  var bw = compact ? 22 : 32;
+  var gap = 1;
+  var pad = compact ? 8 : 4;
 
-  if (r.play) {
-    if (compact) {
-      gr.DrawText(ROWBTN_GLYPH.play, F.mdl2, playHot ? C.accent : C.dim,
-                     r.play.x, r.play.y, r.play.w, r.play.h, FLAG_CENTER);
-    } else {
-      gr.DrawText('播放', F.tiny, playHot ? C.accent : C.dim,
-                     r.play.x, r.play.y, r.play.w, r.play.h, FLAG_CENTER);
-    }
-  }
-
-  if (r.queue) {
-    if (compact) {
-      gr.DrawText(ROWBTN_GLYPH.queue, F.mdl2, queueHot ? C.accent : C.dim,
-                     r.queue.x, r.queue.y, r.queue.w, r.queue.h, FLAG_CENTER);
-    } else {
-      gr.DrawText('队列', F.tiny, queueHot ? C.accent : C.dim,
-                     r.queue.x, r.queue.y, r.queue.w, r.queue.h, FLAG_CENTER);
-    }
-  }
-
-  if (r.download) {
-    if (compact) {
-      gr.DrawText(ROWBTN_GLYPH.download, F.mdl2, dlHot ? C.accent : C.dim,
-                     r.download.x, r.download.y, r.download.w, r.download.h, FLAG_CENTER);
-    } else {
-      gr.DrawText('下载', F.tiny, dlHot ? C.accent : C.dim,
-                     r.download.x, r.download.y, r.download.w, r.download.h, FLAG_CENTER);
-    }
+  if (cr.w >= ROWBTN_THREE_W) {
+    var dx = cr.x + cr.w - pad - bw;
+    drawRowBtn(gr, dx - 2 * (gap + bw), by, bw, bh,
+               ROWBTN_GLYPH.play, '播放', playHot, compact);
+    drawRowBtn(gr, dx - (gap + bw), by, bw, bh,
+               ROWBTN_GLYPH.queue, '队列', queueHot, compact);
+    drawRowBtn(gr, dx, by, bw, bh,
+               ROWBTN_GLYPH.download, '下载', dlHot, compact);
+  } else if (cr.w >= ROWBTN_TWO_W) {
+    var qx = cr.x + cr.w - pad - bw;
+    drawRowBtn(gr, qx - gap - bw, by, bw, bh,
+               ROWBTN_GLYPH.play, '播放', playHot, compact);
+    drawRowBtn(gr, qx, by, bw, bh,
+               ROWBTN_GLYPH.queue, '队列', queueHot, compact);
   }
 }
 
-function drawCheckbox(gr, i, checked) {
+function drawCheckbox(gr, i, checked, cr, ry, rh) {
+  if (cr) {
+    var sz = 12;
+    drawCheckGlyphAt(gr, cr.x + 9, ry + Math.round((rh - sz) / 2), sz, sz, checked, false);
+    return;
+  }
   var r = checkRect(i);
   if (!r) return;
   drawCheckGlyph(gr, r, checked, false);
@@ -13241,6 +13373,12 @@ function drawTrackList(gr) {
   var rh = rowH();
   var one = rowLines() === 1;
   var rows = trackRowCount();
+  var rowCompact = headCompact();
+  var lh1 = one ? 0 : trackLineH1();
+  var lh2 = one ? 0 : trackLineH2();
+  var lineCol = A(C.line, 90);
+  var cols = [];
+  for (var cc = 0; cc < n; cc++) cols.push(trackColRect(cc));
 
   for (var row = trackScroll; row < rows && row < trackScroll + vis; row++) {
     var ry = L.track.y + (row - trackScroll) * rh;
@@ -13249,27 +13387,26 @@ function drawTrackList(gr) {
       var i = row * n + c;
       if (i >= tracks.length) break;
 
-      var cr = trackColRect(c);
+      var cr = cols[c];
       var cx = cr.x, cw = cr.w;
       var on = i === selected;
       var checked = !!multiSel[i];
-      var hot = i === hoverRow && hoverKind === 'track';
 
       if (on) drawSelFrame(gr, cx + 2, ry, cw - 4, rh, C.accent);
-      drawCheckbox(gr, i, checked);
+      drawCheckbox(gr, i, checked, cr, ry, rh);
 
       var t = tracks[i];
-      var rowCompact = headCompact();
       var btnReserve = cw >= ROWBTN_THREE_W ? (rowCompact ? 82 : 108)
                      : (cw >= ROWBTN_TWO_W ? (rowCompact ? 58 : 76) : 34);
       var textW = Math.max(40, cw - 26 - btnReserve);
       var title = t.title || '(未知曲目)';
       var tx = cx + 26;
+      var titleCol = on ? C.accent : C.text;
 
       if (one) {
-        var tw = textWidth(gr, title, F.normal, FONT_BASE);
+        var tw = titleWidthOf(gr, title);
         tw = Math.min(tw + 6, Math.max(40, textW - 40));
-        gr.DrawText(title, F.normal, on ? C.accent : C.text,
+        gr.DrawText(title, F.normal, titleCol,
                        tx, ry, tw, rh, FLAG_LEFT);
         var sub = subtitleOf(t);
         var sw = textW - tw - 10;
@@ -13277,16 +13414,15 @@ function drawTrackList(gr) {
           gr.DrawText(sub, F.small, C.dim, tx + tw + 10, ry, sw, rh, FLAG_LEFT);
         }
       } else {
-        var lh1 = trackLineH1();
-        gr.DrawText(title, F.normal, on ? C.accent : C.text,
+        gr.DrawText(title, F.normal, titleCol,
                        tx, ry + 2, textW, lh1, FLAG_LEFT);
         gr.DrawText(subtitleOf(t), F.small, C.dim,
-                       tx, ry + 2 + lh1, textW, trackLineH2(), FLAG_LEFT);
+                       tx, ry + 2 + lh1, textW, lh2, FLAG_LEFT);
       }
-      drawButtons(gr, i);
+      drawButtons(gr, i, cr, ry, rh, rowCompact);
 
       if (n > 1 && c < n - 1) {
-        gr.DrawLine(cx + cw - 1, ry, cx + cw - 1, ry + rh, 1, A(C.line, 90));
+        gr.DrawLine(cx + cw - 1, ry, cx + cw - 1, ry + rh, 1, lineCol);
       }
     }
   }
@@ -17865,6 +18001,7 @@ function on_script_unload() {
   if (footClickTimer) { clearTimeout(footClickTimer); footClickTimer = 0; }
   if (rightTabAnimTimer) { clearTimeout(rightTabAnimTimer); rightTabAnimTimer = 0; }
   rightTabAnim = null;
+  if (rightFlashTimer) { clearTimeout(rightFlashTimer); rightFlashTimer = 0; }
   if (radioImportTimer) { clearTimeout(radioImportTimer); radioImportTimer = 0; }
   if (radioOpenTimer) { clearTimeout(radioOpenTimer); radioOpenTimer = 0; }
   radioOpenTarget = -1;
@@ -17891,6 +18028,11 @@ function on_script_unload() {
     clearTimeout(CVR_IDX_TIMER);
     CVR_IDX_TIMER = 0;
   }
+  if (CVR_ANNOUNCE_TIMER) {
+    clearTimeout(CVR_ANNOUNCE_TIMER);
+    CVR_ANNOUNCE_TIMER = 0;
+  }
+  durProbeStop();
   try { cvrIndexSave(); } catch (eSave2) { }
   disposeObj(brandLogo);
   brandLogo = null;
