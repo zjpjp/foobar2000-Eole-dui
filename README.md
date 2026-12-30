@@ -41,7 +41,7 @@
 - 把 `assets/payload/theme.fth` 复制到 `profile/`，`assets/payload/DUI_Eole_x64.fth/DUI_Eole_x86.fth` 复制到 `themes/`（前者就是当前布局）。
 - 模板页面在 `profile/webview-ui/Eole/index.html`，首次使用到 `首选项 → Display → Webview2 UI` 把模板选为 `Eole`，重启生效。
 - 如果默认字体偏小，按住 `Ctrl + 鼠标滚轮` 进行全局缩放（ `shift+ 鼠标滚轮` 实时调整文字行间距）。
-- eole-settings、configuration、yttm为我个人的设置配置文件，可以直接覆盖使用。
+- eole-settings、configuration为我个人的设置配置文件，可以直接覆盖使用。
 - 手动方式不经过安装包组件，`Segoe Fluent Icons.ttf`字体得自己装，缺字时图标会显示成方块。
 
 ## 🔤 字体及图标
