@@ -235,6 +235,8 @@ var properties = {
 	groupCustomSecondRowTF: window.GetProperty("主面板·媒体库自定义分组第二行格式", ""),
 }
 properties.show2linesCustomTag_tf = fb.TitleFormat(properties.show2linesCustomTag);
+properties.groupCustomFirstRow_tf = fb.TitleFormat(properties.groupCustomFirstRowTF);
+properties.groupCustomSecondRow_tf = fb.TitleFormat(properties.groupCustomSecondRowTF);
 properties.smooth_expand_value = properties.smooth_expand_value < 0 ? 0 : properties.smooth_expand_value > 0.9 ? 0.9 : properties.smooth_expand_value;
 
 function setShowInLibrary(){
@@ -274,6 +276,12 @@ var TF = {
 	showlistReduced: fb.TitleFormat(properties.TFshowlistReduced),
 	playback_time_seconds: fb.TitleFormat("%playback_time_seconds%"),
 	meta_changed: fb.TitleFormat("$if2(%album artist%,'Unknown artist(s)') ^^ $if2(%album%,'Single(s)')")
+}
+var g_gbTfCache = {};
+function gbCachedTF(expr) {
+	var k = String(expr);
+	if (!g_gbTfCache[k]) g_gbTfCache[k] = fb.TitleFormat(k);
+	return g_gbTfCache[k];
 }
 
 cFilterBox = {
@@ -1881,8 +1889,8 @@ oShowList = function(parentPanelName) {
 
 		if(properties.TFgrouping!="" || properties.groupCustomFirstRow == true || properties.groupCustomSecondRow == true){
 			var groupinfos_rows = TF.grouping.EvalWithMetadb(this.pl[0]).split(" ^^ ");
-			this.firstRow = ((properties.groupCustomFirstRow == true) ? fb.TitleFormat(properties.groupCustomFirstRowTF).EvalWithMetadb(this.pl[0]) : brw.groups[this.idx].secondRow+this.date);
-			this.secondRow = ((properties.groupCustomSecondRow == true) ? fb.TitleFormat(properties.groupCustomSecondRowTF).EvalWithMetadb(this.pl[0]) : brw.groups[this.idx].firstRow);
+			this.firstRow = ((properties.groupCustomFirstRow == true) ? properties.groupCustomFirstRow_tf.EvalWithMetadb(this.pl[0]) : brw.groups[this.idx].secondRow+this.date);
+			this.secondRow = ((properties.groupCustomSecondRow == true) ? properties.groupCustomSecondRow_tf.EvalWithMetadb(this.pl[0]) : brw.groups[this.idx].firstRow);
 		}
 	}
 	this.setColors = function(){
@@ -3721,6 +3729,7 @@ function draw_settings_menu(x,y,right_align,sort_group){
 				new_TFsorting = utils.InputBox(window.ID, "请输入标题格式化脚本。\n此处可使用完整的 foobar2000 标题格式化语法。\n\nSee http://tinyurl.com/lwhay6f\n了解 foobar 标题格式化。\n\nLeave blank to reset to default.", "自定义排序顺序", properties.groupCustomFirstRowTF, true);
 				if (!(new_TFsorting == "" || typeof new_TFsorting == 'undefined')) {
 					properties.groupCustomFirstRowTF = new_TFsorting;
+					properties.groupCustomFirstRow_tf = fb.TitleFormat(properties.groupCustomFirstRowTF);
 					properties.groupCustomFirstRow = true;
 					window.SetProperty("主面板·媒体库自定义分组第一行", properties.groupCustomFirstRow);
 					window.SetProperty("主面板·媒体库自定义分组第一行格式", properties.groupCustomFirstRowTF);
@@ -3741,6 +3750,7 @@ function draw_settings_menu(x,y,right_align,sort_group){
 				new_TFsorting = utils.InputBox(window.ID, "请输入标题格式化脚本。\n此处可使用完整的 foobar2000 标题格式化语法。\n\nSee http://tinyurl.com/lwhay6f\n了解 foobar 标题格式化。\n\nLeave blank to reset to default.", "自定义排序顺序", properties.groupCustomSecondRowTF, true);
 				if (!(new_TFsorting == "" || typeof new_TFsorting == 'undefined')) {
 					properties.groupCustomSecondRowTF = new_TFsorting;
+					properties.groupCustomSecondRow_tf = fb.TitleFormat(properties.groupCustomSecondRowTF);
 					properties.groupCustomSecondRow = true;
 					window.SetProperty("主面板·媒体库自定义分组第二行", true),
 					window.SetProperty("主面板·媒体库自定义分组第二行格式", properties.groupCustomSecondRowTF);
@@ -4390,7 +4400,7 @@ oBrowser = function(name) {
 			 this.sortAccordingToProperties(force_sorting);
         if(this.playlistName == globalProperties.whole_library && properties.TFsorting.length == 0 && properties.TFsorting_default.length == 0 && !this.dont_sort_on_next_populate){
             try {
-                this.list.OrderByFormat(fb.TitleFormat("%album artist%|%album%|%discnumber%|%tracknumber%|%date%|%title%"), 1);
+                this.list.OrderByFormat(gbCachedTF("%album artist%|%album%|%discnumber%|%tracknumber%|%date%|%title%"), 1);
                 this.currently_sorted = true;
             } catch(eWholeLibSort) {}
         }
@@ -4412,7 +4422,7 @@ oBrowser = function(name) {
 		} catch (e){sort_order[1]=1}
 		if(properties.SortDescending) sort_order[1]=sort_order[1]*-1
 		try{
-			this.list.OrderByFormat(fb.TitleFormat(sort_order[0]),sort_order[1]);
+			this.list.OrderByFormat(gbCachedTF(sort_order[0]),sort_order[1]);
 			this.currently_sorted=true;
 		} catch(e) {this.currently_sorted=false;}
 	}
@@ -5819,7 +5829,7 @@ async function preload_cached_covers_browser() {
 function populate_with_library_covers(start_items, str_comp_items){
 	if(start_items == 0){
 		covers_FullLibraryList = fb.GetLibraryItems(); start_items = 0;
-		covers_FullLibraryList.OrderByFormat(fb.TitleFormat(sort_by_default), 1);
+		covers_FullLibraryList.OrderByFormat(gbCachedTF(sort_by_default), 1);
 		covers_loading_progress = 0;
 		gTime_covers = fb.CreateProfiler();
 	}

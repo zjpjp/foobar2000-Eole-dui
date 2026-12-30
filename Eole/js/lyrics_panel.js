@@ -640,7 +640,7 @@ function lpHeadLayout(gr) {
 		+ '|' + (typeof g_fsize !== 'undefined' ? g_fsize : 0) + '|' + f.up + '|' + f.down;
 	if (g_head_layout && g_head_layout.key === key) return g_head_layout;
 
-	var fUp = lpFont(lpHeadBaseSize() + 2, false);
+	var fUp = lpFont(lpHeadBaseSize() + 1, false);
 	var fDown = lpHeadFont(false);
 	var lh = Math.max(1, Math.max(lpTextHStr(gr, fUp), lpTextHStr(gr, fDown)));
 	var padX = Math.max(lpPx(12), Math.min(lpPx(35), Math.round(ww * 0.07)));
@@ -653,12 +653,14 @@ function lpHeadLayout(gr) {
 	var textMaxW = Math.max(lpPx(40), ww - padX * 2 - btnRoom);
 	var downMaxW = Math.max(lpPx(40), ww - padX - btnRoom - downX);
 
-	// Biography heading line: line_y = round(heading_h * 1.25) with hdLinePad 0
-	// Shift whole header down 11px (at 96 DPI) so the divider matches the Biography panel line.
+	// Divider bottom aligns with Biography panel: headerH 42 - line thickness 1 (logical px).
+	// Keep the second header row at its existing vertical position; only the divider moves down.
 	var headTop = lpPx(11);
-	var lineY = headTop + Math.round(lh * 1.25);
+	var oldLineY = headTop + Math.round(lh * 1.25);
+	var lineThick = Math.max(1, lpPx(1));
+	var lineY = lpPx(42) - lineThick;
 	var upY = headTop + Math.max(0, Math.round((Math.round(lh * 1.25) - lh) / 2));
-	var downY = lineY + lpPx(LP_HEAD_GAP);
+	var downY = oldLineY + lpPx(LP_HEAD_GAP);
 	var headH;
 	if (lpP.hide_info) headH = lpP.show_buttons ? Math.max(lpPx(30), bs + lpPx(8)) : 0;
 	else {
@@ -687,7 +689,7 @@ function lpHeadLayout(gr) {
 
 	g_head_layout = {
 		key: key, fUp: fUp, fDown: fDown, lh: lh, padX: padX, bs: bs,
-		textMaxW: textMaxW, downX: downX, downMaxW: downMaxW, lineY: lineY, downY: downY, headH: headH,
+		textMaxW: textMaxW, downX: downX, downMaxW: downMaxW, lineY: lineY, lineThick: lineThick, downY: downY, headH: headH,
 		upY: upY, up: f.up, down: f.down, slider: slider
 	};
 	return g_head_layout;
@@ -953,7 +955,8 @@ function lpCoverAccentColor() {
 	return col;
 }
 function lpLineColor() {
-	return lpCoverAccentColor();
+	var dark = !!lpP.darklayout;
+	return GetGrey(dark ? 255 : 0, dark ? 32 : 28);
 }
 
 function lpEllipsize(gr, text, font, maxW) {
@@ -1056,8 +1059,9 @@ function lpDrawHead(gr, z) {
 			try { gr.DrawString(up, lay.fUp, colUp, lay.padX, lay.upY, lay.textMaxW, lay.lh + 2, LP_A_LEFT); } catch (eU) {   }
 		}
 
-		// full-width divider (colour: public-layer cover accent)
-		try { gr.DrawLine(lay.padX, lay.lineY, ww - lay.padX, lay.lineY, lpPx(1), lpLineColor()); } catch (eL) {   }
+		// full-width divider (same y / thickness / colour as Biography header divider)
+		var lineT = (!lay.lineThick || lay.lineThick <= 0) ? Math.max(1, lpPx(1)) : lay.lineThick;
+		try { gr.FillSolidRect(lay.padX, Math.round(lay.lineY), Math.max(0, ww - lay.padX * 2), lineT, lpLineColor()); } catch (eL) {   }
 
 		if (down) {
 			try { gr.DrawString(down, lay.fDown, colDown, lay.downX, lay.downY, lay.downMaxW, lay.lh + 2, LP_A_LEFT); } catch (eD) {   }
@@ -1182,11 +1186,17 @@ function lpNormName(s) {
 	return String(s || '').toLowerCase().replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
 }
 
+function lpCachedTF(expr) {
+	var tf = g_imm_tf[expr];
+	if (!tf) { tf = fb.TitleFormat(expr); g_imm_tf[expr] = tf; }
+	return tf;
+}
 function lpTFVal(meta, expr) {
 	try {
 		var s = '';
-		if (lpIsCurrentStream(meta)) { try { s = String(fb.TitleFormat(expr).Eval(true) || ''); } catch (e0) { s = ''; } }
-		if (!s) s = String(fb.TitleFormat(expr).EvalWithMetadb(meta) || '');
+		var tf = lpCachedTF(expr);
+		if (lpIsCurrentStream(meta)) { try { s = String(tf.Eval(true) || ''); } catch (e0) { s = ''; } }
+		if (!s) s = String(tf.EvalWithMetadb(meta) || '');
 		return s.replace(/^\s+|\s+$/g, '');
 	} catch (e) { return ''; }
 }
@@ -1566,9 +1576,10 @@ function lpPropToggleGroup(gid) {
 
 function lpPropTF(meta, t) {
 	try {
-		var p = fb.TitleFormat('$if2(%__@%,%path%)').EvalWithMetadb(meta) || '';
-		if (fb.IsPlaying && (p.indexOf('http') === 0 || p.indexOf('mms') === 0)) return fb.TitleFormat(t).Eval() || '';
-		return fb.TitleFormat(t).EvalWithMetadb(meta) || '';
+		var p = lpCachedTF('$if2(%__@%,%path%)').EvalWithMetadb(meta) || '';
+		var tf = lpCachedTF(t);
+		if (fb.IsPlaying && (p.indexOf('http') === 0 || p.indexOf('mms') === 0)) return tf.Eval() || '';
+		return tf.EvalWithMetadb(meta) || '';
 	} catch (e0) { return ''; }
 }
 function lpPropNumStr(v) {

@@ -1576,11 +1576,8 @@ function eoleStateLoadGroup(groupName, force) {
 	var migrated = false;
 	for (var k = 0; k < def.keys.length; ++k) {
 		var key = def.keys[k];
+		if (data[key] !== undefined && data[key] !== null) continue;
 		var files = eoleStateLegacyFiles(key);
-		if (data[key] !== undefined && data[key] !== null) {
-			if (files.length) removable = removable.concat(files);
-			continue;
-		}
 		var legacy = eoleStateLegacyParse(files);
 		if (legacy && legacy.value !== undefined) {
 			data[key] = legacy.value;
@@ -5894,13 +5891,14 @@ function fw_quality() {
     return 1;
 }
 
-function fw_pickSource() {
+function fw_pickSource(pathOnly) {
     var src = fw_source(), p = fw_imagePath();
     if (src === 1 || src === 2) {
         if (p) {
             var pa = "";
             try { pa = fw_absImagePath(p); } catch (e0) { pa = ""; }
             if (!pa) pa = p;
+            if (pathOnly) return { img: null, path: pa };
             try {
                 var im = gdi.Image(pa);
                 if (isImage(im)) return { img: im, path: pa };

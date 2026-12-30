@@ -225,6 +225,12 @@ var TF = {
 	play_count: fb.TitleFormat("%play_count%"),
 	playback_time_seconds: fb.TitleFormat("%playback_time_seconds%"),
 }
+var g_rfTfCache = {};
+function rfCachedTF(expr) {
+	var k = String(expr);
+	if (!g_rfTfCache[k]) g_rfTfCache[k] = fb.TitleFormat(k);
+	return g_rfTfCache[k];
+}
 if(!filter3_state.isActive() && properties.filterOrder==1) properties.showPanelToggleButtons=true
 else if(!filter3_state.isActive() && !filter2_state.isActive() && properties.filterOrder==0 && main_panel_state.isEqual(1)) properties.showPanelToggleButtons=true
 if(properties.deleteSpecificImageCache!="") {
@@ -1897,21 +1903,21 @@ oBrowser = function(name) {
 		this.groups.splice(0, this.groups.length);
         switch(properties.tagMode) {
             case 1:
-				var tf = fb.TitleFormat(properties.tf_groupkey_album);
+				var tf = rfCachedTF(properties.tf_groupkey_album);
 				break;
             case 2:
-                var tf = fb.TitleFormat(properties.tf_groupkey_artist);
+                var tf = rfCachedTF(properties.tf_groupkey_artist);
                 break;
             case 3:
-                var tf = fb.TitleFormat(properties.tf_groupkey_genre);
+                var tf = rfCachedTF(properties.tf_groupkey_genre);
                 break;
         };
         var str_filter = process_string(filter_text);
 
-		var tf_album = fb.TitleFormat('%album%');
-		var tf_artist = fb.TitleFormat('%artist%');
-		var tf_date = fb.TitleFormat('%date%');
-		var tf_title = fb.TitleFormat('%title%');
+		var tf_album = rfCachedTF('%album%');
+		var tf_artist = rfCachedTF('%artist%');
+		var tf_date = rfCachedTF('%date%');
+		var tf_title = rfCachedTF('%title%');
 
 		var groupcache = [];
 		for(var i = 0; i < total; i++) {
@@ -2073,7 +2079,7 @@ oBrowser = function(name) {
 			this.sourcePlaylistIdx = plman.ActivePlaylist;
         };
 		if(TFsorting.length > 0) {
-			this.list.OrderByFormat(fb.TitleFormat(TFsorting), 1);
+			this.list.OrderByFormat(rfCachedTF(TFsorting), 1);
 		};
 		this.selectedIndex=-1;
 		this.tempSelectedItem = -1;

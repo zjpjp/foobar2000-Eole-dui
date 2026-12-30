@@ -207,7 +207,7 @@ function applyWindowMinSize(mini) {
 }
 
 function snapshot() {
-    var map = refreshSettingIndex();
+    var map = g_settingIndex || refreshSettingIndex();
     if (!map) return null;
     var out = [];
     for (var k = 0; k < FINGERPRINT_KEYS.length; ++k) {
@@ -954,6 +954,7 @@ function fw_onBusMessage(name, info) {
 	if (name === 'interface_scaling_mode') {
 		try { if (typeof fw_scalingApplyMode === 'function') fw_scalingApplyMode(info); } catch (eScL0) {   }
 		try { if (typeof syncStateFromNotify === 'function') syncStateFromNotify(name, info); } catch (eScL1) {   }
+		g_settingIndex = null;
 		g_layoutScaleFactor = -1;
 		g_railExpandedW = (typeof RAIL_W_EXPANDED === 'number') ? RAIL_W_EXPANDED : 110;
 		previousLayout = '';
@@ -982,6 +983,8 @@ function fw_onBusMessage(name, info) {
         return;
     }
     if (name === 'eole_layout') {
+        g_settingIndex = null;
+        g_videoPanelCache.at = 0;
         mdFullscreen = false;
         if (immersedLyricsFullscreen) {
             immersedLyricsFullscreen = false;
@@ -1053,7 +1056,7 @@ function wallAccentStyle() {
 }
 
 function wallMakeKey(w, h) {
-    var src = fw_pickSource();
+    var src = fw_pickSource(true);
     var effStyle = 0;
     try { effStyle = fw_style(); } catch (eStKey) { effStyle = 0; }
     var satKey = 100;
@@ -1364,15 +1367,27 @@ window.SetTimeout(function () {
     try { if (fw_sharedOn()) wallQueue(0); } catch (eF) {   }
 }, 300);
 
+var g_layoutPollN = 0;
 window.SetInterval(function () {
-    try { arrange(); } catch (e) {   }
+    try { if ((++g_layoutPollN % 8) === 0) g_settingIndex = null; arrange(); } catch (e) {   }
     try { if (!wallImg && !wallTimer && !wallTimer2 && fw_sharedOn() && !wallAccentStyle()) wallQueue(0); } catch (eF) {   }
 }, 4000);
 
 try { utils.WriteTextFile(VIDEO_FS_REQ, '0'); } catch (eVR0) {   }
 
+var g_videoPanelCache = { at: 0, on: false };
+function videoPanelOn() {
+    var now = Date.now();
+    if (now - g_videoPanelCache.at < 4000) return g_videoPanelCache.on;
+    var on = false;
+    try { on = !!getPanel('video'); } catch (eVP) { on = false; }
+    g_videoPanelCache.at = now;
+    g_videoPanelCache.on = on;
+    return on;
+}
+
 function videoFsApply() {
-    if (!getPanel('video')) return;           
+    if (!videoPanelOn()) return;           
     var want = false;
     try { want = String(utils.ReadTextFile(VIDEO_FS_REQ) || '').replace(/\s+/g, '') === '1'; } catch (eVR) { want = false; }
     if (want === videoFullscreen) return;
@@ -1480,7 +1495,7 @@ function videoFrameClearMeta() {
 }
 
 function videoFrameApply() {
-    if (!getPanel('video')) return;           
+    if (!videoPanelOn()) return;           
     var raw = '';
     try { raw = String(utils.ReadTextFile(VIDEO_FRAME_SIG) || '').replace(/\s+/g, ''); } catch (eVFA) { raw = ''; }
     var np = null, npPath = '', isVid = false;
@@ -1535,6 +1550,7 @@ window.SetInterval(videoFrameApply, 200);
 var VIDEO_THEME_FILE = fb.ProfilePath + 'webview-ui\\Eole\\Eole-theme.json';
 var g_vthemeSig = '';
 function videoThemeApply() {
+    if (!videoPanelOn()) return;
     var factor = 1;
     try {
         if (typeof layoutScaleFactor === 'function') factor = Number(layoutScaleFactor()) || 1;
@@ -1565,6 +1581,7 @@ var VIDEO_FONT_ZOOM_REQ = fb.ProfilePath + 'webview-ui\\Eole\\.Eole_font_zoom';
 var g_vfontZoomSeen = '';
 try { g_vfontZoomSeen = String(utils.ReadTextFile(VIDEO_FONT_ZOOM_REQ) || '').replace(/\s+/g, ''); } catch (eVFZ0) { g_vfontZoomSeen = ''; }
 function videoFontZoomApply() {
+    if (!videoPanelOn()) return;
     var raw = '';
     try { raw = String(utils.ReadTextFile(VIDEO_FONT_ZOOM_REQ) || '').replace(/\s+/g, ''); } catch (eVFZ1) { raw = ''; }
     if (!raw || raw === g_vfontZoomSeen) return;

@@ -1039,7 +1039,7 @@ function scrollbar() {
 		}
         this.initial_drag_y = 0;
         if (this.timer_but) {
-            window.ClearInterval(this.timer_but);
+            clearInterval(this.timer_but);
             this.timer_but = false;
         };
         this.count = -1;
@@ -1113,7 +1113,7 @@ function scrollbar() {
             this.bar_y = this.but_h + this.scrollbar_travel * (this.delta * this.ratio) / (this.row_count * this.row_h);
             p.tree_paint();
         } else if (this.draw_timer) {
-            clearTimeout(this.draw_timer);
+            clearInterval(this.draw_timer);
             this.draw_timer = false;
         }
     }
