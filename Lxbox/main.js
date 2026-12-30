@@ -228,13 +228,15 @@ var PLAYLIST_OLD = '洛雪音源';
 var TRY_LIST_MAX = 100;
 
 var TAB_DEFS = [
-  { key: 'board', label: '排行榜' },
+  { key: 'board', label: '榜单' },
   { key: 'search', label: '搜索' },
   { key: 'playlist', label: '歌单' },
   { key: 'artist', label: '歌手' },
   { key: 'fav', label: '收藏' }
 ];
 var TAB_GAP = 6;
+var TAB_MIN_W = 42;
+var TAB_MAX_W = 54;
 var TAB_BOX_PAD = 3;      
 var HB_BOX_PAD = 3;       
 var TAB_BOX_ARC = 8;      
@@ -247,37 +249,68 @@ function brandW() { return Math.max(40, Math.round(hdRow1H() * 2)); }
 function pfBoxW() { return HEAD_SEL_W; }
 
 function pfInlineW() {
-  return (headCompact() && W >= HEAD_PF_MIN_W) ? (pfBoxW() + 8) : 0;
+  return (W >= HEAD_PF_MIN_W) ? (pfBoxW() + 8) : 0;
 }
 
-var SEARCH_HEAD_MIN_W = 760;
+var HEAD_SEARCH_MIN_W = 120;
+
+/* 搜索框可用区域：左边避让入口 tabs 的最小宽度，右边避让音源/音质框或右侧按钮 */
+function headSearchLeftLimit() {
+  return tabsX() + TAB_DEFS.length * TAB_MIN_W + TAB_BOX_PAD * 2 + 12;
+}
+
+function headSearchRightEdge() {
+  var sb = scriptBoxRect();
+  if (sb) return sb.x - 12;
+  var q = qualityBoxRect();
+  if (q) return q.x - 12;
+  var sr = similarRawRect();
+  return (sr ? sr.x : W - PAD) - HB_BOX_PAD - 12;
+}
+
+function headSearchInfo() {
+  var left = headSearchLeftLimit();
+  var right = headSearchRightEdge();
+  var avail = right - left;
+  var y = headBtnY();
+  var h = headBtnH();
+  var info = { mode: 'none', rect: null, left: left, right: right };
+  var desired = clamp(Math.round(W * 0.24), HEAD_SEARCH_MIN_W, 300);
+
+  if (avail >= HEAD_SEARCH_MIN_W) {
+    var bw = Math.min(desired, avail);
+    info.mode = 'box';
+    info.rect = { x: right - bw, y: y, w: bw, h: h };
+  }
+  return info;
+}
 
 function headSearchRect() {
-  if (!headCompact() || W < SEARCH_HEAD_MIN_W) return null;
-  var s = scriptBoxRect();
-  if (!s) return null;
-  var wq = clamp(Math.round(W * 0.24), 160, 300);
-  var x = s.x - 12 - wq;
-  if (x < tabsX() + 60) return null;
-  return { x: x, y: headBtnY(), w: wq, h: headBtnH() };
+  return headSearchInfo().rect;
 }
 
 function tabsX() { return 12 + brandW() + 6 + pfInlineW(); }
 
 function headGrid() {
-  var brG = bioRect();
-  var srG = similarRect();
-  if (headCompact() && srG && srG.x < brG.x) brG = srG;
-  var right = Math.min(W - PAD, brG.x - HB_BOX_PAD - 12);
-  var sb = scriptBoxRect();
-  if (sb) right = Math.min(right, sb.x - 12);
-  var hs = null;
-  try { hs = headSearchRect(); } catch (eHG) { hs = null; }
-  if (hs) right = Math.min(right, hs.x - 12);
   var x0 = tabsX() + TAB_BOX_PAD;
+  var right;
+  if (L.headFallback) {
+    var sc = L.fbScript || { x: W - PAD - SCRIPT_SEL_W };
+    right = Math.min(W - PAD, sc.x - 12);
+  } else {
+    var brG = bioRawRect();
+    var srG = similarRawRect();
+    if (srG && srG.x < brG.x) brG = srG;
+    right = Math.min(W - PAD, brG.x - HB_BOX_PAD - 12);
+    var sb = scriptBoxRect();
+    if (sb) right = Math.min(right, sb.x - 12);
+    var hs = null;
+    try { hs = headSearchRect(); } catch (eHG) { hs = null; }
+    if (hs) right = Math.min(right, hs.x - 12);
+  }
   var avail = Math.max(0, right - TAB_BOX_PAD - x0);
   var cw = Math.floor(avail / TAB_DEFS.length);
-  cw = Math.max(34, Math.min(54, cw));
+  cw = Math.max(TAB_MIN_W, Math.min(TAB_MAX_W, cw));
   return { x: x0, w: cw, gap: 0 };
 }
 
@@ -518,7 +551,6 @@ var H = 0;
 var L = {};
 
 var tab = clampTab(getP('lx.tab', 0));
-var hidePlatformRow = true;
 var fadeBottom = !!Number(getP('lx.fadeBottom', 1) || 0);
 var altRows = !!Number(getP('lx.altRows', 1) || 0);
 var fixedPlatform = String(getP('lx.fixedPlatform', 'wy') || 'wy');
@@ -3221,17 +3253,18 @@ function applyRightPanel() {
   var rw = rightW();
   if (rw <= 0) { L.right = null; return 0; }
 
+  var ry0 = (L.contentTop != null) ? L.contentTop : L.bodyTop;
   L.right = {
     x: Math.max(0, W - rw),
-    y: L.bodyTop,
+    y: ry0,
     w: rw,
-    h: Math.max(0, L.bodyBottom - L.bodyTop)
+    h: Math.max(0, L.bodyBottom - ry0)
   };
-  L.rightHeadY = L.bodyTop;
-  L.rightListY = L.bodyTop + RIGHT_HEAD_H;
+  L.rightHeadY = ry0;
+  L.rightListY = ry0 + RIGHT_HEAD_H;
   L.rightListH = Math.max(0, L.bodyBottom - L.rightListY);
 
-  if (L.search && !L.headSearch) L.search.w = Math.max(80, L.search.w - rw);
+  if (L.search && !L.headSearch && !L.headFallback) L.search.w = Math.max(80, L.search.w - rw);
   if (L.track) L.track.w = Math.max(80, L.track.w - rw);
   return rw;
 }
@@ -3257,21 +3290,59 @@ function collHeadH() {
   return Math.min(24, Math.max(20, (FONT_BASE || 12) + 4));
 }
 
+/* 第二行：搜索框 + 右上角四个按钮 + 音质下拉框；音源框保留在第一行右侧 */
+function buildHeadFallbackRow() {
+  var y = L.bodyTop;
+  var h = headBtnH();
+  var q = { x: W - PAD - HEAD_SEL_W, y: y, w: HEAD_SEL_W, h: h };
+  var boxW = HEAD_BTNS.length * HEAD_BTN_W_COMPACT + (HEAD_BTNS.length - 1) * HB_GAP + HB_BOX_PAD * 2;
+  var boxX = q.x - HB_GAP - boxW;
+  var box = { x: boxX, y: y, w: boxW, h: h };
+  var sW = HEAD_BTN_W_COMPACT;
+  var st = { x: box.x + box.w - HB_BOX_PAD - sW, y: y, w: sW, h: h };
+  var cm = { x: st.x - HB_GAP - sW, y: y, w: sW, h: h };
+  var bi = { x: cm.x - HB_GAP - sW, y: y, w: sW, h: h };
+  var si = { x: bi.x - HB_GAP - sW, y: y, w: sW, h: h };
+
+  L.fbButtonBox = box;
+  L.fbSettings = st;
+  L.fbComments = cm;
+  L.fbBio = bi;
+  L.fbSimilar = si;
+  L.fbQuality = q;
+  L.fbScript = { x: W - PAD - SCRIPT_SEL_W, y: headBtnY(), w: SCRIPT_SEL_W, h: headBtnH() };
+
+  var right = box.x - 12 - 4;
+  return { x: 4, y: y, w: Math.max(80, Math.min(410, right)), h: h };
+}
+
 function computeLayout() {
   L.bodyTop = HEAD_H;
   L.bodyBottom = Math.max(HEAD_H, H - FOOT_H);
 
-  var hs = null;
-  try { hs = headSearchRect(); } catch (eHS) { hs = null; }
+  var hsInfo = null;
+  try { hsInfo = headSearchInfo(); } catch (eHS) { hsInfo = null; }
+  var hs = hsInfo ? hsInfo.rect : null;
+  L.headSearchMode = hsInfo ? hsInfo.mode : 'none';
   L.headSearch = hs;
-  L.search = hs || { x: 0, y: L.bodyTop, w: Math.max(80, W), h: 34 };
+  L.headFallback = !hs;
+  L.fbQuality = null;
+  L.fbScript = null;
+  L.fbButtonBox = null;
+  L.fbSettings = null;
+  L.fbComments = null;
+  L.fbBio = null;
+  L.fbSimilar = null;
+  L.search = hs || buildHeadFallbackRow();
+  L.contentTop = L.bodyTop + (L.headFallback ? L.search.h : 0);
   L.collSearch = null;
   L.collHeadY = null;
 
   if (tab === 0) {
     var sw0 = sideW();
-    L.board = { x: 0, y: L.bodyTop, w: sw0, h: Math.max(0, L.bodyBottom - L.bodyTop) };
-    L.boardListY = L.bodyTop + 26;
+    var top0 = L.contentTop;
+    L.board = { x: 0, y: top0, w: sw0, h: Math.max(0, L.bodyBottom - top0) };
+    L.boardListY = top0 + 26;
     L.boardListH = Math.max(0, L.bodyBottom - L.boardListY);
     L.track = {
       x: sw0,
@@ -3279,10 +3350,9 @@ function computeLayout() {
       w: Math.max(80, W - sw0),
       h: Math.max(0, L.bodyBottom - L.boardListY)
     };
-    L.trackHeaderY = L.bodyTop;
+    L.trackHeaderY = top0;
   } else if (isBrowseTab()) {
-    L.search = hs || { x: 0, y: L.bodyTop, w: Math.max(80, W), h: 30 };
-    var top = L.bodyTop + (hs ? 0 : 30);
+    var top = L.contentTop;
     var sw1 = sideW();
     L.board = { x: 0, y: top, w: sw1, h: Math.max(0, L.bodyBottom - top) };
     if (!sideCollapsed) {
@@ -3302,14 +3372,12 @@ function computeLayout() {
     L.trackHeaderY = top;
   } else {
     L.board = null;
-    L.search = hs || { x: 0, y: L.bodyTop, w: Math.max(80, W), h: 32 };
-    var hOff = hs ? 0 : 32;
-    L.trackHeaderY = L.bodyTop + hOff;
+    L.trackHeaderY = L.contentTop;
     L.track = {
       x: 0,
-      y: L.bodyTop + hOff + 26,
+      y: L.contentTop + 26,
       w: Math.max(80, W),
-      h: Math.max(0, L.bodyBottom - (L.bodyTop + hOff + 26))
+      h: Math.max(0, L.bodyBottom - (L.contentTop + 26))
     };
   }
 
@@ -3317,7 +3385,7 @@ function computeLayout() {
   try { rw = applyRightPanel(); } catch (eRP) { rw = 0; }
 
   var cx0 = (L.board ? L.board.x + L.board.w : 0);
-  var cy0 = (tab === 0 || hs) ? L.bodyTop : L.bodyTop + L.search.h;
+  var cy0 = L.contentTop;
   L.content = { x: cx0, y: cy0, w: Math.max(0, W - cx0 - rw), h: Math.max(0, L.bodyBottom - cy0) };
 
   L.hbtnPlay = null;
@@ -3334,7 +3402,8 @@ function computeLayout() {
   }
 
   var ovRight = (L.right && L.right.w > 0) ? L.right.x : W;
-  L.overlay = { x: 0, y: L.bodyTop, w: Math.max(80, Math.min(W, ovRight)), h: Math.max(0, L.bodyBottom - L.bodyTop) };
+  var ovY = L.contentTop;
+  L.overlay = { x: 0, y: ovY, w: Math.max(80, Math.min(W, ovRight)), h: Math.max(0, L.bodyBottom - ovY) };
 }
 
 var TRACK_COL_MIN_W = 620;
@@ -9301,14 +9370,7 @@ function switchPlatform(p) {
   repaint();
 }
 
-function qualityBarW() {
-  var k = clamp((FONT_BASE || 12) / 12, 1, 1.6);
-  return Math.round(120 * k);
-}
-
 var HB_GAP = 6;
-var SET_W = 50;
-var HEAD_BTN_W = 50;
 var HEAD_BTN_W_COMPACT = 32;
 var headBtnHot = '';
 
@@ -9321,34 +9383,78 @@ var HEAD_BTNS = [
 
 var HEAD_BTN_GLYPH = { settings: '\uE713', comments: '\uE8BD', bio: '\uE77B', similar: '\uE9A3' };
 
-function headCompact() { return hidePlatformRow; }
-function headBtnY() { return headCompact() ? 8 : 36; }
-function headBtnH() { return headCompact() ? hdRow1H() : hdRow2H(); }
+function headBtnY() { return 8; }
+function headBtnH() { return hdRow1H(); }
 
 function headHeight() {
-  return headCompact() ? Math.max(40, 8 + hdRow1H() + 6)
-                       : Math.max(62, 36 + hdRow2H() + 2);
+  return Math.max(40, 8 + hdRow1H() + 6);
 }
 
-function textBtnW() {
-  var k = clamp((FONT_BASE || 12) / 12, 1, 1.35);
-  return Math.round(HEAD_BTN_W * k);
-}
-
-function settingsRect() {
-  var w = Math.min(headCompact() ? HEAD_BTN_W_COMPACT : SET_W, Math.max(0, W - PAD));
-  var x = headCompact() ? (W - PAD - HB_BOX_PAD - w) : (W - PAD - w);
+function settingsRawRect() {
+  var w = Math.min(HEAD_BTN_W_COMPACT, Math.max(0, W - PAD));
+  var x = W - PAD - HB_BOX_PAD - w;
   return { x: x, y: headBtnY(), w: w, h: headBtnH() };
 }
 
-/* 右侧三个图标共用的胶囊容器（与左侧入口同构） */
+function commentsRawRect() {
+  var w = HEAD_BTN_W_COMPACT;
+  var x = settingsRawRect().x - HB_GAP - w;
+  return { x: x, y: headBtnY(), w: w, h: headBtnH() };
+}
+
+function bioRawRect() {
+  var c = commentsRawRect();
+  var w = HEAD_BTN_W_COMPACT;
+  var x = c.x - HB_GAP - w;
+  return { x: x, y: 8, w: w, h: hdRow1H() };
+}
+
+function similarRawRect() {
+  var b = bioRawRect();
+  var w = HEAD_BTN_W_COMPACT;
+  var x = b.x - HB_GAP - w;
+  return { x: x, y: b.y, w: w, h: b.h };
+}
+
+function headerButtonRawRect(key) {
+  if (key === 'settings') return settingsRawRect();
+  if (key === 'comments') return commentsRawRect();
+  if (key === 'bio') return bioRawRect();
+  if (key === 'similar') return similarRawRect();
+  return null;
+}
+
+function headerButtonRawVisible(key) {
+  var r = headerButtonRawRect(key);
+  if (!r) return false;
+  if (key === 'settings') return r.x >= PAD;
+  return r.x >= tabsEnd() + 8;
+}
+
+function settingsRect() {
+  return L.headFallback ? (L.fbSettings || settingsRawRect()) : settingsRawRect();
+}
+
+function commentsRect() {
+  return L.headFallback ? (L.fbComments || commentsRawRect()) : commentsRawRect();
+}
+
+function bioRect() {
+  return L.headFallback ? (L.fbBio || bioRawRect()) : bioRawRect();
+}
+
+function similarRect() {
+  return L.headFallback ? (L.fbSimilar || similarRawRect()) : similarRawRect();
+}
+
+/* 右侧按钮共用的胶囊容器（与左侧入口同构） */
 function headerButtonsBoxRect() {
-  if (!headCompact()) return null;
-  var s = settingsRect();
+  if (L.headFallback) return L.fbButtonBox || null;
+  var s = settingsRawRect();
   var left = s.x, seen = 0, i, r;
   for (i = 0; i < HEAD_BTNS.length; i++) {
-    if (!headerButtonVisible(HEAD_BTNS[i].key)) continue;
-    r = headerButtonRect(HEAD_BTNS[i].key);
+    if (!headerButtonRawVisible(HEAD_BTNS[i].key)) continue;
+    r = headerButtonRawRect(HEAD_BTNS[i].key);
     if (r && r.x < left) left = r.x;
     seen++;
   }
@@ -9370,18 +9476,19 @@ function headerButtonEnabled(key) {
   return true;
 }
 
-var HEAD_SEL_W = 56;
+var HEAD_SEL_W = 60;
+var SCRIPT_SEL_W = 60;
 var HEAD_SEL_MIN_W = 540;
 var HEAD_PF_MIN_W = 620;
 
 function headSelOn() {
-  return headCompact() && W >= HEAD_SEL_MIN_W;
+  return W >= HEAD_SEL_MIN_W;
 }
 
 function qualityBoxRect() {
   if (!headSelOn()) return null;
-  var brQ = bioRect();
-  var srQ = similarRect();
+  var brQ = bioRawRect();
+  var srQ = similarRawRect();
   if (srQ && srQ.x < brQ.x) brQ = srQ;
   var x = brQ.x - HB_GAP - HEAD_SEL_W;
   if (x < tabsX() + 60) return null;
@@ -9391,14 +9498,14 @@ function qualityBoxRect() {
 function scriptBoxRect() {
   var q = qualityBoxRect();
   if (!q) return null;
-  var w = HEAD_SEL_W * 2;
+  var w = SCRIPT_SEL_W;
   var x = q.x - HB_GAP - w;
   if (x < tabsX() + 40) return null;
   return { x: x, y: headBtnY(), w: w, h: headBtnH() };
 }
 
 function platformBoxRect() {
-  if (!headCompact() || W < HEAD_PF_MIN_W) return null;
+  if (W < HEAD_PF_MIN_W) return null;
   var r = { x: 12 + brandW() + 6, y: headBtnY(), w: pfBoxW(), h: headBtnH() };
   if (r.x + r.w > tabsX() - 8) return null;
   return r;
@@ -9436,51 +9543,8 @@ function openPlatformMenu(x, y) {
 }
 
 function qualityRect() {
-  if (headCompact()) return qualityBoxRect();
-  var s = settingsRect();
-  var w = qualityBarW();
-  return { x: s.x - HB_GAP - w, y: 36, w: w, h: hdRow2H() };
-}
-
-function commentsRect() {
-  var w = headCompact() ? HEAD_BTN_W_COMPACT : textBtnW();
-  var x = headCompact() ? (settingsRect().x - HB_GAP - w)
-                        : (qualityRect().x - HB_GAP - w);
-  return { x: x, y: headBtnY(), w: w, h: headBtnH() };
-}
-
-function bioRect() {
-  var c = commentsRect();
-  var w = headCompact() ? HEAD_BTN_W_COMPACT : textBtnW();
-  var x = headCompact() ? (c.x - HB_GAP - w) : c.x;
-  return { x: x, y: 8, w: w, h: hdRow1H() };
-}
-
-function similarRect() {
-  var c = commentsRect();
-  var w = headCompact() ? HEAD_BTN_W_COMPACT : textBtnW();
-  var x = headCompact() ? (bioRect().x - HB_GAP - w) : (c.x - HB_GAP - w);
-  return { x: x, y: c.y, w: w, h: c.h };
-}
-
-function headGearRect() {
-  if (headCompact()) return null;
-  var x0 = tabsEnd() + Math.max(6, TAB_GAP);
-  var right = W - PAD;
-  var cand = [bioRect(), scriptBarRect()];
-  for (var i = 0; i < cand.length; i++) {
-    var rr = cand[i];
-    if (rr && rr.x > 0 && rr.x < right) right = rr.x;
-  }
-  if (right - 6 - x0 < 40) return null;
-  return { x: right - 30, y: 8, w: 24, h: hdRow1H() };
-}
-
-function openHeadSettings() {
-  openSettings();
-  setCat = 'look';
-  setScroll = settingsLayout().maxScroll;
-  repaint();
+  if (L.headFallback) return L.fbQuality || null;
+  return qualityBoxRect();
 }
 
 function headerButtonRect(key) {
@@ -9492,10 +9556,8 @@ function headerButtonRect(key) {
 }
 
 function headerButtonVisible(key) {
-  var r = headerButtonRect(key);
-  if (!r) return false;
-  if (key === 'settings') return r.x >= PAD;
-  return r.x >= tabsEnd() + 8;
+  if (L.headFallback) return !!L.fbButtonBox;
+  return headerButtonRawVisible(key);
 }
 
 function iconRect(b) {
@@ -9511,16 +9573,6 @@ function iconSize() {
 
 function importRect() {
   return { x: PAD, y: 36, w: brandW(), h: hdRow2H() };
-}
-
-function drawVersionTag(gr) {
-  if (headCompact()) return;
-  var r = importRect();
-  if (W < 220 || r.w < 30 || r.h < 10) return;
-
-  var full = 'Lxbox v' + APP_VERSION;
-  var text = textWidth(gr, full, F.small, FONT_BASE) <= r.w - 4 ? full : ('v' + APP_VERSION);
-  gr.DrawText(text, F.small, C.dim, r.x, r.y, r.w, r.h, FLAG_CENTER);
 }
 
 function boardAt(x, y) {
@@ -9565,10 +9617,9 @@ function rowButtonRects(i) {
   var ry = L.track.y + (trackRowOf(i) - trackScroll) * rh;
   var bh = 22;
   var by = ry + Math.round((rh - bh) / 2);
-  var compact = headCompact();
-  var bw = compact ? 22 : 32;
+  var bw = 22;
   var gap = 1;
-  var pad = compact ? 8 : 4;
+  var pad = 8;
   var out = {};
   if (cr.w >= ROWBTN_THREE_W) {
     var dx = cr.x + cr.w - pad - bw;
@@ -10292,20 +10343,8 @@ function drawHeaderButtons(gr) {
     } else if (hot) {
       gr.FillSolidRect(b.x, b.y, b.w, b.h, ctrlHoverFill());
     }
-    if (box) {
-      ctrText(gr, HEAD_BTN_GLYPH[btn.key], F.mdl2, !enabled ? A(C.dim, 140) : ((active || hot) ? C.accent : C.text), b);
-      continue;
-    }
-    if (!headCompact()) {
-      gr.DrawRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1, 1, btnEdgeA(hot));
-    }
-    if (headCompact()) {
-      ctrText(gr, HEAD_BTN_GLYPH[btn.key], F.mdl2, !enabled ? A(C.dim, 140) : (hot ? C.accent : C.text), b);
-    } else if (btn.icon) {
-      drawButtonIcon(gr, btn.icon, b, hot ? C.accent : C.text);
-    } else {
-      ctrText(gr, btn.label, F.hdr, !enabled ? A(C.dim, 140) : (hot ? C.accent : C.text), b);
-    }
+    ctrText(gr, HEAD_BTN_GLYPH[btn.key], F.mdl2,
+            !enabled ? A(C.dim, 140) : ((active || hot) ? C.accent : C.text), b);
   }
   if (box) { try { gr.SetSmoothingMode(0); } catch (eB5) {} }
 }
@@ -10386,7 +10425,6 @@ function drawBrand(gr) {
 
 function drawHeader(gr) {
   drawBrand(gr);
-  drawVersionTag(gr);
 
   var tb = tabsBoxRect();
   try { gr.SetSmoothingMode(2); } catch (eSMt) {}
@@ -10449,7 +10487,7 @@ function updateScrollbarHot(x, y, id) {
 
 function scrollbarParts(g) {
   var maxOff = Math.max(1, g.total - g.visible);
-  var thumbH = Math.min(g.h, Math.max(22, Math.round(g.h * g.visible / g.total)));
+  var thumbH = Math.min(g.h, Math.max(40, Math.round(g.h * g.visible / g.total)));
   var maxY = Math.max(0, g.h - thumbH);
   var thumbY = g.y + Math.round(maxY * clamp(g.offset / maxOff, 0, 1));
   return { maxOff: maxOff, thumbH: thumbH, maxY: maxY, thumbY: thumbY };
@@ -10461,11 +10499,22 @@ function drawScrollbar(gr, id, x, y, h, total, visible, offset) {
 
   var p = scrollbarParts(sbGeom[id]);
   var hot = sbHoverAt(id, x, y, h);
-  var wide = hot ? 7 : 3;
-  var bx = x - (wide - 3);
-
-  gr.FillSolidRect(bx, y, wide, h, A(C.scroll, hot ? 0x66 : 0x30));
-  gr.FillSolidRect(bx, p.thumbY, wide, p.thumbH, A(C.scroll, hot ? 0xD0 : 0x80));
+  var wide = hot ? 6 : 2;
+  var right = x + 3;
+  var rx = Math.round(right - wide);
+  var vh = Math.max(2, p.thumbH - 6);
+  var vy = Math.round(p.thumbY + (p.thumbH - vh) / 2);
+  var light = (C.scroll === 0xFF000000);
+  var alpha = light ? (hot ? 175 : 120) : (hot ? 160 : 60);
+  var col = A(C.scroll, alpha);
+  var arc = Math.min(wide, vh);
+  try {
+    if (typeof gr.FillRoundRect === 'function') {
+      gr.FillRoundRect(rx, vy, wide, vh, arc, arc, col);
+      return;
+    }
+  } catch (eSB1) {}
+  gr.FillSolidRect(rx, vy, wide, vh, col);
 }
 
 function activeScrollIds() {
@@ -13326,7 +13375,7 @@ function drawButtons(gr, i, cr, ry, rh, compact) {
   } else if (rh == null) {
     rh = rowH();
   }
-  if (compact == null) compact = headCompact();
+  if (compact == null) compact = true;
 
   var isHover = hoverRow === i && hoverKind === 'track';
   var playHot = isHover && hoverBtn === 'play';
@@ -13334,9 +13383,9 @@ function drawButtons(gr, i, cr, ry, rh, compact) {
   var dlHot = isHover && hoverBtn === 'download';
   var bh = 22;
   var by = ry + Math.round((rh - bh) / 2);
-  var bw = compact ? 22 : 32;
+  var bw = 22;
   var gap = 1;
-  var pad = compact ? 8 : 4;
+  var pad = 8;
 
   if (cr.w >= ROWBTN_THREE_W) {
     var dx = cr.x + cr.w - pad - bw;
@@ -13373,7 +13422,7 @@ function drawTrackList(gr) {
   var rh = rowH();
   var one = rowLines() === 1;
   var rows = trackRowCount();
-  var rowCompact = headCompact();
+  var rowCompact = true;
   var lh1 = one ? 0 : trackLineH1();
   var lh2 = one ? 0 : trackLineH2();
   var lineCol = A(C.line, 90);
@@ -13607,8 +13656,8 @@ function drawQualityBar(gr) {
   drawPillBox(gr, r, hot, hot ? 235 : 190);
 
   var col = hot ? C.accent : C.text;
-  var qLabel = headCompact() ? qualityName(qualityAll) : ('音质 ' + qualityName(qualityAll));
-  ctrText(gr, qLabel, headCompact() ? F.small : F.hdr, col,
+  var qLabel = qualityName(qualityAll);
+  ctrText(gr, qLabel, F.small, col,
           { x: r.x + 8, y: r.y, w: Math.max(16, r.w - 24), h: r.h }, FLAG_LEFT);
 
   var ax = r.x + r.w - 14, ay = r.y + Math.round(r.h / 2) - 2;
@@ -13640,23 +13689,9 @@ function openQualityMenu(x, y) {
   }
 }
 
-function scriptBarText() {
-  return '音源：' + scriptShort(platform);
-}
-
-function scriptBarOn() {
-  return W >= SCRIPT_BAR_MIN_W;
-}
-
 function scriptBarRect() {
-  if (headCompact()) return scriptBoxRect();
-  if (!scriptBarOn()) return null;
-  var x = bioRect().x + bioRect().w + HB_GAP;
-  var minX = tabsEnd() + 8;
-  if (x < minX) x = minX;
-  var w = W - PAD - x;
-  if (w < 88) return null;
-  return { x: x, y: 8, w: w, h: hdRow1H() };
+  if (L.headFallback) return L.fbScript || null;
+  return scriptBoxRect();
 }
 
 function scriptBarHot(x, y) {
@@ -13674,8 +13709,8 @@ function drawScriptBar(gr) {
   drawPillBox(gr, r, hot && !pin, pin ? 220 : (hot ? 235 : 190));
 
   var col = pin ? C.accent : (hot ? C.text : C.dim);
-  var sbText = headCompact() ? scriptShort(platform) : scriptBarText();
-  ctrText(gr, sbText, headCompact() ? F.small : F.hdr, col,
+  var sbText = scriptShort(platform);
+  ctrText(gr, sbText, F.small, col,
           { x: r.x + 8, y: r.y, w: Math.max(16, r.w - 24), h: r.h }, FLAG_LEFT);
 
   var ax = r.x + r.w - 14, ay = r.y + Math.round(r.h / 2) - 2;
@@ -16196,10 +16231,10 @@ function on_paint(gr, x, y, width, height, rects) {
   var uiHidden = !!(setOpen || overlay);
 
   if (uiHidden) {
-    if (L.headSearch) drawSearchBox(gr);
+    if (L.headSearch || L.headFallback) drawSearchBox(gr);
   } else if (tab === 0) {
     drawBoardList(gr);
-    if (L.headSearch) drawSearchBox(gr);
+    if (L.headSearch || L.headFallback) drawSearchBox(gr);
     drawTrackHeader(gr);
     drawTrackList(gr);
   } else if (isBrowseTab()) {
@@ -16382,7 +16417,8 @@ function overlayZoneAt(x, y) {
       y >= L.right.y && y <= L.right.y + L.right.h) return 'right';
   var ovR = L.overlay || ((setOpen || overlay) ? { x: 0, y: 0, w: W, h: H } : null);
   if (ovR && inRect(ovR, x, y)) return 'card';
-  if (y < L.bodyTop) return 'title';
+  var titleBottom = (L.contentTop != null) ? L.contentTop : L.bodyTop;
+  if (y < titleBottom) return 'title';
   return 'out';
 }
 
@@ -16447,19 +16483,13 @@ function titleBarHover(x, y) {
   if (W >= 440 && qualityRect() && inRect(qualityRect(), x, y)) hand = true;
   if (scriptBarRect() && inRect(scriptBarRect(), x, y)) hand = true;
   if (platformBoxHot(x, y)) hand = true;
-  var shHover = L.headSearch ? searchInputRect() : null;
+  var shHover = (L.headSearch || L.headFallback) ? searchInputRect() : null;
   if (shHover && inRect(shHover, x, y)) hand = true;
   var b;
   for (b = 0; b < HEAD_BTNS.length; b++) {
     if (headerButtonVisible(HEAD_BTNS[b].key) && headerButtonEnabled(HEAD_BTNS[b].key) && inRect(headerButtonRect(HEAD_BTNS[b].key), x, y)) hand = true;
   }
-  var gz = headGearRect();
-  if (gz && inRect(gz, x, y)) hand = true;
   setCursorHand(hand);
-
-  var hbHot = '';
-  if (headGearRect() && inRect(headGearRect(), x, y)) hbHot = 'gear';
-  if (hbHot !== headBtnHot) { headBtnHot = hbHot; repaint(); }
 
   var barHot = scriptBarHot(x, y);
   if (barHot !== scriptHot) { scriptHot = barHot; repaint(); }
@@ -16508,9 +16538,7 @@ function titleBarClick(x, y) {
   for (i = 0; i < TAB_DEFS.length; i++) {
     if (inRect(tabRect(i), x, y)) { dismissOverlay(); selectTab(i); return true; }
   }
-  var gearHit = headGearRect();
-  if (gearHit && inRect(gearHit, x, y)) { openHeadSettings(); return true; }
-  var shHit = L.headSearch ? searchInputRect() : null;
+  var shHit = (L.headSearch || L.headFallback) ? searchInputRect() : null;
   if (shHit && inRect(shHit, x, y)) {
     var crHit = searchClearRect();
     var clearHit = !!(crHit && inRect(crHit, x, y));
@@ -16744,7 +16772,7 @@ function on_mouse_move(x, y, mask) {
   else if (checkAt(x, y) >= 0) hand = true;
   else if (newKind === 'track') hand = false;
   else if (searchClearRect() && inRect(searchClearRect(), x, y)) hand = true;
-  else if (((tab === 1 || isBrowseTab()) || (tab === 0 && L.headSearch)) && inRect(L.search, x, y)) hand = true;
+  else if (((tab === 1 || isBrowseTab()) || (tab === 0 && (L.headSearch || L.headFallback))) && inRect(L.search, x, y)) hand = true;
   else if (collClearRect() && inRect(collClearRect(), x, y)) hand = true;
   else if (isBrowseTab() && collSearchRect() && inRect(collSearchRect(), x, y)) hand = true;
   else if (collRecRect() && inRect(collRecRect(), x, y)) hand = true;
@@ -16758,21 +16786,14 @@ function on_mouse_move(x, y, mask) {
     if (W >= 440 && inRect(qualityRect(), x, y)) hand = true;
     if (scriptBarRect() && inRect(scriptBarRect(), x, y)) hand = true;
     if (platformBoxHot(x, y)) hand = true;
-  var shHover = L.headSearch ? searchInputRect() : null;
+  var shHover = (L.headSearch || L.headFallback) ? searchInputRect() : null;
   if (shHover && inRect(shHover, x, y)) hand = true;
     for (var b = 0; b < HEAD_BTNS.length; b++) {
       if (headerButtonVisible(HEAD_BTNS[b].key) && headerButtonEnabled(HEAD_BTNS[b].key) && inRect(headerButtonRect(HEAD_BTNS[b].key), x, y)) hand = true;
     }
     if (newKind === 'board' || newKind === 'coll') hand = true;
-    var gzHand = headGearRect();
-    if (gzHand && inRect(gzHand, x, y)) hand = true;
   }
   setCursorHand(hand);
-
-  var hbHot = '';
-  var gz = headGearRect();
-  if (gz && inRect(gz, x, y)) hbHot = 'gear';
-  if (hbHot !== headBtnHot) { headBtnHot = hbHot; repaint(); }
 
   var togR = sideToggleRect();
   var togHot = !!(togR && inRect(togR, x, y));
@@ -16910,7 +16931,7 @@ function on_mouse_lbtn_down(x, y) {
     return true;
   }
 
-  if (!overlay && y < HEAD_H) {
+  if (!overlay && y < (L.contentTop != null ? L.contentTop : L.bodyTop)) {
     return true;
   }
 
@@ -17034,12 +17055,6 @@ function on_mouse_lbtn_up(x, y) {
     }
   }
 
-  var gearHit = headGearRect();
-  if (gearHit && inRect(gearHit, x, y)) {
-    openHeadSettings();
-    return true;
-  }
-
   var togRect = sideToggleRect();
   if (togRect && inRect(togRect, x, y)) {
     toggleSide();
@@ -17079,7 +17094,7 @@ function on_mouse_lbtn_up(x, y) {
   if (!overlay && L.hbtnBack && inRect(L.hbtnBack, x, y)) { closeSimilarView(); return; }
   if (!overlay && L.hbtnPlay && inRect(L.hbtnPlay, x, y)) { headPlayAll(); return; }
 
-  if ((tab === 1 || isBrowseTab() || (tab === 0 && L.headSearch)) && inRect(L.search, x, y)) {
+  if ((tab === 1 || isBrowseTab() || (tab === 0 && (L.headSearch || L.headFallback))) && inRect(L.search, x, y)) {
     if (tab !== 1) selectTab(1);
     openSearch();
     return;
@@ -17489,7 +17504,7 @@ function on_mouse_rbtn_up(x, y) {
     return true;
   }
 
-  if (y < HEAD_H) return compactContextMenu(x, y);
+  if (y < (L.contentTop != null ? L.contentTop : L.bodyTop)) return compactContextMenu(x, y);
 
   if (L.right && L.right.w > 0 && x >= L.right.x) return rightContextMenu(x, y);
 
