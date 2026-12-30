@@ -61,21 +61,19 @@ Name: "jsplitter";    Description: "foo_uie_jsplitter 组件（依赖插件）";
 Name: "eslyric";      Description: "foo_uie_eslyric 组件（歌词）"; Types: full custom
 Name: "webview2";     Description: "foo_ui_webview2 组件（视频面板）"; Types: full custom
 Name: "playcount";    Description: "foo_playcount 组件（播放统计）"; Types: full custom
-Name: "yttm";         Description: "yttm 个人面板配置"; Types: full custom
 Name: "cfg";          Description: "组件配置文件（configuration\*.cfg，会覆盖现有组件设置）"; Types: full custom
 
 [Files]
 ; ---- 主题核心 ----
 ; profile 类目标走 {code:GetProfileRoot}，主题目录走 {code:GetThemesRoot}，两者都按安装模式自动落位；
 ; 标准安装落到 AppData 下的 foobar2000-v2（其 themes 就在该目录下），便携安装落到所选程序目录。
-Source: "{#Src}\Eole\*"; DestDir: "{code:GetProfileRoot}\Eole"; Components: theme; Flags: recursesubdirs ignoreversion
+Source: "{#Src}\Eole\*"; DestDir: "{code:GetProfileRoot}\Eole"; Components: theme; Flags: recursesubdirs ignoreversion; Excludes: "Biography-bak.zip"
 ; install.json 是运行时状态（node 路径 / 端口 / key），装了会带出别人机器的绝对路径，
 ; 首次运行由 main.js 自己生成；data / logs 同样是运行时数据，不进安装包。
 Source: "{#Src}\Lxbox\*"; DestDir: "{code:GetProfileRoot}\Lxbox"; Components: lxbox; Flags: recursesubdirs ignoreversion; Excludes: "online\install.json,online\data\*,online\logs\*"
 
 ; ---- 个人配置 ----
 Source: "{#Src}\assets\eole-settings\*"; DestDir: "{code:GetProfileRoot}\Eole\eole-settings"; Components: eolesettings; Flags: recursesubdirs ignoreversion
-Source: "{#Src}\assets\yttm\*"; DestDir: "{code:GetProfileRoot}\yttm"; Components: yttm; Flags: recursesubdirs ignoreversion
 
 ; ---- 用户组件：按宿主位数分流 ----
 ; 64 位 → profile\user-components-x64\<组件>，源取 components\<组件>\x64\*
