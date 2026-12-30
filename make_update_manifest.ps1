@@ -29,13 +29,12 @@ function Test-Excluded([string]$rel) {
     }
     $leaf = $parts[-1]
     if ($rel -match '\.bak') { return $true }
+    # 备份压缩包（如 Eole/Biography-bak.zip）只留作本地归档，不进清单。
+    if ($rel -match '-bak\.zip$') { return $true }
     if ($leaf -eq 'update_manifest.json') { return $true }
     # install.json 是运行时状态（node 路径 / 端口 / key），每台机器不同：
     # 进了清单会把它从本机覆盖下来，或者反过来把别人机器的绝对路径推下去。
     if ($rel -eq 'Lxbox/online/install.json') { return $true }
-    # 国旗图标（Biography 艺人资料）基本稳定、不再修改：不进在线更新清单，
-    # 注意：这里的 $rel 是相对各 target 源目录的路径（Eole 下即 Biography/...，不带 Eole/ 前缀）。
-    if ($rel -like 'Biography/assets/images/flags/*') { return $true }
     # 电台封面图标（Lxbox/resources/radio-logos）：本地资源，不进在线更新清单。
     if ($rel -like 'resources/radio-logos/*') { return $true }
     if ($excludeExt -contains [System.IO.Path]::GetExtension($leaf).ToLower()) { return $true }
