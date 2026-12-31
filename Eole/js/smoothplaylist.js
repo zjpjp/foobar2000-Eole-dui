@@ -554,6 +554,7 @@ function setAllProperties(){
 	setShowHeaderBar();
 	applyGroupTemplate();
 }
+if(window.Name=="BottomPlaylist") layout_state.value = 0;
 setAllProperties();
 
 var PROP_KEY_BIG = {

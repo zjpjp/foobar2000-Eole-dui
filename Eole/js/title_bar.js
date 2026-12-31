@@ -629,6 +629,18 @@ function setMaxButton(){
 	buttons.Max.D_img = buttons.Max.H_img;	
 	tb_apply_glyphs();
 }
+function maximizeMainWindow(){
+	if(g_uihacks.getFullscreenState()){
+		g_uihacks.setFullscreenState(false);
+		return;
+	}
+	var wasNormal = g_uihacks.getMainWindowState()==WindowState.Normal;
+	if(wasNormal)
+		g_uihacks.setMainWindowState(WindowState.Maximized);
+	else
+		g_uihacks.setMainWindowState(WindowState.Normal);
+	if(layout_state.isEqual(1)) mini_return_maximized = wasNormal;
+}
 
 var TB_GLYPHS = {
 	menu: '\uE700',          
@@ -911,10 +923,7 @@ function build_buttons(){
 				else fb.Exit();
 			},false,images.nowplaying_on_hover_icon,images.nowplaying_on_hover_icon_hover,-1,false,RGB(232,17,35),true),
 			Max: new JSButton(-90, 0, btn.width_window_btns, btn.height_window_btns, "", "max", "最大化/还原", false, function () {
-				if(g_uihacks.getMainWindowState()==WindowState.Normal)
-					g_uihacks.setMainWindowState(WindowState.Maximized);
-				else
-					g_uihacks.setMainWindowState(WindowState.Normal);
+				maximizeMainWindow();
 				setMaxButton();
 				window.Repaint();
 				window.SetTimeout(function () {
@@ -986,6 +995,11 @@ function searchDlgCodeSync() {
 	} catch (eSD) {   }
 }
 var MINI_MODE_WIDTH = 300;
+var maxsize_disabling = false;
+var minsize_disabling = false;
+var layout_transition = false;
+var mini_restore_pending = false;
+var mini_return_maximized = false;
 
 var g_tbAppliedClientW = 0;
 function tbOuterW(clientW) {
@@ -1016,37 +1030,94 @@ function setFoobarWindowWidth(newWidth) {
 	} catch (eFbW) { return false; }
 }
 
-function toggleLayoutMode(new_layout_state, main_window_state){
+function tbSetChromeMinLimits(isMini, minW, minH){
+	minW = Math.round(Number(minW) || 0);
+	minH = Math.round(Number(minH) || 0);
+	try {
+		if (typeof winCfgSync === 'function') {
+			winCfgSync(function(s){
+				s.mini = isMini ? 1 : 0;
+				if (isMini) {
+					if (minW > 0) s.mini_minw = minW;
+					if (minH > 0) s.mini_minh = minH;
+				} else {
+					if (minW > 0) s.minw = minW;
+					if (minH > 0) s.minh = minH;
+				}
+			});
+			return;
+		}
+	} catch (eTbChromeMin) {   }
+	if (minW > 0) g_uihacks.setMinWidth(minW);
+	if (minH > 0) g_uihacks.setMinHeight(minH);
+}
+function tbSanitizeChromeMinLimits(){
+	try {
+		if (typeof winCfgSync !== 'function') return;
+		var s = winCfgRead();
+		var wantMini = layout_state.isEqual(1);
+		var miniW = tbOuterW(globalProperties.miniMode_minwidth);
+		var miniH = Math.round(Number(globalProperties.miniMode_minwidth) || 150);
+		var fullW = 650, fullH = 300;
+		var changed = false;
+		if (!(s.mini_minw > 0) || s.mini_minw > 300) { s.mini_minw = miniW; changed = true; }
+		if (!(s.mini_minh > 0) || s.mini_minh > 240) { s.mini_minh = miniH; changed = true; }
+		if (!(s.minw >= 250)) { s.minw = fullW; changed = true; }
+		if (!(s.minh >= 200)) { s.minh = fullH; changed = true; }
+		if (!!s.mini !== wantMini) { s.mini = wantMini ? 1 : 0; changed = true; }
+		if (changed) {
+			winCfgSync(function(d){
+				d.mini = s.mini;
+				d.mini_minw = s.mini_minw;
+				d.mini_minh = s.mini_minh;
+				d.minw = s.minw;
+				d.minh = s.minh;
+			});
+		}
+	} catch (eTbChromeSan) {   }
+}
+
+function toggleLayoutMode(new_layout_state, main_window_state, resuming_from_max){
+	layout_transition = true;
 	new_layout_state = typeof new_layout_state !== 'undefined' ? new_layout_state : 1-layout_state.value;
 	main_window_state = typeof main_window_state !== 'undefined' ? main_window_state : 0;
+	var fullscreen = g_uihacks.getFullscreenState();
+	var mainWindowState = g_uihacks.getMainWindowState();
 
 	if(new_layout_state == 1) {
-		if(!g_uihacks.getFullscreenState() && g_uihacks.getMainWindowState()==0){
-			var _cwIn = Number(window.Width) || 0, _swIn = Number(properties.fullMode_savedwidth) || 0;
-			var _ownIn = (g_tbAppliedClientW > 0 && Math.abs(_cwIn - g_tbAppliedClientW) <= 2);
-			if (_cwIn > 0 && !_ownIn && !(_swIn > 0 && _cwIn < _swIn && (_swIn - _cwIn) < 8)) {
-				properties.fullMode_savedwidth = _cwIn;
-				window.SetProperty("完整模式·保存宽度", _cwIn);
+		if(mini_restore_pending) return;
+		if(fullscreen || mainWindowState!=WindowState.Normal){
+			if(!resuming_from_max){
+				mini_return_maximized = (mainWindowState == WindowState.Maximized);
 			}
-		} else {
-			g_uihacks.setFullscreenState(false);
-			g_uihacks.setMainWindowState(main_window_state);
+			mini_restore_pending = true;
+			if(fullscreen) g_uihacks.setFullscreenState(false);
+			g_uihacks.setMainWindowState(WindowState.Normal);
+			return;
+		}
+		mini_restore_pending = false;
+		if(!resuming_from_max) mini_return_maximized = false;
+		if(maxsize_disabling){ clearTimeout(maxsize_disabling); maxsize_disabling = false; }
+		if(minsize_disabling){ clearTimeout(minsize_disabling); minsize_disabling = false; }
+		var _cwIn = Number(window.Width) || 0, _swIn = Number(properties.fullMode_savedwidth) || 0;
+		var _ownIn = (g_tbAppliedClientW > 0 && Math.abs(_cwIn - g_tbAppliedClientW) <= 2);
+		if (_cwIn > 0 && !_ownIn && !(_swIn > 0 && _cwIn < _swIn && (_swIn - _cwIn) < 8)) {
+			properties.fullMode_savedwidth = _cwIn;
+			window.SetProperty("完整模式·保存宽度", _cwIn);
 		}
 		layout_state.setValue(1);
 		if (g_railMode) {
 			g_railMode = false;
 			try { adapt_buttons_to_layout(); } catch (eRailMini) {   }
 		}
-		g_uihacks.setMinWidth(tbOuterW(globalProperties.miniMode_minwidth));
-		g_uihacks.setMinHeight(globalProperties.miniMode_minwidth);
-		g_uihacks.setMaxWidth(tbOuterW(properties.miniMode_savedwidth));
-
 		var miniWidth = properties.miniMode_savedwidth;
 		if (!(miniWidth >= globalProperties.miniMode_minwidth) || miniWidth > 600) {
 			miniWidth = MINI_MODE_WIDTH;
 		}
 		properties.miniMode_savedwidth = miniWidth;
 		window.SetProperty("迷你模式·保存宽度", miniWidth);
+		tbSetChromeMinLimits(true, tbOuterW(globalProperties.miniMode_minwidth), globalProperties.miniMode_minwidth);
+		g_uihacks.setMaxWidth(tbOuterW(miniWidth));
 		setFoobarWindowWidth(miniWidth);
 
 		g_uihacks.enableMaxSize();
@@ -1054,10 +1125,14 @@ function toggleLayoutMode(new_layout_state, main_window_state){
 			clearTimeout(maxsize_disabling);
 			maxsize_disabling = false;
 			g_uihacks.disableMaxSize();
-			setFoobarWindowWidth(miniWidth);
+			layout_transition = false;
+			if(layout_state.isEqual(1)) setFoobarWindowWidth(miniWidth);
 		}, 100);
 		adapt_buttons_to_layout();
+		setMaxButton();
 	} else {
+		if(maxsize_disabling){ clearTimeout(maxsize_disabling); maxsize_disabling = false; }
+		if(minsize_disabling){ clearTimeout(minsize_disabling); minsize_disabling = false; }
 		var restoreWidth = properties.fullMode_savedwidth;
 		if (!(restoreWidth >= globalProperties.fullMode_minwidth)) restoreWidth = properties.fullMode_defaultwidth;
 
@@ -1079,22 +1154,30 @@ function toggleLayoutMode(new_layout_state, main_window_state){
 		layout_state.setValue(0);
 		try { g_uihacks.setMaxWidth(0); g_uihacks.disableMaxSize(); } catch (eMxClr) {   }
 		g_uihacks.enableMinSize();
-		g_uihacks.setMinWidth(tbOuterW(Math.max(properties.fullMode_savedwidth,globalProperties.fullMode_minwidth)));
+		var fullMinW = tbOuterW(Math.max(properties.fullMode_savedwidth,globalProperties.fullMode_minwidth));
+		var fullMinH;
 		try{
-			g_uihacks.setMinHeight(Math.max(properties.fullMode_pmanagerheight+(mini_controlbar.isActive()?properties.compactNoTrackcontrolsHeight:properties.fullcontrolsHeight)+(compact_titlebar.isActive()?(compact_titlebar.isEqual(2)?properties.compact_titlebar_big_height:properties.compact_titlebar_height):properties.full_titlebar_height),globalProperties.fullMode_minheight) + 1);
+			fullMinH = Math.max(properties.fullMode_pmanagerheight+(mini_controlbar.isActive()?properties.compactNoTrackcontrolsHeight:properties.fullcontrolsHeight)+(compact_titlebar.isActive()?(compact_titlebar.isEqual(2)?properties.compact_titlebar_big_height:properties.compact_titlebar_height):properties.full_titlebar_height),globalProperties.fullMode_minheight) + 1;
 		} catch (e) {
-			g_uihacks.setMinHeight(window.Height);
+			fullMinH = window.Height;
 		}
+		tbSetChromeMinLimits(false, fullMinW, fullMinH);
 		minsize_disabling = setTimeout(function(){
 			clearTimeout(minsize_disabling);
 			minsize_disabling = false;
-			g_uihacks.setMinWidth(tbOuterW(650));
-			g_uihacks.setMinHeight(300);
-			setFoobarWindowWidth(restoreWidth);
+			tbSetChromeMinLimits(false, tbOuterW(650), 300);
+			layout_transition = false;
+			if(layout_state.isEqual(0) && g_uihacks.getMainWindowState()==WindowState.Normal) setFoobarWindowWidth(restoreWidth);
 		}, 100);
 		setFoobarWindowWidth(restoreWidth);
 		adapt_buttons_to_layout();
 		set_main_btns_visibility();
+		var return_maximized = mini_return_maximized;
+		mini_return_maximized = false;
+		if(return_maximized){
+			g_uihacks.setMainWindowState(WindowState.Maximized);
+			setMaxButton();
+		}
 	}
 }
 function syncSearchBtn(){
@@ -1116,6 +1199,7 @@ function adapt_buttons_to_layout(){
 		buttons.Artist_Bio.setVisibility(false);
 		buttons.Visualization.setVisibility(false);
 		buttons.Fullscreen.setVisibility(false);
+		buttons.Max.setVisibility(false);
 		buttons.Mini.setVisibility(true);
 		buttons.Mini.w = btn.width_window_restore_mini;
 		buttons.Mini.N_img = images.minimode_off_img;
@@ -1159,6 +1243,7 @@ function adapt_buttons_to_layout(){
 		} else g_searchbox.toggleVisibility(true);
 		syncSearchBtn();
 
+		buttons.Max.setVisibility(true);
 		buttons.Mini.setVisibility(true);
 		buttons.Mini.N_img = images.mini_icon;
 		buttons.Mini.H_img = buttons.Mini.N_img;
@@ -1399,10 +1484,17 @@ function on_size(w, h) {
 	}
 	var fullscreen =  g_uihacks.getFullscreenState();
 	var mainWindowState =  g_uihacks.getMainWindowState();
+	if(mini_restore_pending){
+		if(!fullscreen){
+			if(mainWindowState!=WindowState.Normal){ g_uihacks.setMainWindowState(WindowState.Normal); return; }
+			mini_restore_pending = false;
+			if(layout_state.isEqual(0)) window.SetTimeout(function(){ toggleLayoutMode(1, 0, true); }, 0);
+		}
+		return;
+	}
 	if(layout_state.isEqual(0)){
 		if(!fullscreen && mainWindowState==0) properties.fullMode_savedwidth=ww;
 		set_main_btns_visibility();
-	} else {
 	}
 	setMaxButton();
 	g_panel.on_size_changed();
@@ -4010,6 +4102,7 @@ function on_init(){
 	adapt_buttons_to_layout();
 	g_genre_cache = new oGenreCache();
 	g_genre_cache.build_from_library();
+	tbSanitizeChromeMinLimits();
 	chromeApply(chromeRead());
 	setTimeout(function () { chromeApply(chromeRead()); }, 600);
 	g_uihacks.setAeroEffect(2);

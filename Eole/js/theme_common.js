@@ -4365,7 +4365,7 @@ function fw_scalingApplyMode(mode) {
 	if (!isFinite(v)) return false;
 	v = Math.floor(v);
 	if (v < 0) v = 0;
-	if (v > 5) v = 5;
+	if (v > 11) v = 11;
 	try {
 		if (typeof interface_scaling_mode !== 'undefined' && interface_scaling_mode) {
 			if (v !== interface_scaling_mode.value && typeof eoleStateAdopt === 'function') eoleStateAdopt(interface_scaling_mode.key, v);

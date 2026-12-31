@@ -739,7 +739,7 @@ var UI_S = 1;
 var UI_AUTO = 1;
 
 function quantUiScale(v) {
-  var steps = [1, 1.25, 1.5, 1.75, 2];
+  var steps = [1, 1.1, 1.25, 4 / 3, 1.5, 5 / 3, 1.75, 2, 2.25, 2.5, 3];
   var best = 1, d = 1e9;
   for (var i = 0; i < steps.length; i++) {
     var dd = Math.abs(v - steps[i]);
@@ -769,10 +769,38 @@ function detectUiScale() {
   } catch (e) {}
 
   if (!(s > 0.5)) s = 1;
-  return quantUiScale(clamp(s, 1, 2));
+  return quantUiScale(clamp(s, 1, 3));
 }
 
-var UI_SCALE_STEPS = [100, 125, 150, 175, 200];
+var UI_SCALE_STEPS = [100, 110, 125, 133, 150, 166, 175, 200, 225, 250, 300];
+
+function uiScaleStepOptions() {
+  var out = ['auto'];
+  for (var i = 0; i < UI_SCALE_STEPS.length; i++) out.push(String(UI_SCALE_STEPS[i]));
+  return out;
+}
+
+function uiScaleStepIndex() {
+  var opts = uiScaleStepOptions();
+  var cur = uiScaleProp();
+  for (var i = 0; i < opts.length; i++) if (opts[i] === cur) return i;
+  return 0;
+}
+
+function uiScaleStepLabel(v) {
+  var opts = uiScaleStepOptions();
+  var i = Math.round(Number(v) || 0);
+  if (i < 0) i = 0;
+  if (i > opts.length - 1) i = opts.length - 1;
+  return opts[i] === 'auto' ? '自动' : (opts[i] + '%');
+}
+
+function applyUiScaleChoice(v) {
+  setProp('lx.uiScale', v);
+  applyUiScale();
+  setStatus('界面缩放：' + Math.round(UI_S * 100) + '%（' +
+            (v === 'auto' ? '自动探测' : '手动指定') + '）');
+}
 
 function uiScaleProp() {
   var v = String(getP('lx.uiScale', 'auto') || 'auto').toLowerCase();
@@ -785,7 +813,7 @@ function uiScaleProp() {
 function uiScale() {
   var p = uiScaleProp();
   if (p === 'auto') return detectUiScale();
-  return clamp(parseInt(p, 10) / 100, 1, 2);
+  return clamp(parseInt(p, 10) / 100, 1, 3);
 }
 
 var FONT_BASE = 12;
@@ -14674,14 +14702,17 @@ function settingsSections() {
 function lookSections() {
   var secs = [
     { cat: 'look', rows: [
-      { kind: 'seg', id: 'uiscale', label: '界面缩放', value: uiScaleProp(),
-        options: [['auto', '自动'], ['100', '100%'], ['125', '125%'],
-                  ['150', '150%'], ['175', '175%'], ['200', '200%']],
-        onPick: function (v) {
-          setProp('lx.uiScale', v);
-          applyUiScale();
-          setStatus('界面缩放：' + Math.round(UI_S * 100) + '%（' +
-                    (v === 'auto' ? '自动探测' : '手动指定') + '）');
+      { kind: 'slider', inline: true, id: 'uiscale', label: '界面缩放',
+        min: 0, max: UI_SCALE_STEPS.length, value: uiScaleStepIndex(),
+        ticks: UI_SCALE_STEPS.length + 1, applyOnRelease: true,
+        fmt: function (v) { return uiScaleStepLabel(v); },
+        onSet: function (v) {
+          var opts = uiScaleStepOptions();
+          var idx = Math.round(Number(v) || 0);
+          if (idx < 0) idx = 0;
+          if (idx > opts.length - 1) idx = opts.length - 1;
+          if (opts[idx] === uiScaleProp()) return;
+          applyUiScaleChoice(opts[idx]);
         } },
       { kind: 'slider', inline: true, id: 'fontsize', label: '字体字号',
         min: FONT_MIN, max: FONT_MAX, value: FONT_BASE,
@@ -15806,6 +15837,16 @@ function drawSettingRow(gr, it) {
     }
     gr.FillSolidRect(tx, by, tw, 4, A(C.line, row.off ? 110 : 210));
     gr.FillSolidRect(tx, by, Math.max(2, Math.round(tw * t)), 4, A(row.off ? C.dim : C.accent, row.off ? 110 : 225));
+    if (row.ticks && row.ticks > 1) {
+      var tkn = Math.floor(row.ticks);
+      var curT = Math.round(row.value - row.min);
+      for (var tki = 0; tki < tkn; tki++) {
+        var tkx = tx + Math.round(tw * tki / (tkn - 1));
+        var tkcol = (tki === curT) ? A(row.off ? C.dim : C.accent, row.off ? 110 : 235)
+                                   : A(C.line, row.off ? 95 : 185);
+        gr.FillSolidRect(tkx, by + 10, 1, 4, tkcol);
+      }
+    }
     var kcx = tx + Math.round(tw * t);
     var kcol = row.off ? C.dim : C.accent;
     var ks = '\uE91F';
@@ -15888,11 +15929,22 @@ function applySliderDrag(mx) {
       var v = sliderValueAt(row, hh.rect, mx);
       if (v === row.value) return;
       row.value = v;
+      if (row.applyOnRelease) { repaint(); return; }
       if (typeof row.onSet === 'function') row.onSet(v);
       repaint();
       return;
     }
   }
+}
+
+function deferredSliderById(id) {
+  if (!id) return null;
+  var P = settingsLayout();
+  for (var i = 0; i < P.items.length; i++) {
+    var it = P.items[i];
+    if (it.kind === 'row' && it.row && it.row.id === id && it.row.applyOnRelease) return it.row;
+  }
+  return null;
 }
 
 function setScrollbarRect() {
@@ -15928,7 +15980,15 @@ function settingsMouseUp(x, y) {
   var dragged = setDrag;
   setDrag = '';
   sbDrag = null;
-  if (dragged && BG_FX_SLIDERS[dragged]) flushBackdrop();
+  if (dragged) {
+    var dRow = deferredSliderById(dragged);
+    if (dRow && typeof dRow.onSet === 'function') {
+      dRow.onSet(dRow.value);
+      repaint();
+      return;
+    }
+    if (BG_FX_SLIDERS[dragged]) flushBackdrop();
+  }
 
   var hit = settingsHit(x, y);
   if (hit.k === 'close') { closeSettings(); return; }
@@ -16655,7 +16715,14 @@ function on_mouse_move(x, y, mask) {
     if (setDrag) {
       var held2 = (typeof mask === 'number') ? !!(mask & 1) : true;
       if (held2) { applySliderDrag(x); setCursorHand(true); return; }
+      var droppedId = setDrag;
       setDrag = '';
+      var droppedRow = deferredSliderById(droppedId);
+      if (droppedRow && typeof droppedRow.onSet === 'function') {
+        droppedRow.onSet(droppedRow.value);
+        repaint();
+        return;
+      }
     }
     var hh0 = settingsHit(x, y);
     var sbR = setScrollbarRect();
@@ -16931,6 +16998,16 @@ function on_mouse_lbtn_up(x, y) {
     if (colDrag) { endColDrag(); return true; }
     sbDrag = null;
     if (sbGuard) { sbGuard = false; return true; }
+    if (setOpen && setDrag) {
+      var dragUpId = setDrag;
+      var dragUpRow = deferredSliderById(dragUpId);
+      if (dragUpRow && typeof dragUpRow.onSet === 'function') {
+        setDrag = '';
+        dragUpRow.onSet(dragUpRow.value);
+        repaint();
+        return true;
+      }
+    }
     var ozU = overlayZoneAt(x, y);
     if (ozU === 'out') { if (setOpen) closeSettings(); else closeOverlay(); return true; }
     if (ozU === 'title') return titleBarClick(x, y);

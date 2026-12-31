@@ -55,13 +55,13 @@ var g_layoutScaleFactor = -1;
 function layoutScaleModeRaw() {
     try {
         var mode = Number(eoleSetting('INTERFACESCALING', -1));
-        if (mode >= 0 && mode <= 5) return mode;
+        if (mode >= 0 && mode <= 11) return mode;
     } catch (eGM) {   }
     return -1;
 }
 
 function layoutQuantFactor(v) {
-    var steps = [1, 1.25, 1.5, 1.75, 2];
+    var steps = [1, 1.1, 1.25, 4 / 3, 1.5, 5 / 3, 1.75, 2, 2.25, 2.5, 3];
     var n = Number(v);
     if (!(n > 1)) return 1;
     var best = 1, d = 1e9;
@@ -78,7 +78,7 @@ function layoutScaleFactor() {
     if (typeof EoleScaling !== 'undefined' && EoleScaling && typeof EoleScaling.getFactor === 'function') {
         try { f = EoleScaling.getFactor(); } catch (eFS0) { f = 1; }
     } else {
-        var FAC = [1, 1, 1.25, 1.5, 1.75, 2];
+        var FAC = [1, 1, 1.1, 1.25, 4 / 3, 1.5, 5 / 3, 1.75, 2, 2.25, 2.5, 3];
         var mode = layoutScaleModeRaw();
         if (mode > 0) f = FAC[mode];
         else if (mode === 0) {
@@ -768,6 +768,21 @@ function scheduleResizeSettle() {
     }, 260);
 }
 
+function syncLayoutStateFromDisk() {
+    try {
+        var dir = (typeof settingRoot === 'string' && settingRoot) ? settingRoot : (fb.ProfilePath + 'Eole\\eole-settings\\');
+        var txt = utils.ReadTextFile(dir + 'shell.cfg');
+        if (!txt) return;
+        var cfg = JSON.parse(String(txt).replace(/^\uFEFF/, ''));
+        if (!cfg || cfg.LAYOUT === undefined) return;
+        var v = Number(cfg.LAYOUT) ? 1 : 0;
+        if (g_settingIndex !== null && Number(g_settingIndex.LAYOUT) !== v) {
+            g_settingIndex = null;
+            previousLayout = '';
+        }
+    } catch (eLSync) {   }
+}
+
 function on_size() {
     try { fw_setResizeBg(); } catch (eRsBg) {   }
     rsLive = true;
@@ -780,6 +795,7 @@ function on_size() {
         g_wasMinimized = true;
         return;
     }
+    syncLayoutStateFromDisk();
     var restored = g_wasMinimized;
     var isFirstRestore = restored;
     if (restored) {
@@ -934,6 +950,13 @@ function fw_onBusMessage(name, info) {
 	if (name === 'eole_window_size') { try { var _ws = (info && info.length) ? info : []; eoleClientSizeApply(_ws[0], _ws[1]); } catch (eWS) {   } return; }
 	if (name === 'eole_frame_style') { try { winCfgAppliedSig = ''; winCfgApply(winCfgRead()); } catch (eFS) {   } return; }
 	if (name === 'eole_theme_dark') { var _s = String(info === undefined ? '' : info), _i = _s.indexOf('|'), _a = (_i >= 0 ? _s.substring(0, _i) : _s), _v = ((_i >= 0 ? _s.substring(_i + 1) : '') === '1'); darkApply(_a, _v); return; }
+	if (name === 'layout_state') {
+		try { if (typeof syncStateFromNotify === 'function') syncStateFromNotify(name, info); } catch (eLS0) {   }
+		g_settingIndex = null;
+		previousLayout = '';
+		try { relayoutSoon(true); } catch (eLS1) {   }
+		return;
+	}
 	if (name === 'interface_scaling_mode') {
 		try { if (typeof fw_scalingApplyMode === 'function') fw_scalingApplyMode(info); } catch (eScL0) {   }
 		try { if (typeof syncStateFromNotify === 'function') syncStateFromNotify(name, info); } catch (eScL1) {   }

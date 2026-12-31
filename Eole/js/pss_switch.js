@@ -171,12 +171,12 @@ function syncStateFromNotify(name, info) {
 var main_panel_state = new oPanelSetting("main_panel_state", "MAINPANEL_", 0, 0, 7);
 var layout_state = new oPanelSetting("layout_state", "LAYOUT_", 0, 0, 1);
 
-var interface_scaling_mode = new oPanelSetting("interface_scaling_mode", "INTERFACESCALING_", 0, 0, 5, true, false);
+var interface_scaling_mode = new oPanelSetting("interface_scaling_mode", "INTERFACESCALING_", 0, 0, 11, true, false);
 
 var EoleScaling = {
-	FACTORS: [1, 1, 1.25, 1.5, 1.75, 2],
+	FACTORS: [1, 1, 1.1, 1.25, 4 / 3, 1.5, 5 / 3, 1.75, 2, 2.25, 2.5, 3],
 	isValidMode: function (mode) {
-		return typeof mode === 'number' && isFinite(mode) && Math.floor(mode) === mode && mode >= 0 && mode <= 5;
+		return typeof mode === 'number' && isFinite(mode) && Math.floor(mode) === mode && mode >= 0 && mode <= 11;
 	},
 	systemFactor: function () {
 		try {
@@ -190,7 +190,7 @@ var EoleScaling = {
 		return this.isValidMode(mode) ? mode : 0;
 	},
 	quantFactor: function (f) {
-		var steps = [1, 1.25, 1.5, 1.75, 2];
+		var steps = [1, 1.1, 1.25, 4 / 3, 1.5, 5 / 3, 1.75, 2, 2.25, 2.5, 3];
 		var v = Number(f);
 		if (!(v > 1)) return 1;
 		var best = 1, d = 1e9;

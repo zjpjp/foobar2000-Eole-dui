@@ -522,7 +522,7 @@ function tsSetFontMode(v) {
 	try { fw_notify('set_font', globalProperties.fontAdjustement); } catch (eFP6) {   }
 	window.Repaint();
 }
-var TS_SCALING_LABELS = ['跟随系统（ DPI ）', '100%', '125%', '150%', '175%', '200%'];
+var TS_SCALING_LABELS = ['跟随系统（ DPI ）', '100%', '110%', '125%', '133%', '150%', '166%', '175%', '200%', '225%', '250%', '300%'];
 
 var g_tsScalingCached = -1;
 
@@ -539,12 +539,12 @@ function tsScalingModeNow() {
 			v = interface_scaling_mode.getValue();
 		}
 	} catch (eSM0) { v = 0; }
-	g_tsScalingCached = tsClamp(tsInt(v, 0), 0, 5);
+	g_tsScalingCached = tsClamp(tsInt(v, 0), 0, 11);
 	return g_tsScalingCached;
 }
 
 function tsRefreshScalingLocal(v) {
-	g_tsScalingCached = tsClamp(tsInt(v, 0), 0, 5);
+	g_tsScalingCached = tsClamp(tsInt(v, 0), 0, 11);
 	try { if (typeof fw_scalingApplyMode === 'function') fw_scalingApplyMode(g_tsScalingCached); } catch (eScS0) {   }
 	try { if (typeof get_font === 'function') get_font(); } catch (eScS1) {   }
 	try { tsFont._f = null; } catch (eScS2) {   }
@@ -554,7 +554,7 @@ function tsRefreshScalingLocal(v) {
 	try { window.Repaint(); } catch (eScS6) {   }
 }
 function tsScalingModeSet(i) {
-	var v = tsClamp(tsInt(i, 0), 0, 5);
+	var v = tsClamp(tsInt(i, 0), 0, 11);
 	if (v === tsScalingModeNow()) return;
 	var ok = false;
 	try {
