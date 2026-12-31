@@ -272,17 +272,13 @@ function headSearchInfo() {
   var left = headSearchLeftLimit();
   var right = headSearchRightEdge();
   var avail = right - left;
-  var y = headBtnY();
-  var h = headBtnH();
-  var info = { mode: 'none', rect: null, left: left, right: right };
   var desired = clamp(Math.round(W * 0.24), HEAD_SEARCH_MIN_W, 300);
 
   if (avail >= HEAD_SEARCH_MIN_W) {
     var bw = Math.min(desired, avail);
-    info.mode = 'box';
-    info.rect = { x: right - bw, y: y, w: bw, h: h };
+    return { rect: { x: right - bw, y: headBtnY(), w: bw, h: headBtnH() } };
   }
-  return info;
+  return { rect: null };
 }
 
 function headSearchRect() {
@@ -3323,7 +3319,6 @@ function computeLayout() {
   var hsInfo = null;
   try { hsInfo = headSearchInfo(); } catch (eHS) { hsInfo = null; }
   var hs = hsInfo ? hsInfo.rect : null;
-  L.headSearchMode = hsInfo ? hsInfo.mode : 'none';
   L.headSearch = hs;
   L.headFallback = !hs;
   L.fbQuality = null;
@@ -9372,7 +9367,6 @@ function switchPlatform(p) {
 
 var HB_GAP = 6;
 var HEAD_BTN_W_COMPACT = 32;
-var headBtnHot = '';
 
 var HEAD_BTNS = [
   { key: 'settings', label: '设置', icon: '' },
@@ -10507,13 +10501,6 @@ function drawScrollbar(gr, id, x, y, h, total, visible, offset) {
   var light = (C.scroll === 0xFF000000);
   var alpha = light ? (hot ? 175 : 120) : (hot ? 160 : 60);
   var col = A(C.scroll, alpha);
-  var arc = Math.min(wide, vh);
-  try {
-    if (typeof gr.FillRoundRect === 'function') {
-      gr.FillRoundRect(rx, vy, wide, vh, arc, arc, col);
-      return;
-    }
-  } catch (eSB1) {}
   gr.FillSolidRect(rx, vy, wide, vh, col);
 }
 
@@ -16451,7 +16438,6 @@ function clearRightRailHots() {
 
 function clearTitleBarHots() {
   var dirty = false;
-  if (headBtnHot) { headBtnHot = ''; dirty = true; }
   if (qBarHot) { qBarHot = false; dirty = true; }
   if (scriptHot) { scriptHot = false; dirty = true; }
   if (platformHot) { platformHot = false; dirty = true; }
@@ -16861,7 +16847,6 @@ function on_mouse_leave() {
   if (hbtnHot) { hbtnHot = false; repaint(); }
   if (rightHoverRow >= 0) { rightHoverRow = -1; repaint(); }
   if (scriptHot) { scriptHot = false; repaint(); }
-  if (headBtnHot) { headBtnHot = ''; repaint(); }
   if (qBarHot) { qBarHot = false; repaint(); }
   if (probeHot) { probeHot = false; repaint(); }
   if (bioMoreHot) {

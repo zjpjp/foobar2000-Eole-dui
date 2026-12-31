@@ -488,9 +488,7 @@ function railDrawScrollbar(gr) {
     var total = wh + g_rail.scrollMax;
     var thumbH = Math.max(24, Math.round(wh * wh / total));
     var thumbY = Math.round((wh - thumbH) * (g_rail.scroll / g_rail.scrollMax));
-    try { gr.FillRoundRect(x, thumbY, w, thumbH, 2, 2, colors.rail_scroll); } catch (eSB) {
-        gr.FillSolidRect(x, thumbY, w, thumbH, colors.rail_scroll);
-    }
+    gr.FillSolidRect(x, thumbY, w, thumbH, colors.rail_scroll);
 }
 
 function on_paint(gr, x, y, width, height, rects) {

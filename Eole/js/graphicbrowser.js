@@ -1398,7 +1398,7 @@ oShowList = function(parentPanelName) {
 	this.isHoverLink = false;
 	this.hscr_height = 20;
 	this.hscr_vpadding = 9;
-	this.hscr_vpadding_hover = 6;
+	this.hscr_vpadding_hover = 7;
 	this.hscr_btn_w = 30;
 	this.hscr_btn_h = this.hscr_height+2;
 	this.drag_showlist_hscrollbar = false;
@@ -2376,7 +2376,10 @@ oShowList = function(parentPanelName) {
 
 						gr.FillSolidRect(this.x, this.hscr_y +this.hscr_height, this.w, 1, this.border_color);
 
-						gr.FillSolidRect(this.hscr_x+this.drag_Offset, this.hscr_y+vpadding, this.hscr_cursor_width, this.hscr_height-vpadding*2, this.scrollbar_cursor_color);
+						var hscr_col = colors.scrollbar_normal_cursor || this.scrollbar_cursor_color;
+						if(this.drag_showlist_hscrollbar) hscr_col = colors.scrollbar_down_cursor || colors.scrollbar_hover_cursor || hscr_col;
+						else if(this.scrollbar_cursor_hover) hscr_col = colors.scrollbar_hover_cursor || hscr_col;
+						gr.FillSolidRect(this.hscr_x+this.drag_Offset, this.hscr_y+vpadding, this.hscr_cursor_width, this.hscr_height-vpadding*2, hscr_col);
 
 						gr.FillSolidRect(this.x+this.prev_bt.w-1, this.hscr_y, 1, this.hscr_height+1, this.scrollbar_border_color);
 						gr.FillSolidRect(this.x+50+(this.prev_bt.w+15) + this.hscr_width, this.hscr_y, 1, this.hscr_height+1, this.scrollbar_border_color);

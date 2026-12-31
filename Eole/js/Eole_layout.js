@@ -107,17 +107,6 @@ var g_panelReadyTimer = 0;
 var g_pendingHide = null;
 var g_finishPendingHideFn = null;
 var g_paintWatchSeq = 0;
-var g_switchLogBuf = [];
-function eoleSwitchTrace(msg) {
-    try {
-        var d = new Date();
-        var ms = d.getMilliseconds();
-        var ts = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ':' + ('0' + d.getSeconds()).slice(-2) + '.' + ('00' + ms).slice(-3);
-        g_switchLogBuf.push(ts + ' ' + String(msg));
-        if (g_switchLogBuf.length > 160) g_switchLogBuf.shift();
-        utils.WriteTextFile(fb.ProfilePath + 'Eole\\\\switch-timing.log', g_switchLogBuf.join('\\r\\n'));
-    } catch (eST) {   }
-}
 var g_slotKeys = [];
 
 var g_railExpandedW = (typeof RAIL_W_EXPANDED === 'number') ? RAIL_W_EXPANDED : 110;
@@ -500,16 +489,14 @@ function arrange(arg) {
         ph.settling = true;
         if (ph.timer) { try { clearTimeout(ph.timer); } catch (ePHS) {   } ph.timer = 0; }
         var tokS = ph.token;
-        try { eoleSwitchTrace('settle tok=' + tokS + ' dt=' + (Date.now() - ph.startedAt)); } catch (ePHT0) {   }
         ph.timer = window.SetTimeout(function () {
-            if (g_pendingHide && g_pendingHide.token === tokS) finishPendingHideLocal('signal+settle');
+            if (g_pendingHide && g_pendingHide.token === tokS) finishPendingHideLocal();
         }, 32);
     }
-    function finishPendingHideLocal(reason) {
+    function finishPendingHideLocal() {
         if (!g_pendingHide) return;
         var ph = g_pendingHide;
         g_pendingHide = null; g_finishPendingHideFn = null;
-        try { var remNames = []; for (var rk in ph.remaining) { if (Object.prototype.hasOwnProperty.call(ph.remaining, rk)) remNames.push(rk); } eoleSwitchTrace('finish reason=' + reason + ' tok=' + ph.token + ' dt=' + (Date.now() - ph.startedAt) + ' remain=' + remNames.join(',')); } catch (eTR) {   }
         if (ph.timer) { try { clearTimeout(ph.timer); } catch (ePHT) {   } ph.timer = 0; }
         for (var hi = 0; hi < ph.absentIdx.length; ++hi) hideIdx(ph.absentIdx[hi]);
         for (var ti = 0; ti < ph.targets.length; ++ti) { try { ph.targets[ti].p.Repaint(); } catch (ePHR) {   } }
@@ -562,7 +549,6 @@ function arrange(arg) {
             if (oldVisible.length && paintTargets.length) {
                 var aliases = {};
                 var remaining = {};
-                var aliasNames = [];
                 for (var pi = 0; pi < paintTargets.length; ++pi) {
                     var pt = paintTargets[pi];
                     var tid = String(pi);
@@ -582,18 +568,16 @@ function arrange(arg) {
                         var ck = cand[cj].toLowerCase();
                         if (!ck || ck === 'jsplitter') continue;
                         aliases[ck] = tid;
-                        if (aliasNames.indexOf(ck) < 0) aliasNames.push(ck);
                     }
                 }
                 var hasExpected = false;
                 for (var ek in remaining) { if (Object.prototype.hasOwnProperty.call(remaining, ek)) { hasExpected = true; break; } }
                 if (hasExpected) {
                     var tok = ++g_paintWatchSeq;
-                    g_pendingHide = { token: tok, aliases: aliases, remaining: remaining, absentIdx: oldVisible, targets: paintTargets, timer: 0, startedAt: Date.now() };
+                    g_pendingHide = { token: tok, aliases: aliases, remaining: remaining, absentIdx: oldVisible, targets: paintTargets, timer: 0 };
                     g_finishPendingHideFn = settlePendingHideLocal;
-                    try { eoleSwitchTrace('defer tok=' + tok + ' old=' + oldVisible.length + ' targets=' + aliasNames.join(',')); } catch (eTD) {   }
                     g_pendingHide.timer = window.SetTimeout(function () {
-                        if (g_pendingHide && g_pendingHide.token === tok) finishPendingHideLocal('timeout');
+                        if (g_pendingHide && g_pendingHide.token === tok) finishPendingHideLocal();
                     }, 300);
                     try { fw_notify('eole_paint_watch', tok); } catch (ePWS) {   }
                     for (var pj = 0; pj < paintTargets.length; ++pj) { try { paintTargets[pj].p.Repaint(); } catch (ePWR) {   } }
@@ -865,21 +849,20 @@ function on_focus(is_focused) {
 }
 
 function fw_onBusMessage(name, info) {
-	if (name === 'eole_panel_painted') {
-		if (g_pendingHide && info && Number(info.token) === g_pendingHide.token) {
-			var pNm = String(info.name || '');
-			var pKey = pNm.toLowerCase();
-			var matchedPaint = !!(pNm && g_pendingHide.aliases && g_pendingHide.aliases[pKey] !== undefined && g_pendingHide.remaining[g_pendingHide.aliases[pKey]] === true);
-			eoleSwitchTrace('paint tok=' + info.token + ' name=' + pNm + ' match=' + matchedPaint);
-			if (matchedPaint) {
-				delete g_pendingHide.remaining[g_pendingHide.aliases[pKey]];
-				var remain = false;
-				for (var pe in g_pendingHide.remaining) { if (Object.prototype.hasOwnProperty.call(g_pendingHide.remaining, pe)) { remain = true; break; } }
-				if (!remain && typeof g_finishPendingHideFn === 'function') g_finishPendingHideFn('signal');
+		if (name === 'eole_panel_painted') {
+			if (g_pendingHide && info && Number(info.token) === g_pendingHide.token) {
+				var pNm = String(info.name || '');
+				var pKey = pNm.toLowerCase();
+				var matchedPaint = !!(pNm && g_pendingHide.aliases && g_pendingHide.aliases[pKey] !== undefined && g_pendingHide.remaining[g_pendingHide.aliases[pKey]] === true);
+				if (matchedPaint) {
+					delete g_pendingHide.remaining[g_pendingHide.aliases[pKey]];
+					var remain = false;
+					for (var pe in g_pendingHide.remaining) { if (Object.prototype.hasOwnProperty.call(g_pendingHide.remaining, pe)) { remain = true; break; } }
+					if (!remain && typeof g_finishPendingHideFn === 'function') g_finishPendingHideFn();
+				}
 			}
+			return;
 		}
-		return;
-	}
 	if (name === 'setGlobalParameter') {
 		try { setGlobalParameter(info[0], info[1]); } catch (eSGL) {   }
 		if (info && info[0] === 'enableResizableBorders' && info[1] === false) {

@@ -483,13 +483,6 @@ function fw_scrollbarDrawThumb(gr, x, y, w, h, color) {
     y = Math.round(y);
     w = Math.max(1, Math.round(w));
     h = Math.max(1, Math.round(h));
-    var arc = Math.min(w, h);
-    try {
-        if (typeof gr.FillRoundRect === 'function') {
-            gr.FillRoundRect(x, y, w, h, arc, arc, color);
-            return;
-        }
-    } catch (eSBRR) {   }
     try { gr.FillSolidRect(x, y, w, h, color); } catch (eSBR) {   }
 }
 
