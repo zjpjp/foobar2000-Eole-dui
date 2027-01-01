@@ -778,7 +778,7 @@ function userinterface() {
 			on_size(window.Width, window.Height);
 			window.Repaint();
 		} else {
-			this.row_p = eolePx(window.GetProperty("行内垂直留白", 18)) + g_fsize - eolePx(11);
+			this.row_p = eolePx(window.GetProperty("行内垂直留白", 29)) + g_fsize - eolePx(11);
 		}
 	}
 	this.setRowPadding();

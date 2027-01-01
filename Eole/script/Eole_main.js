@@ -228,13 +228,18 @@ function emViewSetIntervalArgs(v, argsLike) {
         var ms = argsLike[1];
         var extra = [];
         for (var i = 2; i < argsLike.length; ++i) extra.push(argsLike[i]);
-        return EM_HOST_WIN.SetInterval(function () {
+        var id = EM_HOST_WIN.SetInterval(function () {
             try {
                 if (typeof fn === 'function') fn.apply(null, extra);
             } catch (e0) {
                 emLogError(v, 'interval', e0);
             }
         }, ms);
+        if (v && id) {
+            if (!v._intervals) v._intervals = [];
+            v._intervals.push(id);
+        }
+        return id;
     } catch (e1) {
         return 0;
     }
@@ -248,7 +253,15 @@ function emViewClearTimeoutArgs(v, argsLike) {
 
 function emViewClearIntervalArgs(v, argsLike) {
     try {
-        if (argsLike.length) EM_HOST_WIN.ClearInterval(argsLike[0]);
+        if (argsLike.length) {
+            EM_HOST_WIN.ClearInterval(argsLike[0]);
+            if (v && v._intervals) {
+                var id = argsLike[0];
+                for (var i = v._intervals.length - 1; i >= 0; --i) {
+                    if (v._intervals[i] === id) v._intervals.splice(i, 1);
+                }
+            }
+        }
     } catch (e0) {   }
 }
 
@@ -333,6 +346,7 @@ function emMakeVirtualWindow(v) {
     var local = {};
     local.Name = v.name;
     local.Text = v.name;
+    local.__eoleMainHosted = true;
     local.ScriptInfo = { Name: v.name, Author: 'Eole', Version: '' };
     local.DefinePanel = function () {   };
     local.DefineScript = function () {   };
@@ -474,7 +488,11 @@ function emCreateView(v) {
         var keep = {
             window: 1, include: 1, setTimeout: 1, setInterval: 1,
             clearTimeout: 1, clearInterval: 1, arguments: 1,
-            __emRoot: 1, __emG: 1, __emScope: 1, __emKeep: 1
+            __emRoot: 1, __emG: 1, __emScope: 1, __emKeep: 1,
+            Math: 1, JSON: 1, Date: 1, Array: 1, Object: 1, String: 1, Number: 1, Boolean: 1,
+            RegExp: 1, Error: 1, parseInt: 1, parseFloat: 1, isFinite: 1, isNaN: 1,
+            encodeURIComponent: 1, decodeURIComponent: 1, escape: 1, unescape: 1,
+            gdi: 1, fb: 1, utils: 1, plman: 1, console: 1, ActiveXObject: 1, d2d: 1
         };
         var reV = /(?:^|\n)var[ \t]+([A-Za-z_$][A-Za-z0-9_$]*)/g;
         while ((m = reV.exec(built.src)) !== null) {
@@ -542,6 +560,14 @@ function emBroadcast(name, args) {
     for (var i = 0; i < EM_VIEW_LIST.length; ++i) {
         var v = EM_VIEW_LIST[i];
         if (!v || !v.cb || v.failed) continue;
+        emViewCall(v, name, args);
+    }
+}
+
+function emBroadcastActive(name, args) {
+    for (var i = 0; i < EM_VIEW_LIST.length; ++i) {
+        var v = EM_VIEW_LIST[i];
+        if (!v || !v.cb || v.failed || !v.active) continue;
         emViewCall(v, name, args);
     }
 }
@@ -627,22 +653,44 @@ function emGetOffsetGraphics(v) {
         DrawEllipse: function (x, y, w, h, lw, c) {
             return st.gr.DrawEllipse(x + st.ox, y + st.oy, w, h, lw, c);
         },
-        DrawImage: function () {
+        DrawImage: function (img, x, y, w, h, sx, sy, sw, sh, angle, alpha) {
+            var n = arguments.length;
+            var nx = (typeof x === 'number' && isFinite(x)) ? x + st.ox : x;
+            var ny = (typeof y === 'number' && isFinite(y)) ? y + st.oy : y;
+            if (n === 3) return st.gr.DrawImage(img, nx, ny);
+            if (n === 5) return st.gr.DrawImage(img, nx, ny, w, h);
+            if (n === 9) return st.gr.DrawImage(img, nx, ny, w, h, sx, sy, sw, sh);
+            if (n === 11) return st.gr.DrawImage(img, nx, ny, w, h, sx, sy, sw, sh, angle, alpha);
             var a = argShift(arguments, 1, st.ox);
             if (a.length > 2 && typeof a[2] === 'number') a[2] += st.oy;
             return st.gr.DrawImage.apply(st.gr, a);
         },
-        GdiDrawText: function () {
+        GdiDrawText: function (text, font, color, x, y, w, h, flags) {
+            if (arguments.length === 8) {
+                var gx = (typeof x === 'number' && isFinite(x)) ? x + st.ox : x;
+                var gy = (typeof y === 'number' && isFinite(y)) ? y + st.oy : y;
+                return st.gr.GdiDrawText(text, font, color, gx, gy, w, h, flags);
+            }
             var a = argShift(arguments, 3, st.ox);
             if (a.length > 4 && typeof a[4] === 'number') a[4] += st.oy;
             return st.gr.GdiDrawText.apply(st.gr, a);
         },
-        DrawText: function () {
+        DrawText: function (text, font, color, x, y, w, h, flags) {
+            if (arguments.length === 8) {
+                var tx = (typeof x === 'number' && isFinite(x)) ? x + st.ox : x;
+                var ty = (typeof y === 'number' && isFinite(y)) ? y + st.oy : y;
+                return st.gr.DrawText(text, font, color, tx, ty, w, h, flags);
+            }
             var a = argShift(arguments, 3, st.ox);
             if (a.length > 4 && typeof a[4] === 'number') a[4] += st.oy;
             return st.gr.DrawText.apply(st.gr, a);
         },
-        DrawString: function () {
+        DrawString: function (text, font, color, x, y, w, h, flags) {
+            if (arguments.length === 8) {
+                var sx2 = (typeof x === 'number' && isFinite(x)) ? x + st.ox : x;
+                var sy2 = (typeof y === 'number' && isFinite(y)) ? y + st.oy : y;
+                return st.gr.DrawString(text, font, color, sx2, sy2, w, h, flags);
+            }
             var a = argShift(arguments, 3, st.ox);
             if (a.length > 4 && typeof a[4] === 'number') a[4] += st.oy;
             return st.gr.DrawString.apply(st.gr, a);
@@ -1322,6 +1370,12 @@ function on_script_unload() {
         var v = EM_VIEW_LIST[i];
         try { if (v._tt) v._tt.Deactivate(); } catch (e0) {   }
         emViewCall(v, 'on_script_unload', []);
+        if (v && v._intervals) {
+            for (var ii = 0; ii < v._intervals.length; ++ii) {
+                try { EM_HOST_WIN.ClearInterval(v._intervals[ii]); } catch (eIv) {   }
+            }
+            v._intervals = [];
+        }
         v.active = false;
     }
     EM_ACTIVE_LAYOUT = [];
@@ -1339,7 +1393,7 @@ function on_playback_start() { emBroadcast('on_playback_start', []); }
 function on_playback_stop(reason) { emBroadcast('on_playback_stop', [reason]); }
 function on_playback_pause(state) { emBroadcast('on_playback_pause', [state]); }
 function on_playback_seek(time) { emBroadcast('on_playback_seek', [time]); }
-function on_playback_time(time) { emBroadcast('on_playback_time', [time]); }
+function on_playback_time(time) { emBroadcastActive('on_playback_time', [time]); }
 function on_playback_dynamic_info_track() { emBroadcast('on_playback_dynamic_info_track', []); }
 function on_playlist_switch() { emBroadcast('on_playlist_switch', []); }
 function on_playlists_changed() { emBroadcast('on_playlists_changed', []); }

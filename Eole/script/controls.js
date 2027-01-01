@@ -1017,6 +1017,15 @@ function calculate_onsize_vars(w, h){
     ww_progress = w-progress_margin_left-progress_margin_right;
 }
 
+function on_visibility_changed(is_visible) {
+	var vis = (typeof is_visible !== 'undefined') ? is_visible : window.IsVisible;
+	if (!vis) return;
+	try {
+		if (window.Width !== ww || window.Height !== wh) on_size(window.Width, window.Height);
+	} catch (eCtlVisSz) {   }
+	try { window.Repaint(); } catch (eCtlVisRp) {   }
+}
+
 function on_paint(gr, x, y, width, height, rects) {
 	if (rects && rects.length === 0) return;
 	try { window.SupportPseudoTransparency = true; } catch (ePT) {   }

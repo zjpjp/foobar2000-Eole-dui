@@ -648,6 +648,15 @@ function on_size(w, h) {
     railRecalc();
 }
 
+function on_visibility_changed(is_visible) {
+    var vis = (typeof is_visible !== 'undefined') ? is_visible : window.IsVisible;
+    if (!vis) return;
+    try {
+        if (window.Width !== ww || window.Height !== wh) on_size(window.Width, window.Height);
+    } catch (eRailVisSz) {   }
+    try { window.Repaint(); } catch (eRailVisRp) {   }
+}
+
 function on_font_changed() {
     try { get_font(); } catch (eF) {   }
     railRecalc();

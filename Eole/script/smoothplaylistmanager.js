@@ -9,9 +9,9 @@ function managerEmptyTextHeight(gr, text, font, key) {
 }
 var properties = {
 	panelName: 'smoothplaylistmanager',
-    defaultRowHeight: window.GetProperty("属性·行高", 46),
+    defaultRowHeight: window.GetProperty("属性·行高", 30),
     enableDiskCache: window.GetProperty("封面·磁盘缓存", true),
-    rowHeight: window.GetProperty("属性·行高", 42),
+    rowHeight: window.GetProperty("属性·行高", 30),
     rowScrollStep: 3,
     drawAlternateBG: window.GetProperty("属性·交替行背景", true),
     scrollSmoothness: 2.5,

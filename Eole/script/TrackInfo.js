@@ -549,6 +549,12 @@ function on_visibility_changed(is_visible){
 	var vis = (typeof is_visible !== 'undefined') ? is_visible : window.IsVisible;
 	if(vis && fb.IsPlaying && !fb.IsPaused && properties.showSpectrum) tiSpecStart();
 	else tiSpecStop();
+	if (vis) {
+		try {
+			if (window.Width !== ww || window.Height !== wh) on_size(window.Width, window.Height);
+		} catch (eTiVisSz) {   }
+		try { window.Repaint(); } catch (eTiVisRp) {   }
+	}
 }
 function on_drag_enter() {
 };

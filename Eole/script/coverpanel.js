@@ -475,6 +475,15 @@ function on_size(w, h) {
 	g_cover.setSize(ww, wh);
 }
 
+function on_visibility_changed(is_visible) {
+	var vis = (typeof is_visible !== 'undefined') ? is_visible : window.IsVisible;
+	if (!vis) return;
+	try {
+		if (window.Width !== ww || window.Height !== wh) on_size(window.Width, window.Height);
+	} catch (eCovVisSz) {   }
+	try { window.Repaint(); } catch (eCovVisRp) {   }
+}
+
 function cancelCoverSingleClick(){
   if (g_single_click_timer) {
     clearTimeout(g_single_click_timer);

@@ -1505,8 +1505,15 @@ function set_main_btns_visibility(){
 	}
 }
 function on_visibility_changed(is_visible) {
-	if (is_visible && !g_immersed_lyrics_active) {
+	var vis = (typeof is_visible !== 'undefined') ? is_visible : window.IsVisible;
+	if (vis && !g_immersed_lyrics_active) {
 		try { SetPseudoCaption(); } catch (eTBPCvis) {   }
+	}
+	if (vis) {
+		try {
+			if (window.Width !== ww || window.Height !== wh) on_size(window.Width, window.Height);
+		} catch (eTBVisSz) {   }
+		try { window.Repaint(); } catch (eTBVisRp) {   }
 	}
 }
 

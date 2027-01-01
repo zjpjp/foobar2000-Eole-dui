@@ -7218,6 +7218,7 @@ function fw_syncMainSurface() {
 }
 
 function fw_paintMainBase(gr, w, h) {
+    try { if (window.__eoleMainHosted) return false; } catch (eHost) {   }
     var opaque = false;
     try { opaque = !fw_sharedOn(); } catch (e0) { opaque = false; }
     if (!opaque) return false;
