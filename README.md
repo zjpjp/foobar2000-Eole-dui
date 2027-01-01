@@ -18,22 +18,31 @@
 
 ## 🚀 安装说明
 
-foobar2000/`主程序目录`
-├─ profile/
-     ├─ Eole/
-     │   └─ DUI_Eole_x64.fth 
-     ├─ Lxbox/ 
-     │   └─main.js.....
-     ├─ user-components-x64/
-     │  ├─ foo_uie_jsplitter/
-     │  ├─ foo_uie_eslyric/
-     │  ├─ foo_ui_webview2/
-     │  └─ foo_playcount/
-     ├─ webview-ui/Eole/index.html
-     ├─ configuration/
-     ├─ theme.fth、config.sqlite
-     └─ user-components-x64/
+# foobar2000 配置
 
+本仓库用于存放 foobar2000 的配置与相关组件。
+
+## 目录结构
+
+```text
+foobar2000/
+└─ profile/
+   ├─ Eole/
+   │  └─ DUI_Eole_x64.fth
+   ├─ Lxbox/
+   │  └─ main.js
+   ├─ user-components-x64/
+   │  ├─ foo_uie_jsplitter/
+   │  ├─ foo_uie_eslyric/
+   │  ├─ foo_ui_webview2/
+   │  └─ foo_playcount/
+   ├─ webview-ui/
+   │  └─ Eole/
+   │     └─ index.html
+   ├─ configuration/
+   ├─ theme.fth
+   └─ config.sqlite
+```
 - 以上为便携式安装时的目录结构，标准安装时位于`%Appdata%/foobar-v2/`）。
 - 以上文件就位以后： `参数选项 →显示 →默认用户界面 →导入主题`，选择`DUI_Eole_x64.fth`即可。
 - Win10 没有 Segoe Fluent Icons，需手动安装。缺字体时图标会显示成方块。
