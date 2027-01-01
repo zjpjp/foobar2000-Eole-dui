@@ -1,6 +1,6 @@
 ﻿/*
  * Lxbox · main.js 结构索引（JSplitter 面板入口，单文件维护）
- * 版本 2.2.8 · 15687 行（含本索引 36 行） · 824 个顶层函数 · 2026-12-12
+ * 版本 2.2.9 · 15687 行（含本索引 36 行） · 824 个顶层函数 · 2026-12-12
  * 行号会随改动漂移，检索优先 Grep 函数名；本表给功能域起点与代表函数。
  * 同目录依赖：JavaScript\crypto.js、tagwriter.js、lx.js、providers.js（loadModule 加载，共享全局作用域）。
  *
@@ -26,7 +26,7 @@
  *     Node 安装检测、桥信息、推流外发、诊断文本
  * 11 设置面板  openSettings 12878 / settingsSections 13012 / lookSections 13022 / tagSections 13172 / maintSections 13204 / srcSections 13254 / settingsSig 13552 / settingsLayout 13563 / drawSettings 13639 / drawSettingRow 13699 / settingsHit 13900 / resetSettingCat 14060 / runSettingsButton 14118
  *     5 个分类的分区数据按 look/tag/maint/src 顺序排列
- * 12 绘制  drawHeader 9512 / drawRightPanel 10932 / drawButtons 12049 / drawSearchBox 12003 / drawTrackList 12102 / drawCollList 11050
+ * 12 绘制  drawHeader 9512 / drawButtons 12049 / drawSearchBox 12003 / drawTrackList 12102 / drawCollList 11050
  *     纯绘制，不改状态；命中判定在事件段
  * 13 事件与入口  on_paint 14209 / fw_onBusMessage 14334 / on_mouse_move 14579 / on_mouse_lbtn_up 14907 / on_key_down 15271 / init 15520 / on_playback_new_track 15612 / on_script_unload 15659
  *     鼠标/键盘分发在 on_mouse_move 与 on_mouse_lbtn_up，最后是 init 与卸载清理
@@ -37,7 +37,7 @@
 
 window.DrawMode = 0;
 
-var APP_VERSION = '2.2.8';
+var APP_VERSION = '2.2.9';
 window.DefineScript('Lxbox', { version: APP_VERSION });
 
 function getP(k, d) {
@@ -191,39 +191,8 @@ var ROW_H_ONE = 30;
 var BOARD_W = 130;
 var BOARD_ROW_H = 27;
 var SIDE_RAIL_W = 26;
-var RIGHT_W = 260;
-var RIGHT_ROW_H = 40;
-var RIGHT_GAP_MIN = -8;
-var RIGHT_GAP_MAX = 36;
-var rightRowGapCache = null;
-
-function rightRowGap() {
-  if (rightRowGapCache === null || rightRowGapCache === undefined) {
-    var v = parseInt(getP('lx.rightRowGap', 0), 10);
-    if (!isFinite(v)) v = 0;
-    rightRowGapCache = clamp(v, RIGHT_GAP_MIN, RIGHT_GAP_MAX);
-  }
-  return rightRowGapCache;
-}
-
-function rightRowBase() {
-  return Math.max(36, Math.round((FONT_BASE || 12) * 3.25));
-}
-
-function rightRowMinH() {
-  var lineH = Math.max(14, Math.min(24, Math.round((FONT_BASE || 12) * 1.35)));
-  return lineH * 2 + 4;
-}
-
-function rightRowHeight() {
-  return Math.max(rightRowMinH(), rightRowBase() + rightRowGap());
-}
-var RIGHT_HEAD_H = 26;
-var RIGHT_MIN_W = 700;
 var PLAYLIST_NAME = '洛雪缓存音乐';
 var PLAYLIST_TRY = '洛雪试听音乐';
-var PLAYLIST_RADIO = '网络电台';
-var RADIO_IMPORT_TMP = '网络电台导入暂存';
 var PLAYLIST_OLD = '洛雪音源';
 var TRY_LIST_MAX = 100;
 
@@ -598,22 +567,15 @@ var mouseX = 0;
 var sideCollapsed = !!Number(getP('lx.sideCollapsed', 0));
 var sideTogHot = false;
 var hbtnHot = false;
-var rightCollapsed = !!Number(getP('lx.rightCollapsed', 1));
 var sideWUser = Math.max(100, Number(getP('lx.sideW', BOARD_W)) || BOARD_W);
-var rightWUser = Math.max(160, Number(getP('lx.rightW', RIGHT_W)) || RIGHT_W);
 var colDrag = null;          
 var colHotEdge = '';
-var rightTogHot = false;
-var rightScroll = 0;
-var rightHoverRow = -1;
-var rightSel = -1;
 var mouseY = 0;
 var cursorHand = false;
 var busy = false;
 var status = '正在加载音源脚本…';
 var lastProblem = '';
 var footLeftHot = false;
-var footRightHot = false;
 function setLastProblem(text) {
   lastProblem = String(text == null ? '' : text);
 }
@@ -990,7 +952,6 @@ function initTheme() {
   try { F.rowSub = gdi.Font(name, Math.max(9, px - 1), 0); }
   catch (eRS) { F.rowSub = F.small; }
 
-  RIGHT_ROW_H = rightRowHeight();
   HEAD_H = headHeight();
 }
 
@@ -1477,7 +1438,10 @@ function ensureBackdrop() {
     if (bgBackdrop) dropBackdrop();
     return;
   }
-  if (bgBackdropKey !== backdropKeyOf()) buildBackdrop();
+  if (bgBackdropKey !== backdropKeyOf()) {
+    if (bgBackdrop) queueBackdrop(30);
+    else buildBackdrop();
+  }
 }
 
 function refreshBackground(force) {
@@ -2040,17 +2004,6 @@ function cvrAttach(track, handle, file) {
     CVR_ATTACHED[k] = true;
   }
   attachToHandle(handle, file, '列表预挂', true);
-
-  setTimeout(function () {
-    try {
-      var k2 = handleKey(handle);
-      if (k2 && Object.prototype.hasOwnProperty.call(rightCoverCache, k2)) {
-        disposeObj(rightCoverCache[k2]);
-        delete rightCoverCache[k2];
-      }
-      try { window.Repaint(); } catch (eR) {}
-    } catch (e1) {}
-  }, 900);
 }
 
 function cvrQueuePush(track, handle, pri) {
@@ -2247,7 +2200,6 @@ function cvrWarmPlaylist(idx, preN) {
     cvrAnnounce(true);
   }
 
-  try { rightCoverCacheClear(); } catch (eRC) {}
   try { window.Repaint(); } catch (eRP) {}
 }
 
@@ -3201,29 +3153,14 @@ function colEdgeAt(x, y) {
     var ex = L.board.x + L.board.w;
     if (x >= ex - 1 && x <= ex + 3 && y >= L.board.y && y <= L.board.y + L.board.h) return 'left';
   }
-  if (L.right && !rightCollapsed && L.right.w > SIDE_RAIL_W + 10) {
-    var ex2 = L.right.x;
-    if (x >= ex2 - 1 && x <= ex2 + 3 && y >= L.right.y && y <= L.right.y + L.right.h) {
-      var rt = rightToggleRect();
-      if (rt && inRect(rt, x, y)) return '';
-      return 'right';
-    }
-  }
   return '';
 }
 
 function colDragTo(x) {
   if (!colDrag) return;
   var d = Math.round(x - colDrag.x0);
-
-  if (colDrag.side === 'left') {
-    var maxL = Math.min(420, Math.max(120, W - rightW() - 200));
-    sideWUser = clamp(colDrag.w0 + d, 100, maxL);
-  } else {
-    var maxR = Math.min(560, Math.max(180, W - sideW() - 200));
-    rightWUser = clamp(colDrag.w0 - d, 160, maxR);
-  }
-
+  var maxL = Math.min(420, Math.max(120, W - 200));
+  sideWUser = clamp(colDrag.w0 + d, 100, maxL);
   computeLayout();
   clampScroll();
   repaint();
@@ -3231,8 +3168,7 @@ function colDragTo(x) {
 
 function endColDrag() {
   if (!colDrag) return;
-  if (colDrag.side === 'left') setP('lx.sideW', Math.round(sideWUser));
-  else setP('lx.rightW', Math.round(rightWUser));
+  setP('lx.sideW', Math.round(sideWUser));
   colDrag = null;
   sbGeom = {};
   sbDrag = null;
@@ -3241,56 +3177,13 @@ function endColDrag() {
 
 function mbtnMode() {
   var v = String(getP('lx.mbtn', 'left'));
-  return (v === 'right' || v === 'none' || v === 'off') ? v : 'left';
+  return (v === 'none' || v === 'off') ? v : 'left';
 }
 
 function mbtnLabel(v) {
-  if (v === 'right') return '弹右栏';
   if (v === 'none') return '都不弹';
   if (v === 'off') return '禁用';
   return '弹左栏';
-}
-
-function rightW() {
-  if (!(W >= RIGHT_MIN_W)) return 0;
-  return rightCollapsed ? 0 : rightWUser;
-}
-
-function rightToggleRect() {
-  if (!L.track || L.trackHeaderY == null || !(W >= RIGHT_MIN_W)) return null;
-  return { x: L.track.x + L.track.w - 22, y: L.trackHeaderY + 4, w: 18, h: 18 };
-}
-
-function toggleRight() {
-  rightCollapsed = !rightCollapsed;
-  try { setP('lx.rightCollapsed', rightCollapsed ? 1 : 0); } catch (e) {}
-  computeLayout();
-  clampScroll();
-  sbGeom = {};
-  sbDrag = null;
-  var r = rightToggleRect();
-  rightTogHot = !!(r && inRect(r, mouseX, mouseY));
-  repaint();
-}
-
-function applyRightPanel() {
-  var rw = rightW();
-  if (rw <= 0) { L.right = null; return 0; }
-
-  var ry0 = (L.contentTop != null) ? L.contentTop : L.bodyTop;
-  L.right = {
-    x: Math.max(0, W - rw),
-    y: ry0,
-    w: rw,
-    h: Math.max(0, L.bodyBottom - ry0)
-  };
-  L.rightHeadY = ry0;
-  L.rightListY = ry0 + RIGHT_HEAD_H;
-  L.rightListH = Math.max(0, L.bodyBottom - L.rightListY);
-
-  if (L.search && !L.headSearch && !L.headFallback) L.search.w = Math.max(80, L.search.w - rw);
-  if (L.track) L.track.w = Math.max(80, L.track.w - rw);
-  return rw;
 }
 
 function sideToggleRect() {
@@ -3404,18 +3297,14 @@ function computeLayout() {
     };
   }
 
-  var rw = 0;
-  try { rw = applyRightPanel(); } catch (eRP) { rw = 0; }
-
   var cx0 = (L.board ? L.board.x + L.board.w : 0);
   var cy0 = L.contentTop;
-  L.content = { x: cx0, y: cy0, w: Math.max(0, W - cx0 - rw), h: Math.max(0, L.bodyBottom - cy0) };
+  L.content = { x: cx0, y: cy0, w: Math.max(0, W - cx0), h: Math.max(0, L.bodyBottom - cy0) };
 
   L.hbtnPlay = null;
   var allBtnOn = (tab === 0) || (isBrowseTab() && collMode !== 'search');
   if (allBtnOn && L.trackHeaderY != null && L.track) {
     var hpad = sideCollapsed ? PAD : 0;
-    if (rightToggleRect()) hpad = Math.max(hpad, 26);
     var hright = L.track.x + L.track.w - hpad - 2;
     L.hbtnPlay = { x: hright - 86, y: L.trackHeaderY, w: 86, h: 26 };
   }
@@ -3424,9 +3313,8 @@ function computeLayout() {
     L.hbtnBack = { x: L.track.x + (sideCollapsed ? PAD : 0) + 2, y: L.trackHeaderY, w: 26, h: 26 };
   }
 
-  var ovRight = (L.right && L.right.w > 0) ? L.right.x : W;
   var ovY = L.contentTop;
-  L.overlay = { x: 0, y: ovY, w: Math.max(80, Math.min(W, ovRight)), h: Math.max(0, L.bodyBottom - ovY) };
+  L.overlay = { x: 0, y: ovY, w: Math.max(80, Math.min(W, W)), h: Math.max(0, L.bodyBottom - ovY) };
 }
 
 var TRACK_COL_MIN_W = 620;
@@ -3477,8 +3365,6 @@ function clampScroll() {
   collScroll = clamp(collScroll, 0, maxB);
   var maxO = Math.max(0, overlayRowCount() - visOverlayLines());
   overlayScroll = clamp(overlayScroll, 0, maxO);
-  var maxR = Math.max(0, rightTotal - (L.right ? rightVisRows() : 1));
-  rightScroll = clamp(rightScroll, 0, maxR);
 }
 
 function repaint() {
@@ -4596,7 +4482,6 @@ function resetCachePaths() {
   NOW_INFO_CACHE = null;
   NOW_INFO_CACHE_AT = 0;
   NOW_INFO_CACHE_FILE = '';
-  resetDurCache();
   try { if (coverMem) coverMem._loaded = false; } catch (e) {}
 }
 
@@ -6800,7 +6685,6 @@ function addToFoobar(url, enqueue, track, q, local, opts) {
             var cut = playlistTrimOver(idx, TRY_LIST_MAX);
             if (cut > 0) NM.lx.pushLog('info', '试听列表超上限，清掉最旧 ' + cut + ' 首');
           }
-          rightInvalidate();
         }
       } catch (eQC) { }
     }, 300);
@@ -6817,7 +6701,6 @@ function addToFoobar(url, enqueue, track, q, local, opts) {
         lxTrimPlaylist(idx);
       }
     } catch (eTp3) { }
-    try { rightInvalidate(); } catch (eRI) { }
   }, 3000);
 
   setStatus('正在添加到播放列表…');
@@ -6827,7 +6710,6 @@ function addToFoobar(url, enqueue, track, q, local, opts) {
     try { count = lxItemCount(idx); } catch (e) {}
     if (count > before) {
       var top = playlistNewestFirst(idx, before);
-      try { rightInvalidate(); } catch (eRI2) { }
       afterAdded(idx, top);
       return;
     }
@@ -10422,8 +10304,6 @@ function loadBrandLogo() {
   return brandLogo;
 }
 
-var footClickTimer = 0;
-var footDblAt = 0;
 
 function drawBrand(gr) {
   var r = brandRect();
@@ -10542,7 +10422,6 @@ function activeScrollIds() {
   if (tab === 0) { if (!sideCollapsed) ids.push('board'); }
   else if (isBrowseTab()) { if (!sideCollapsed) ids.push('coll'); }
   ids.push('track');
-  if (L.right && !rightCollapsed) ids.push('right');
   return ids;
 }
 
@@ -10566,7 +10445,6 @@ function scrollSet(id, v) {
   else if (id === 'overlay') overlayScroll = v;
   else if (id === 'biosongs') bioSongScroll = v;
   else if (id === 'set') setScroll = v;
-  else if (id === 'right') rightScroll = v;
   else return;
   g.offset = v;
   repaint();
@@ -10586,94 +10464,8 @@ function drawContentToggles(gr) {
   var sr = sideToggleRect();
   if (sr) ctrText(gr, sideCollapsed ? IC_CHEV_RIGHT : IC_CHEV_LEFT, F.mdl2,
                   sideTogHot ? C.accent : C.dim, sr);
-  var rr = rightToggleRect();
-  if (rr) ctrText(gr, rightCollapsed ? IC_CHEV_LEFT : IC_CHEV_RIGHT, F.mdl2,
-                  rightTogHot ? C.accent : C.dim, rr);
 }
 
-var rightHandles = null;
-var rightPaths = null;
-var rightTotal = 0;
-var rightSig = '';
-var RIGHT_COVER = 40;
-var RIGHT_COVER_GLYPH = '\uE716';
-var RIGHT_NP_GLYPH0 = '\uE992';
-var RIGHT_NP_GLYPH1 = '\uE993';
-var rightNpFrame = 0;
-var rightCoverCache = Object.create(null);
-var tfRArtist = null, tfRTitle = null, tfRLen = null, tfRAlbum = null;
-var PL_LEN = {};
-
-function rebuildPlLen() {
-  PL_LEN = {};
-  if (!tfRLen) { try { tfRLen = fb.TitleFormat('%length%'); } catch (e0) { return; } }
-
-  var pl = -1;
-  try { pl = Number(plman.ActivePlaylist); } catch (e1) { pl = -1; }
-  if (!(pl >= 0)) return;
-
-  var arr = null;
-  try {
-    var list = plman.GetPlaylistItems(pl);
-    arr = (list && typeof list.Convert === 'function') ? list.Convert() : null;
-  } catch (e2) { arr = null; }
-  if (!arr || !arr.length) return;
-
-  for (var i = 0; i < arr.length; i++) {
-    var hp = '';
-    try { hp = String(lxPathOfHandle(arr[i]) || ''); } catch (e3) { hp = ''; }
-    if (!hp) continue;
-    var d = '';
-    try { d = String(tfRLen.EvalWithMetadb(arr[i]) || ''); } catch (e4) { d = ''; }
-    if (!d || d === '0:00' || d === '?') continue;
-    PL_LEN[hp.toLowerCase()] = d;
-    var bn2 = '';
-    try { bn2 = String(baseName(hp) || '').toLowerCase(); } catch (e5) { bn2 = ''; }
-    if (bn2 && !PL_LEN['n:' + bn2]) PL_LEN['n:' + bn2] = d;
-  }
-}
-
-var rightMode = 'cache';
-var rightTabHot = '';
-var rightTabLast = { mode: '', x: 0, y: 0, w: 0, h: 0 };
-var rightTabAnim = null;
-var rightTabAnimTimer = 0;
-var TRY_REFRESH = {};
-
-function rightPlayingPlaylistIndex() {
-  try {
-    var loc = plman.GetPlayingItemLocation();
-    if (loc && loc.IsValid && Number(loc.PlaylistIndex) >= 0) return Number(loc.PlaylistIndex);
-  } catch (e0) { }
-  try {
-    if (!!fb.IsPlaying) {
-      var pp = Number(plman.PlayingPlaylist);
-      if (pp >= 0) return pp;
-    }
-  } catch (e1) { }
-  try {
-    var ap = Number(plman.ActivePlaylist);
-    if (ap >= 0) return ap;
-  } catch (e2) { }
-  try {
-    var pp2 = Number(plman.PlayingPlaylist);
-    if (pp2 >= 0) return pp2;
-  } catch (e3) { }
-  return -1;
-}
-
-function rightPlayingPlaylistName() {
-  var idx = rightPlayingPlaylistIndex();
-  if (idx < 0) return '当前列表';
-  try { return String(plman.GetPlaylistName(idx) || '当前列表'); } catch (e) { return '当前列表'; }
-}
-
-function rightListName(m) {
-  if (m === 'try') return PLAYLIST_TRY;
-  if (m === 'playing') return rightPlayingPlaylistName();
-  if (m === 'radio') return PLAYLIST_RADIO;
-  return PLAYLIST_NAME;
-}
 
 function playlistIndexByName(nm, create) {
   var idx = -1;
@@ -10684,1633 +10476,20 @@ function playlistIndexByName(nm, create) {
   return (idx >= 0) ? Number(idx) : -1;
 }
 
-var RADIO_LOGO_MAP = null;
-var RADIO_LOGO_PATH_CACHE = Object.create(null);
-var RADIO_LOGO_ATTACHED = Object.create(null);
-var RADIO_TF_TITLE = null;
-var RADIO_TF_FILENAME = null;
-var RADIO_TF_ARTIST = null;
 
-function radioLogoDir() {
-  return lxRoot + '\\resources\\radio-logos';
-}
 
-function radioLogoNorm(s) {
-  s = String(s || '');
-  s = s.replace(/\.(jpe?g|png|webp|bmp|gif)$/i, '');
-  try { s = s.normalize('NFKC'); } catch (e0) {}
-  s = s.toLowerCase();
-  s = s.replace(/[\s\u3000·•\-_—–#＃:：,，.。!！?？'"“”‘’()（）\[\]【】{}<>&＆\/\\|]/g, '');
-  return s;
-}
 
-function radioLogoVariants(s) {
-  var base = radioLogoNorm(s);
-  var out = [];
-  var seen = Object.create(null);
-  function add(v) {
-    if (v && !seen[v]) { seen[v] = true; out.push(v); }
-  }
-  add(base);
-  add(base.replace(/^(cri|cnr|bnr|rthk|rti)/, ''));
-  add(base.replace(/综合|资讯|信息/g, ''));
-  add(base.split('·')[0]);
-  var first = out.slice(0);
-  for (var i = 0; i < first.length; i++) {
-    var y = first[i];
-    for (var k = 0; k < 2; k++) y = y.replace(/(广播|电台|之声|调频|音乐台|交通广播网|广播网)$/, '');
-    add(y);
-    add(y.replace(/^(cri|cnr|bnr|rthk|rti)/, ''));
-  }
-  return out;
-}
-
-function radioLogoPrefer(a, b) {
-  if (!b) return a;
-  if (!a) return b;
-  var ap = /\.png$/i.test(a);
-  var bp = /\.png$/i.test(b);
-  if (bp && !ap) return b;
-  return a;
-}
-
-function radioLogoMapBuild() {
-  var map = { exact: Object.create(null), alias: Object.create(null) };
-  var files = [];
-  try { files = utils.Glob(radioLogoDir() + '\\*') || []; } catch (e0) { files = []; }
-  for (var i = 0; i < files.length; i++) {
-    var fp = String(files[i] || '');
-    var bn = fp.replace(/^.*[\\\/]/, '');
-    if (!/\.(jpe?g|png|webp|bmp|gif)$/i.test(bn)) continue;
-    var stem = bn.replace(/\.[^.]+$/, '');
-    var ex = radioLogoNorm(stem);
-    if (!ex) continue;
-    map.exact[ex] = radioLogoPrefer(map.exact[ex], fp);
-    var vs = radioLogoVariants(stem);
-    for (var j = 0; j < vs.length; j++) {
-      if (vs[j] !== ex) map.alias[vs[j]] = radioLogoPrefer(map.alias[vs[j]], fp);
-    }
-  }
-  RADIO_LOGO_MAP = map;
-}
-
-function radioLogoForTitle(title) {
-  if (!RADIO_LOGO_MAP) radioLogoMapBuild();
-  var t = String(title || '').replace(/^\s+|\s+$/g, '');
-  if (!t || /^https?:\/\//i.test(t)) return '';
-  var ex = radioLogoNorm(t);
-  if (!ex) return '';
-  if (RADIO_LOGO_MAP.exact[ex]) return RADIO_LOGO_MAP.exact[ex];
-  var vs = radioLogoVariants(t);
-  for (var i = 0; i < vs.length; i++) {
-    var v = vs[i];
-    if (RADIO_LOGO_MAP.exact[v]) return RADIO_LOGO_MAP.exact[v];
-    if (RADIO_LOGO_MAP.alias[v]) return RADIO_LOGO_MAP.alias[v];
-  }
-  return '';
-}
-
-function radioLogoForHandle(handle) {
-  if (!handle) return '';
-  var hp = '';
-  try { hp = String(handle.Path || '').toLowerCase(); } catch (e0) { hp = ''; }
-  if (hp && Object.prototype.hasOwnProperty.call(RADIO_LOGO_PATH_CACHE, hp)) {
-    return RADIO_LOGO_PATH_CACHE[hp];
-  }
-  var title = '';
-  try {
-    if (!RADIO_TF_TITLE) RADIO_TF_TITLE = fb.TitleFormat('%title%');
-    title = String(RADIO_TF_TITLE.EvalWithMetadb(handle) || '');
-  } catch (e1) { title = ''; }
-  if (!title || /^https?:\/\//i.test(title)) {
-    try {
-      if (!RADIO_TF_ARTIST) RADIO_TF_ARTIST = fb.TitleFormat('%artist%');
-      var ar = String(RADIO_TF_ARTIST.EvalWithMetadb(handle) || '');
-      if (ar && !/^https?:\/\//i.test(ar)) title = ar;
-    } catch (e2) {}
-  }
-  if (!title || /^https?:\/\//i.test(title)) {
-    try {
-      if (!RADIO_TF_FILENAME) RADIO_TF_FILENAME = fb.TitleFormat('%filename%');
-      title = String(RADIO_TF_FILENAME.EvalWithMetadb(handle) || '').replace(/\.(m3u8?|pls|aac|mp3)$/i, '');
-    } catch (e3) { title = ''; }
-  }
-  var logo = radioLogoForTitle(title);
-  if (hp) RADIO_LOGO_PATH_CACHE[hp] = logo;
-  return logo;
-}
-
-function radioAttachLogosToList(idx) {
-  if (!(idx >= 0) || typeof attachImageAsync !== 'function') return;
-  var n = lxItemCount(idx);
-  if (!(n > 0)) return;
-  var jobs = [];
-  for (var i = 0; i < n; i++) {
-    var h = null;
-    try { h = plman.GetPlaylistItemHandle(idx, i); } catch (e0) { h = null; }
-    if (!h) continue;
-    var logo = radioLogoForHandle(h);
-    if (!logo) continue;
-    var hp = '';
-    try { hp = String(h.Path || '').toLowerCase(); } catch (e1) { hp = ''; }
-    if (!hp) continue;
-    var key = hp + '|' + String(logo).toLowerCase();
-    if (RADIO_LOGO_ATTACHED[key]) continue;
-    RADIO_LOGO_ATTACHED[key] = true;
-    jobs.push({ h: h, logo: logo });
-  }
-  if (!jobs.length) return;
-  var at = 0;
-  function step() {
-    var end = Math.min(jobs.length, at + 10);
-    for (; at < end; at++) {
-      try { attachImageAsync(jobs[at].h, jobs[at].logo, '电台 logo'); } catch (e2) {}
-    }
-    if (at < jobs.length) setTimeout(step, 80);
-  }
-  setTimeout(step, 100);
-}
-
-function radioApplyPlayingLogo(handle) {
-  if (!handle) return;
-  var p = '';
-  try { p = String(handle.Path || ''); } catch (e0) { return; }
-  if (!p || !pathIsStream(p)) return;
-  var logo = radioLogoForHandle(handle);
-  if (!logo) return;
-  var low = p.toLowerCase();
-  LAST_STREAM_COVER = String(logo);
-  LAST_STREAM_COVER_PATH = low;
-  try { attachToHandle(handle, logo, '电台 logo'); } catch (e1) {}
-  try { refreshBackground(false); } catch (e2) {}
-}
-
-function radioPlaylistIndex(create, excludeIdx) {
-  var pc = 0;
-  try { pc = Number(plman.PlaylistCount) || 0; } catch (e0) { pc = 0; }
-  var first = -1, nonEmpty = -1;
-  for (var i = 0; i < pc; i++) {
-    if (excludeIdx != null && i === Number(excludeIdx)) continue;
-    var nm = '';
-    try { nm = String(plman.GetPlaylistName(i) || ''); } catch (e1) { nm = ''; }
-    if (nm !== PLAYLIST_RADIO) continue;
-    if (first < 0) first = i;
-    if (nonEmpty < 0) {
-      var n = lxItemCount(i);
-      if (n > 0) nonEmpty = i;
-    }
-  }
-  if (nonEmpty >= 0) return nonEmpty;
-  if (first >= 0) return first;
-  if (create) {
-    var cnt = 0;
-    try { cnt = Number(plman.PlaylistCount) || 0; } catch (e2) { cnt = 0; }
-    try {
-      var idx = plman.CreatePlaylist(cnt, PLAYLIST_RADIO);
-      return (idx >= 0) ? Number(idx) : -1;
-    } catch (e3) { return -1; }
-  }
-  return -1;
-}
-
-function rightTargetPlaylist(create) {
-  if (rightMode === 'playing') return rightPlayingPlaylistIndex();
-  if (rightMode === 'radio') return radioPlaylistIndex(create);
-  return playlistIndexByName(rightListName(rightMode), create);
-}
-
-function setRightMode(m) {
-  if (m !== 'try' && m !== 'playing' && m !== 'radio') m = 'cache';
-  if (m === 'playing' && rightPlayingPlaylistIndex() < 0) m = 'cache';
-  rightMode = m;
-  rightHandles = null;
-  rightPaths = null;
-  rightCoverCacheClear();
-  rightTotal = 0;
-  rightSig = '';
-  rightScroll = 0;
-  rightSel = -1;
-  rightHoverRow = -1;
-  rightEnsure();
-  clampScroll();
-  repaint();
-}
-
-function rightModeCycle() {
-  if (rightMode === 'cache') return 'try';
-  if (rightMode === 'try') {
-    return (rightPlayingPlaylistIndex() >= 0) ? 'playing' : 'radio';
-  }
-  if (rightMode === 'playing') return 'radio';
-  return 'cache';
-}
-
-function toggleCacheView() {
-  var to = rightModeCycle();
-  setRightMode(to);
-  var nm = rightListName(rightMode);
-  var extra = (rightMode === 'try') ? ('（上限 ' + TRY_LIST_MAX + ' 首）')
-            : (rightMode === 'playing' ? '（当前播放）' : '');
-  setStatus('已切到「' + nm + '」：' + rightTotal + ' 首' + extra);
-}
-
-function showPlayingPlaylist() {
-  setRightMode('playing');
-}
-
-function autoFollowPlayingPlaylist() {
-  if (rightMode === 'playing') return;
-  var idx = -1;
-  try {
-    var loc = plman.GetPlayingItemLocation();
-    if (loc && loc.IsValid && Number(loc.PlaylistIndex) >= 0) idx = Number(loc.PlaylistIndex);
-  } catch (e0) { }
-  if (idx < 0) return;
-  var ci = playlistIndexByName(PLAYLIST_NAME, false);
-  var ti = playlistIndexByName(PLAYLIST_TRY, false);
-  var ri = radioPlaylistIndex(false);
-  if (idx === ci || idx === ti || idx === ri) return;
-  showPlayingPlaylist();
-}
-
-function rightModeBtns() {
-  var r = L.right;
-  if (!r || r.w <= 0 || rightCollapsed) return [];
-  var pad = 8, gap = 4;
-  var total = r.w - pad * 2;
-  if (!(total > 60)) return [];
-  var bw = Math.floor((total - gap * 3) / 4);
-  if (bw < 20) return [];
-  var wide = bw >= 70;
-  var modes = ['try', 'playing', 'cache', 'radio'];
-  var out = [];
-  for (var i = 0; i < modes.length; i++) {
-    out.push({
-      mode: modes[i],
-      label: rightModeLabel(modes[i], wide),
-      x: r.x + pad + i * (bw + gap),
-      y: r.y + 3,
-      w: bw,
-      h: 18
-    });
-  }
-  return out;
-}
-
-function rightModeLabel(m, wide) {
-  if (m === 'try') return wide ? '试听音乐' : '试听';
-  if (m === 'playing') return wide ? '当前播放' : '当前';
-  if (m === 'radio') return wide ? '网络电台' : '电台';
-  return wide ? '缓存音乐' : '缓存';
-}
-
-function rightModeBtnAt(x, y) {
-  var list = rightModeBtns();
-  for (var i = 0; i < list.length; i++) if (inRect(list[i], x, y)) return list[i].mode;
-  return '';
-}
-
-function onRightModeBtnClick(m) {
-  if (m !== 'try' && m !== 'playing' && m !== 'cache' && m !== 'radio') return;
-  if (m !== rightMode) setRightMode(m);
-  var nm = rightListName(rightMode);
-  var extra = (rightMode === 'try') ? ('（上限 ' + TRY_LIST_MAX + ' 首）')
-            : (rightMode === 'playing' ? '（当前播放）' : '');
-  setStatus('已切到「' + nm + '」：' + rightTotal + ' 首' + extra);
-}
-
-function addPathToPlaylist(path, pl) {
-  path = String(path || '');
-  if (!path || !(pl >= 0)) return -1;
-
-  var ps = [];
-  try { ps = lxPlaylistPaths(pl); } catch (e1) { ps = []; }
-  var low = path.toLowerCase();
-  for (var i = 0; i < ps.length; i++) {
-    if (String(ps[i]).toLowerCase() === low) return i;
-  }
-
-  var n0 = 0;
-  try { n0 = lxItemCount(pl); } catch (e2) { n0 = 0; }
-  var added = true;
-  try { plman.AddLocations(pl, [path], false); } catch (e3) { added = false; }
-  if (!added) return -1;
-
-  rightInvalidate();
-  var n1 = 0;
-  try { n1 = lxItemCount(pl); } catch (e4) { n1 = 0; }
-  if (n1 > n0) return playlistNewestFirst(pl, n0);
-  return -1;
-}
-
-function playRightPath(path, pl) {
-  path = String(path || '');
-  if (!path || !(pl >= 0)) { setStatus('没有活动播放列表', true); return; }
-
-  var ps = [];
-  try { ps = lxPlaylistPaths(pl); } catch (e0) { ps = []; }
-  var low = path.toLowerCase(), idx = -1;
-  for (var i = 0; i < ps.length; i++) {
-    if (String(ps[i]).toLowerCase() === low) { idx = i; break; }
-  }
-
-  if (idx < 0) {
-    var n0 = 0;
-    try { n0 = lxItemCount(pl); } catch (eN) { n0 = 0; }
-    var ok = true;
-    try { plman.AddLocations(pl, [path], true); } catch (e1) { ok = false; }
-    if (!ok) { setStatus('加不进播放列表，播不了这首', true); return; }
-    try { playlistNewestFirst(pl, n0); } catch (eT) {}
-    rightInvalidate();
-    repaint();
-    return;
-  }
-
-  try {
-    plman.SetPlaylistFocusItem(pl, idx);
-    plman.ClearPlaylistSelection(pl);
-    plman.SetPlaylistSelectionSingle(pl, idx, true);
-    plman.ExecutePlaylistDefaultAction(pl, idx);
-  } catch (e2) {}
-  repaint();
-}
-
-function tryUrlRecord(url) {
-  var m = lxUrlMapLoad();
-  var k = String(url || '');
-  return m[k] || m[k.toLowerCase()] || null;
-}
-
-function tryUrlIsStale(url, rec) {
-  var u = String(url || '');
-  if (!/^https?:\/\//i.test(u)) return false;
-  if (/^http:\/\/127\.0\.0\.1:/i.test(u)) return false;
-  if (urlLacksTicket(u)) return true;
-  if (!rec || !rec.t) return true;
-  return (Date.now() - Number(rec.t)) > LX_URL_TTL;
-}
-
-function storeTryUrlInfo(url, track) {
-  try { lxUrlMapPut(url, track); } catch (e0) { }
-  try {
-    var db = nowInfoRead();
-    if (!db || !db.items) db = { v: NOW_INFO_VER, now: null, items: {} };
-    db.items[String(url).toLowerCase()] = {
-      artist: String(track.artist || ''),
-      title: String(track.title || ''),
-      album: String(track.album || ''),
-      cover: String(track.pic || track.picUrl || ''),
-      ts: Date.now()
-    };
-    nowInfoWrite(db);
-  } catch (e1) { }
-}
-
-function removePlaylistUrl(pl, url) {
-  var idx = playlistIndexOfPath(pl, url);
-  if (idx < 0) return false;
-  try {
-    plman.ClearPlaylistSelection(pl);
-    plman.SetPlaylistSelectionSingle(pl, idx, true);
-    plman.RemovePlaylistSelection(pl, false);
-    rightInvalidate();
-    return true;
-  } catch (e) { return false; }
-}
-
-function deleteTryRow(row) {
-  row = Number(row);
-  if (!(row >= 0) || row >= rightTotal) return false;
-  var pl = rightTargetPlaylist(false);
-  if (pl < 0) {
-    setStatus('试听列表不存在，无法删除', true);
-    return false;
-  }
-  var title = '';
-  try { title = String(rightRowAt(row).t || ''); } catch (e0) { title = ''; }
-  if (!title) { try { title = lxBaseOfPath(rightPaths[row]); } catch (e1) { title = ''; } }
-  var ok = false;
-  try {
-    plman.ClearPlaylistSelection(pl);
-    plman.SetPlaylistSelectionSingle(pl, row, true);
-    plman.RemovePlaylistSelection(pl, false);
-    ok = true;
-  } catch (e2) { ok = false; }
-
-  if (ok) {
-    rightInvalidate();
-    rightEnsure();
-    if (rightTotal > 0) {
-      if (rightSel < 0 || rightSel >= rightTotal) rightSel = rightTotal - 1;
-    } else {
-      rightSel = -1;
-    }
-    rightHoverRow = -1;
-    repaint();
-    setStatus('已从试听列表删除：' + (title || '这一项'));
-  } else {
-    setStatus('删除试听项失败', true);
-  }
-  return ok;
-}
-
-function playTryPath(path, pl) {
-  path = String(path || '');
-  if (!path || !(pl >= 0)) { setStatus('没有可播放的项', true); return; }
-
-  var rec = null;
-  try { rec = tryUrlRecord(path); } catch (eR) { rec = null; }
-  var track = (rec && rec.tr) ? rec.tr : null;
-
-  if (!tryUrlIsStale(path, rec)) { playRightPath(path, pl); return; }
-
-  if (!track) {
-    setStatus('这一项直链已过期，且没有曲目记录，无法自动重取；请回左侧重新搜索播放', true);
-    return;
-  }
-
-  var key = path.toLowerCase();
-  if (TRY_REFRESH[key]) { setStatus('这首正在重新取链，稍候…'); return; }
-  TRY_REFRESH[key] = 1;
-  setStatus('直链已过期，正在重新取链：' + (track.title || '') + ' …');
-
-  var token = { kind: 'play', id: ++playSeq };
-  raceTimeout(txResolve(track, quality), 20000).then(function (res) {
-    delete TRY_REFRESH[key];
-    if (!tokenAlive(token)) return;
-    try {
-      if (!res || !res.url || !/^https?:\/\//i.test(res.url)) throw new Error('没有取到直链');
-      var enc = (NM.lx && typeof NM.lx.encryptedExt === 'function') ? NM.lx.encryptedExt(res.url) : '';
-      if (enc) throw new Error('新链接是加密格式 ' + enc);
-
-      storeTryUrlInfo(res.url, track);
-      addToFoobar(res.url, false, track, res.quality || quality, false, {
-        token: token,
-        onDone: function (ok) {
-          if (!ok) return;
-          if (String(res.url).toLowerCase() !== String(path).toLowerCase()) {
-            try { removePlaylistUrl(pl, path); } catch (eRM) { }
-          }
-          try { rightEnsure(); } catch (eRE) { }
-          setStatus('已重新取链并播放：' + (track.title || ''));
-          repaint();
-        }
-      });
-    } catch (e2) {
-      setStatus('重新取链失败（直链已过期）：' + ((e2 && e2.message) || e2), true);
-    }
-  }, function (e) {
-    delete TRY_REFRESH[key];
-    setStatus('重新取链失败（直链已过期）：' + ((e && e.message) || e), true);
-  });
-}
-
-function scanCachedAudioFiles() {
-  var out = [], seen = {};
-  var dirs = [];
-  try { dirs = cacheAllDirs(); } catch (e0) { dirs = []; }
-  for (var d = 0; d < dirs.length; d++) {
-    var base = String(dirs[d] || '').replace(/[\\\/]+$/, '');
-    if (!base) continue;
-    for (var e = 0; e < AUDIO_EXT.length; e++) {
-      var hit = [];
-      try { hit = utils.Glob(base + '\\*.' + AUDIO_EXT[e]) || []; } catch (e1) { hit = []; }
-      for (var i = 0; i < hit.length; i++) {
-        var p = String(hit[i] || '');
-        if (!p) continue;
-        var low = p.toLowerCase();
-        if (seen[low]) continue;
-        seen[low] = 1;
-        if (!fileReady(p)) continue;
-        out.push(p);
-      }
-    }
-  }
-  return out;
-}
-
-function addCachedMusicToList() {
-  var idx = playlistIndexByName(PLAYLIST_NAME, true);
-  if (!(idx >= 0)) { setStatus('找不到「' + PLAYLIST_NAME + '」列表', true); return; }
-
-  var files = scanCachedAudioFiles();
-  if (!files.length) { setStatus('缓存文件夹里没有可添加的音频', true); return; }
-
-  var ps = [];
-  try { ps = lxPlaylistPaths(idx); } catch (e0) { ps = []; }
-  var um = null, infoDb = null;
-  try { um = lxUrlMapLoad(); } catch (eU) { um = {}; }
-  try { infoDb = nowInfoRead(); } catch (eI) { infoDb = { items: {} }; }
-  function entryBase(p) {
-    p = String(p || '');
-    if (!p) return '';
-    if (/^https?:\/\//i.test(p)) {
-      var rec = um && (um[p] || um[p.toLowerCase()]);
-      if (rec && rec.tr) {
-        try { return docBase(rec.tr).toLowerCase(); } catch (eD) { }
-      }
-      var it = (infoDb && infoDb.items) ? infoDb.items[p.toLowerCase()] : null;
-      if (it && (it.title || it.artist)) {
-        return ((it.artist ? it.artist + ' - ' : '') + (it.title || '')).toLowerCase();
-      }
-      return '';
-    }
-    try { return lxBaseOfPath(p).toLowerCase(); } catch (eB) { return ''; }
-  }
-
-  var byBase = {};
-  for (var i = 0; i < ps.length; i++) {
-    var p0 = String(ps[i] || '');
-    if (!p0) continue;
-    var b0 = entryBase(p0);
-    if (!b0) continue;
-    if (!byBase[b0]) byBase[b0] = [];
-    byBase[b0].push({ i: i, url: /^https?:\/\//i.test(p0), path: p0 });
-  }
-
-  var add = [], removeIdx = [], used = {}, skipped = 0, replaced = 0;
-  files.forEach(function (f) {
-    var b = '';
-    try { b = lxBaseOfPath(f).toLowerCase(); } catch (e2) { b = ''; }
-    if (!b || used[b]) return;
-    used[b] = 1;
-    var ex = byBase[b];
-    if (ex && ex.length) {
-      var keepLocal = false;
-      ex.forEach(function (it) {
-        if (!it.url) {
-          var alive = false;
-          try { alive = utils.FileExists(it.path) && fileReady(it.path); } catch (e3) { alive = false; }
-          if (alive) { keepLocal = true; return; }
-        }
-        removeIdx.push(it.i);
-        if (it.url) replaced++;
-      });
-      if (keepLocal) { skipped++; return; }
-    }
-    add.push(f);
-  });
-
-  if (removeIdx.length) {
-    try {
-      var playingIdx = -1;
-      try {
-        if (Number(plman.PlayingPlaylist) === Number(idx)) playingIdx = Number(plman.PlayingItemIndex);
-      } catch (eP) { playingIdx = -1; }
-      plman.ClearPlaylistSelection(idx);
-      for (var r = 0; r < removeIdx.length; r++) {
-        if (removeIdx[r] === playingIdx) continue;
-        try { plman.SetPlaylistSelectionSingle(idx, removeIdx[r], true); } catch (eR) { }
-      }
-      plman.RemovePlaylistSelection(idx, false);
-    } catch (eRm) { NM.lx.pushLog('warn', '清理旧直链条目失败：' + ((eRm && eRm.message) || eRm)); }
-  }
-
-  if (!add.length) {
-    rightInvalidate(); rightEnsure(); repaint();
-    setStatus('缓存里的音乐都已在这个列表里：' + skipped + ' 首（清掉旧直链 ' + replaced + ' 条）');
-    return;
-  }
-
-  var before = 0;
-  try { before = lxItemCount(idx); } catch (eB) { before = 0; }
-  try {
-    plman.AddLocations(idx, add, false);
-  } catch (eAdd) {
-    setStatus('添加缓存音乐失败：' + ((eAdd && eAdd.message) || eAdd), true);
-    return;
-  }
-  try { playlistNewestFirst(idx, before); } catch (eTop) { }
-
-  rightInvalidate();
-  try { rightEnsure(); } catch (eRE) { }
-  repaint();
-  setStatus('已添加 ' + add.length + ' 首缓存音乐' +
-            (skipped ? '，已有 ' + skipped + ' 首跳过' : '') +
-            (replaced ? '，替换旧直链 ' + replaced + ' 条' : ''));
-}
-
-var CTX_BASE = 2;
-
-function nativeMenuContext(path, pl) {
-  path = String(path || '');
-  if (!path || !(pl >= 0)) return null;
-
-  var ps = [];
-  try { ps = lxPlaylistPaths(pl); } catch (e0) { ps = []; }
-  var low = path.toLowerCase(), idx = -1;
-  for (var i = 0; i < ps.length; i++) {
-    if (String(ps[i]).toLowerCase() === low) { idx = i; break; }
-  }
-  if (idx < 0) idx = addPathToPlaylist(path, pl);
-  if (idx < 0) return null;
-
-  try {
-    plman.ClearPlaylistSelection(pl);
-    plman.SetPlaylistSelectionSingle(pl, idx, true);
-  } catch (e1) { }
-
-  var items = null;
-  try { items = plman.GetPlaylistSelectedItems(pl); } catch (e2) { items = null; }
-  if (!items) return null;
-
-  var cnt = 0;
-  try { cnt = Number(items.Count); } catch (e3) { cnt = 0; }
-  if (!(cnt > 0)) { try { cnt = Number(items.Count()); } catch (e4) { cnt = 0; } }
-  if (!(cnt > 0)) return null;
-
-  var ctx = null;
-  try {
-    ctx = fb.CreateContextMenuManager();
-    ctx.InitContext(items);
-  } catch (e5) { return null; }
-
-  try { ctx._keep = items; } catch (e6) { }
-  return ctx;
-}
-
-function rightContextMenu(x, y) {
-  var ri = rightRowAtY(y, x);
-  var isCache = (rightMode === 'cache');
-  var path = (ri >= 0 && rightPaths) ? String(rightPaths[ri] || '') : '';
-
-  var pl = rightTargetPlaylist(false);
-  var otherName = rightListName(rightModeCycle());
-
-  var m = window.CreatePopupMenu();
-  var ctx = null;
-  var ctxWhy = '';
-
-  if (ri >= 0 && path) {
-    var nm = '';
-    try { nm = rightRowAt(ri).t; } catch (e1) { nm = ''; }
-    if (!nm) { try { nm = lxBaseOfPath(path); } catch (e2) { nm = ''; } }
-    m.AppendMenuItem(MF_STRING, 801, '播放：' + nm);
-    if (rightMode === 'try') m.AppendMenuItem(MF_STRING, 803, '从试听列表删除');
-    m.AppendMenuSeparator();
-
-    ctx = nativeMenuContext(path, pl);
-    if (ctx) {
-      try { ctx.BuildMenu(m, CTX_BASE, -1); }
-      catch (e3) { ctx = null; ctxWhy = (e3 && e3.message) || String(e3); }
-    } else {
-      ctxWhy = '拿不到选中项或没有 ContextMenuManager';
-    }
-    if (!ctx) m.AppendMenuItem(MF_GRAYED, 900, '（原生菜单不可用：' + ctxWhy + '）');
-    m.AppendMenuSeparator();
-  } else {
-    if (isCache) m.AppendMenuItem(MF_STRING, 808, '打开缓存文件夹');
-    m.AppendMenuSeparator();
-  }
-  if (isCache) m.AppendMenuItem(MF_STRING, 810, '添加已缓存音乐');
-  if (rightMode === 'radio') m.AppendMenuItem(MF_STRING, 811, '打开电台文件');
-  m.AppendMenuItem(MF_STRING, 805, '切换到「' + otherName + '」');
-  m.AppendMenuItem(MF_STRING, 806, '刷新当前列表');
-  m.AppendMenuItem(MF_STRING, 809, '定位播放曲目');
-
-  var id = m.TrackPopupMenu(x, y);
-  if (!id) return true;
-
-  if (ctx && id > 1 && id < 800) {
-    try { ctx.ExecuteByID(id - CTX_BASE); } catch (e9) { }
-    repaint();
-    return true;
-  }
-
-  if (id === 801) {
-    if (rightMode === 'try') playTryPath(path, pl);
-    else playRightPath(path, pl);
-  }
-  else if (id === 803) deleteTryRow(ri);
-  else if (id === 810) addCachedMusicToList();
-  else if (id === 811) openRadioFileDialog();
-  else if (id === 805) toggleCacheView();
-  else if (id === 809) locatePlayingInRight();
-  else if (id === 808) {
-    var cd0 = '';
-    try { cd0 = String(cacheDir() || ''); } catch (e8) { cd0 = ''; }
-    if (!cd0) setStatus('缓存目录还没确定，先在「音源」页选目录', true);
-    else if (openDirWithShell(cd0)) setStatus('已打开缓存文件夹：' + cd0);
-    else setStatus('打不开目录：' + cd0, true);
-  }
-  else if (id === 806) {
-    rightInvalidate();
-    rightEnsure();
-    repaint();
-    setStatus('已刷新：' + rightListName(rightMode) + '（' + rightTotal + '）');
-  }
-  return true;
-}
-
-function rightEnsure() {
-  try { migrateOldPlaylist(); } catch (eMG) {}
-  var pl = rightTargetPlaylist(true);
-
-  var sig = rightMode + '|' + ((pl < 0) ? 'none' : (pl + '|' + lxItemCount(pl)));
-  if (rightHandles && sig === rightSig) return;
-
-  rightSig = sig;
-  rightHandles = [];
-  rightPaths = [];
-  rightTotal = 0;
-  CVR_PATH_TR = Object.create(null);
-  CVR_ATTACHED = Object.create(null);
-  if (pl < 0) return;
-
-  var list = null;
-  try { list = plman.GetPlaylistItems(pl); } catch (e1) { list = null; }
-
-  if (list) {
-    try {
-      var arr = (typeof list.Convert === 'function') ? list.Convert() : null;
-      if (arr && typeof arr.length === 'number' && arr.length > 0) {
-        for (var a = 0; a < arr.length; a++) {
-          rightHandles.push(arr[a]);
-          rightPaths.push(lxPathOfHandle(arr[a]));
-        }
-      }
-    } catch (e2) { }
-
-    if (!rightHandles.length) {
-      try {
-        var cnt = 0;
-        try { cnt = Number(list.Count); } catch (e3) { cnt = 0; }
-        if (!(cnt > 0)) { try { cnt = Number(list.Count()); } catch (e4) { cnt = 0; } }
-        for (var i = 0; i < cnt; i++) {
-          var h = null;
-          try { h = list.Item(i); } catch (e5) { h = null; }
-          if (!h) { try { h = list.get_Item(i); } catch (e6) { h = null; } }
-          rightHandles.push(h);
-          rightPaths.push(lxPathOfHandle(h));
-        }
-      } catch (e7) { }
-    }
-
-    if (!rightHandles.length) {
-      var ps = [];
-      try { ps = lxPlaylistPaths(pl); } catch (e8) { ps = []; }
-      for (var k = 0; k < ps.length; k++) {
-        var hk = null;
-        try { hk = plman.GetPlaylistItemHandle(pl, k); } catch (e9) { hk = null; }
-        rightHandles.push(hk);
-        rightPaths.push(ps[k]);
-      }
-    }
-  }
-
-  rightTotal = rightHandles.length;
-  if (rightMode === 'radio' && rightTotal > 0) {
-    try { radioAttachLogosToList(pl); } catch (eRL0) {}
-  }
-  var visR = 1;
-  try {
-    if (L.right && L.right.w > 0 && L.rightListH > 0) visR = rightVisRows();
-  } catch (eVis) { visR = 1; }
-  var maxOff = Math.max(0, rightTotal - visR);
-  if (rightScroll > maxOff) rightScroll = maxOff;
-  rebuildPlLen();
-  try {
-    setTimeout(function () {
-      if (sig !== rightSig) return;
-      try { cvrWarmPlaylist(pl, 20); } catch (eW2) {}
-    }, 0);
-  } catch (eWarm) {}
-}
-
-function rightInvalidate() {
-  rightSig = '';
-  rightHandles = null;
-  rightPaths = null;
-  rightCoverCacheClear();
-  CVR_ATTACHED = Object.create(null);
-  CVR_PATH_TR = Object.create(null);
-  rightTotal = 0;
-}
-
-function rightPlayingRow() {
-  var pl = rightTargetPlaylist(false);
-
-  var loc = null;
-  try { loc = plman.GetPlayingItemLocation(); } catch (e1) { loc = null; }
-  if (loc && loc.IsValid && pl >= 0 && Number(loc.PlaylistIndex) === pl) {
-    return Number(loc.PlaylistItemIndex);
-  }
-
-  var pp = '';
-  try { pp = String(fb.GetNowPlaying().Path || '').toLowerCase(); } catch (e2) { pp = ''; }
-  if (!pp) return -1;
-  if (!rightPaths) return -1;
-  var n = Math.min(rightTotal, rightPaths.length);
-  for (var i = 0; i < n; i++) {
-    if (String(rightPaths[i] || '').toLowerCase() === pp) return i;
-  }
-  return -1;
-}
-
-function drawRowProgress(gr, x, y, w, h) {
-  var len = 0, cur = 0;
-  try { len = Number(fb.PlaybackLength) || 0; } catch (e0) { len = 0; }
-  if (!(len > 0)) return;
-  try { cur = Number(fb.PlaybackTime) || 0; } catch (e1) { cur = 0; }
-
-  var ratio = clamp(cur / len, 0, 1);
-  if (!(ratio > 0)) return;
-
-  var dark = luminanceOf(C.bg) < 0.5;
-  var pb = dark ? A(0xFFFFFF, 45) : A(0x000000, 70);
-  var pbOn = dark ? A(0xFFFFFF, 20) : A(0xFFFFFF, 60);
-  var pbOff = dark ? A(0x000000, 0) : A(0xFFFFFF, 0);
-  var pbSh = dark ? A(0x000000, 15) : A(0x000000, 5);
-
-  var gsz = Math.min(13, Math.max(5, Math.round(w * 0.05)));
-  var fw = gsz + Math.round((w - gsz) * ratio);
-  if (fw > w) fw = w;
-  if (fw < 1) return;
-
-  var gw = Math.min(gsz, fw);
-
-  gr.FillGradRect(x, y, gw, 1, 0, pbOff, pb, 1.0);
-  if (fw > gsz) gr.FillSolidRect(x + gsz, y, fw - gsz, 1, pb);
-  gr.FillGradRect(x, y + h - 1, gw, 1, 0, pbOff, pb, 1.0);
-  if (fw > gsz) gr.FillSolidRect(x + gsz, y + h - 1, fw - gsz, 1, pb);
-
-  gr.FillGradRect(x, y + 1, gw, h - 2, 0, pbOff, pbOn, 1.0);
-  if (fw > gsz) gr.FillSolidRect(x + gsz, y + 1, fw - gsz, h - 2, pbOn);
-
-  if (fw > 2 && fw < w - 3) {
-    gr.FillSolidRect(x + fw - 1, y + 1, 1, h - 2, pb);
-    gr.FillSolidRect(x + fw, y + 1, 2, h - 2, pbSh);
-  } else if (fw > 2) {
-    gr.FillSolidRect(x + fw - 1, y + 1, 1, h - 2, pb);
-  }
-}
-
-var PROG_TIMER = 0;
-
-function ensureProgressTimer() {
-  if (PROG_TIMER) return;
-  PROG_TIMER = setInterval(function () {
-    var playing = false;
-    try { playing = !!fb.IsPlaying && !fb.IsPaused; } catch (e0) { playing = false; }
-    if (!playing) { stopProgressTimer(); return; }
-    rightNpFrame ^= 1;
-    var rc = rightPlayingRowRect();
-    if (!rc) return;
-    var s = UI_S;
-    try {
-      window.RepaintRect(Math.round(rc.x * s), Math.round(rc.y * s),
-                         Math.max(1, Math.round(rc.w * s)), Math.max(1, Math.round(rc.h * s)));
-    } catch (eR) {
-      repaint();
-    }
-  }, 800);
-}
-function stopProgressTimer() {
-  if (PROG_TIMER) { clearInterval(PROG_TIMER); PROG_TIMER = 0; }
-}
 function on_visibility_changed(is_visible) {
   try {
-    if (!is_visible) { stopProgressTimer(); return; }
-    var playing = false;
-    try { playing = !!fb.IsPlaying && !fb.IsPaused; } catch (ePVP) { playing = false; }
-    if (playing) ensureProgressTimer();
-    repaint();
+    if (!is_visible) return;
+    var vw = Number(window.Width) || 0, vh = Number(window.Height) || 0;
+    var needSync = (vw > 0 && vh > 0 &&
+      (Math.ceil(vw / UI_S) !== W || Math.ceil(vh / UI_S) !== H));
+    if (needSync) { on_size(); return; }
+    if (!bgBackdrop && bgArtEnabled()) { queueBackdrop(30); return; }
   } catch (eVisCh) { }
 }
 
-function rightRowAt(i) {
-  var h = rightHandles && rightHandles[i];
-  var p = (rightPaths && rightPaths[i]) || '';
-  if (!p && h) {
-    try { p = lxPathOfHandle(h); } catch (eP0) { p = ''; }
-  }
-  if (!h && !p) return { a: '', t: '', d: '', al: '' };
-  if (!tfRArtist) tfRArtist = fb.TitleFormat('%artist%');
-  if (!tfRTitle) tfRTitle = fb.TitleFormat('%title%');
-  if (!tfRLen) tfRLen = fb.TitleFormat('%length%');
-  if (!tfRAlbum) tfRAlbum = fb.TitleFormat('%album%');
-
-  var bn = '';
-  try { bn = lxBaseOfPath(p); } catch (eB0) { bn = ''; }
-  var rawBase = '';
-  try { rawBase = baseName(String(p).replace(/[?#].*$/, '')); } catch (eB1) { rawBase = ''; }
-
-  var a = '', t = '', d = '', al = '';
-  try {
-    var info = lxInfoOf(h);
-    if (info) {
-      a = String(info.artist || '');
-      t = String(info.title || '');
-      al = String(info.album || '');
-    }
-  } catch (e1) { }
-  if (!a) { try { a = String(tfRArtist.EvalWithMetadb(h) || ''); } catch (e2) { a = ''; } }
-  if (!t) { try { t = String(tfRTitle.EvalWithMetadb(h) || ''); } catch (e3) { t = ''; } }
-  if (!al) { try { al = String(tfRAlbum.EvalWithMetadb(h) || ''); } catch (e4) { al = ''; } }
-  try { d = String(tfRLen.EvalWithMetadb(h) || ''); } catch (e5) { d = ''; }
-  if (d === '0:00' || d === '?') d = '';
-
-  if (!d) {
-    try {
-      var lc0 = String(p).toLowerCase();
-      d = PL_LEN[lc0] || PL_LEN['n:' + String(baseName(p) || '').toLowerCase()] || '';
-    } catch (e4a) { d = ''; }
-  }
-
-  if (!d) {
-    var hv = 0;
-    try {
-      var lv = h && h.Length;
-      hv = Number(lv);
-      if (!(hv > 0) && typeof lv === 'string' && /^\d+:\d\d$/.test(lv)) { d = lv; hv = 0; }
-    } catch (e4b) { hv = 0; }
-    if (!d && hv > 0) d = durText(hv);
-
-    if (!d) {
-      var psec = durProbe(p);
-      if (psec > 0) d = durText(psec);
-    }
-  }
-
-  if (/^https?:\/\//i.test(p)) {
-    try {
-      var rec = lxUrlMapLookup(p);
-      if (rec && rec.tr) {
-        if (!a || /^https?:\/\//i.test(a)) a = String(rec.tr.artist || '');
-        if (!al) al = String(rec.tr.album || '');
-        var badT = !t || t === p || /^https?:\/\//i.test(t) ||
-                   (rawBase && t === rawBase) || (bn && t === bn) ||
-                   /^\S+\.(mp3|flac|m4a|aac|ogg|opus|wav|wma|ape)$/i.test(t);
-        if (badT) t = String(rec.tr.title || '');
-      }
-    } catch (eU) { }
-    if (!t || /^https?:\/\//i.test(t)) t = (rightMode === 'radio') ? '网络电台' : ((rightMode === 'playing') ? '在线曲目' : '在线直链');
-  }
-
-  if (rightMode === 'cache' && bn) {
-    var m2 = /^(.+?)\s+-\s+(.+)$/.exec(bn);
-    if (m2) {
-      if (!a) a = m2[1];
-      if (!t || t === bn) t = m2[2];
-    }
-  }
-
-  if (!t) t = bn || '(未知曲目)';
-  return { a: a, t: t, d: d, al: al, h: h };
-}
-
-function cvrFileForHandle(handle) {
-  var p = '';
-  try { p = String(handle && handle.Path || '').toLowerCase(); } catch (e) { p = ''; }
-  if (!p) return '';
-  var tr = CVR_PATH_TR[p];
-  if (!tr) return '';
-  return cvrLookup(tr);
-}
-
-function rightCoverThumb(handle, titleOverride) {
-  var key = handleKey(handle);
-  if (!key) return null;
-  var cacheKey = key + (titleOverride ? '|r' : '');
-  if (Object.prototype.hasOwnProperty.call(rightCoverCache, cacheKey)) return rightCoverCache[cacheKey];
-  var art = null;
-  if (titleOverride) {
-    var logo = '';
-    try { logo = radioLogoForTitle(titleOverride); } catch (eL0) { logo = ''; }
-    if (logo) { try { art = loadImageFile(logo); } catch (eL1) { art = null; } }
-  }
-  if (!art) {
-    try { art = albumArtOf(handle); } catch (eA) { art = null; }
-  }
-  if (!art) {
-    var f = '';
-    try { f = cvrFileForHandle(handle); } catch (eF) { f = ''; }
-    if (f) { try { art = loadImageFile(f); } catch (eG) { art = null; } }
-  }
-  var thumb = null;
-  if (art) {
-    try { thumb = art.Resize(RIGHT_COVER, RIGHT_COVER, 2); } catch (eR) { thumb = null; }
-    try { art.Dispose(); } catch (eD) {}
-  }
-  rightCoverCache[cacheKey] = thumb;
-  return thumb;
-}
-
-function rightCoverCacheClear() {
-  for (var k in rightCoverCache) {
-    if (Object.prototype.hasOwnProperty.call(rightCoverCache, k)) disposeObj(rightCoverCache[k]);
-  }
-  rightCoverCache = Object.create(null);
-}
-
-var DUR_CACHE = {};
-var DUR_CACHE_COUNT = 0;
-var DUR_MAX_CACHE = 20000;
-
-var DUR_SR = {
-  3: [44100, 48000, 32000],
-  2: [22050, 24000, 16000],
-  0: [11025, 12000, 8000]
-};
-var DUR_BR_M1 = [
-  [0, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448],
-  [0, 32, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384],
-  [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320]
-];
-var DUR_BR_M2 = [
-  [0, 32, 48, 56, 64, 80, 96, 112, 128, 144, 160, 176, 192, 224, 256],
-  [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160],
-  [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160]
-];
-
-var DUR_SEEK_OK = true;
-
-function durRead(path, pos, n) {
-  var rd = null;
-  try { rd = utils.OpenBinaryReader(path); } catch (e) { rd = null; }
-  if (!rd) return null;
-  var buf = new Uint8Array(n);
-  var got = 0;
-  try {
-    if (pos > 0) {
-      if (DUR_SEEK_OK) { try { rd.Seek(pos, 0); } catch (e0) { DUR_SEEK_OK = false; } }
-    }
-    got = Number(rd.Read(buf, 0, n)) || 0;
-  } catch (e1) { got = 0; }
-  try { rd.Close(); } catch (e2) { }
-  if (!got) return null;
-  return got >= n ? buf : buf.subarray(0, got);
-}
-
-function durFlac(b) {
-  if (b.length < 8 + 18) return 0;
-  var type = b[4] & 0x7F;
-  if (type !== 0) return 0;
-  var d = 8;
-  var rate = (b[d + 10] << 12) | (b[d + 11] << 4) | (b[d + 12] >> 4);
-  var total = (b[d + 13] & 0x0F) * 4294967296 +
-              b[d + 14] * 16777216 + b[d + 15] * 65536 + b[d + 16] * 256 + b[d + 17];
-  if (!rate || !total) return 0;
-  return total / rate;
-}
-
-function durWav(b) {
-  var byteRate = 0, dataSize = 0, p = 12;
-  while (p + 8 <= b.length) {
-    var id = String.fromCharCode(b[p], b[p + 1], b[p + 2], b[p + 3]);
-    var sz = b[p + 4] + (b[p + 5] << 8) + (b[p + 6] << 16) + b[p + 7] * 16777216;
-    if (id === 'fmt ' && p + 19 < b.length) {
-      byteRate = b[p + 16] + (b[p + 17] << 8) + (b[p + 18] << 16) + b[p + 19] * 16777216;
-    } else if (id === 'data') {
-      dataSize = sz;
-      break;
-    }
-    if (!(sz > 0)) break;
-    p += 8 + sz + (sz & 1);
-  }
-  if (!byteRate || !dataSize) return 0;
-  return dataSize / byteRate;
-}
-
-function durApe(b) {
-  if (b.length < 56) return 0;
-  var blocksPerFrame = b[36] + (b[37] << 8) + (b[38] << 16) + b[39] * 16777216;
-  var finalFrame = b[40] + (b[41] << 8) + (b[42] << 16) + b[43] * 16777216;
-  var totalFrames = b[44] + (b[45] << 8) + (b[46] << 16) + b[47] * 16777216;
-  var rate = b[52] + (b[53] << 8) + (b[54] << 16) + b[55] * 16777216;
-  if (!rate || !totalFrames || !blocksPerFrame) return 0;
-  var samples = (totalFrames - 1) * blocksPerFrame + finalFrame;
-  if (!(samples > 0)) return 0;
-  return samples / rate;
-}
-
-function mp4MvhdAt(b, start, end, depth) {
-  if (depth > 4) return -1;
-  var i = start;
-  while (i + 8 <= end) {
-    var sz = b[i] * 16777216 + (b[i + 1] << 16) + (b[i + 2] << 8) + b[i + 3];
-    var type = String.fromCharCode(b[i + 4], b[i + 5], b[i + 6], b[i + 7]);
-    var body = i + 8;
-    if (sz === 1) {
-      sz = b[i + 8] * 16777216 + (b[i + 9] << 16) + (b[i + 10] << 8) + b[i + 11];
-      body = i + 16;
-    } else if (sz === 0) {
-      sz = end - i;
-    }
-    if (sz < 8) return -1;
-    if (type === 'mvhd') return body;
-    if (type === 'moov' || type === 'trak' || type === 'mdia') {
-      var r = mp4MvhdAt(b, body, Math.min(end, i + sz), depth + 1);
-      if (r >= 0) return r;
-    }
-    i += sz;
-  }
-  return -1;
-}
-
-function durMp4(b) {
-  var at = mp4MvhdAt(b, 0, b.length, 0);
-  if (at < 0 || at + 20 >= b.length) return 0;
-  var ver = b[at];
-  if (ver === 1) {
-    if (at + 32 >= b.length) return 0;
-    var ts1 = b[at + 20] * 16777216 + (b[at + 21] << 16) + (b[at + 22] << 8) + b[at + 23];
-    var du1 = b[at + 28] * 16777216 + (b[at + 29] << 16) + (b[at + 30] << 8) + b[at + 31];
-    if (!ts1) return 0;
-    return du1 / ts1;
-  }
-  var ts = b[at + 12] * 16777216 + (b[at + 13] << 16) + (b[at + 14] << 8) + b[at + 15];
-  var du = b[at + 16] * 16777216 + (b[at + 17] << 16) + (b[at + 18] << 8) + b[at + 19];
-  if (!ts) return 0;
-  return du / ts;
-}
-
-function durMp3(b, size) {
-  var i = 0;
-  if (b.length > 10 && b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) {
-    var tag = (b[6] & 0x7F) * 2097152 + (b[7] & 0x7F) * 16384 + (b[8] & 0x7F) * 128 + (b[9] & 0x7F);
-    i = 10 + tag;
-  }
-
-  var rate = 0, br = 0, layer = 0, ver = 0, at = -1;
-  for (; i < b.length - 4; i++) {
-    if (b[i] !== 0xFF || (b[i + 1] & 0xE0) !== 0xE0) continue;
-    var v = (b[i + 1] >> 3) & 0x03;
-    var l = (b[i + 1] >> 1) & 0x03;
-    var bi = (b[i + 2] >> 4) & 0x0F;
-    var si = (b[i + 2] >> 2) & 0x03;
-    if (v === 1 || l === 0 || bi === 0 || bi === 15 || si === 3) continue;
-    var rt = DUR_SR[v] && DUR_SR[v][si];
-    var bt = (v === 3 ? DUR_BR_M1 : DUR_BR_M2)[3 - l] && (v === 3 ? DUR_BR_M1 : DUR_BR_M2)[3 - l][bi];
-    if (!rt || !bt) continue;
-    rate = rt; br = bt; layer = l; ver = v; at = i;
-    break;
-  }
-  if (at < 0 || !rate) return 0;
-
-  var lim = Math.min(at + 64, b.length - 12);
-  for (var k = at + 4; k < lim; k++) {
-    var isX = (b[k] === 0x58 && b[k + 1] === 0x69 && b[k + 2] === 0x6E && b[k + 3] === 0x67);
-    var isI = (b[k] === 0x49 && b[k + 1] === 0x6E && b[k + 2] === 0x66 && b[k + 3] === 0x6F);
-    if (!isX && !isI) continue;
-    var flags = b[k + 4] * 16777216 + (b[k + 5] << 16) + (b[k + 6] << 8) + b[k + 7];
-    if (!(flags & 0x01)) break;
-    var frames = b[k + 8] * 16777216 + (b[k + 9] << 16) + (b[k + 10] << 8) + b[k + 11];
-    if (!frames) break;
-    var spf = (layer === 3) ? 384 : ((layer === 2) ? 1152 : (ver === 3 ? 1152 : 576));
-    return frames * spf / rate;
-  }
-
-  if (size > at && br > 0) return (size - at) * 8 / (br * 1000);
-  return 0;
-}
-
-var DUR_QUEUE = [];
-var DUR_QUEUED = Object.create(null);
-var DUR_TIMER = 0;
-var DUR_REPAINT_TIMER = 0;
-var DUR_PROBE_DELAY = 20;
-
-function durCachePut(key, sec) {
-  if (DUR_CACHE[key] === undefined) DUR_CACHE_COUNT++;
-  DUR_CACHE[key] = sec;
-  if (DUR_CACHE_COUNT > DUR_MAX_CACHE) {
-    var keys = Object.keys(DUR_CACHE);
-    var drop = keys.length - Math.floor(DUR_MAX_CACHE * 0.8);
-    for (var i = 0; i < drop; i++) {
-      if (DUR_CACHE[keys[i]] !== undefined) {
-        delete DUR_CACHE[keys[i]];
-        DUR_CACHE_COUNT--;
-      }
-    }
-  }
-}
-
-function durProbeStop() {
-  if (DUR_TIMER) { clearTimeout(DUR_TIMER); DUR_TIMER = 0; }
-  if (DUR_REPAINT_TIMER) { clearTimeout(DUR_REPAINT_TIMER); DUR_REPAINT_TIMER = 0; }
-  DUR_QUEUE = [];
-  DUR_QUEUED = Object.create(null);
-}
-
-function resetDurCache() {
-  durProbeStop();
-  DUR_CACHE = {};
-  DUR_CACHE_COUNT = 0;
-}
-
-function durProbeRepaint() {
-  if (DUR_REPAINT_TIMER) return;
-  DUR_REPAINT_TIMER = setTimeout(function () {
-    DUR_REPAINT_TIMER = 0;
-    try {
-      var r = L.right;
-      if (overlay || !r || r.w <= 0 || r.h <= 0) return;
-      var s = UI_S;
-      window.RepaintRect(Math.round(r.x * s), Math.round(r.y * s),
-                         Math.max(1, Math.round(r.w * s)), Math.max(1, Math.round(r.h * s)));
-    } catch (e) {
-      repaint();
-    }
-  }, 120);
-}
-
-function durProbeSchedule(key, path) {
-  if (DUR_QUEUED[key]) return;
-  DUR_QUEUED[key] = 1;
-  DUR_QUEUE.push({ k: key, p: path });
-  if (!DUR_TIMER) DUR_TIMER = setTimeout(durProbeWorker, DUR_PROBE_DELAY);
-}
-
-function durProbeWorker() {
-  DUR_TIMER = 0;
-  var job = DUR_QUEUE.shift();
-  if (job) {
-    delete DUR_QUEUED[job.k];
-    if (DUR_CACHE[job.k] === undefined) {
-      durCachePut(job.k, durProbeRead(job.p));
-      durProbeRepaint();
-    }
-  }
-  if (DUR_QUEUE.length) DUR_TIMER = setTimeout(durProbeWorker, DUR_PROBE_DELAY);
-}
-
-function durProbeRead(p) {
-  var sec = 0;
-  try {
-    var size = Number(utils.GetFileSize(p)) || 0;
-
-    var pos = 0;
-    var head = durRead(p, 0, 16);
-    if (head && head.length >= 10 &&
-        head[0] === 0x49 && head[1] === 0x44 && head[2] === 0x33) {
-      var tag = (head[6] & 0x7F) * 2097152 + (head[7] & 0x7F) * 16384 +
-                (head[8] & 0x7F) * 128 + (head[9] & 0x7F);
-      pos = 10 + tag;
-    }
-
-    var base = pos;
-    var b = durRead(p, pos, 128 * 1024);
-
-    if (b && b.length > 10 &&
-        b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) {
-      var tag2 = (b[6] & 0x7F) * 2097152 + (b[7] & 0x7F) * 16384 +
-                 (b[8] & 0x7F) * 128 + (b[9] & 0x7F);
-      if (10 + tag2 < 6 * 1024 * 1024) {
-        var big = durRead(p, 0, 10 + tag2 + 256 * 1024);
-        if (big && big.length > b.length) { b = big; base = 0; }
-      }
-    }
-
-    if (b && b.length > 12) {
-      if (b[0] === 0x66 && b[1] === 0x4C && b[2] === 0x61 && b[3] === 0x43) sec = durFlac(b);
-      else if (b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 &&
-               b[8] === 0x57 && b[9] === 0x41 && b[10] === 0x56 && b[11] === 0x45) sec = durWav(b);
-      else if (b[4] === 0x66 && b[5] === 0x74 && b[6] === 0x79 && b[7] === 0x70) {
-        sec = durMp4(b);
-        if (!(sec > 0) && size > 256 * 1024) {
-          var tail = durRead(p, Math.max(0, size - 512 * 1024), 512 * 1024);
-          if (tail) sec = durMp4(tail);
-        }
-      }
-      else if (b[0] === 0x4D && b[1] === 0x41 && b[2] === 0x43 && b[3] === 0x20) sec = durApe(b);
-      else sec = durMp3(b, size - base);
-    }
-  } catch (e) { sec = 0; }
-
-  if (!(sec > 0) || !isFinite(sec)) sec = 0;
-  return sec;
-}
-
-function durProbe(path) {
-  var p = String(path || '');
-  if (!p) return 0;
-  if (/^https?:/i.test(p)) return 0;
-  var key = p.toLowerCase();
-  if (DUR_CACHE[key] !== undefined) return DUR_CACHE[key];
-  durProbeSchedule(key, p);
-  return 0;
-}
-
-function rightRowLabel(n) {
-  if (n <= 99) {
-    return (n < 10 ? '00' : '0') + n;
-  }
-  var k = n - 100;
-  var gi = Math.floor(k / 100);
-  if (gi > 25) return String(n);
-  var rem = k % 100;
-  return String.fromCharCode(65 + gi) + (rem < 10 ? '0' : '') + rem;
-}
-
-function rightNumWidth(gr) {
-  var w = 0;
-  try { if (gr && typeof gr.CalcTextWidth === 'function') w = gr.CalcTextWidth('A00', F.rowSub); } catch (eNW) { w = 0; }
-  if (!(w > 0)) w = Math.round(FONT_BASE * 1.7);
-  return Math.ceil(w);
-}
-
-function rightCols(gr) {
-  var r = L.right;
-  var pad = 8, gap = 3, wNum = rightNumWidth(gr), wCover = RIGHT_COVER;
-  var w = Math.max(20, r.w - pad * 2);
-  var wDur = Math.max(30, Math.min(44, Math.round(w * 0.19)));
-  var numX = r.x + pad;
-  var coverX = numX + wNum + gap;
-  var xTitle = coverX + wCover + gap;
-  var titleOff = xTitle - (r.x + pad);
-  return {
-    num:   { x: numX, w: wNum },
-    cover: { x: coverX, w: wCover },
-    title: { x: xTitle, w: Math.max(16, w - titleOff - wDur - gap) },
-    dur:   { x: r.x + pad + w - wDur, w: wDur },
-    meta:  { x: xTitle, w: Math.max(16, w - titleOff) }
-  };
-}
-
-function rightVisRows() {
-  return Math.max(1, Math.floor(L.rightListH / RIGHT_ROW_H));
-}
-
-function rightPlayingRowRect() {
-  if (!L.right || L.right.w <= 0 || rightCollapsed || !rightTotal) return null;
-  var row = rightPlayingRow();
-  if (row < 0) return null;
-  var vis = rightVisRows();
-  if (row < rightScroll || row >= rightScroll + vis) return null;
-  var y = L.rightListY + (row - rightScroll) * RIGHT_ROW_H;
-  var h = Math.min(RIGHT_ROW_H, L.rightListY + L.rightListH - y);
-  if (h <= 0) return null;
-  return { x: L.right.x, y: y, w: L.right.w, h: h };
-}
-
-var rightFlashRow = -1;
-var rightFlashAt = 0;
-var rightFlashTimer = 0;
-
-function flashRightRow(row) {
-  rightFlashRow = row;
-  rightFlashAt = Date.now();
-  if (rightFlashTimer) { clearTimeout(rightFlashTimer); rightFlashTimer = 0; }
-  rightFlashTimer = setTimeout(function () {
-    rightFlashTimer = 0;
-    rightFlashRow = -1;
-    rightFlashAt = 0;
-    repaint();
-  }, 1200);
-  repaint();
-}
-
-function rightPlayingMode() {
-  try {
-    var loc = plman.GetPlayingItemLocation();
-    if (loc && loc.IsValid) {
-      var li = Number(loc.PlaylistIndex);
-      if (li === playlistIndexByName(PLAYLIST_TRY, false)) return 'try';
-      if (li === playlistIndexByName(PLAYLIST_NAME, false)) return 'cache';
-      if (li === radioPlaylistIndex(false)) return 'radio';
-      if (li >= 0) return 'playing';
-    }
-  } catch (eRPM) {}
-  return '';
-}
-
-function footerRightSingleClick() {
-  if (!L.right || rightCollapsed) return;
-  var want = rightPlayingMode();
-  if (!want) {
-    setStatus('没有正在播放的曲目', true);
-    repaint();
-    return;
-  }
-  if (want !== rightMode) setRightMode(want);
-  else { rightEnsure(); clampScroll(); repaint(); }
-  var extra = (rightMode === 'try') ? ('（上限 ' + TRY_LIST_MAX + ' 首）')
-            : (rightMode === 'playing' ? '（当前播放）' : '');
-  setStatus('右侧列表：' + rightListName(rightMode) + '（' + rightTotal + ' 首）' + extra);
-}
-
-function locatePlayingInRight() {
-  if (!(W >= RIGHT_MIN_W)) {
-    setStatus('右侧播放列表没显示（面板宽于 ' + RIGHT_MIN_W + ' 才展开），拉宽面板再点', true);
-    return;
-  }
-  if (rightCollapsed) {
-    rightCollapsed = false;
-    try { setP('lx.rightCollapsed', 0); } catch (e0) {}
-    computeLayout();
-    clampScroll();
-  }
-  var want = rightPlayingMode() || rightMode;
-  if (want !== rightMode) setRightMode(want);
-  rightEnsure();
-
-  var vis = rightVisRows();
-  var row = rightPlayingRow();
-  if (row < 0 || row >= rightTotal) {
-    var why = '没有正在播放的曲目';
-    try {
-      var loc = plman.GetPlayingItemLocation();
-      var cur = rightTargetPlaylist(false);
-      if (loc && loc.IsValid && Number(loc.PlaylistIndex) !== cur) {
-        why = '正在播放的曲目不在「' + rightListName(rightMode) + '」里（在另一个播放列表）';
-      }
-    } catch (e1) {}
-    setStatus(why, true);
-    repaint();
-    return;
-  }
-
-  rightScroll = clamp(row - Math.floor((vis - 1) / 2), 0, Math.max(0, rightTotal - vis));
-  flashRightRow(row);
-  var title = '';
-  try { title = String(fb.GetNowPlaying().Title || ''); } catch (e2) { title = ''; }
-  setStatus('已定位到正在播放：' + (title || ('第 ' + (row + 1) + ' 首')));
-}
-
-function rightRowAtY(y, x) {
-  if (!L.right || !L.rightListH) return -1;
-  if (x !== undefined && (x < L.right.x || x >= L.right.x + L.right.w)) return -1;
-  if (y < L.rightListY || y >= L.rightListY + L.rightListH) return -1;
-  var i = rightScroll + Math.floor((y - L.rightListY) / RIGHT_ROW_H);
-  return (i >= 0 && i < rightTotal) ? i : -1;
-}
-
-function cancelRightTabAnim() {
-  if (rightTabAnimTimer) { clearTimeout(rightTabAnimTimer); rightTabAnimTimer = 0; }
-  rightTabAnim = null;
-}
-
-function rightTabAnimTick() {
-  rightTabAnimTimer = 0;
-  if (!rightTabAnim) return;
-  if (!L.right || L.right.w <= 0 || rightCollapsed) { rightTabAnim = null; return; }
-  if (Date.now() - rightTabAnim.start >= rightTabAnim.dur) {
-    rightTabAnim = null;
-    repaint();
-    return;
-  }
-  repaint();
-  rightTabAnimTimer = setTimeout(rightTabAnimTick, 16);
-}
-
-function rightModePillRect(gr, b) {
-  var tw = 0;
-  try { tw = textWidthOf(gr, b.label, F.small); } catch (eTW) { tw = 0; }
-  var pw = Math.min(b.w - 2, Math.max(12, Math.round(tw) + 16));
-  var px = b.x + Math.round((b.w - pw) / 2);
-  return { x: px, y: b.y, w: pw, h: b.h };
-}
-
-function drawRightModeBtns(gr) {
-  var list = rightModeBtns();
-  var active = null;
-  var i;
-  for (i = 0; i < list.length; i++) if (list[i].mode === rightMode) active = list[i];
-  if (!active) {
-    cancelRightTabAnim();
-    rightTabLast = { mode: '', x: 0, y: 0, w: 0, h: 0 };
-    return;
-  }
-  var tp = rightModePillRect(gr, active);
-  var now = Date.now();
-  var anim = rightTabAnim;
-  if (rightTabLast.mode && rightTabLast.mode !== rightMode) {
-    rightTabAnim = {
-      from: { x: rightTabLast.x, y: rightTabLast.y, w: rightTabLast.w, h: rightTabLast.h },
-      to: { x: tp.x, y: tp.y, w: tp.w, h: tp.h },
-      mode: rightMode,
-      start: now,
-      dur: 200
-    };
-    if (rightTabAnimTimer) { clearTimeout(rightTabAnimTimer); rightTabAnimTimer = 0; }
-    rightTabAnimTimer = setTimeout(rightTabAnimTick, 16);
-  } else if (anim && anim.mode === rightMode) {
-    var moved = Math.abs(tp.x - anim.to.x) > 0.5 || Math.abs(tp.y - anim.to.y) > 0.5 ||
-                Math.abs(tp.w - anim.to.w) > 0.5 || Math.abs(tp.h - anim.to.h) > 0.5;
-    if (moved) {
-      cancelRightTabAnim();
-    } else {
-      anim.to.x = tp.x; anim.to.y = tp.y; anim.to.w = tp.w; anim.to.h = tp.h;
-    }
-  }
-  var pill = tp;
-  if (rightTabAnim && rightTabAnim.mode === rightMode) {
-    var k = clamp((now - rightTabAnim.start) / rightTabAnim.dur, 0, 1);
-    if (k >= 1) {
-      rightTabAnim = null;
-      pill = tp;
-    } else {
-      var e = 1 - Math.pow(1 - k, 3);
-      var f = rightTabAnim.from, to = rightTabAnim.to;
-      pill = {
-        x: f.x + (to.x - f.x) * e,
-        y: f.y + (to.y - f.y) * e,
-        w: f.w + (to.w - f.w) * e,
-        h: f.h + (to.h - f.h) * e
-      };
-    }
-  }
-  rightTabLast = { mode: rightMode, x: pill.x, y: pill.y, w: pill.w, h: pill.h };
-
-  gr.FillRoundRect(Math.round(pill.x), Math.round(pill.y), Math.round(pill.w), Math.round(pill.h),
-                   TAB_SEG_ARC, TAB_SEG_ARC, A(C.accent, 40));
-  for (i = 0; i < list.length; i++) {
-    var b = list[i];
-    var activeBtn = (rightMode === b.mode);
-    var hot = (rightTabHot === b.mode);
-    var col = activeBtn ? C.accent : (hot ? C.accent : C.text);
-    ctrText(gr, b.label, F.small, col, b);
-  }
-}
-
-function drawRightPanel(gr) {
-  if (!L.right || L.right.w <= 0) {
-    cancelRightTabAnim();
-    rightTabLast = { mode: '', x: 0, y: 0, w: 0, h: 0 };
-    return;
-  }
-
-  var r = L.right;
-  rightEnsure();
-  drawRightModeBtns(gr);
-
-  var c = rightCols(gr);
-  var vis = rightVisRows();
-  var end = Math.min(rightTotal, rightScroll + vis + 1);
-  var playRow = rightPlayingRow();
-  var lineH = Math.max(14, Math.min(24, Math.round((FONT_BASE || 12) * 1.35)));
-  var padY = Math.max(2, Math.round((RIGHT_ROW_H - lineH * 2) / 3));
-  var metaGap = Math.max(0, Math.round(lineH * 0.2));
-  var listBottom = L.rightListY + L.rightListH;
-
-  for (var i = rightScroll; i < end; i++) {
-    var ry = L.rightListY + (i - rightScroll) * RIGHT_ROW_H;
-    if (ry + RIGHT_ROW_H > listBottom + 1) break;
-    var on = (i === rightSel);
-    var hot = (i === rightHoverRow);
-
-    if (altRows && i % 2 === 0) gr.FillSolidRect(r.x, ry, r.w, RIGHT_ROW_H, altRowColour());
-    if (on) drawSelFrame(gr, r.x + 2, ry, r.w - 4, RIGHT_ROW_H, C.accent);
-
-    if (i === rightFlashRow) {
-      gr.FillSolidRect(r.x, ry, r.w, RIGHT_ROW_H, A(C.accent, 40));
-      gr.FillSolidRect(r.x, ry, 3, RIGHT_ROW_H, A(C.accent, 215));
-    }
-
-    if (i === playRow) drawRowProgress(gr, r.x, ry, r.w, RIGHT_ROW_H);
-
-    var row = rightRowAt(i);
-    var y1 = ry + padY;
-    var y2 = y1 + lineH + metaGap;
-    var meta = row.a || '';
-    if (row.al) meta += (meta ? ' · ' : '') + row.al;
-
-    var cov = c.cover;
-    var covSize = Math.min(RIGHT_COVER, RIGHT_ROW_H);
-    var covY = ry + Math.max(0, Math.round((RIGHT_ROW_H - covSize) / 2));
-    var covImg = rightCoverThumb(row.h, rightMode === 'radio' ? row.t : '');
-    if (covImg) {
-      try { gr.DrawImage(covImg, cov.x, covY, covSize, covSize, 0, 0, covImg.Width, covImg.Height, 0, 255); } catch (eCov) {}
-    } else {
-      gr.DrawText(RIGHT_COVER_GLYPH, F.mdl2, C.dim,
-                     cov.x, covY, cov.w, covSize, FLAG_CENTER);
-    }
-
-    if (i === playRow) {
-      var npHalf = Math.round(RIGHT_ROW_H / 2);
-      gr.DrawText(rightRowLabel(i + 1), F.rowSub, C.dim,
-                     c.num.x, ry, c.num.w, npHalf, FLAG_LEFT);
-      gr.DrawText(rightNpFrame ? RIGHT_NP_GLYPH1 : RIGHT_NP_GLYPH0, F.mdl2, C.accent,
-                     c.num.x, ry + npHalf, c.num.w, RIGHT_ROW_H - npHalf, FLAG_CENTER);
-    } else {
-      gr.DrawText(rightRowLabel(i + 1), F.rowSub, C.dim,
-                     c.num.x, ry, c.num.w, RIGHT_ROW_H, FLAG_LEFT);
-    }
-    gr.DrawText(row.t, F.normal, on ? C.accent : C.text,
-                   c.title.x, y1, c.title.w, lineH, FLAG_LEFT);
-    gr.DrawText(row.d, F.rowSub, C.dim,
-                   c.dur.x, y1, c.dur.w, lineH, FLAG_RIGHT);
-    gr.DrawText(meta, F.rowSub, C.dim,
-                   c.meta.x, y2, c.meta.w, lineH, FLAG_LEFT);
-  }
-
-  if (!rightTotal && !radioDragHot) {
-    var emptyTxt = (rightMode === 'radio') ? '将 .fpl 文件拖到此处导入' : '（空列表）';
-    gr.DrawText(emptyTxt, F.small, C.dim, r.x + 10, L.rightListY,
-                   r.w - 20, RIGHT_ROW_H, FLAG_LEFT);
-  }
-
-  drawScrollbar(gr, 'right', r.x + r.w - 4, L.rightListY, L.rightListH,
-                rightTotal, vis, rightScroll);
-
-  if (radioDragHot) {
-    gr.FillSolidRect(r.x, r.y, r.w, r.h, A(C.accent, 18));
-    gr.DrawRoundRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2, 6, 6, 2, A(C.accent, 200));
-    ctrText(gr, '松开导入网络电台', F.normal, C.accent,
-            { x: r.x + 8, y: L.rightListY, w: r.w - 16, h: Math.min(40, Math.max(20, L.rightListH)) });
-  }
-}
 
 function drawBoardList(gr) {
   if (!L.board || L.board.w <= 0) return;
@@ -12386,9 +10565,8 @@ function drawTrackHeader(gr) {
           : collTopName()));
   var title = trackTitle || fallback;
   var leftPad = sideToggleRect() ? 26 : (sideCollapsed ? PAD : 0);
-  var rightPad = rightToggleRect() ? 26 : 0;
   var hx = L.track.x + leftPad;
-  var hw = Math.max(40, L.track.w - leftPad - rightPad);
+  var hw = Math.max(40, L.track.w - leftPad);
   if (L.hbtnBack) {
     var bkHot = hoverOn(L.hbtnBack);
     ctrText(gr, '\uE845', F.mdl2, bkHot ? C.accent : C.dim, L.hbtnBack);
@@ -13140,8 +11318,6 @@ function pushViaBridge(list, opts) {
                 plman.SetPlaylistSelectionSingle(idx, playIdx, true);
               } catch (eSel) {}
               try { plman.ExecutePlaylistDefaultAction(idx, playIdx); } catch (e1) { try { fb.Play(); } catch (e2) { } }
-              try { showPlayingPlaylist(); } catch (eRP) { }
-              setTimeout(function () { try { showPlayingPlaylist(); } catch (eRP2) { } }, 250);
               refreshBackground(false);
             }, 80);
             return;
@@ -13155,8 +11331,6 @@ function pushViaBridge(list, opts) {
       } else {
         setTimeout(function () {
           try { plman.ExecutePlaylistDefaultAction(idx, 0); } catch (e1) { try { fb.Play(); } catch (e2) { } }
-          try { showPlayingPlaylist(); } catch (eRP) { }
-          setTimeout(function () { try { showPlayingPlaylist(); } catch (eRP2) { } }, 250);
           refreshBackground(false);
         }, 120);
       }
@@ -14186,7 +12360,6 @@ function setProp(k, v) {
   setLayoutCache = null;
   rowLinesCache = 0;
   rowGapCache = null;
-  rightRowGapCache = null;
 }
 
 function openSettings() {
@@ -14786,7 +12959,7 @@ function lookSections() {
           repaint();
         } },
       { kind: 'seg', id: 'mbtn', label: '鼠标中键功能', value: mbtnMode(),
-        options: [['left', '弹左栏'], ['right', '弹右栏'], ['none', '都不弹'], ['off', '禁用']],
+        options: [['left', '弹左栏'], ['none', '都不弹'], ['off', '禁用']],
         onPick: function (v) {
           setProp('lx.mbtn', v);
           setStatus('鼠标中键功能：' + mbtnLabel(v));
@@ -16058,7 +14231,6 @@ function resetSettingCat() {
     setProp('lx.theme', 'auto');
     setProp('lx.rowLines', '2');
     setProp('lx.rowGap', 0);
-    setProp('lx.rightRowGap', 0);
     setProp('lx.bgArt', '1');
     setProp('lx.bgHue', -1);
     setProp('lx.bgVeil', 50);
@@ -16189,31 +14361,9 @@ function drawBottomFade(gr) {
   } catch (e) {}
 }
 
-function footerSplitX() {
-  if (L.right && L.right.w > 0) return L.right.x;
-  return W;
-}
-
-function footerZoneAt(x, y) {
-  if (!(y >= H - FOOT_H)) return '';
-  if (L.right && L.right.w > 0 && x >= L.right.x) return 'right';
-  return 'left';
-}
-
-function rightFooterInfo() {
-  if (!L.right || L.right.w <= 0 || rightCollapsed) return '';
-  var txt = rightListName(rightMode) + '（' + rightTotal + ' 首）';
-  var pr = rightPlayingRow();
-  if (pr >= 0 && pr < rightTotal) txt += ' · 正在播放第 ' + (pr + 1) + ' 首';
-  else if (rightSel >= 0 && rightSel < rightTotal) txt += ' · 选中第 ' + (rightSel + 1) + ' 首';
-  return txt;
-}
-
 function drawFooter(gr) {
   var y = H - FOOT_H;
-  var sx = footerSplitX();
-  var hasRight = !!(L.right && L.right.w > 0);
-  var leftW = hasRight ? sx : W;
+  var leftW = W;
 
   var isErr = statusIsError;
 
@@ -16236,27 +14386,12 @@ function drawFooter(gr) {
   var statusW = Math.max(40, leftW - PAD - (hintW ? (hintW + 16) : 10));
   gr.DrawText(status, F.small, col, PAD, y, statusW, FOOT_H, FLAG_LEFT);
   if (hintW > 0) gr.DrawText(hint, F.small, hintCol, leftW - 10 - hintW, y, hintW, FOOT_H, FLAG_RIGHT);
-
-  if (hasRight) {
-    gr.DrawLine(sx, y + 5, sx, y + FOOT_H - 5, 1, A(C.line, 150));
-    var rtxt = rightFooterInfo();
-    if (rtxt) {
-      gr.DrawText(rtxt, F.small, footRightHot ? C.accent : C.dim,
-                     sx + 10, y, Math.max(20, W - sx - 20), FOOT_H, FLAG_LEFT);
-    }
-  }
 }
-
-var WATCH_BOOTED = false;
 function on_paint(gr, x, y, width, height, rects) {
   if (W <= 0 || H <= 0) return;
   if (rects && rects.length === 0) return;
 
   syncEraseMode();
-
-  if (!WATCH_BOOTED) {    WATCH_BOOTED = true;
-    try { if (fb.IsPlaying && !fb.IsPaused) ensureProgressTimer(); } catch (ePT0) { }
-  }
 
   gr = scaledGraphics(gr);
 
@@ -16297,7 +14432,6 @@ function on_paint(gr, x, y, width, height, rects) {
   }
 
   if (!uiHidden) drawContentToggles(gr);
-  drawRightPanel(gr);
   drawFooter(gr);
   drawBottomFade(gr);
 
@@ -16330,9 +14464,12 @@ function on_size() {
   computeLayout();
   clampScroll();
   if (overlay) rebuildOverlayLines(true);
-  buildBackdrop();
   sbGeom = {};
   sbDrag = null;
+  if (bgArtEnabled()) {
+    if (bgBackdrop) queueBackdrop(30);
+    else buildBackdrop();
+  }
   repaint();
 }
 
@@ -16351,21 +14488,13 @@ function on_colours_changed() {
 var bgSchedTimer = 0;
 var g_needClear = false;
 var lxWallTimer = 0;
-var lxWallLeadAt = 0;
 function lxWallpaperChanged() {
-  var now = Date.now();
-  syncEraseMode();
-  if (now - lxWallLeadAt > 80) {
-    lxWallLeadAt = now;
-    try { window.Repaint(true); } catch (eW1) {}
-  }
   if (lxWallTimer) { try { clearTimeout(lxWallTimer); } catch (eW2) {} }
   lxWallTimer = setTimeout(function () {
     lxWallTimer = 0;
-    lxWallLeadAt = Date.now();
     syncEraseMode();
     try { window.Repaint(true); } catch (eW3) {}
-  }, 60);
+  }, 80);
 }
 
 function fw_onBusMessage(name, info) {
@@ -16418,7 +14547,10 @@ function applyUiScale() {
   clampScroll();
   if (overlay) rebuildOverlayLines(true);
   sbGeom = {};
-  if (W !== w0 || H !== h0) buildBackdrop();
+  if (W !== w0 || H !== h0) {
+    if (bgBackdrop) queueBackdrop(30);
+    else buildBackdrop();
+  }
   repaint();
 }
 
@@ -16460,8 +14592,6 @@ function selectTab(i) {
 function toLogical(v) { return (Number(v) || 0) / UI_S; }
 
 function overlayZoneAt(x, y) {
-  if (L.right && L.right.w > 0 && x >= L.right.x - 2 && x <= L.right.x + 3 &&
-      y >= L.right.y && y <= L.right.y + L.right.h) return 'right';
   var ovR = L.overlay || ((setOpen || overlay) ? { x: 0, y: 0, w: W, h: H } : null);
   if (ovR && inRect(ovR, x, y)) return 'card';
   var titleBottom = (L.contentTop != null) ? L.contentTop : L.bodyTop;
@@ -16487,15 +14617,6 @@ function startScrollbarDragAt(x, y) {
   return true;
 }
 
-function clearRightRailHots() {
-  if (rightTogHot || rightTabHot || rightHoverRow >= 0) {
-    rightTogHot = false;
-    rightTabHot = '';
-    rightHoverRow = -1;
-    repaint();
-  }
-}
-
 function clearTitleBarHots() {
   var dirty = false;
   if (qBarHot) { qBarHot = false; dirty = true; }
@@ -16504,24 +14625,7 @@ function clearTitleBarHots() {
   if (dirty) repaint();
 }
 
-function rightRailHover(x, y) {
-  if (!L.right) return;
-  clearTitleBarHots();
-  var rt = rightToggleRect();
-  var rTogHot = !!(rt && inRect(rt, x, y));
-  var rTabHot = rightModeBtnAt(x, y);
-  var rRow = rightRowAtY(y, x);
-  if (rTogHot !== rightTogHot || rRow !== rightHoverRow || rTabHot !== rightTabHot) {
-    rightTogHot = rTogHot;
-    rightHoverRow = rRow;
-    rightTabHot = rTabHot;
-    repaint();
-  }
-  setCursorHand(rTogHot || rTabHot !== '' || rRow >= 0);
-}
-
 function titleBarHover(x, y) {
-  clearRightRailHots();
   if (sideTogHot) { sideTogHot = false; repaint(); }
   var hand = false;
   var i;
@@ -16543,27 +14647,6 @@ function titleBarHover(x, y) {
   if (qHot !== qBarHot) { qBarHot = qHot; repaint(); }
   var pHot = platformBoxHot(x, y);
   if (pHot !== platformHot) { platformHot = pHot; repaint(); }
-}
-
-function rightRailClick(x, y) {
-  if (!L.right) return true;
-  var bm0 = rightModeBtnAt(x, y);
-  if (bm0) { onRightModeBtnClick(bm0); return true; }
-  var rt0 = rightToggleRect();
-  if (rt0 && inRect(rt0, x, y)) { toggleRight(); return true; }
-  var ri0 = rightRowAtY(y, x);
-  if (ri0 >= 0) {
-    rightSel = ri0;
-    var pl0 = rightTargetPlaylist(false);
-    if (!(pl0 >= 0)) { repaint(); return true; }
-    try {
-      plman.SetPlaylistFocusItem(pl0, ri0);
-      plman.ClearPlaylistSelection(pl0);
-      plman.SetPlaylistSelectionSingle(pl0, ri0, true);
-    } catch (eRS) { }
-    repaint();
-  }
-  return true;
 }
 
 function titleBarClick(x, y) {
@@ -16675,11 +14758,9 @@ function on_mouse_move(x, y, mask) {
     var ozv = overlayZoneAt(x, y);
     if (ozv === 'out') {
       clearTitleBarHots();
-      clearRightRailHots();
       setCursorHand(false);
       return;
     }
-    if (ozv === 'right') { rightRailHover(x, y); return; }
     if (ozv === 'title') { titleBarHover(x, y); return; }
   }
 
@@ -16691,19 +14772,6 @@ function on_mouse_move(x, y, mask) {
       cursorHand = false;
     }
     if (edgeHover) return;
-  }
-
-  if (!setOpen && !overlay && L.right) {
-    var rt = rightToggleRect();
-    var rTogHot = !!(rt && inRect(rt, x, y));
-    var rTabHot = rightModeBtnAt(x, y);
-    var rRow = rightRowAtY(y, x);
-    if (rTogHot !== rightTogHot || rRow !== rightHoverRow || rTabHot !== rightTabHot) {
-      rightTogHot = rTogHot;
-      rightHoverRow = rRow;
-      rightTabHot = rTabHot;
-      repaint();
-    }
   }
 
   if (setOpen) {
@@ -16832,8 +14900,6 @@ function on_mouse_move(x, y, mask) {
   else if (L.hbtnBack && inRect(L.hbtnBack, x, y)) hand = true;
   else if (headButtonsReady() && L.hbtnPlay && inRect(L.hbtnPlay, x, y)) hand = true;
   else if (sideToggleRect() && inRect(sideToggleRect(), x, y)) hand = true;
-  else if (rightToggleRect() && inRect(rightToggleRect(), x, y)) hand = true;
-  else if (rightModeBtnAt(x, y)) hand = true;
   else {
     for (var i = 0; i < TAB_DEFS.length; i++) if (inRect(tabRect(i), x, y)) hand = true;
     if (W >= 440 && inRect(qualityRect(), x, y)) hand = true;
@@ -16850,11 +14916,8 @@ function on_mouse_move(x, y, mask) {
 
   var togR = sideToggleRect();
   var togHot = !!(togR && inRect(togR, x, y));
-  var rtR = rightToggleRect();
-  var rtHot = !!(rtR && inRect(rtR, x, y));
-  if (togHot !== sideTogHot || rtHot !== rightTogHot) {
+  if (togHot !== sideTogHot) {
     sideTogHot = togHot;
-    rightTogHot = rtHot;
     repaint();
   }
 
@@ -16889,12 +14952,9 @@ function on_mouse_move(x, y, mask) {
   }
 
   var inFoot = y >= H - FOOT_H;
-  var fzM = inFoot ? footerZoneAt(x, y) : '';
-  var flM = (fzM === 'left');
-  var frM = (fzM === 'right');
-  if (flM !== footLeftHot || frM !== footRightHot) {
+  var flM = inFoot;
+  if (flM !== footLeftHot) {
     footLeftHot = flM;
-    footRightHot = frM;
     repaint();
   }
 }
@@ -16909,10 +14969,7 @@ function on_mouse_leave() {
   setCursorHand(false);
   if (sbHotId) { sbHotId = ''; repaint(); }
   if (sideTogHot) { sideTogHot = false; repaint(); }
-  if (rightTogHot) { rightTogHot = false; repaint(); }
-  if (rightTabHot) { rightTabHot = ''; repaint(); }
   if (hbtnHot) { hbtnHot = false; repaint(); }
-  if (rightHoverRow >= 0) { rightHoverRow = -1; repaint(); }
   if (scriptHot) { scriptHot = false; repaint(); }
   if (qBarHot) { qBarHot = false; repaint(); }
   if (probeHot) { probeHot = false; repaint(); }
@@ -16920,12 +14977,11 @@ function on_mouse_leave() {
     bioMoreHot = false;
     repaint();
   }
-  if (hoverRow !== -1 || hoverKind || hoverBtn || footLeftHot || footRightHot) {
+  if (hoverRow !== -1 || hoverKind || hoverBtn || footLeftHot) {
     hoverRow = -1;
     hoverKind = '';
     hoverBtn = '';
     footLeftHot = false;
-    footRightHot = false;
     repaint();
   }
 }
@@ -16940,13 +14996,6 @@ function on_mouse_mbtn_up(x, y) {
 
   if (mode === 'none') return true;
 
-  if (mode === 'right') {
-    if (!(W >= RIGHT_MIN_W)) return false;
-    toggleRight();
-    setStatus('右栏已' + (rightCollapsed ? '收起' : '展开') + '（鼠标中键切换）');
-    return true;
-  }
-
   if (!L.board) return false;
   toggleSide();
   setStatus('左栏已' + (sideCollapsed ? '收起' : '展开') + '（鼠标中键切换）');
@@ -16960,16 +15009,6 @@ function on_mouse_lbtn_down(x, y) {
     var oz = overlayZoneAt(x, y);
     if (oz === 'out') { if (setOpen) closeSettings(); else closeOverlay(); return true; }
     if (oz === 'title') return true;
-    if (oz === 'right') {
-      var edgR = colEdgeAt(x, y);
-      if (edgR) {
-        colDrag = { side: edgR, x0: x, w0: (edgR === 'left' ? sideWUser : rightWUser) };
-        try { window.SetCursor(32644); } catch (eCE1) { }
-        return true;
-      }
-      startScrollbarDragAt(x, y);
-      return true;
-    }
     
     if (setOpen) return settingsMouseDown(x, y);
     startScrollbarDragAt(x, y);
@@ -16978,7 +15017,7 @@ function on_mouse_lbtn_down(x, y) {
 
   var edge0 = colEdgeAt(x, y);
   if (edge0) {
-    colDrag = { side: edge0, x0: x, w0: (edge0 === 'left' ? sideWUser : rightWUser) };
+    colDrag = { side: 'left', x0: x, w0: sideWUser };
     try { window.SetCursor(32644); } catch (eCE) { }
     return true;
   }
@@ -17011,7 +15050,6 @@ function on_mouse_lbtn_up(x, y) {
     var ozU = overlayZoneAt(x, y);
     if (ozU === 'out') { if (setOpen) closeSettings(); else closeOverlay(); return true; }
     if (ozU === 'title') return titleBarClick(x, y);
-    if (ozU === 'right') return rightRailClick(x, y);
     if (setOpen) { settingsMouseUp(x, y); return; }
     return overlayCardClick(x, y);
   }
@@ -17048,40 +15086,8 @@ function on_mouse_lbtn_up(x, y) {
     commitEdit();
   }
 
-  if (L.right && !overlay) {
-    var bmU = rightModeBtnAt(x, y);
-    if (bmU) { onRightModeBtnClick(bmU); return true; }
-
-    var ri0 = rightRowAtY(y, x);
-    if (ri0 >= 0) {
-      rightSel = ri0;
-      var pl0 = rightTargetPlaylist(false);
-      if (!(pl0 >= 0)) { repaint(); return true; }
-      try {
-        plman.SetPlaylistFocusItem(pl0, ri0);
-        plman.ClearPlaylistSelection(pl0);
-        plman.SetPlaylistSelectionSingle(pl0, ri0, true);
-      } catch (eRS) { }
-      repaint();
-      return true;
-    }
-  }
-
   if (y >= H - FOOT_H) {
-    if (footerZoneAt(x, y) === 'right') {
-      if (Date.now() - footDblAt < 600) {
-        footDblAt = 0;
-        return true;
-      }
-      if (footClickTimer) { clearTimeout(footClickTimer); footClickTimer = 0; }
-      footClickTimer = setTimeout(function () {
-        footClickTimer = 0;
-        footerRightSingleClick();
-      }, 240);
-    } else {
-      if (footClickTimer) { clearTimeout(footClickTimer); footClickTimer = 0; }
-      try { openDiagnostics(); } catch (eD) { }
-    }
+    try { openDiagnostics(); } catch (eD) { }
     return true;
   }
 
@@ -17120,11 +15126,6 @@ function on_mouse_lbtn_up(x, y) {
   var togRect = sideToggleRect();
   if (togRect && inRect(togRect, x, y)) {
     toggleSide();
-    return;
-  }
-  var rtRect = rightToggleRect();
-  if (rtRect && inRect(rtRect, x, y)) {
-    toggleRight();
     return;
   }
 
@@ -17258,29 +15259,9 @@ function on_mouse_lbtn_dblclk(x, y) {
     commitEdit();
   }
 
-  if (y >= H - FOOT_H) {
-    if (footClickTimer) { clearTimeout(footClickTimer); footClickTimer = 0; }
-    if (footerZoneAt(x, y) === 'right') {
-      footDblAt = Date.now();
-      locatePlayingInRight();
-    }
-    return;
-  }
+  if (y >= H - FOOT_H) return;
 
   if (scrollbarHit(x, y)) return;
-
-  if (L.right) {
-    if (rightModeBtnAt(x, y)) return;
-    var ri1 = rightRowAtY(y, x);
-    if (ri1 >= 0) {
-      rightSel = ri1;
-      var rp = String((rightPaths && rightPaths[ri1]) || '');
-      var rpl = rightTargetPlaylist(false);
-      if (rightMode === 'try') playTryPath(rp, rpl);
-      else playRightPath(rp, rpl);
-      return;
-    }
-  }
 
   if (checkAt(x, y) >= 0) return;
   var ti = trackAt(x, y);
@@ -17318,45 +15299,18 @@ function nudgeRowGap(delta) {
   setStatus('行间距：' + (v > 0 ? '+' : '') + v + ' px（Shift + 滚轮调节，0 = 默认）');
 }
 
-function applyRightRowMetrics() {
-  RIGHT_ROW_H = rightRowHeight();
-  rightScroll = clamp(rightScroll, 0, Math.max(0, rightTotal - rightVisRows()));
-  sbGeom = {};
-}
-
-function nudgeRightRowGap(delta) {
-  var v = clamp(rightRowGap() + delta, RIGHT_GAP_MIN, RIGHT_GAP_MAX);
-  if (v === rightRowGap()) {
-    setStatus('右栏行间距已经是 ' + (v > 0 ? '+' : '') + v + ' px（' +
-              (delta > 0 ? '已经是最大' : '已经是最小') + '）');
-    return;
-  }
-  setProp('lx.rightRowGap', v);
-  applyRightRowMetrics();
-  repaint();
-  setStatus('右栏行间距：' + (v > 0 ? '+' : '') + v + ' px（Shift + 滚轮，0 = 默认）');
-}
-
 function on_mouse_wheel(step) {
   step = Number(step) || 0;
   if (!step) return;
 
   if (keyPressed(0x11)) { nudgeFontSize(step > 0 ? 1 : -1); return; }
   if (keyPressed(0x10)) {
-    if (L.right && mouseX >= L.right.x && mouseY >= L.right.y &&
-        mouseY <= L.right.y + L.right.h) nudgeRightRowGap(step > 0 ? 2 : -2);
-    else nudgeRowGap(step > 0 ? 2 : -2);
+    nudgeRowGap(step > 0 ? 2 : -2);
     return;
   }
 
   if (setOpen || overlay) {
     var ozW = overlayZoneAt(mouseX, mouseY);
-    if (ozW === 'right' && L.right) {
-      var rMax = Math.max(0, rightTotal - rightVisRows());
-      rightScroll = clamp(rightScroll - step * 3, 0, rMax);
-      repaint();
-      return;
-    }
     if (ozW !== 'card') return;
 
     if (setOpen) {
@@ -17379,14 +15333,6 @@ function on_mouse_wheel(step) {
     overlayScroll -= step * 3;
     var maxO = Math.max(0, overlayRowCount() - visOverlayLines());
     overlayScroll = clamp(overlayScroll, 0, maxO);
-    repaint();
-    return;
-  }
-
-  if (L.right && mouseX >= L.right.x &&
-      mouseY >= L.right.y && mouseY <= L.right.y + L.right.h) {
-    var rMax = Math.max(0, rightTotal - rightVisRows());
-    rightScroll = clamp(rightScroll - step * 3, 0, rMax);
     repaint();
     return;
   }
@@ -17424,12 +15370,6 @@ function on_key_down(vkey) {
   if (setOpen) {
     if (vkey === 0x25) { shiftCat(-1); return; }
     if (vkey === 0x27) { shiftCat(1); return; }
-    return;
-  }
-
-  if (vkey === 0x2E) {
-    var dr = (rightSel >= 0) ? rightSel : rightHoverRow;
-    if (rightMode === 'try' && dr >= 0 && dr < rightTotal) deleteTryRow(dr);
     return;
   }
 
@@ -17561,14 +15501,11 @@ function on_mouse_rbtn_up(x, y) {
 
   if (setOpen || overlay) {
     var ozR = overlayZoneAt(x, y);
-    if (ozR === 'right' && L.right) return rightContextMenu(x, y);
     if (ozR === 'title') return compactContextMenu(x, y);
     return true;
   }
 
   if (y < (L.contentTop != null ? L.contentTop : L.bodyTop)) return compactContextMenu(x, y);
-
-  if (L.right && L.right.w > 0 && x >= L.right.x) return rightContextMenu(x, y);
 
   if (inRect(L.board, x, y)) return compactContextMenu(x, y);
 
@@ -17737,45 +15674,20 @@ function init() {
     try { lxTrimPlaylist(plman.FindPlaylist(PLAYLIST_NAME)); } catch (eTp2) { }
   }, 1200);
 
-  setTimeout(function () {
-    try {
-      var radioStartIdx = radioPlaylistIndex(false);
-      if (radioStartIdx >= 0) radioAttachLogosToList(radioStartIdx);
-    } catch (eRLStart) { }
-  }, 1500);
-
   publishCacheDir();
   setTimeout(function () { try { scheduleBioPrefetch(); } catch (eBio) { } }, 3000);
   repaint();
 }
 
-function rightTouched() {
-  try { rightInvalidate(); } catch (e) { }
-  try { repaint(); } catch (e2) { }
-}
-function on_playlist_switch() { rightTouched(); }
-function on_playlists_changed() { rightTouched(); }
-function on_playlist_items_added() { rightTouched(); }
-function on_playlist_items_removed() { rightTouched(); }
-function on_playlist_items_reordered() { rightTouched(); }
-function on_playlist_items_replaced() { rightTouched(); }
-function on_item_focus_change() {
-  try {
-    if (!L.right || rightCollapsed) return;
-    var ap = -1;
-    try { ap = Number(plman.ActivePlaylist); } catch (eAp) { ap = -1; }
-    var rp = -1;
-    try { rp = rightTargetPlaylist(false); } catch (eRp) { rp = -1; }
-    if (ap < 0 || rp < 0 || ap !== rp) return;
-    var fi = -1;
-    try { fi = Number(plman.GetPlaylistFocusItemIndex(ap)); } catch (e4) { fi = -1; }
-    if (fi >= 0) { rightSel = fi; repaint(); }
-  } catch (e3) { }
-}
+function on_playlist_switch() { try { repaint(); } catch (e) { } }
+function on_playlists_changed() { try { repaint(); } catch (e) { } }
+function on_playlist_items_added() { try { repaint(); } catch (e) { } }
+function on_playlist_items_removed() { try { repaint(); } catch (e) { } }
+function on_playlist_items_reordered() { try { repaint(); } catch (e) { } }
+function on_playlist_items_replaced() { try { repaint(); } catch (e) { } }
 
 function on_playback_new_track(handle) {
   ATTACH_KEY = '';
-  try { radioApplyPlayingLogo(handle); } catch (eRLP) {}
 
   try {
     var qp = String(handle && handle.Path || '');
@@ -17799,8 +15711,6 @@ function on_playback_new_track(handle) {
   setTimeout(function () { try { lxPublishNow(0); } catch (e4) {} }, 900);
   try { scheduleBioPrefetch(); } catch (eBP) {}
   setTimeout(function () { try { prefetchCurrentLyric(); } catch (eLP) {} }, 600);
-  ensureProgressTimer();
-  setTimeout(function () { try { autoFollowPlayingPlaylist(); } catch (eAF) {} }, 0);
   setTimeout(function () { try { refreshOpenOverlayForPlayback(); } catch (eOV) {} }, 0);
   setTimeout(function () { try { prefetchNextCover(); } catch (ePF) {} }, 300);
   setTimeout(function () { try { prefetchNextCover(); } catch (ePF2) {} }, 2500);
@@ -17809,281 +15719,23 @@ function on_playback_new_track(handle) {
 }
 
 function on_playback_starting(cmd, is_paused) {
-  ensureProgressTimer();
   setTimeout(function () { refreshBackground(false); }, 120);
 }
 
 function on_playback_stop(reason) {
-  stopProgressTimer();
   repaint();
 }
 
 
-
-var radioOpenTimer = 0;
-var radioOpenTries = 0;
-var radioOpenTarget = -1;
-var radioOpenOldCount = 0;
-
-function radioReplaceFromPlaylist(srcIdx) {
-  if (!(srcIdx >= 0)) return false;
-  var srcName = '';
-  try { srcName = String(plman.GetPlaylistName(srcIdx) || ''); } catch (eN) { srcName = ''; }
-  var srcCount = lxItemCount(srcIdx);
-  var radioIdx = radioPlaylistIndex(false, srcIdx);
-  if (radioIdx < 0 && srcName === PLAYLIST_RADIO && srcCount > 0) {
-    radioIdx = srcIdx;
-  }
-  if (radioIdx < 0) radioIdx = radioPlaylistIndex(true, srcIdx);
-  if (radioIdx < 0) { setStatus('无法创建网络电台列表', true); return false; }
-  if (radioIdx === srcIdx) {
-    var pcNow0 = 0;
-    try { pcNow0 = Number(plman.PlaylistCount) || 0; } catch (eP0) { pcNow0 = 0; }
-    for (var pi0 = pcNow0 - 1; pi0 >= 0; pi0--) {
-      if (pi0 === srcIdx) continue;
-      var pnm0 = '';
-      try { pnm0 = String(plman.GetPlaylistName(pi0) || ''); } catch (ePn0) { pnm0 = ''; }
-      if (pnm0 === PLAYLIST_RADIO && lxItemCount(pi0) === 0) {
-        try { plman.RemovePlaylist(pi0); } catch (ePr0) {}
-      }
-    }
-    rightInvalidate();
-    if (rightMode === 'radio') { rightEnsure(); clampScroll(); }
-    repaint();
-    setStatus('已打开电台文件：' + Math.max(0, srcCount) + ' 首');
-    return true;
-  }
-  var handles = null;
-  try { handles = plman.GetPlaylistItems(srcIdx); } catch (e0) { handles = null; }
-  if (!handles) { setStatus('读取电台条目失败', true); return false; }
-  try { plman.UndoBackup(radioIdx); } catch (e1) {}
-  try { plman.ClearPlaylist(radioIdx); } catch (e2) {}
-  try { plman.InsertPlaylistItems(radioIdx, 0, handles); } catch (e3) {
-    setStatus('写入网络电台失败', true);
-    return false;
-  }
-  try { plman.ClearPlaylist(srcIdx); } catch (e4) {}
-  try { plman.RemovePlaylist(srcIdx); } catch (e5) {}
-  var pcNow = 0;
-  try { pcNow = Number(plman.PlaylistCount) || 0; } catch (eP) { pcNow = 0; }
-  for (var pi = pcNow - 1; pi >= 0; pi--) {
-    if (pi === radioIdx) continue;
-    var pnm = '';
-    try { pnm = String(plman.GetPlaylistName(pi) || ''); } catch (ePn) { pnm = ''; }
-    if (pnm === PLAYLIST_RADIO && lxItemCount(pi) === 0) {
-      try { plman.RemovePlaylist(pi); } catch (ePr) {}
-    }
-  }
-  rightInvalidate();
-  if (rightMode === 'radio') { rightEnsure(); clampScroll(); }
-  repaint();
-  var outN = lxItemCount(radioIdx);
-  if (outN < 0) outN = 0;
-  setStatus('已打开电台文件：' + outN + ' 首');
-  return true;
-}
-
-function radioOpenPoll() {
-  radioOpenTimer = 0;
-  if (!(radioOpenTarget >= 0)) return;
-  var idx = radioOpenTarget;
-  var total = lxItemCount(idx);
-  if (total < 0) total = 0;
-  if (total > radioOpenOldCount) {
-    var added = total - radioOpenOldCount;
-    if (radioOpenOldCount > 0) {
-      try { plman.ClearPlaylistSelection(idx); } catch (e0) {}
-      for (var j = 0; j < radioOpenOldCount; j++) {
-        try { plman.SetPlaylistSelectionSingle(idx, j, true); } catch (e1) {}
-      }
-      try { plman.RemovePlaylistSelection(idx); } catch (e2) {}
-      try { plman.ClearPlaylistSelection(idx); } catch (e3) {}
-    }
-    radioOpenTarget = -1;
-    rightInvalidate();
-    if (rightMode === 'radio') { rightEnsure(); clampScroll(); }
-    repaint();
-    setStatus('已打开电台文件：' + added + ' 首');
-    return;
-  }
-  radioOpenTries++;
-  if (radioOpenTries >= 80) {
-    radioOpenTarget = -1;
-    setStatus('没有读到电台条目，请确认是有效的 .fpl 播放列表', true);
-    repaint();
-    return;
-  }
-  radioOpenTimer = setTimeout(radioOpenPoll, 250);
-}
-
-function openRadioFileDialog() {
-  if (rightMode !== 'radio') return;
-  if (radioOpenTimer) { clearTimeout(radioOpenTimer); radioOpenTimer = 0; }
-  var owner = 0;
-  try { owner = window.ID || 0; } catch (e0) {}
-  var path = '';
-  if (typeof utils.FilePicker === 'function') {
-    try {
-      path = String(utils.FilePicker('打开电台文件', '',
-                  '电台播放列表 (*.fpl)|*.fpl|所有文件 (*.*)|*.*', 0, owner) || '');
-    } catch (e1) {
-      setStatus('打开电台文件失败：' + ((e1 && e1.message) || e1), true);
-      return;
-    }
-  } else {
-    var input = '';
-    try { input = utils.InputBox(owner, '输入电台文件（.fpl）的完整路径：', '打开电台文件', '', false) || ''; } catch (e2) { input = ''; }
-    path = String(input).replace(/^"|"$/g, '').trim();
-  }
-  if (!path) return;
-  var radioIdx = radioPlaylistIndex(true);
-  if (radioIdx < 0) { setStatus('无法创建网络电台列表', true); return; }
-  var oldCount = lxItemCount(radioIdx);
-  if (oldCount < 0) oldCount = 0;
-  radioOpenTarget = radioIdx;
-  radioOpenOldCount = oldCount;
-  radioOpenTries = 0;
-  setStatus('正在读取电台文件…');
-  repaint();
-  try {
-    plman.AddLocations(radioIdx, [path], false);
-  } catch (eAdd) {
-    radioOpenTarget = -1;
-    setStatus('打开电台文件失败：' + ((eAdd && eAdd.message) || eAdd), true);
-    return;
-  }
-  radioOpenTimer = setTimeout(radioOpenPoll, 250);
-}
-
-var radioDragHot = false;
-var radioImportTimer = 0;
-var radioImportTries = 0;
-var radioImportTarget = -1;
-var radioImportOldCount = 0;
-
-function radioDropZone(x, y) {
-  if (rightMode !== 'radio') return false;
-  if (!L.right || L.right.w <= 0 || rightCollapsed) return false;
-  return x >= L.right.x && x <= L.right.x + L.right.w &&
-         y >= L.right.y && y <= L.right.y + L.right.h;
-}
-
-function radioSetDragHot(hot) {
-  if (radioDragHot === hot) return;
-  radioDragHot = hot;
-  repaint();
-}
-
-function startRadioImportPoll() {
-  if (radioImportTimer) { clearTimeout(radioImportTimer); radioImportTimer = 0; }
-  radioImportTries = 0;
-  setStatus('正在导入网络电台…');
-  repaint();
-  radioImportPoll();
-}
-
-function radioImportPoll() {
-  radioImportTimer = 0;
-  if (!(radioImportTarget >= 0)) return;
-  var idx = radioImportTarget;
-  var total = lxItemCount(idx);
-  if (total < 0) total = 0;
-  if (total > radioImportOldCount) {
-    var added = total - radioImportOldCount;
-    if (radioImportOldCount > 0) {
-      try { plman.ClearPlaylistSelection(idx); } catch (e0) {}
-      for (var j = added; j < total; j++) {
-        try { plman.SetPlaylistSelectionSingle(idx, j, true); } catch (e1) {}
-      }
-      try { plman.RemovePlaylistSelection(idx); } catch (e2) {}
-      try { plman.ClearPlaylistSelection(idx); } catch (e3) {}
-    }
-    radioImportTarget = -1;
-    rightInvalidate();
-    if (rightMode === 'radio') { rightEnsure(); clampScroll(); }
-    repaint();
-    setStatus('已导入网络电台：' + added + ' 首');
-    return;
-  }
-  radioImportTries++;
-  if (radioImportTries >= 20) {
-    radioImportTarget = -1;
-    setStatus('没有导入到电台条目，请拖入有效的 .fpl 文件', true);
-    repaint();
-    return;
-  }
-  radioImportTimer = setTimeout(radioImportPoll, 250);
-}
-
-function on_drag_enter(action, x, y, mask) {
-  var hot = !!(action && !action.IsInternal && radioDropZone(x, y));
-  if (hot) {
-    try { action.Effect = 1; action.Text = '导入到网络电台'; } catch (e0) {}
-  }
-  radioSetDragHot(hot);
-}
-
-function on_drag_over(action, x, y, mask) {
-  var hot = !!(action && !action.IsInternal && radioDropZone(x, y));
-  if (hot) {
-    try { action.Effect = 1; action.Text = '导入到网络电台'; } catch (e0) {}
-  }
-  radioSetDragHot(hot);
-  return true;
-}
-
-function on_drag_leave() {
-  radioSetDragHot(false);
-}
-
-function on_drag_drop(action, x, y, mask) {
-  var hot = !!(action && !action.IsInternal && radioDropZone(x, y));
-  radioSetDragHot(false);
-  if (!hot) return;
-  var radioIdx = radioPlaylistIndex(true);
-  if (radioIdx < 0) { setStatus('无法创建网络电台列表', true); return; }
-  var oldCount = lxItemCount(radioIdx);
-  if (oldCount < 0) oldCount = 0;
-  radioImportTarget = radioIdx;
-  radioImportOldCount = oldCount;
-  try {
-    action.Effect = 1;
-    action.Playlist = radioIdx;
-    action.Base = 0;
-    action.ToSelect = false;
-    action.Text = '导入到网络电台';
-  } catch (e2) {
-    radioImportTarget = -1;
-    setStatus('接管拖放失败', true);
-    return;
-  }
-  startRadioImportPoll();
-  return true;
-}
-
-function on_playback_pause(state) {
-  if (state) stopProgressTimer(); else ensureProgressTimer();
-}
 
 function on_script_unload() {
   stopThemeWatch();
   stopEditBlink();
   if (BIO_PREFETCH_TIMER) { clearTimeout(BIO_PREFETCH_TIMER); BIO_PREFETCH_TIMER = 0; }
-  if (PROG_TIMER) { clearInterval(PROG_TIMER); PROG_TIMER = 0; }
   if (bgFxTimer) { clearTimeout(bgFxTimer); bgFxTimer = 0; }
   if (bgSchedTimer) { clearTimeout(bgSchedTimer); bgSchedTimer = 0; }
   if (lxWallTimer) { clearTimeout(lxWallTimer); lxWallTimer = 0; }
-  lxWallLeadAt = 0;
   if (themeTimer) { clearTimeout(themeTimer); themeTimer = 0; }
-  if (footClickTimer) { clearTimeout(footClickTimer); footClickTimer = 0; }
-  if (rightTabAnimTimer) { clearTimeout(rightTabAnimTimer); rightTabAnimTimer = 0; }
-  rightTabAnim = null;
-  if (rightFlashTimer) { clearTimeout(rightFlashTimer); rightFlashTimer = 0; }
-  if (radioImportTimer) { clearTimeout(radioImportTimer); radioImportTimer = 0; }
-  if (radioOpenTimer) { clearTimeout(radioOpenTimer); radioOpenTimer = 0; }
-  radioOpenTarget = -1;
-  radioImportTarget = -1;
-  radioDragHot = false;
   if (bioPicClickTimer) { clearTimeout(bioPicClickTimer); bioPicClickTimer = 0; }
   if (nodePollTimer) { clearTimeout(nodePollTimer); nodePollTimer = 0; }
   for (var aci = 0; aci < ACCOUNT_SOURCES.length; aci++) {
@@ -18109,7 +15761,6 @@ function on_script_unload() {
     clearTimeout(CVR_ANNOUNCE_TIMER);
     CVR_ANNOUNCE_TIMER = 0;
   }
-  durProbeStop();
   try { cvrIndexSave(); } catch (eSave2) { }
   disposeObj(brandLogo);
   brandLogo = null;
@@ -18119,7 +15770,7 @@ function on_script_unload() {
 
 try {
   if (typeof fw_busInit === 'undefined' && typeof include === 'function') {
-    include(fb.ProfilePath + 'Eole\\js\\fw_bus.js');
+    include(fb.ProfilePath + 'Eole\\script\\fw_bus.js');
   }
   if (typeof fw_busInit === 'function') fw_busInit();
 } catch (eFwBusInit) { }

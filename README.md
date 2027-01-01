@@ -2,61 +2,45 @@
 
 ## 📖 项目简介
 
-- 基于 [Ottodix/Eole](https://github.com/Ottodix/Eole-foobar-theme) 深度定制的 foobar2000 中文本地化修改版，x64与 x86均可用。
-- 专为 **JSplitter** 插件适配（x64与 x86均可用），优化了中文显示效果，并修复了原版在现代环境下存在的诸多兼容性问题。
-- Eole 是一款极其优雅、高度可定制的 foobar2000 主题。原版主要基于 32 位环境和旧版 WSH Panel Mod、foo_ui_columns、foo_spider_monkey_panel 构建。
-- 随着JSplitter的普及，原版主题在部分 API 调用上出现了不兼容现象。本项目在原版基础上进行了针对性的重构与汉化，原则上32位和64位的JSplitter都能运行。
+- 基于 [Ottodix/Eole](https://github.com/Ottodix/Eole-foobar-theme) 深度定制的 foobar2000 中文本地化修改版。
+- 专为 **JSplitter** 插件适配（原则上也支持 32 位），优化了中文显示效果，并修复了原版在现代环境下存在的诸多兼容性问题。
 - 增加网络流媒体播放 Lxbox（ 洛雪音源），附件中已包含（请自备音源脚本放入`resources`文件夹下）。
 
 ## 🖼️ 截图展示
 
 <img width="1102" height="682" alt="image" src="https://github.com/user-attachments/assets/e05f92eb-457d-440d-befb-c23db0f5429e" />
 
-
 ## 🛠️ 依赖环境
 
 运行此主题需要以下组件：
-- foo_uie_jsplitter（v4.4.9+）、 foo_uie_eslyric、foo_ui_webview2、foo_playcount；
-- 组件目录：64 位为 `profile\user-components-x64\`，32 位为 `profile\user-components\`。
+- foo_uie_jsplitter（v4.4.9版以上）、 foo_uie_eslyric、foo_ui_webview2、foo_playcount；
 - 无需再安装：foo_ui_columns、foo_ui_hacks、foo_uie_panel_splitter、foo_spider_monkey_panel、foo_Shpeck。
 
 ## 🚀 安装说明
 
-### 方式一：安装包（推荐）
+foobar2000/`主程序目录`
+├─ profile/
+     ├─ Eole/
+     │   └─ DUI_Eole_x64.fth 
+     ├─ Lxbox/ 
+     │   └─main.js.....
+     ├─ user-components-x64/
+     │  ├─ foo_uie_jsplitter/
+     │  ├─ foo_uie_eslyric/
+     │  ├─ foo_ui_webview2/
+     │  └─ foo_playcount/
+     ├─ webview-ui/Eole/index.html
+     ├─ configuration/
+     ├─ theme.fth、config.sqlite
+     └─ user-components-x64/
 
-- 现在你的电脑上安装好 foobar2000。
-- 运行 `Eole & Lxbox_setup.exe`。
-- 安装程序自动定位 foobar2000目录，按需勾选组件及配置，一键写入 `profile/`，无需手动覆盖文件夹。
-- 视频模式（第6模式）由 `foo_ui_webview2` 的 WebView2 面板承担：
-   首次使用到 `首选项 → Display → Webview2 UI` 里把模板选为 `Eole`，重启 foobar2000 生效。
-- `profile/webview-ui/Eole/index.html`：作视频播放面板，未播放视频时显示歌曲评论和简介，
-   首帧壁纸优先取 mp4 内嵌海报，取不到再跳黑场截帧。
-
-### 方式二：手动覆盖
-
-- 确保你已经安装了上述依赖组件。
-- 将仓库中的 `Eole`、`Lxbox` 文件夹完整覆盖到你的配置目录下（通常是 `profile/` 文件夹，标准安装时位于`%Appdata%/foobar-v2/`）。
-- 组件文件夹按宿主位数落位：64 位 → `profile/user-components-x64/`，32 位 → `profile/user-components/`。
-- 把仓库里的 `assets/webview-ui` 文件夹整个复制到 `profile/` 并改名成 `webview-ui`（最终是 `profile/webview-ui/video/index.html`）。
-- 把 `assets/payload/theme.fth` 复制到 `profile/`，`assets/payload/DUI_Eole_x64.fth/DUI_Eole_x86.fth` 复制到 `themes/`（前者就是当前布局）。
-- 模板页面在 `profile/webview-ui/Eole/index.html`，首次使用到 `首选项 → Display → Webview2 UI` 把模板选为 `Eole`，重启生效。
-- 如果默认字体偏小，按住 `Ctrl + 鼠标滚轮` 进行全局缩放（ `shift+ 鼠标滚轮` 实时调整文字行间距）。
-- eole-settings、configuration为我个人的设置配置文件，可以直接覆盖使用。
-- 手动方式不经过安装包组件，`Segoe Fluent Icons.ttf`字体得自己装，缺字时图标会显示成方块。
-
-## 🔤 字体及图标
-
-Eole与Lxbox的部分图标靠字形字体绘制，释放到 `C:\Windows\Fonts`，因此安装程序需可能会弹一次 UAC
-- 勾选后安装程序会先查系统里是否已装（注册表值或 `C:\Windows\Fonts` 里的常见文件名），已安装就会跳过。
-- 安装时同时写 `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts` 并调用 `AddFontResource`。
-- 卸载不删除字体：字体文件和注册值都会保留，重装或继续用主题都不受影响。要彻底清掉请手动删除。
-- Win10 没有 Segoe Fluent Icons，建议勾选 `fontsfluent`；Win11 自带，勾选也会被自动跳过。
-- 跳过勾选后图标显示成方块的话，手动补装到 `C:\Windows\Fonts`或%`Appdata%\\Fonts`。
+- 以上为便携式安装时的目录结构，标准安装时位于`%Appdata%/foobar-v2/`）。
+- 以上文件就位以后： `参数选项 →显示 →默认用户界面 →导入主题`，选择`DUI_Eole_x64.fth`即可。
+- Win10 没有 Segoe Fluent Icons，需手动安装。缺字体时图标会显示成方块。
 
 ## 🔧 修改说明
 
 本项目对原版 JS 脚本进行了诸多针对性修改，主要集中在以下文件：
-
 - 原来的可视化界面改为洛雪音源流媒体面板；
 - 修复歌词界面不跟随主题设置问题；
 - 优化标题栏鼠标拖放区域覆盖面；
@@ -71,7 +55,6 @@ Eole与Lxbox的部分图标靠字形字体绘制，释放到 `C:\Windows\Fonts`�
 - 增加第6模式：视频（WebView2 面板），只认mp4 / m4v / mov / webm / ogv。
    未播放视频时界面显示为网易云热门MV
 - 增加第7模式：主题设置，标题栏增加设置入口图标。
-- 在线更新：设置面板「检查更新」将覆盖旧文件。
 - 标题栏模式增加第四种可折叠侧边栏模式。
 - 为进一步适应高清屏，png图标都已替换为字符图标。
 - 标题栏、控制栏高度与侧栏宽度随缩放档位等比变化；
