@@ -790,8 +790,6 @@ oFilterBox = function() {
 		var gb;
         var w = Math.round(18 * g_zoom_percent / 100);
 
-		if(properties.darklayout) icon_theme_subfolder = "\\white";
-		else icon_theme_subfolder = "";
 
 		this.images.search_icon = { glyph: 0xE721, size: 14, Width: 27, Height: 25 };
 
@@ -1038,8 +1036,6 @@ oTagSwitcherBar = function() {
         }
     }
     this.getImages = function() {
-		if(properties.darklayout) icon_theme_subfolder = "\\white";
-		else icon_theme_subfolder = "";
 		if(this.hide_bt) this.setHideButton();
 	};
 	this.getImages();

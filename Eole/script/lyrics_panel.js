@@ -642,22 +642,22 @@ function lpHeadLayout(gr) {
 	var fDown = lpHeadFont(false);
 	var lh = Math.max(1, Math.max(lpTextHStr(gr, fUp), lpTextHStr(gr, fDown)));
 	var padX = Math.max(lpPx(12), Math.min(lpPx(35), Math.round(ww * 0.07)));
+	var textX = lpPx(8);
 	var bs = lpPx(LP_BTN_SIZE);
 	var btnRoom = lpP.show_buttons ? (bs + lpPx(10)) : 0;
 	var wVis = lpWidthVisible();
 	var wbW = lpPx(LP_WBTN_W), wbH = lpPx(LP_WBTN_H);
 	var leftRoom = wVis ? (wbW * 2 + lpPx(LP_WBTN_GAP) + lpPx(6)) : 0;
 	var downX = padX + leftRoom;
-	var textMaxW = Math.max(lpPx(40), ww - padX * 2 - btnRoom);
+	var textMaxW = Math.max(lpPx(40), ww - textX - padX - btnRoom);
 	var downMaxW = Math.max(lpPx(40), ww - padX - btnRoom - downX);
 
-	// Divider bottom aligns with Biography panel: headerH 42 - line thickness 1 (logical px).
-	// Keep the second header row at its existing vertical position; only the divider moves down.
+	// Divider matches Biography header: full width, headerH 42 - line thickness.
 	var headTop = lpPx(11);
 	var oldLineY = headTop + Math.round(lh * 1.25);
 	var lineThick = Math.max(1, lpPx(1));
 	var lineY = lpPx(42) - lineThick;
-	var upY = headTop + Math.max(0, Math.round((Math.round(lh * 1.25) - lh) / 2));
+	var upY = Math.round((lpPx(42) - lh) / 2);
 	var downY = oldLineY + lpPx(LP_HEAD_GAP);
 	var headH;
 	if (lpP.hide_info) headH = lpP.show_buttons ? Math.max(lpPx(30), bs + lpPx(8)) : 0;
@@ -686,7 +686,7 @@ function lpHeadLayout(gr) {
 	g_font_slider_rect = slider;
 
 	g_head_layout = {
-		key: key, fUp: fUp, fDown: fDown, lh: lh, padX: padX, bs: bs,
+		key: key, fUp: fUp, fDown: fDown, lh: lh, padX: padX, textX: textX, bs: bs,
 		textMaxW: textMaxW, downX: downX, downMaxW: downMaxW, lineY: lineY, lineThick: lineThick, downY: downY, headH: headH,
 		upY: upY, up: f.up, down: f.down, slider: slider
 	};
@@ -756,9 +756,13 @@ function lpDrawButtons(gr, lay) {
 		var col = hov ? ((colors && colors.highlight) ? colors.highlight : 0xffffaf32) : lpInkColor();
 		var f = lpGlyphFont(b.fs || Math.round(LP_BTN_SIZE * 0.72));
 		var gp = lpPx(2);
-		try {
-			gr.DrawString(b.glyph, f, col, b.x - gp, b.y - gp, b.w + gp * 2, b.h + gp * 2, LP_GF_CENTER);
-		} catch (eD) {   }
+		if (g_lp_gdi_text && !LP_IMMERSED) {
+			lpDrawText(gr, b.glyph, f, col, b.x - gp, b.y - gp, b.w + gp * 2, b.h + gp * 2, LP_A_CENTER | 0x00000004);
+		} else {
+			try {
+				gr.DrawString(b.glyph, f, col, b.x - gp, b.y - gp, b.w + gp * 2, b.h + gp * 2, LP_GF_CENTER);
+			} catch (eD) {   }
+		}
 	}
 }
 
@@ -952,6 +956,52 @@ function lpCoverAccentColor() {
 	g_accent_cache = { key: key, dark: dark, col: col };
 	return col;
 }
+function lpDrawText(gr, text, font, color, x, y, w, h, flags) {
+	if (!gr || !font || w <= 0 || h <= 0) return;
+	var s = String(text == null ? '' : text);
+	var rx = Math.round(x), ry = Math.round(y);
+	var rw = Math.max(1, Math.round(w)), rh = Math.max(1, Math.round(h));
+	var fl = (flags || 0) | 0x00000020 | 0x00000800;
+	try {
+		gr.DrawText(s, font, color, rx, ry, rw, rh, fl);
+	} catch (eLDT0) {
+		try { gr.GdiDrawText(s, font, color, rx, ry, rw, rh, fl); } catch (eLDT1) {   }
+	}
+}
+
+// 正常模式托管在 Eole_main（GDI+）时，歌词与属性文字改走 GDI DrawText，与简介面板一致；
+// 沉浸模式（D2D）或独立 D2D 面板仍保留 DrawString。
+var g_lp_gdi_text = false;
+
+function lpCanGdiText(gr) {
+	if (LP_IMMERSED || !gr) return false;
+	try { if (typeof gr._emGetNativeGraphics === 'function') return true; } catch (eG0) {   }
+	try { return window.DrawMode !== 1; } catch (eG1) { return false; }
+}
+
+function lpGdiBgColour() {
+	try { if (typeof fw_solidBgColour === 'function') return fw_solidBgColour(); } catch (eBg0) {   }
+	if (colors && colors.normal_bg) return colors.normal_bg;
+	return lpP.darklayout ? 0xff1e1e1e : 0xffffffff;
+}
+
+function lpRowColor(c, alpha) {
+	if (!(alpha < 1)) return c;
+	if (!g_lp_gdi_text || LP_IMMERSED) return lpWithAlpha(c, alpha);
+	try {
+		if (typeof blendColors === 'function') return blendColors(c, lpGdiBgColour(), 1 - alpha);
+	} catch (eRc) {   }
+	return lpWithAlpha(c, alpha);
+}
+
+function lpDrawRowText(gr, text, font, color, x, y, w, h, flags) {
+	if (g_lp_gdi_text && !LP_IMMERSED) {
+		lpDrawText(gr, text, font, color, x, y, w, h, flags);
+		return;
+	}
+	try { gr.DrawString(text, font, color, x, y, w, h, flags); } catch (eRt) {   }
+}
+
 function lpLineColor() {
 	var dark = !!lpP.darklayout;
 	return GetGrey(dark ? 255 : 0, dark ? 32 : 28);
@@ -1054,15 +1104,18 @@ function lpDrawHead(gr, z) {
 		var down = lpEllipsize(gr, lay.down, lay.fDown, lay.downMaxW);
 
 		if (up) {
-			try { gr.DrawString(up, lay.fUp, colUp, lay.padX, lay.upY, lay.textMaxW, lay.lh + 2, LP_A_LEFT); } catch (eU) {   }
+			lpDrawText(gr, up, lay.fUp, colUp, lay.textX, lay.upY, lay.textMaxW, lay.lh + 2, LP_A_LEFT);
 		}
 
-		// full-width divider (same y / thickness / colour as Biography header divider)
+		// divider: same full-width style as Biography header divider
 		var lineT = (!lay.lineThick || lay.lineThick <= 0) ? Math.max(1, lpPx(1)) : lay.lineThick;
-		try { gr.FillSolidRect(lay.padX, Math.round(lay.lineY), Math.max(0, ww - lay.padX * 2), lineT, lpLineColor()); } catch (eL) {   }
+		lineT = Math.max(1, Math.round(lineT));
+		try { gr.SetSmoothingMode(0); } catch (eLS0) {   }
+		try { gr.FillSolidRect(0, Math.round(lay.lineY), Math.max(0, Math.round(ww)), lineT, lpLineColor()); } catch (eL) {   }
+		try { gr.SetSmoothingMode(2); } catch (eLS1) {   }
 
 		if (down) {
-			try { gr.DrawString(down, lay.fDown, colDown, lay.downX, lay.downY, lay.downMaxW, lay.lh + 2, LP_A_LEFT); } catch (eD) {   }
+			lpDrawText(gr, down, lay.fDown, colDown, lay.downX, lay.downY, lay.downMaxW, lay.lh + 2, LP_A_LEFT);
 		}
 	}
 
@@ -1708,16 +1761,16 @@ function lpDrawProps(gr, z, meta) {
 			g_prop_view.groups.push({ gid: gid, x: lyrX + padL, y: y, w: Math.max(lpPx(40), lyrW - padL * 2), h: rowH });
 			try { gr.DrawString(isCol ? '\uE76C' : '\uE70D', gFont, accentCol, lyrX + padL, y, drawH, drawH, LP_GF_CENTER); } catch (eGG) {   }
 			var gxRel = padL + drawH + lpPx(2);
-			try { gr.DrawString(String(item.group), font, accentCol, lyrX + gxRel, y, Math.max(lpPx(40), lyrW - gxRel - padL), drawH, LP_A_LEFT); } catch (eG) {   }
+			lpDrawRowText(gr, String(item.group), font, accentCol, lyrX + gxRel, y, Math.max(lpPx(40), lyrW - gxRel - padL), drawH, LP_A_LEFT);
 			continue;
 		}
 		if (lpP.alt_row && altCol !== null && (altIdx % 2) === 0) {
 			try { gr.FillSolidRect(lyrX, y, lyrW, rowH, altCol); } catch (eAlt) {   }
 		}
 		altIdx++;
-		try { gr.DrawString(String(item.name), font, nameCol, lyrX + padL, y, nameW - lpPx(8), drawH, LP_A_LEFT); } catch (eN) {   }
+		lpDrawRowText(gr, String(item.name), font, nameCol, lyrX + padL, y, nameW - lpPx(8), drawH, LP_A_LEFT);
 		var sv = lpEllipsize(gr, String(item.value), font, valW);
-		if (sv) { try { gr.DrawString(sv, font, valCol, lyrX + valX, y, valW, drawH, LP_A_LEFT); } catch (eV) {   } }
+		if (sv) lpDrawRowText(gr, sv, font, valCol, lyrX + valX, y, valW, drawH, LP_A_LEFT);
 	}
 }
 
@@ -1824,7 +1877,7 @@ function lpDrawUsageGuide(gr, z) {
 		var ln = lay.lines[i];
 		var col = (ln.kind === 'head') ? headCol : ((ln.kind === 'sub') ? subCol : bodyCol);
 		var flags = ((ln.kind === 'body' || LP_IMMERSED) ? LP_A_LEFT : LP_A_CENTER);
-		try { gr.DrawString(ln.text, ln.font, col, lay.x, y0 + ln.y, lay.w, ln.lh, flags); } catch (eDL) {   }
+		lpDrawRowText(gr, ln.text, ln.font, col, lay.x, y0 + ln.y, lay.w, ln.lh, flags);
 	}
 	if (clipped) { try { gr.PopClip(); } catch (ePC2) {   } }
 }
@@ -1846,7 +1899,7 @@ function lpDrawLyrics(gr, z) {
 		var msgW = (typeof z.lyrW === 'number') ? z.lyrW : z.w;
 		var msgFlags = LP_IMMERSED ? LP_A_LEFT : LP_A_CENTER;
 		if (LP_IMMERSED) msgX += lpImmersedLead() + lpPx(lpP.side_pad);
-		try { gr.DrawString(msg, font, col, msgX, Math.round(z.lyrY + z.lyrH / 2 - lh / 2), msgW, lh + 2, msgFlags); } catch (eM) {   }
+		lpDrawRowText(gr, msg, font, col, msgX, Math.round(z.lyrY + z.lyrH / 2 - lh / 2), msgW, lh + 2, msgFlags);
 		return;
 	}
 
@@ -1878,10 +1931,8 @@ function lpDrawLyrics(gr, z) {
 		var isHl = (row.i === g_cur_idx);
 		var rowAlpha = (!lpP.fade || g_cur_idx < 0) ? 1 : lpFadeForRow(row.i, g_cur_idx);
 		var x = lpRowX(lay, row);
-		var col = isHl ? hlCol : lpWithAlpha(normalCol, rowAlpha);
-		try {
-			gr.DrawString(r.text, row.font, col, x, yTop, row.tw + 4, row.h + 2, flags);
-		} catch (eT) {   }
+		var col = isHl ? hlCol : lpRowColor(normalCol, rowAlpha);
+		lpDrawRowText(gr, r.text, row.font, col, x, yTop, row.tw + 4, row.h + 2, flags);
 		if (isHl && lpP.bar_mode > 0 && fb.IsPlaying) {
 			var lineStart = r.t || 0;
 			var lineEnd = 0;
@@ -1901,9 +1952,7 @@ function lpDrawLyrics(gr, z) {
 
 		if (row.tH) {
 			var ty = yTop + row.h + Math.round(row.tH * 0.15);
-			try {
-				gr.DrawString(r.trans, row.tFont, lpWithAlpha(transCol, rowAlpha), lay.x0 + lay.padL, ty, lay.availW, row.tH + 2, flags);
-			} catch (eTr) {   }
+			lpDrawRowText(gr, r.trans, row.tFont, lpRowColor(transCol, rowAlpha), lay.x0 + lay.padL, ty, lay.availW, row.tH + 2, flags);
 		}
 	}
 
@@ -2748,21 +2797,24 @@ function on_paint(gr, x, y, width, height, rects) {
 
 	fw_runPaintRects(gr, rects, function () {
 		if (mainOpaque) { try { fw_paintMainBase(gr, z.w, z.h); } catch (eMainB) {   } }
-		try { gr.SetSmoothingMode(2); } catch (eS) {   }
 		if (LP_IMMERSED) {
+			g_lp_gdi_text = false;
+			try { gr.SetSmoothingMode(2); } catch (eS) {   }
 			lpDrawImmersedInfo(gr, z);
 			lpDrawImmersedCover(gr, z);
 			lpDrawSpec(gr, z);
 			lpDrawLyrics(gr, z);
 			lpDrawBottomFade(gr, z.w, z);
 			lpDrawImmersedTopBar(gr);
+			try { gr.SetSmoothingMode(0); } catch (eS2) {   }
 		} else {
+			g_lp_gdi_text = lpCanGdiText(gr);
+			try { gr.SetSmoothingMode(2); } catch (eS0) {   }
 			lpDrawHead(gr, z);
 			lpDrawLyrics(gr, z);
 			lpDrawSpec(gr, z);
 			lpDrawBottomFade(gr, z.w, z);
 		}
-		try { gr.SetSmoothingMode(0); } catch (eS2) {   }
 	});
 }
 

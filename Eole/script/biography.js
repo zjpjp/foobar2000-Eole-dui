@@ -118,6 +118,7 @@ var bioState = {
 	imgWidthPct: 70,
 	imgHeightPct: 45,
 	lineGap: 0,
+	showScrollbar: true,
 	middlePrevMode: -1,
 	fontTimer: 0,
 	trackKey: null,
@@ -757,6 +758,7 @@ function bioScrollbarReserve() {
 }
 
 function bioScrollbarDraw(gr, rect, scroll, maxScroll, hovered, dragging) {
+	if (bioState.showScrollbar === false) return null;
 	if (!rect || maxScroll <= 0) return null;
 	var csb = null;
 	try { if (typeof cScrollBar !== 'undefined' && cScrollBar) csb = cScrollBar; } catch (eBioSBEn0) { csb = null; }
@@ -1096,7 +1098,7 @@ function bioPaintHeader(gr, L) {
 		}
 	}
 	if (L.headerTitle && L.headerTitle.w > bioPx(8)) {
-		var titleFont = g_font.bold || g_font.normal;
+		var titleFont = g_font.normal;
 		var titleText = bioEllipsis(gr, bioState.artist || '暂无歌曲信息', titleFont, L.headerTitle.w);
 		var titleH = bioLineHeight(gr, titleFont);
 		var titleY = L.headerTitle.y + Math.max(0, Math.round((L.headerTitle.h - titleH) / 2));
@@ -1212,6 +1214,15 @@ function bioSetKeepImgWidth(v) {
 	window.Repaint();
 }
 
+function bioSetShowScrollbar(v) {
+	v = !!v;
+	if (bioState.showScrollbar === v) return;
+	bioState.showScrollbar = v;
+	try { window.SetProperty("简介·显示滚动条", v); } catch (eBioSsb0) {   }
+	if (!v) bioState.hover = '';
+	window.Repaint();
+}
+
 function bioShowMenu(x, y) {
 	var menu = window.CreatePopupMenu();
 	if (!menu) return;
@@ -1227,6 +1238,7 @@ function bioShowMenu(x, y) {
 	menu.AppendMenuItem(BIO_MF_STRING | (horiz ? BIO_MF_CHECKED : 0), 5, '左右布局');
 	menu.AppendMenuItem(BIO_MF_STRING | (!horiz ? BIO_MF_CHECKED : 0), 6, '上下布局');
 	menu.AppendMenuItem(BIO_MF_STRING | (bioState.keepImgWidth ? BIO_MF_CHECKED : 0), 8, '保持图片宽度');
+	menu.AppendMenuItem(BIO_MF_STRING | (bioState.showScrollbar ? BIO_MF_CHECKED : 0), 9, '显隐滚动条');
 	menu.AppendMenuItem(BIO_MF_SEPARATOR, 0, '');
 	menu.AppendMenuItem(BIO_MF_STRING, 7, '刷新简介与评论');
 	var idx = menu.TrackPopupMenu(x, y);
@@ -1235,6 +1247,7 @@ function bioShowMenu(x, y) {
 	else if (idx === 6) bioSetLayoutPref(2);
 	else if (idx === 7) bioForceRefresh();
 	else if (idx === 8) bioSetKeepImgWidth(!bioState.keepImgWidth);
+	else if (idx === 9) bioSetShowScrollbar(!bioState.showScrollbar);
 }
 
 function on_mouse_lbtn_down(x, y, m) {
@@ -1669,6 +1682,7 @@ function fw_onBusMessage(name, info) {
 	bioState.mode = bioIntProp("简介·显示方式", BIO_MODE_BOTH, BIO_MODE_TEXT, BIO_MODE_BOTH);
 	bioState.layoutPref = bioIntProp("简介·图文布局", 0, 0, 2);
 	bioState.keepImgWidth = bioBoolProp("简介·保持图片宽度", false);
+	bioState.showScrollbar = bioBoolProp("简介·显示滚动条", true);
 	bioState.imgWidthPct = bioIntProp("简介·图片宽度", 70, 20, 85);
 	bioState.imgHeightPct = bioIntProp("简介·图片高度", 45, 15, 75);
 	bioState.lineGap = bioIntProp("简介·行距", 0, -4, 20);

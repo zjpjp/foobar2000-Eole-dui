@@ -14,6 +14,7 @@
 
 var EM_HOST_WIN = window;
 try { EM_HOST_WIN.DrawMode = 0; } catch (eEMDM) {   }
+try { EM_HOST_WIN.DlgCode = 0x0004 | 0x0080; } catch (eEMDlg) {   }
 var EM_JS_DIR = fb.ProfilePath + 'Eole\\script\\';
 var EM_PROP_LYRICS_RATIO = 'LYRICS: width ratio';
 var EM_PROP_LYRICS_PRESET = 'LYRICS: width preset';
@@ -88,8 +89,11 @@ var EM_CAPTURE_VIEW = null;
 var EM_DRAG_VIEW = null;
 var EM_SPLIT_DRAG = null;
 var EM_BOUNDARY_HOVER = false;
+var EM_HOVER_SPLITTER = null;
 var EM_LAST_MX = -1;
 var EM_LAST_MY = -1;
+var EM_LAST_VIS = true;
+var EM_WAS_MINIMIZED = false;
 var EM_FULL_W = 0;
 var EM_FONT_SYNCED = false;
 var EM_LIB_TAG_PENDING = -1;
@@ -143,6 +147,10 @@ function emHostVisible() {
     try { return EM_HOST_WIN.IsVisible !== false; } catch (e0) { return true; }
 }
 
+function emHostMinimized() {
+    try { return !!fb.Window.IsMinimized; } catch (e0) { return false; }
+}
+
 function emHostW() {
     var w = 0;
     try { w = Number(EM_HOST_WIN.Width); } catch (e0) { w = 0; }
@@ -157,11 +165,9 @@ function emHostH() {
 
 function emFullWidth() {
     if (EM_FULL_W > 0) return EM_FULL_W;
-    var w = 0;
+    var w = 0, hw = emHostW();
     try { w = Number(fb.Window.Width); } catch (e0) { w = 0; }
-    if (!(w > 0)) {
-        try { w = Number(EM_HOST_WIN.Width); } catch (e1) { w = 0; }
-    }
+    if (!(w > 0) || (hw > 0 && w < hw)) w = hw;
     if (!(w > 0)) w = 1;
     return w;
 }
@@ -380,6 +386,15 @@ function emMakeVirtualWindow(v) {
         if (v.active) {
             try { EM_HOST_WIN.SetCursor(id); } catch (e4) {   }
         }
+    };
+    local.SetImePosition = function (x, y) {
+        if (!v.active) return;
+        try {
+            EM_HOST_WIN.SetImePosition(
+                Math.round((Number(x) || 0) + (v.x || 0)),
+                Math.round((Number(y) || 0) + (v.y || 0))
+            );
+        } catch (eImePos) {   }
     };
     local.SetTimeout = function () {
         return emViewSetTimeoutArgs(v, arguments);
@@ -808,6 +823,7 @@ function emLayoutEntries(hw, hh, mode, effectiveMode) {
         try { manager = eolePanelWidthPx('m', fullW); } catch (e1) { manager = 0; }
         manager = Math.min(manager, hw * 0.6);
         manager = Math.max(0, Math.min(hw, Math.round(manager)));
+        if (manager < 8 && hw > 200) manager = Math.round(hw * 0.2);
         if (manager > 0 && hw - manager > 0) {
             emPushEntry(entries, 'SmoothPlaylistManager', 0, 0, manager, hh);
         }
@@ -871,6 +887,7 @@ function emComputeSplitters(entries, effectiveMode, hw, hh) {
 
 function emRelayout(force) {
     if (!EM_READY && !force) return;
+    if (emHostMinimized()) return;
     if (EM_IN_LAYOUT) {
         EM_REPAINT_AFTER_LAYOUT = true;
         return;
@@ -1002,7 +1019,36 @@ function emHitView(x, y) {
     return null;
 }
 
+function emBorderResizeOn() {
+    try { if (typeof eoleBorderResizeEnabled === 'function') return !!eoleBorderResizeEnabled(); } catch (eBR0) {   }
+    return true;
+}
+
+function emSplitterLineColor() {
+    try {
+        if (typeof get_colors_global === 'function') {
+            get_colors_global(typeof fw_isDark === 'function' ? !!fw_isDark() : false);
+        }
+        if (typeof colors !== 'undefined' && colors && colors.dragdrop_marker_line !== undefined && colors.dragdrop_marker_line !== null) {
+            return colors.dragdrop_marker_line;
+        }
+    } catch (eSLC) {   }
+    return 0x88ffffff;
+}
+
+function emInvalidateSplitter(sp) {
+    if (!sp) return;
+    try {
+        if (EM_HOST_WIN && EM_HOST_WIN.RepaintRect) {
+            EM_HOST_WIN.RepaintRect(Math.max(0, Math.round(sp.x) - 1), Math.max(0, Math.round(sp.y0)), 3, Math.max(1, Math.round(sp.y1 - sp.y0)));
+            return;
+        }
+    } catch (eIS0) {   }
+    try { if (EM_HOST_WIN && EM_HOST_WIN.Repaint) EM_HOST_WIN.Repaint(); } catch (eIS1) {   }
+}
+
 function emBoundaryAt(x, y) {
+    if (!emBorderResizeOn()) return null;
     for (var i = 0; i < EM_SPLITTERS.length; ++i) {
         var s = EM_SPLITTERS[i];
         if (y >= s.y0 && y <= s.y1 && Math.abs(x - s.x) <= 10) return s;
@@ -1040,6 +1086,13 @@ function emWritePctLive(side, pct) {
         eolePctSetSide(d, side, pct);
         try { g_eolePct = d; } catch (eG) {   }
         try { utils.WriteTextFile(EOL_PCT_PATH, JSON.stringify({ l: d.l, r: d.r, m: d.m })); } catch (eW) {   }
+        try {
+            var sigM = Math.round(d.l) + ',' + Math.round(d.m) + ',' + Math.round(d.r);
+            if (emWritePctLive._sig !== sigM) {
+                emWritePctLive._sig = sigM;
+                fw_notify('eole_panel_pct', [d.l, d.r, d.m]);
+            }
+        } catch (ePctM) {   }
         return true;
     } catch (e0) {
         return false;
@@ -1047,9 +1100,11 @@ function emWritePctLive(side, pct) {
 }
 
 function emStartSplitDrag(sp, x, y) {
-    if (!sp) return false;
+    if (!sp || !emBorderResizeOn()) return false;
     emLeaveHover();
+    EM_HOVER_SPLITTER = sp;
     EM_BOUNDARY_HOVER = true;
+    emInvalidateSplitter(sp);
     emSetCursor(emSizeWeCursor());
     if (sp.kind === 'l' || sp.kind === 'm') {
         EM_SPLIT_DRAG = { kind: sp.kind, offset: x - sp.x };
@@ -1091,8 +1146,11 @@ function emSplitMove(x, m) {
 
 function emEndSplitDrag() {
     var d = EM_SPLIT_DRAG;
+    var oldSp = EM_HOVER_SPLITTER;
     EM_SPLIT_DRAG = null;
     EM_BOUNDARY_HOVER = false;
+    EM_HOVER_SPLITTER = null;
+    emInvalidateSplitter(oldSp);
     if (!d) return;
     if (d.kind === 'l' || d.kind === 'm') {
         try {
@@ -1125,11 +1183,18 @@ function on_mouse_move(x, y, m) {
     var sp = emBoundaryAt(x, y);
     if (sp) {
         if (EM_HOVER_VIEW) emLeaveHover();
+        if (EM_HOVER_SPLITTER !== sp) {
+            emInvalidateSplitter(EM_HOVER_SPLITTER);
+            EM_HOVER_SPLITTER = sp;
+            emInvalidateSplitter(sp);
+        }
         EM_BOUNDARY_HOVER = true;
         emSetCursor(emSizeWeCursor());
         return true;
     }
-    if (EM_BOUNDARY_HOVER) {
+    if (EM_BOUNDARY_HOVER || EM_HOVER_SPLITTER) {
+        emInvalidateSplitter(EM_HOVER_SPLITTER);
+        EM_HOVER_SPLITTER = null;
         EM_BOUNDARY_HOVER = false;
         emSetCursor(emArrowCursor());
     }
@@ -1227,6 +1292,10 @@ function on_mouse_leave() {
         /* keep drag state; JSplitter will still send up/move while captured */
     }
     emLeaveHover();
+    if (EM_HOVER_SPLITTER) {
+        emInvalidateSplitter(EM_HOVER_SPLITTER);
+        EM_HOVER_SPLITTER = null;
+    }
     EM_BOUNDARY_HOVER = false;
     if (!EM_SPLIT_DRAG) emSetCursor(emArrowCursor());
 }
@@ -1273,6 +1342,24 @@ function on_char(code) {
     var v = emFocusTarget();
     if (!v) return false;
     return emViewCall(v, 'on_char', [code]);
+}
+
+function on_ime_start() {
+    var v = emFocusTarget();
+    if (!v) return;
+    emViewCall(v, 'on_ime_start', []);
+}
+
+function on_ime_update(text, cursor) {
+    var v = emFocusTarget();
+    if (!v) return;
+    emViewCall(v, 'on_ime_update', [text, cursor]);
+}
+
+function on_ime_end() {
+    var v = emFocusTarget();
+    if (!v) return;
+    emViewCall(v, 'on_ime_end', []);
 }
 
 function on_focus(is_focused) {
@@ -1346,17 +1433,51 @@ function on_paint(gr, x, y, width, height, rects) {
             if (clipped) { try { gr.PopClip(); } catch (ePop) {   } }
         }
     }
+    try {
+        if (emBorderResizeOn()) {
+            var lineSp = null;
+            if (EM_SPLIT_DRAG) {
+                for (var si = 0; si < EM_SPLITTERS.length; ++si) {
+                    if (EM_SPLITTERS[si].kind === EM_SPLIT_DRAG.kind) { lineSp = EM_SPLITTERS[si]; break; }
+                }
+            }
+            if (lineSp) {
+                var lx = Math.round(lineSp.x);
+                var ly = Math.max(0, Math.round(lineSp.y0));
+                var lh = Math.max(1, Math.round(lineSp.y1 - lineSp.y0));
+                gr.FillSolidRect(lx, ly, 1, lh, emSplitterLineColor());
+            }
+        }
+    } catch (eSLine) {   }
 }
 
 function on_size(width, height) {
     if (!EM_READY) return;
-    try { emRelayout(true); } catch (e0) { emLog('on_size: ' + ((e0 && e0.message) ? e0.message : e0)); }
+    if (emHostMinimized()) {
+        EM_WAS_MINIMIZED = true;
+        return;
+    }
+    if (EM_WAS_MINIMIZED) {
+        EM_WAS_MINIMIZED = false;
+        emScheduleRelayout(30);
+        return;
+    }
+    try { emRelayout(false); } catch (e0) { emLog('on_size: ' + ((e0 && e0.message) ? e0.message : e0)); }
 }
 
 function on_visibility_changed(is_visible) {
     if (!EM_READY) return;
-    try { emRelayout(true); } catch (e0) {   }
     var vis = (is_visible !== false);
+    if (vis === EM_LAST_VIS) return;
+    EM_LAST_VIS = vis;
+    if (!vis) {
+        if (emHostMinimized()) EM_WAS_MINIMIZED = true;
+    } else if (EM_WAS_MINIMIZED) {
+        EM_WAS_MINIMIZED = false;
+        emScheduleRelayout(30);
+    } else {
+        try { emRelayout(false); } catch (e0) {   }
+    }
     for (var i = 0; i < EM_VIEW_LIST.length; ++i) {
         var v = EM_VIEW_LIST[i];
         if (v && v.active && !v.failed && v.cb) {
@@ -1464,9 +1585,22 @@ function fw_onBusMessage(name, info) {
             if (isFinite(emTm) && emTm > 0) EM_LIB_TAG_PENDING = emTm;
             return;
         }
+        if (name === 'eole_panel_pct') {
+            try {
+                var npL = Number(info[0]), npR = Number(info[1]), npM = Number(info[2]);
+                if (isFinite(npL) && isFinite(npR) && isFinite(npM)) {
+                    var oldM = 20;
+                    try { oldM = Number(g_eolePct ? g_eolePct.m : eolePctRead().m); } catch (ePctO) { oldM = 20; }
+                    g_eolePct = { l: npL, r: npR, m: npM };
+                    if (Math.abs(oldM - npM) > 0.05) needLayout = true;
+                }
+            } catch (ePctU) {   }
+            if (needLayout) emScheduleRelayout(0);
+            return;
+        }
         if (name === 'main_panel_state' || name === 'layout_state' || name === 'interface_scaling_mode' ||
             name === 'libraryfilter_state' || name === 'librarytree' || name === 'lyrics_state' ||
-            name === 'filters_panel_state' || name === 'eole_panel_pct' || name === 'eole_layout') {
+            name === 'filters_panel_state' || name === 'eole_layout') {
             needLayout = true;
         }
         if (typeof syncStateFromNotify === 'function') syncStateFromNotify(name, info);

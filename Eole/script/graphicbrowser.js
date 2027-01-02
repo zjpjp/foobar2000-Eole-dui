@@ -458,8 +458,6 @@ oFilterBox = function() {
 		let gb;
 		let w = 18;
 
-		icon_theme_subfolder = properties.darklayout ? "\\white" : "";
-
 		this.images.search_icon = { glyph: 0xE721, size: 14, Width: 27, Height: 25 };
 		this.search_bt = new button(this.images.search_icon, this.images.search_icon, this.images.search_icon,"search_bt", "筛选分组"+(properties.filterBox_filter_tracks?" 与曲目":''));
 

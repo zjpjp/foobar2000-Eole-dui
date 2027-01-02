@@ -5961,8 +5961,6 @@ function get_metrics(finalize_groups) {
 };
 
 function get_images() {
-    var gb;
-
 	if(!spNowPlayingFont) spNowPlayingRefresh();
 	images.now_playing_0 = { glyph: spNowPlayingGlyph0, font: spNowPlayingFont, Width: 24, Height: 16 };
 	images.now_playing_1 = { glyph: spNowPlayingGlyph1, font: spNowPlayingFont, Width: 24, Height: 16 };
@@ -5971,15 +5969,6 @@ function get_images() {
 	images.playing_playlist = images.now_playing_1;
 
 	g_filterbox.getImages();
-    images.play_on = gdi.CreateImage(70, 70);
-    gb = images.play_on.GetGraphics();
-    DrawPolyStar(gb, 12-2, 12, 46, 1, 3, 2, colors.normal_bg, colors.normal_txt, 90, 255);
-    images.play_on.ReleaseGraphics(gb);
-
-    images.play_off = gdi.CreateImage(70, 70);
-    gb = images.play_off.GetGraphics();
-    DrawPolyStar(gb, 16-2, 16, 38, 1, 3, 2, colors.normal_bg, colors.normal_txt, 90, 255);
-    images.play_off.ReleaseGraphics(gb);
 };
 
 var g_pbScheme = { key: "", color: 0, loaded: false, retry: 0 };
@@ -7822,7 +7811,13 @@ function on_drag_drop(action, x, y, mask) {
 function on_init() {
     window.DlgCode = 0x0004;
 
-    properties.darklayout = setDarkLayout();
+    if (window.Name == "BottomPlaylist" && window.__eoleMainHosted) {
+        var hostedDark = window.GetProperty("显示·深色布局", properties.playlists_dark_theme);
+        properties.playlists_dark_theme = !!hostedDark;
+        properties.darklayout = !!hostedDark;
+    } else {
+        properties.darklayout = setDarkLayout();
+    }
     get_font();
     get_colors();
     get_metrics();

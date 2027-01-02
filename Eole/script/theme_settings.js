@@ -12,9 +12,10 @@ try {
     window.DefineScript('ThemeSettings', {
         author: 'Ottodix',
         version: globalProperties.theme_version,
-        features: { drag_n_drop: false }
+        features: { drag_n_drop: false, grab_focus: true }
     });
 } catch (eDefine) {   }
+try { window.DlgCode = 0x0004 | 0x0080; } catch (eDlg) {   }
 
 var ww = 0, wh = 0;
 
@@ -50,7 +51,24 @@ var g_ts = {
     tabLayout: null,
     tabLayoutSig: null,
     capImgs: {},
-    rows: null
+    rows: null,
+    liveW: 0,
+    liveH: 0,
+    liveTimer: 0,
+    liveReqAt: 0,
+    edit: {
+        active: false,
+        rowId: '',
+        field: '',
+        text: '',
+        orig: 0,
+        fresh: false,
+        imeActive: false,
+        imeText: '',
+        imeCursor: 0,
+        imePosKey: '',
+        rect: null
+    }
 };
 
 function tsInt(v, def) {
@@ -60,6 +78,223 @@ function tsInt(v, def) {
 
 function tsClamp(v, lo, hi) {
     return v < lo ? lo : (v > hi ? hi : v);
+}
+
+function tsLiveWinSize() {
+    try {
+        if (typeof fw_clientSize === 'function') {
+            var cs = fw_clientSize();
+            if (cs && cs.w > 0 && cs.h > 0) return { w: cs.w, h: cs.h };
+        }
+    } catch (eLiveC0) {   }
+    try {
+        var nowReq = Date.now();
+        if (!g_ts.liveReqAt || nowReq - g_ts.liveReqAt > 500) {
+            g_ts.liveReqAt = nowReq;
+            fw_notify('eole_client_size_req', 1);
+        }
+    } catch (eLiveReq) {   }
+    var w = 0, h = 0;
+    try {
+        w = Math.round(Number(fb.Window.Width) || 0);
+        h = Math.round(Number(fb.Window.Height) || 0);
+    } catch (eLive0) { w = 0; h = 0; }
+    if (w <= 0 || h <= 0) return null;
+    return { w: w, h: h };
+}
+
+function tsSyncLiveWinSize(silent) {
+    var s = tsLiveWinSize();
+    if (!s) return false;
+    if (g_ts.liveW === s.w && g_ts.liveH === s.h) return false;
+    g_ts.liveW = s.w;
+    g_ts.liveH = s.h;
+    if (!silent) {
+        try { window.Repaint(); } catch (eLiveR) {   }
+    }
+    return true;
+}
+
+function tsSyncPanelPct() {
+    try {
+        var p = (typeof EOL_PCT_PATH !== 'undefined' && EOL_PCT_PATH) ? EOL_PCT_PATH : (SettingsPath + 'panelsize.cfg');
+        var raw = utils.ReadTextFile(p);
+        if (!raw) return;
+        var o = JSON.parse(String(raw).replace(/^\uFEFF/, ''));
+        if (!o) return;
+        var l = Number(o.l), r = Number(o.r), m = Number(o.m);
+        if (!isFinite(l) || !isFinite(r) || !isFinite(m)) return;
+        var cur = eolePctRead();
+        if (Math.round(cur.l) !== Math.round(l) || Math.round(cur.r) !== Math.round(r) || Math.round(cur.m) !== Math.round(m)) {
+            g_eolePct = { l: l, r: r, m: m };
+            try { window.Repaint(); } catch (ePctR2) {   }
+        }
+    } catch (ePctP) {   }
+}
+
+function tsStartLiveTimer() {
+    if (g_ts.liveTimer) return;
+    g_ts.liveTimer = window.SetInterval(function () {
+        if (!window.IsVisible) { tsStopLiveTimer(); return; }
+        tsSyncLiveWinSize(false);
+        tsSyncPanelPct();
+    }, 200);
+}
+
+function tsStopLiveTimer() {
+    if (!g_ts.liveTimer) return;
+    try { window.ClearInterval(g_ts.liveTimer); } catch (eLiveC) {   }
+    g_ts.liveTimer = 0;
+}
+
+function tsEditReset() {
+    var ed = g_ts.edit;
+    ed.active = false;
+    ed.rowId = '';
+    ed.field = '';
+    ed.text = '';
+    ed.orig = 0;
+    ed.fresh = false;
+    ed.imeActive = false;
+    ed.imeText = '';
+    ed.imeCursor = 0;
+    ed.imePosKey = '';
+    ed.rect = null;
+}
+
+function tsEditBegin(row, isH, box) {
+    if (!row || !box) return;
+    var cur = 0;
+    try { cur = tsInt(isH ? row.getH() : row.getW(), 0); } catch (eEB0) { cur = 0; }
+    var ed = g_ts.edit;
+    ed.active = true;
+    ed.rowId = row.id;
+    ed.field = isH ? 'h' : 'w';
+    ed.orig = cur;
+    ed.text = cur > 0 ? String(cur) : '';
+    ed.fresh = cur > 0;
+    ed.imeActive = false;
+    ed.imeText = '';
+    ed.imeCursor = 0;
+    ed.imePosKey = '';
+    ed.rect = { x: box.x, y: box.y, w: box.w, h: box.h };
+    window.Repaint();
+}
+
+function tsEditBeginStep(row, box) {
+    if (!row || !box) return;
+    var cur = 0;
+    try { cur = tsInt(row.get(), 0); } catch (eEBS0) { cur = 0; }
+    var ed = g_ts.edit;
+    ed.active = true;
+    ed.rowId = row.id;
+    ed.field = 'v';
+    ed.orig = cur;
+    ed.text = String(cur);
+    ed.fresh = true;
+    ed.imeActive = false;
+    ed.imeText = '';
+    ed.imeCursor = 0;
+    ed.imePosKey = '';
+    ed.rect = { x: box.x, y: box.y, w: box.w, h: box.h };
+    window.Repaint();
+}
+
+function tsEditCommit() {
+    var ed = g_ts.edit;
+    if (!ed.active) return;
+    var row = tsRowById(ed.rowId);
+    var field = ed.field;
+    var isH = (field === 'h');
+    var txt = String(ed.text || '').replace(/[^\d]/g, '');
+    if (txt === '') {
+        tsEditReset();
+        window.Repaint();
+        return;
+    }
+    var nv = tsInt(txt, 0);
+    if (field === 'v') {
+        if (row) {
+            if (row.min !== undefined) nv = Math.max(Number(row.min), nv);
+            if (row.max !== undefined) nv = Math.min(Number(row.max), nv);
+        }
+    } else {
+        if (nv < 0) nv = 0;
+        if (nv > 7680) nv = 7680;
+    }
+    var orig = ed.orig;
+    tsEditReset();
+    if (nv === orig) {
+        window.Repaint();
+        return;
+    }
+    if (row) {
+        try {
+            if (field === 'v') row.set(nv);
+            else if (isH) row.setH(nv);
+            else row.setW(nv);
+        } catch (eEC0) {   }
+    }
+    window.Repaint();
+}
+
+function tsEditCancel() {
+    if (!g_ts.edit.active) return;
+    tsEditReset();
+    window.Repaint();
+}
+
+function tsEditSyncIme(active, x, y) {
+    var ed = g_ts.edit;
+    var key = active ? (Math.round(x) + ',' + Math.round(y)) : 'off';
+    if (ed.imePosKey === key) return;
+    ed.imePosKey = key;
+    if (active) {
+        try { window.SetImePosition(Math.round(x), Math.round(y)); } catch (eIP0) {   }
+    }
+}
+
+function tsDrawSizeField(gr, box, val, label, editing, c) {
+    var hover = tsMouseIn(box.x, box.y, box.w, box.h);
+    gr.FillSolidRect(box.x, box.y, box.w, box.h, (editing || hover) ? c.ctrlBgHover : c.ctrlBg);
+    if (!editing) {
+        tsText(gr, val > 0 ? val + ' px' : label, tsFont('min1'), val > 0 ? c.value : c.sub,
+            box.x, box.y, box.w, box.h, DT_CENTER | DT_VCENTER | DT_NOPREFIX);
+        return;
+    }
+    try { gr.DrawRect(box.x, box.y, box.w, box.h, 1, c.accent); } catch (eDSF0) {   }
+    var ed = g_ts.edit;
+    var f = tsFont('min1');
+    var pad = 6;
+    var tx = box.x + pad;
+    var tw = Math.max(1, box.w - pad * 2);
+    var committedW = 0;
+    try { committedW = gr.CalcTextWidth(ed.text || '', f, true); } catch (eDSF1) { committedW = 0; }
+    var caretX = tx + committedW;
+    if (!ed.text && !ed.imeText) {
+        tsText(gr, label, f, c.sub, box.x, box.y, box.w, box.h, DT_CENTER | DT_VCENTER | DT_NOPREFIX);
+    } else {
+        if (ed.text) {
+            tsText(gr, ed.text, f, c.value, tx, box.y, tw, box.h, DT_LEFT | DT_VCENTER | DT_NOPREFIX);
+        }
+        if (ed.imeActive && ed.imeText) {
+            var imeX = tx + committedW;
+            var rem = Math.max(0, box.x + box.w - pad - imeX);
+            tsText(gr, ed.imeText, f, c.accent, imeX, box.y, rem, box.h, DT_LEFT | DT_VCENTER | DT_NOPREFIX);
+            var imeW = 0;
+            try { imeW = gr.CalcTextWidth(ed.imeText, f, true); } catch (eDSF2) { imeW = 0; }
+            if (imeW > 0) {
+                gr.FillSolidRect(imeX, box.y + box.h - 6, Math.min(imeW, rem), 2, c.accent);
+            }
+            var before = String(ed.imeText).slice(0, ed.imeCursor || 0);
+            var bw = 0;
+            try { bw = gr.CalcTextWidth(before, f, true); } catch (eDSF3) { bw = 0; }
+            caretX = imeX + bw;
+        }
+    }
+    if (caretX > box.x + box.w - pad) caretX = box.x + box.w - pad;
+    gr.FillSolidRect(caretX, box.y + 6, 1, Math.max(1, box.h - 12), ed.imeActive ? c.accent : c.value);
+    tsEditSyncIme(true, caretX, box.y + box.h);
 }
 
 var TS_PROP_ROWH  = '设置·行高';
@@ -689,8 +924,16 @@ function tsRows() {
             id: 'winsize', label: '窗口尺寸（客户区像素，不含系统边框）',
             desc: '宽 × 高，逻辑像素，点数值框直接输入；0＝该边不改。位置保持左上角不动，最大化/全屏时跳过',
             kind: 'sizepair',
-            getW: function () { return tsInt(window.GetProperty("窗口·宽", 0), 0); },
-            getH: function () { return tsInt(window.GetProperty("窗口·高", 0), 0); },
+            getW: function () {
+                if (g_ts.liveW > 0) return g_ts.liveW;
+                var s = tsLiveWinSize();
+                return s ? s.w : tsInt(window.GetProperty("窗口·宽", 0), 0);
+            },
+            getH: function () {
+                if (g_ts.liveH > 0) return g_ts.liveH;
+                var s = tsLiveWinSize();
+                return s ? s.h : tsInt(window.GetProperty("窗口·高", 0), 0);
+            },
             setW: function (v) {
                 try { window.SetProperty("窗口·宽", tsInt(v, 0)); } catch (eW1s) {   }
                 var wNow = tsInt(v, 0), hNow = tsInt(window.GetProperty("窗口·高", 0), 0);
@@ -1163,11 +1406,12 @@ function tsDrawControl(gr, c, row, cr, y) {
         var vwv = 0, vhv = 0;
         try { vwv = tsInt(row.getW(), 0); } catch (eSP1) { vwv = 0; }
         try { vhv = tsInt(row.getH(), 0); } catch (eSP2) { vhv = 0; }
-        gr.FillSolidRect(wBox.x, ysp, vwsp, chsp, tsMouseIn(wBox.x, ysp, vwsp, chsp) ? c.ctrlBgHover : c.ctrlBg);
-        tsText(gr, vwv > 0 ? vwv + ' px' : '宽', tsFont('min1'), c.value, wBox.x, ysp, vwsp, chsp, DT_CENTER | DT_VCENTER | DT_NOPREFIX);
+        var edsp = g_ts.edit;
+        var editW = edsp.active && edsp.rowId === row.id && edsp.field === 'w';
+        var editH = edsp.active && edsp.rowId === row.id && edsp.field === 'h';
+        tsDrawSizeField(gr, wBox, vwv, '宽', editW, c);
         tsText(gr, '\u00D7', tsFont('min1'), c.sub, xsp + vwsp + gsp, ysp, sepsp, chsp, DT_CENTER | DT_VCENTER | DT_NOPREFIX);
-        gr.FillSolidRect(hBox.x, ysp, vwsp, chsp, tsMouseIn(hBox.x, ysp, vwsp, chsp) ? c.ctrlBgHover : c.ctrlBg);
-        tsText(gr, vhv > 0 ? vhv + ' px' : '高', tsFont('min1'), c.value, hBox.x, ysp, vwsp, chsp, DT_CENTER | DT_VCENTER | DT_NOPREFIX);
+        tsDrawSizeField(gr, hBox, vhv, '高', editH, c);
         return { x: xsp, y: ysp, w: totsp, h: chsp, type: 'sizepair', wBox: wBox, hBox: hBox };
     } else if (row.kind === 'step') {
         var kk = tsK();
@@ -1180,17 +1424,24 @@ function tsDrawControl(gr, c, row, cr, y) {
         var plus = { x: sx + bw + gap + vw + gap, y: sy, w: bw, h: chh };
         gr.FillSolidRect(minus.x, sy, bw, chh, tsMouseIn(minus.x, sy, bw, chh) ? c.ctrlBgHover : c.ctrlBg);
         tsText(gr, '\u2212', tsFont('plus1'), c.text, minus.x, sy, bw, chh, DT_CENTER | DT_VCENTER | DT_NOPREFIX);
-        gr.FillSolidRect(sx + bw + gap, sy, vw, chh, c.ctrlBg);
-        var txt = '';
-        try {
-            var sv = tsInt(row.get(), 0);
-            txt = row.format ? row.format(sv) : String(sv);
-        } catch (eS) { txt = ''; }
-        tsText(gr, txt, tsFont('min1'), c.value, sx + bw + gap, sy, vw, chh,
-            DT_CENTER | DT_VCENTER | DT_NOPREFIX | DT_END_ELLIPSIS);
+        var valBox = { x: sx + bw + gap, y: sy, w: vw, h: chh };
+        var edst = g_ts.edit;
+        var editV = edst.active && edst.rowId === row.id && edst.field === 'v';
+        if (editV) {
+            tsDrawSizeField(gr, valBox, 0, '', true, c);
+        } else {
+            gr.FillSolidRect(valBox.x, valBox.y, valBox.w, valBox.h, c.ctrlBg);
+            var txt = '';
+            try {
+                var sv = tsInt(row.get(), 0);
+                txt = row.format ? row.format(sv) : String(sv);
+            } catch (eS) { txt = ''; }
+            tsText(gr, txt, tsFont('min1'), c.value, valBox.x, valBox.y, valBox.w, valBox.h,
+                DT_CENTER | DT_VCENTER | DT_NOPREFIX | DT_END_ELLIPSIS);
+        }
         gr.FillSolidRect(plus.x, sy, bw, chh, tsMouseIn(plus.x, sy, bw, chh) ? c.ctrlBgHover : c.ctrlBg);
         tsText(gr, '+', tsFont('plus1'), c.text, plus.x, sy, bw, chh, DT_CENTER | DT_VCENTER | DT_NOPREFIX);
-        return { x: sx, y: sy, w: tot, h: chh, type: 'step', minus: minus, plus: plus, value: { x: sx + bw + gap, y: sy, w: vw, h: chh } };
+        return { x: sx, y: sy, w: tot, h: chh, type: 'step', minus: minus, plus: plus, value: valBox };
 
     } else if (row.kind === 'slider') {
         var ks = tsK();
@@ -1518,21 +1769,9 @@ function tsApplyClick(hit, row, x, y) {
         var cs = hit.ctrl;
         if (!cs || !(x >= cs.x && x < cs.x + cs.w && y >= cs.y && y < cs.y + cs.h)) return;
         var isH = (cs.hBox && x >= cs.hBox.x);
-        var curSp = 0;
-        try { curSp = tsInt(isH ? row.getH() : row.getW(), 0); } catch (eSZ0) { curSp = 0; }
-        var rawSp = null;
-        try {
-            rawSp = utils.InputBox(window.ID,
-                isH ? '输入窗口高度（客户区逻辑像素，0＝不改）' : '输入窗口宽度（客户区逻辑像素，0＝不改）',
-                '窗口尺寸', String(curSp), false);
-        } catch (eSZ1) { rawSp = null; }
-        if (rawSp === null || rawSp === undefined) return;
-        var nvSp = tsInt(String(rawSp).replace(/[^\d]/g, ''), curSp);
-        if (nvSp < 0) nvSp = 0;
-        if (nvSp > 7680) nvSp = 7680;
-        if (nvSp === curSp) return;
-        try { if (isH) row.setH(nvSp); else row.setW(nvSp); } catch (eSZ2) {   }
-        window.Repaint();
+        var box = isH ? cs.hBox : cs.wBox;
+        if (!box) return;
+        tsEditBegin(row, isH, box);
         return;
     }
     if (row.kind === 'step') {
@@ -1541,15 +1780,7 @@ function tsApplyClick(hit, row, x, y) {
         try { cur = tsInt(row.get(), 0); } catch (e2) { cur = 0; }
         var nv = cur;
         if (row.ask && c.value && x >= c.value.x && x < c.value.x + c.value.w && y >= c.value.y && y < c.value.y + c.value.h) {
-            var inp = null;
-            try { inp = utils.InputBox(window.ID, '直接输入数值', String(row.label || ''), String(cur), false); } catch (eIn) { inp = null; }
-            if (inp === null || inp === undefined) return;
-            var nvIn = tsInt(String(inp).replace(/[^\d-]/g, ''), cur);
-            if (row.min !== undefined) nvIn = Math.max(row.min, nvIn);
-            if (row.max !== undefined) nvIn = Math.min(row.max, nvIn);
-            if (nvIn === cur) return;
-            try { row.set(nvIn); } catch (eIn2) {   }
-            window.Repaint();
+            tsEditBeginStep(row, c.value);
             return;
         }
         if (c.plus && x >= c.plus.x && x < c.plus.x + c.plus.w) nv = cur + tsInt(row.step, 1);
@@ -1609,6 +1840,23 @@ function on_size(w, h) {
     tsRowHNormalize();    
     ww = Math.max(1, w);
     wh = Math.max(1, h);
+    tsSyncLiveWinSize(true);
+}
+
+function on_visibility_changed(vis) {
+    if (vis) {
+        try { fw_notify('eole_client_size_req', 1); } catch (eReqV) {   }
+        tsSyncLiveWinSize(true);
+        tsStartLiveTimer();
+        try { window.Repaint(); } catch (eVisR) {   }
+    } else {
+        tsEditCancel();
+        tsStopLiveTimer();
+    }
+}
+
+function on_script_unload() {
+    tsStopLiveTimer();
 }
 
 function tsDrawBottomFade(gr) {
@@ -1634,6 +1882,8 @@ function on_paint(gr, x, y, width, height, rects) {
     if (window.Width !== ww || window.Height !== wh) {
         try { on_size(window.Width, window.Height); } catch (eTSz) {   }
     }
+    tsSyncLiveWinSize(true);
+    if (!g_ts.edit.active) tsEditSyncIme(false, 0, 0);
     if (!ww || !wh) return;
     var c = tsColors();
     var mainOpaque = false;
@@ -1683,6 +1933,11 @@ function on_mouse_leave() {
 }
 
 function on_mouse_lbtn_down(x, y, m) {
+    var edDown = g_ts.edit;
+    if (edDown.active && edDown.rect) {
+        var r = edDown.rect;
+        if (!(x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h)) tsEditCommit();
+    }
     var cr = tsContentRect();
     if (x >= ww - 16 && y >= cr.y && y <= cr.y + cr.h && g_ts.contentH > cr.h) {
         var gms = tsScrollGeom(cr);
@@ -1756,6 +2011,7 @@ function tsSetRowH(v) {
 }
 
 function on_mouse_wheel(step, stepstrait, delta) {
+    if (g_ts.edit.active) tsEditCommit();
     var d = step;
     if (typeof stepstrait !== 'undefined' && typeof delta !== 'undefined' && delta !== 0) d = stepstrait / delta;
     var dir = d > 0 ? 1 : (d < 0 ? -1 : 0);
@@ -1817,6 +2073,35 @@ function darkApply(area, val) {
 }
 
 function fw_onBusMessage(name, info) {
+	if (name === 'eole_panel_pct') {
+		try {
+			var pl = Number(info[0]), pr = Number(info[1]), pm = Number(info[2]);
+			if (isFinite(pl) && isFinite(pr) && isFinite(pm)) {
+				var oldPct = eolePctRead();
+				if (Math.round(oldPct.l) !== Math.round(pl) || Math.round(oldPct.r) !== Math.round(pr) || Math.round(oldPct.m) !== Math.round(pm)) {
+					g_eolePct = { l: pl, r: pr, m: pm };
+					try { window.Repaint(); } catch (ePctR) {   }
+				}
+			}
+		} catch (ePct0) {   }
+		return;
+	}
+	if (name === 'eole_client_size') {
+		try {
+			var cw = Math.round(Number(info[0]) || 0);
+			var ch = Math.round(Number(info[1]) || 0);
+			if (cw > 0 && ch > 0) {
+				fw_liveClientW = cw;
+				fw_liveClientH = ch;
+				if (g_ts.liveW !== cw || g_ts.liveH !== ch) {
+					g_ts.liveW = cw;
+					g_ts.liveH = ch;
+					try { window.Repaint(); } catch (eCszR) {   }
+				}
+			}
+		} catch (eCsz0) {   }
+		return;
+	}
 	if (name === 'eole_theme_dark') { var _s = String(info === undefined ? '' : info), _i = _s.indexOf('|'), _a = (_i >= 0 ? _s.substring(0, _i) : _s), _v = ((_i >= 0 ? _s.substring(_i + 1) : '') === '1'); darkApply(_a, _v); return; }
 	if (name === 'interface_scaling_mode') { tsRefreshScalingLocal(info); return; }
     var st = (typeof panelSetting === 'function') ? panelSetting(name) : null;
@@ -1895,6 +2180,69 @@ tsLoadCfg();
 g_ts.loaded = true;
 
 window.SetTimeout(function () { try { window.Repaint(); } catch (e) {   } }, 300);
+try {
+    tsSyncLiveWinSize(true);
+    if (window.IsVisible) tsStartLiveTimer();
+} catch (eLiveInit) {   }
+
+function on_focus(isFocused) {
+    if (!isFocused && g_ts.edit.active) tsEditCommit();
+}
+
+function on_key_down(vkey) {
+    var ed = g_ts.edit;
+    if (!ed.active) return false;
+    if (vkey === 13 || vkey === 9) { tsEditCommit(); return true; }
+    if (vkey === 27) { tsEditCancel(); return true; }
+    return false;
+}
+
+function on_char(code) {
+    var ed = g_ts.edit;
+    if (!ed.active) return false;
+    if (code === 8) {
+        if (ed.fresh) { ed.text = ''; ed.fresh = false; }
+        else if (ed.text) ed.text = ed.text.slice(0, -1);
+        window.Repaint();
+        return true;
+    }
+    if (code === 13 || code === 9) { tsEditCommit(); return true; }
+    if (code === 27) { tsEditCancel(); return true; }
+    if (code < 32) return false;
+    var ch = String.fromCharCode(code);
+    if (!/[0-9]/.test(ch)) return true;
+    if (ed.fresh) { ed.text = ''; ed.fresh = false; }
+    if (ed.text.length < 5) ed.text += ch;
+    window.Repaint();
+    return true;
+}
+
+function on_ime_start() {
+    var ed = g_ts.edit;
+    if (!ed.active) return;
+    ed.imeActive = true;
+    ed.imeText = '';
+    ed.imeCursor = 0;
+    window.Repaint();
+}
+
+function on_ime_update(text, cursor) {
+    var ed = g_ts.edit;
+    if (!ed.active) return;
+    ed.imeActive = true;
+    ed.imeText = String(text === null || text === undefined ? '' : text);
+    ed.imeCursor = tsInt(cursor, 0);
+    window.Repaint();
+}
+
+function on_ime_end() {
+    var ed = g_ts.edit;
+    if (!ed.active) return;
+    ed.imeActive = false;
+    ed.imeText = '';
+    ed.imeCursor = 0;
+    window.Repaint();
+}
 
 function tsAnnounce() {
     try { fw_notify('ts_panel_ready', 1); } catch (eA) {   }

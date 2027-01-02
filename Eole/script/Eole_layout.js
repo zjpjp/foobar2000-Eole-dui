@@ -315,6 +315,13 @@ function resizeSide(info) {
     eolePctSetSide(d, cur.side, pct);
     g_eolePct = d;
     try { utils.WriteTextFile(EOL_PCT_PATH, JSON.stringify({ l: d.l, r: d.r, m: d.m })); } catch (eSW) {   }
+    try {
+        var sigP = Math.round(d.l) + ',' + Math.round(d.m) + ',' + Math.round(d.r);
+        if (resizeSide._sigPct !== sigP) {
+            resizeSide._sigPct = sigP;
+            fw_notify('eole_panel_pct', [d.l, d.r, d.m]);
+        }
+    } catch (ePctN) {   }
     arrange('drag');
 }
 
@@ -689,13 +696,15 @@ function scheduleResizeSettle() {
         if (w < 1 || h < 1) { rsLive = false; return; }
         if (w === rsLastW && h === rsLastH) {
             rsLive = false;
-            try { wallRequestSwitch(); } catch (eR0) {   }
+            if ((Date.now() - g_lastRestoreAt) >= 900) {
+                try { wallRequestSwitch(); } catch (eR0) {   }
+            }
             return;
         }
         rsLastW = w; rsLastH = h;
         rsLive = false;
         var recentRestore = (Date.now() - g_lastRestoreAt) < 900;
-        try { arrange('force'); } catch (e1) {   }
+        try { arrange(); } catch (e1) {   }
         if (!recentRestore) { try { fwApplyCfg(); } catch (e2) {   } }
         try { wallCancelPending(); } catch (eWc) {   }
         try { wallEnsure(true); } catch (e3) {   }
@@ -730,6 +739,7 @@ function on_size() {
         g_wasMinimized = true;
         return;
     }
+    fw_publishClientSize();
     syncLayoutStateFromDisk();
     var restored = g_wasMinimized;
     var isFirstRestore = restored;
@@ -742,10 +752,12 @@ function on_size() {
     if (restored) {
         if (rsTimer) { clearTimeout(rsTimer); rsTimer = 0; }
         g_lastRestoreAt = Date.now();
-        try { wallGlassAll(true, true); } catch (eGA) {   }
-        try { arrange('force'); } catch (eAF) {   }
-        if (isFirstRestore) { try { fwApplyCfg(); } catch (eC) {   } }
-        try { wallRequestSwitch(true); } catch (eR2) {   }
+        if (isFirstRestore) {
+            try { wallGlassAll(true, true); } catch (eGA) {   }
+            try { fwApplyCfg(); } catch (eC) {   }
+        }
+        try { arrange(); } catch (eAF) {   }
+        if (isFirstRestore) { try { wallRequestSwitch(); } catch (eR2) {   } }
         scheduleResizeSettle();
         return;
     }
@@ -797,7 +809,19 @@ function on_focus(is_focused) {
     }
 }
 
+function fw_publishClientSize() {
+    try {
+        var cw = Math.round(Number(window.Width) || 0);
+        var ch = Math.round(Number(window.Height) || 0);
+        if (cw > 0 && ch > 0) fw_notify('eole_client_size', [cw, ch]);
+    } catch (ePcs) {   }
+}
+
 function fw_onBusMessage(name, info) {
+    if (name === 'eole_client_size_req') {
+        fw_publishClientSize();
+        return;
+    }
     if (name === 'eole_main_font_query') {
         try {
             var _faQ = Number(window.GetProperty('全局·字体调整', 0));
@@ -888,7 +912,19 @@ function fw_onBusMessage(name, info) {
 		} catch (eSF0) {   }
 		return;
 	}
-	if (name === 'eole_panel_pct') { try { g_eolePct = { l: Number(info[0]), r: Number(info[1]), m: Number(info[2]) }; if (!isFinite(g_eolePct.l) || !isFinite(g_eolePct.r) || !isFinite(g_eolePct.m)) g_eolePct = null; } catch (ePP) { g_eolePct = null; } try { relayoutSoon(true); } catch (ePP2) {   } return; }
+	if (name === 'eole_panel_pct') {
+		var prevPct = null;
+		try { prevPct = g_eolePct ? { l: Number(g_eolePct.l), r: Number(g_eolePct.r), m: Number(g_eolePct.m) } : null; } catch (ePP0) { prevPct = null; }
+		try { g_eolePct = { l: Number(info[0]), r: Number(info[1]), m: Number(info[2]) }; if (!isFinite(g_eolePct.l) || !isFinite(g_eolePct.r) || !isFinite(g_eolePct.m)) g_eolePct = null; } catch (ePP) { g_eolePct = null; }
+		try {
+			if (g_eolePct) {
+				var hasMainP = !!getPanel(['LibraryFilter', 'EoleMain']);
+				var outerChanged = !prevPct || Math.abs(prevPct.l - g_eolePct.l) > 0.05 || Math.abs(prevPct.r - g_eolePct.r) > 0.05 || (!hasMainP && Math.abs(prevPct.m - g_eolePct.m) > 0.05);
+				if (outerChanged) relayoutSoon(true);
+			}
+		} catch (ePP1) {   }
+		return;
+	}
 	if (name === 'eole_window_size') { try { var _ws = (info && info.length) ? info : []; eoleClientSizeApply(_ws[0], _ws[1]); } catch (eWS) {   } return; }
 	if (name === 'eole_frame_style') { try { winCfgAppliedSig = ''; winCfgApply(winCfgRead()); } catch (eFS) {   } return; }
 	if (name === 'eole_theme_dark') { var _s = String(info === undefined ? '' : info), _i = _s.indexOf('|'), _a = (_i >= 0 ? _s.substring(0, _i) : _s), _v = ((_i >= 0 ? _s.substring(_i + 1) : '') === '1'); darkApply(_a, _v); return; }

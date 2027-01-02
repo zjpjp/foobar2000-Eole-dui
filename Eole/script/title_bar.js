@@ -343,44 +343,14 @@ function setScheduler(schedulerState, dontNotify) {
 }
 
 var images = {}
-
-function tb_icon_box(w, h) {
-	var s = themeUiScale();
-	return { Width: Math.max(1, Math.round(w * s)), Height: Math.max(1, Math.round(h * s)), noImage: true };
-}
+var tbBoxSmall = null;
+var tbBoxWin = null;
 
 function build_images() {
 	properties.darklayout ? (colors.icons_folder = "white") : (colors.icons_folder = "");
-
-	images = {
-		config_layout_img: tb_icon_box(27, 25),
-		artist_bio_img: tb_icon_box(27, 25),
-		playlist_img: tb_icon_box(27, 25),
-		visualization_img: tb_icon_box(27, 25),
-		visual_effects_img: tb_icon_box(27, 25),
-		video_img: tb_icon_box(27, 25),
-		trackinfos_on: tb_icon_box(27, 25),
-		trackinfos_off: tb_icon_box(27, 25),
-		fullscreen_img: tb_icon_box(27, 25),
-		theme_settings_img: tb_icon_box(27, 25),
-		search_toggle_img: tb_icon_box(27, 25),
-		lightswitch_img: tb_icon_box(27, 25),
-		minimode_on_img: tb_icon_box(27, 25),
-		minimode_off_img: tb_icon_box(27, 25),
-		library_img: tb_icon_box(27, 25),
-		global_settings_img: tb_icon_box(27, 25),
-		global_settings_big_img: tb_icon_box(27, 25),
-		nowplaying_off_icon: tb_icon_box(27, 25),
-		nowplaying_off_hover_icon: tb_icon_box(27, 25),
-		nowplaying_on_icon: tb_icon_box(27, 25),
-		nowplaying_on_hover_icon: tb_icon_box(45, 29),
-		nowplaying_on_hover_icon_hover: tb_icon_box(45, 29),
-		max_icon: tb_icon_box(45, 29),
-		maxon_icon: tb_icon_box(45, 29),
-		reduce_icon: tb_icon_box(45, 29),
-		mini_icon: tb_icon_box(45, 29)
-	}
-
+	var s = themeUiScale();
+	tbBoxSmall = { Width: Math.max(1, Math.round(27 * s)), Height: Math.max(1, Math.round(25 * s)), noImage: true };
+	tbBoxWin = { Width: Math.max(1, Math.round(45 * s)), Height: Math.max(1, Math.round(29 * s)), noImage: true };
 	build_buttons();
 }
 
@@ -521,11 +491,7 @@ function tbRefreshStateButtons() {
 		return;
 	}
 	try {
-		var npImg = (getNowPlayingState() == 1) ? images.nowplaying_on_icon : images.nowplaying_off_icon;
-		buttons.NowPlaying.H_img = npImg; buttons.NowPlaying.N_img = npImg; buttons.NowPlaying.D_img = npImg;
-		var tinfoImg = (getTrackInfosState() >= 1) ? images.trackinfos_off : images.trackinfos_on;
-		if (!tinfoImg) tinfoImg = images.nowplaying_off_icon;
-		buttons.RightSidebar.H_img = tinfoImg; buttons.RightSidebar.N_img = tinfoImg; buttons.RightSidebar.D_img = tinfoImg;
+		tb_apply_glyphs();
 		tbRepaintButton(buttons.NowPlaying);
 		tbRepaintButton(buttons.RightSidebar);
 	} catch (eTB2) {
@@ -652,10 +618,6 @@ function saveFilterState(){
 	fw_notify("save_filter_state",properties.savedFilterState);
 }
 function setMaxButton(){
-	if(g_uihacks.getMainWindowState()==WindowState.Normal) buttons.Max.H_img = images.max_icon;
-	else buttons.Max.H_img = images.maxon_icon;
-	buttons.Max.N_img = buttons.Max.H_img;
-	buttons.Max.D_img = buttons.Max.H_img;	
 	tb_apply_glyphs();
 }
 function maximizeMainWindow(){
@@ -686,7 +648,7 @@ var TB_GLYPHS = {
 	rightSidebar: '\uE77B',   
 	lightswitchLight: '\uE706',  
 	lightswitchDark: '\uE708',   
-	fullscreen: '\uE9E3',     
+	fullscreen: '\uE740',     
 	search: '\uE721',        
 	minimize: '\uE921',      
 	maximize: '\uE922',       
@@ -697,15 +659,6 @@ var TB_GLYPHS = {
 	mini: '\uE73F',           
 	standard: '\uE93A'        
 };
-var g_tb_glyph_checked = false;
-var g_tb_glyph_ok = false;
-function tb_glyph_ready(){
-	if(!g_tb_glyph_checked){
-		g_tb_glyph_checked = true;
-		try { g_tb_glyph_ok = !!utils.CheckFont('Segoe Fluent Icons'); } catch(eTB0) { g_tb_glyph_ok = false; }
-	}
-	return g_tb_glyph_ok;
-}
 function tb_glyph_px(){
 	var s = 1;
 	try {
@@ -723,9 +676,7 @@ function tb_glyph_px(){
 }
 function tb_ui_scale(){
 	var s = 1;
-	try {
-		if(tb_glyph_ready()) s = tb_glyph_px() / 14;
-	} catch(eTUS) { s = 1; }
+	try { s = tb_glyph_px() / 14; } catch(eTUS) { s = 1; }
 	if(!(s > 1)) s = 1;
 	return s;
 }
@@ -739,11 +690,9 @@ function tb_set_group_gap(group, gap){
 	}
 }
 function tb_glyph_font(){
-	if(!tb_glyph_ready()) return null;
 	return buttonGlyphFont(tb_glyph_px());
 }
 function tb_glyph_font_at(px){
-	if(!tb_glyph_ready()) return null;
 	return buttonGlyphFont(px);
 }
 function tb_window_glyph_px(){
@@ -757,7 +706,6 @@ function tb_window_glyph_px(){
 function tb_set_glyph(btn, glyph, hover_color, inline, px){
 	if(!btn) return;
 	var f = (typeof px !== 'undefined') ? tb_glyph_font_at(px) : tb_glyph_font();
-	if(!f) return;
 	btn.glyph = glyph;
 	btn.glyph_font = f;
 	btn.glyph_color = null;
@@ -776,7 +724,6 @@ function tb_pin_on(){
 }
 function tb_set_pin_glyph(px){
 	if(!buttons || !buttons.Pin) return;
-	if(!tb_glyph_ready()) { buttons.Pin.setVisibility(false); return; }
 	if(typeof px === 'undefined') px = tb_window_glyph_px();
 	tb_set_glyph(buttons.Pin, tb_pin_on() ? TB_GLYPHS.pinOn : TB_GLYPHS.pinOff, null, false, px);
 }
@@ -788,7 +735,7 @@ function tb_toggle_pin(){
 	window.Repaint();
 }
 function tb_apply_glyphs(){
-	if(!tb_glyph_ready() || !buttons) return;
+	if(!buttons) return;
 	var g = TB_GLYPHS;
 	tb_set_glyph(buttons.Settings, g.menu, null, true);
 	tb_set_glyph(buttons.Library, g.library, null, true);
@@ -818,84 +765,9 @@ function tb_apply_glyphs(){
 
 function build_buttons(){
 	if(btn_initialized){
-		buttons.Library.N_img = images.library_img;
-		buttons.Library.H_img = images.library_img;
-		buttons.Library.D_img = buttons.Library.H_img;
-
-		buttons.Playlists.N_img = images.playlist_img;
-		buttons.Playlists.H_img = images.playlist_img;
-		buttons.Playlists.D_img = buttons.Playlists.H_img;
-
-		buttons.Artist_Bio.H_img = images.artist_bio_img;
-		buttons.Artist_Bio.N_img = images.artist_bio_img;
-		buttons.Artist_Bio.D_img = buttons.Artist_Bio.H_img;
-
-		buttons.Visualization.H_img = images.visualization_img;
-		buttons.Visualization.N_img = images.visualization_img;
-		buttons.Visualization.D_img = buttons.Visualization.H_img;
-
-		buttons.VisualEffects.H_img = images.visual_effects_img;
-		buttons.VisualEffects.N_img = images.visual_effects_img;
-		buttons.VisualEffects.D_img = buttons.VisualEffects.H_img;
-
-		buttons.Video.H_img = images.video_img;
-		buttons.Video.N_img = images.video_img;
-		buttons.Video.D_img = buttons.Video.H_img;
-
-		buttons.Lightswitch.H_img = images.lightswitch_img;
-		buttons.Lightswitch.N_img = images.lightswitch_img;
-		buttons.Lightswitch.D_img = buttons.Lightswitch.H_img;
-
-		if(getNowPlayingState()==1) buttons.NowPlaying.H_img = images.nowplaying_on_icon;
-		else buttons.NowPlaying.H_img = images.nowplaying_off_icon;
-		buttons.NowPlaying.N_img = buttons.NowPlaying.H_img;
-		buttons.NowPlaying.D_img = buttons.NowPlaying.H_img;
-
-		buttons.ConfigLayout.H_img = images.config_layout_img;
-		buttons.ConfigLayout.N_img = images.config_layout_img;
-		buttons.ConfigLayout.D_img = buttons.ConfigLayout.H_img;
-
-		buttons.ThemeSettings.H_img = images.theme_settings_img;
-		buttons.ThemeSettings.N_img = images.theme_settings_img;
-		buttons.ThemeSettings.D_img = buttons.ThemeSettings.H_img;
-
-		var tinfo_img = (getTrackInfosState()>=1) ? images.trackinfos_off : images.trackinfos_on;
-		if(!tinfo_img) tinfo_img = images.nowplaying_off_icon;
-		buttons.RightSidebar.H_img = tinfo_img;
-		buttons.RightSidebar.N_img = tinfo_img;
-		buttons.RightSidebar.D_img = tinfo_img;
-
-		buttons.ShowSearch.H_img = images.search_toggle_img;
-		buttons.ShowSearch.N_img = images.search_toggle_img;
-		buttons.ShowSearch.D_img = buttons.ShowSearch.H_img;
-
-		buttons.Fullscreen.H_img = images.fullscreen_img;
-		buttons.Fullscreen.N_img = images.fullscreen_img;
-		buttons.Fullscreen.D_img = buttons.Fullscreen.H_img;
-		if(tbWideTitleMode() && layout_state.isEqual(0)){
-			buttons.Settings.H_img = images.global_settings_big_img;
-			buttons.Settings.N_img = images.global_settings_big_img;
-		} else {
-			buttons.Settings.H_img = images.global_settings_img;
-			buttons.Settings.N_img = images.global_settings_img;			
-		}
-		buttons.Settings.D_img = buttons.Settings.H_img;
-
-		buttons.Close.N_img = images.nowplaying_on_hover_icon;
-		buttons.Close.H_img = images.nowplaying_on_hover_icon_hover;
-		buttons.Close.D_img = buttons.Close.H_img;
-
 		setMaxButton();
 		buttons.Max.hover_color = colors.titlebar_btn_hover_bg;
-
-		buttons.Mini.N_img = layout_state.isEqual(1) ? images.minimode_off_img : images.mini_icon;
-		buttons.Mini.H_img = buttons.Mini.N_img;
-		buttons.Mini.D_img = buttons.Mini.H_img;
 		buttons.Mini.hover_color = colors.titlebar_btn_hover_bg;
-
-		buttons.Reduce.H_img = images.reduce_icon;
-		buttons.Reduce.N_img = images.reduce_icon;
-		buttons.Reduce.D_img = buttons.Reduce.H_img;
 		buttons.Reduce.hover_color = colors.titlebar_btn_hover_bg;
 	} else {
 		btn_initialized = true;
@@ -909,36 +781,36 @@ function build_buttons(){
 			Library: new JSButton(btn.left_m+btn.margin*0, btn.top_m, btn.width, btn.height, "本地音乐", "Library", "", function () {
 				main_panel_state.setValue(0);
 				get_colors();g_searchbox.adapt_look_to_layout();
-			}, false,false,images.library_img,images.library_img,0, false, false, true,(tbWideTitleMode()?'plus1':'normal')),
+			}, false,false,tbBoxSmall,tbBoxSmall,0, false, false, true,(tbWideTitleMode()?'plus1':'normal')),
 			Playlists: new JSButton(btn.left_m+btn.width+btn.margin*1, btn.top_m, btn.width, btn.height, "播放列表", "Playlists", "", function () {
 				main_panel_state.setValue(1);
 				get_colors();g_searchbox.adapt_look_to_layout();
-			}, false,false,images.playlist_img,images.playlist_img,1, false, false, true,(tbWideTitleMode()?'plus1':'normal')),
+			}, false,false,tbBoxSmall,tbBoxSmall,1, false, false, true,(tbWideTitleMode()?'plus1':'normal')),
 			Artist_Bio: new JSButton(btn.left_m+btn.width+btn.width+btn.margin*2, btn.top_m, btn.width, btn.height, "简介歌词", "Now playing", "", function () {
 				main_panel_state.setValue(2);
 				get_colors();g_searchbox.adapt_look_to_layout();
-			}, false,false,images.artist_bio_img,images.artist_bio_img,2, false, false, true,(tbWideTitleMode()?'plus1':'normal')),
+			}, false,false,tbBoxSmall,tbBoxSmall,2, false, false, true,(tbWideTitleMode()?'plus1':'normal')),
 			Visualization: new JSButton(btn.left_m+btn.width+btn.width+btn.width+btn.margin*3, btn.top_m, btn.width, btn.height, "洛雪音源", "Visualization", "", function () {
 				main_panel_state.setValue(3);
 				get_colors();g_searchbox.adapt_look_to_layout();
-			}, false,false,images.visualization_img,images.visualization_img,3, false, false, true,(tbWideTitleMode()?'plus1':'normal')),
+			}, false,false,tbBoxSmall,tbBoxSmall,3, false, false, true,(tbWideTitleMode()?'plus1':'normal')),
 			VisualEffects: new JSButton(btn.left_m+btn.width*4+btn.margin*4, btn.top_m, btn.width, btn.height, "可视效果", "VisualEffects", "", function () {
 				main_panel_state.setValue(4);
 				get_colors();g_searchbox.adapt_look_to_layout();
-			}, false,false,images.visual_effects_img,images.visual_effects_img,4, false, false, true,(tbWideTitleMode()?'plus1':'normal')),
+			}, false,false,tbBoxSmall,tbBoxSmall,4, false, false, true,(tbWideTitleMode()?'plus1':'normal')),
 			Video: new JSButton(btn.left_m+btn.width*5+btn.margin*5, btn.top_m, btn.width, btn.height, "视频面板", "Video", "", function () {
 				main_panel_state.setValue(5);
 				get_colors();g_searchbox.adapt_look_to_layout();
-			}, false,false,images.video_img,images.video_img,5, false, false, true,(tbWideTitleMode()?'plus1':'normal')),
+			}, false,false,tbBoxSmall,tbBoxSmall,5, false, false, true,(tbWideTitleMode()?'plus1':'normal')),
 			NowPlaying: new JSButton(-38, btn.top_m, smallW, btn.height, "", "nowplaying", "隐藏/显示右侧栏", function () {
 				toggleNowPlayingState();
-			}, false, false,images.nowplaying_off_icon,images.nowplaying_off_icon,-1, false, false, true,(tbWideTitleMode()?'plus1':'normal')),
+			}, false, false,tbBoxSmall,tbBoxSmall,-1, false, false, true,(tbWideTitleMode()?'plus1':'normal')),
 			ConfigLayout: new JSButton(-38, btn.top_m, smallW, btn.height, "", "Configlayout", "布局配置", function () {
 				draw_layout_menu(this.x+this.w,this.y+this.h-1);
-			}, false, false,images.config_layout_img,images.config_layout_img,-1, false, false, true,(tbWideTitleMode()?'plus1':'normal')),
+			}, false, false,tbBoxSmall,tbBoxSmall,-1, false, false, true,(tbWideTitleMode()?'plus1':'normal')),
 			ThemeSettings: new JSButton(-38, btn.top_m, smallW, btn.height, "", "themesettings", "打开主题设置面板", function () {
 				openThemeSettingsPanel();
-			}, false, false,images.theme_settings_img,images.theme_settings_img,-1, false, false, true,(tbWideTitleMode()?'plus1':'normal')),			
+			}, false, false,tbBoxSmall,tbBoxSmall,-1, false, false, true,(tbWideTitleMode()?'plus1':'normal')),			
 			RightSidebar: new JSButton(-38, btn.top_m, smallW, btn.height, "", "rightsidebar", "隐藏/显示曲目信息", function () {
 				if(getNowPlayingState()==1) {
 					toggleTrackInfosState();
@@ -946,7 +818,7 @@ function build_buttons(){
 					if(getTrackInfosState()==0) toggleTrackInfosState(false,1,false);
 					toggleNowPlayingState();
 				}
-			}, false, false,images.nowplaying_off_icon,images.nowplaying_off_icon,-1, false, false, true),
+			}, false, false,tbBoxSmall,tbBoxSmall,-1, false, false, true),
 			Lightswitch: new JSButton(-38, btn.top_m, smallW, btn.height, "", "lightswitch", "深色与浅色切换按钮"+"\n"+"切换全部面板和壁纸", false, function () {
 				if (properties.darklayout_follow_cui) return;
 				var now = (new Date()).getTime();
@@ -955,47 +827,42 @@ function build_buttons(){
 				var target = !properties.darklayout;
 				try { if (typeof fw_themeDark === 'function') target = !fw_themeDark(); } catch (e0) {   }
 				Lightswitch(true, target);    
-			}, false, images.lightswitch_img,images.lightswitch_img,-1, false, false, true),
+			}, false, tbBoxSmall,tbBoxSmall,-1, false, false, true),
 			Fullscreen: new JSButton(-112, btn.top_m, smallW, btn.height, "", "fullscreen", "全屏", function () {
 				g_uihacks.toggleFullscreen();
-			}, false,false,images.fullscreen_img,images.fullscreen_img,-1, false, false, true),
+			}, false,false,tbBoxSmall,tbBoxSmall,-1, false, false, true),
 			ShowSearch: new JSButton(-150, btn.top_m, smallW, btn.height, "", "search", "显示搜索输入框", function () {
 				toggleSearch();
 				g_cursor.setCursor(IDC_ARROW,2);
-			}, false,false,images.search_toggle_img,images.search_toggle_img,-1, false, false, true),
+			}, false,false,tbBoxSmall,tbBoxSmall,-1, false, false, true),
 			Settings: new JSButton(2, -1, Settings_width, btn.height-3, "Foobar", "Foobar", "主菜单", function () {
 				g_tooltip.Deactivate();
 				draw_main_menu(0, 28);
-			}, false,false,((tbWideTitleMode() && layout_state.isEqual(0))?images.global_settings_big_img:images.global_settings_img),((tbWideTitleMode() && layout_state.isEqual(0))?images.global_settings_big_img:images.global_settings_img),-1, false, false, false,'normal'),
+			}, false,false,((tbWideTitleMode() && layout_state.isEqual(0))?tbBoxSmall:tbBoxSmall),((tbWideTitleMode() && layout_state.isEqual(0))?tbBoxSmall:tbBoxSmall),-1, false, false, false,'normal'),
 			Close: new JSButton(-45, 0, btn.width_window_btns, btn.height_window_btns, "", "close", "", false, function () {
 				if (typeof fb.Window !== 'undefined' && fb.Window && typeof fb.Window.Close === 'function') fb.Window.Close();
 				else fb.Exit();
-			},false,images.nowplaying_on_hover_icon,images.nowplaying_on_hover_icon_hover,-1,false,RGB(232,17,35),true),
+			},false,tbBoxWin,tbBoxWin,-1,false,RGB(232,17,35),true),
 			Max: new JSButton(-90, 0, btn.width_window_btns, btn.height_window_btns, "", "max", "最大化/还原", false, function () {
 				maximizeMainWindow();
 				setMaxButton();
 				window.Repaint();
 				window.SetTimeout(function () {
 					setMaxButton();
+					try { SetPseudoCaption(); } catch (ePCMax) {   }
 					window.Repaint();
 				}, 120);
-			},false,images.max_icon,images.max_icon,-1,false,colors.titlebar_btn_hover_bg,true),
+			},false,tbBoxWin,tbBoxWin,-1,false,colors.titlebar_btn_hover_bg,true),
 			Mini: new JSButton(-135, 0, btn.width_window_btns, btn.height_window_btns, "", "mini", "迷你模式", false, function () {
 				toggleLayoutMode();get_colors();g_searchbox.adapt_look_to_layout();
-			},false,images.mini_icon,images.mini_icon,-1,false,colors.titlebar_btn_hover_bg,true),
+			},false,tbBoxWin,tbBoxWin,-1,false,colors.titlebar_btn_hover_bg,true),
 			Reduce: new JSButton(-180, 0, btn.width_window_btns, btn.height_window_btns, "", "reduce", "", false, function () {
 				g_uihacks.setMainWindowState(WindowState.Minimized);
-			},false,images.reduce_icon,images.reduce_icon,-1,false,colors.titlebar_btn_hover_bg,true),
+			},false,tbBoxWin,tbBoxWin,-1,false,colors.titlebar_btn_hover_bg,true),
 			Pin: new JSButton(-225, 0, btn.width_window_btns, btn.height_window_btns, "", "pin", "窗口置顶 / 取消置顶", false, function () {
 				tb_toggle_pin();
-			},false,images.reduce_icon,images.reduce_icon,-1,false,colors.titlebar_btn_hover_bg,true)
+			},false,tbBoxWin,tbBoxWin,-1,false,colors.titlebar_btn_hover_bg,true)
 		}
-
-		var tinfo_img_first = (getTrackInfosState()>=1) ? images.trackinfos_off : images.trackinfos_on;
-		if(!tinfo_img_first) tinfo_img_first = images.nowplaying_off_icon;
-		buttons.RightSidebar.H_img = tinfo_img_first;
-		buttons.RightSidebar.N_img = tinfo_img_first;
-		buttons.RightSidebar.D_img = tinfo_img_first;
 
 		topleft_btns = new JSButtonGroup("top-left", 0, 0, 'topleft_btns', true);
 		topleft_btns.addButtons([buttons.Settings], [0,0,0,0]);
@@ -1028,7 +895,57 @@ function build_buttons(){
 		rail_btns.addButtons([buttons.Settings,buttons.NowPlaying,buttons.ConfigLayout,buttons.ThemeSettings,buttons.RightSidebar,buttons.Lightswitch,buttons.Fullscreen,buttons.ShowSearch], [0,0,0,0]);
 	}
 	tb_apply_glyphs();
+	tbCaptureButtonCommands();
 }
+
+var tbBtnCmds = {};
+function tbCaptureButtonCommands() {
+	var groups = tbAllBtnGroups();
+	for (var gi = 0; gi < groups.length; gi++) {
+		var g = groups[gi];
+		if (!g || !g.buttons) continue;
+		for (var k in g.buttons) {
+			if (!Object.prototype.hasOwnProperty.call(g.buttons, k)) continue;
+			var b = g.buttons[k] && g.buttons[k].obj;
+			if (!b || b._tbCmdCaptured) continue;
+			var cmd = false;
+			if (typeof b.fonDown === 'function') cmd = b.fonDown;
+			else if (typeof b.fonUp === 'function') cmd = b.fonUp;
+			if (typeof cmd === 'function') {
+				b._tbCmd = cmd;
+				tbBtnCmds[String(b.name)] = cmd;
+				b.fonDown = false;
+				b.fonUp = false;
+			}
+			b._tbCmdCaptured = true;
+		}
+	}
+}
+
+function tbHitButton(x, y) {
+	var groups = tbActiveBtnGroups();
+	for (var gi = 0; gi < groups.length; gi++) {
+		var g = groups[gi];
+		if (!g || !g.buttons) continue;
+		for (var k in g.buttons) {
+			if (!Object.prototype.hasOwnProperty.call(g.buttons, k)) continue;
+			var b = g.buttons[k] && g.buttons[k].obj;
+			if (!b) continue;
+			try {
+				if (b.isVisible() && b.containXY(x, y)) return b;
+			} catch (eHit) {   }
+		}
+	}
+	return null;
+}
+
+function tbRunButtonCommand(b) {
+	if (!b) return;
+	var cmd = (typeof b._tbCmd === 'function') ? b._tbCmd : tbBtnCmds[String(b.name)];
+	if (typeof cmd !== 'function') return;
+	try { cmd.call(b); } catch (eCmd) {   }
+}
+
 function toggleSearch(new_search_state){
 	g_searchbox.toggleVisibility();
 	if(!g_searchbox.hide) g_searchbox.inputbox.activate(0,0);
@@ -1253,7 +1170,7 @@ function adapt_buttons_to_layout(){
 		buttons.Max.setVisibility(false);
 		buttons.Mini.setVisibility(true);
 		buttons.Mini.w = btn.width_window_restore_mini;
-		buttons.Mini.N_img = images.minimode_off_img;
+		buttons.Mini.N_img = tbBoxSmall;
 		buttons.Mini.H_img = buttons.Mini.N_img;
 		buttons.Mini.D_img = buttons.Mini.H_img;
 		buttons.Mini.tooltip_text = "恢复标准播放器";
@@ -1283,7 +1200,7 @@ function adapt_buttons_to_layout(){
 		window_btns.setBtnsHeight(btn.height_window_btns_mini);
 		buttons.Max.w = buttons.Reduce.w = btn.width_window_btns_mini;
 		buttons.Pin.w = btn.width_window_btns_mini;
-		buttons.Pin.setVisibility(tb_glyph_ready());
+		buttons.Pin.setVisibility(true);
 
 		buttons.Settings.w = tb_ui_px(41)+buttons.Settings.N_img.Width+tb_ui_px(btn.padding[1])/2;
 		buttons.Settings.displayLabel(true);
@@ -1296,7 +1213,7 @@ function adapt_buttons_to_layout(){
 
 		buttons.Max.setVisibility(true);
 		buttons.Mini.setVisibility(true);
-		buttons.Mini.N_img = images.mini_icon;
+		buttons.Mini.N_img = tbBoxWin;
 		buttons.Mini.H_img = buttons.Mini.N_img;
 		buttons.Mini.D_img = buttons.Mini.H_img;
 		buttons.Mini.tooltip_text = "迷你模式";
@@ -1542,7 +1459,14 @@ function on_size(w, h) {
 		set_main_btns_visibility();
 	}
 	setMaxButton();
+	try { SetPseudoCaption(); } catch (ePCSz) {   }
 	g_panel.on_size_changed();
+	try {
+		window.SetTimeout(function () {
+			try { SetPseudoCaption(); } catch (ePCSz2) {   }
+			try { window.Repaint(); } catch (eRPSz) {   }
+		}, 0);
+	} catch (eSchedSz) {   }
 }
 var PSEUDO_CAPTION_TOP = 4;
 var PSEUDO_CAPTION_ROW1_H = 27;
@@ -1847,6 +1771,7 @@ function on_mouse_move(x,y,m){
 }
 
 function on_mouse_leave() {
+    tbPressedBtn = null;
     g_searchbox.on_mouse("leave", 0, 0);
 	var groups = tbAllBtnGroups();
 	for (var i = 0; i < groups.length; i++) {
@@ -1856,7 +1781,9 @@ function on_mouse_leave() {
 }
 
 var tbSkipNextUp = false;
+var tbPressedBtn = null;
 function tbCancelButtonPress(){
+	tbPressedBtn = null;
 	var groups = tbAllBtnGroups();
 	for (var i = 0; i < groups.length; i++) {
 		var g = groups[i];
@@ -1876,6 +1803,7 @@ function on_mouse_lbtn_down(x,y){
 	g_searchbox.on_mouse("lbtn_down", x, y);
 	var groups = tbActiveBtnGroups();
 	for (var i = 0; i < groups.length; i++) groups[i].on_mouse("lbtn_down", x, y);
+	tbPressedBtn = tbHitButton(x, y);
 }
 
 function on_mouse_lbtn_up(x,y){
@@ -1887,9 +1815,17 @@ function on_mouse_lbtn_up(x,y){
 	g_searchbox.on_mouse("lbtn_up", x, y);
 	var groups = tbActiveBtnGroups();
 	for (var i = 0; i < groups.length; i++) groups[i].on_mouse("lbtn_up", x, y);
+	var b = tbHitButton(x, y);
+	var pressed = tbPressedBtn;
+	tbPressedBtn = null;
+	if (!b) return;
+	var pressedName = pressed ? String(pressed.name) : '';
+	var bName = String(b.name);
+	/* Snap Layouts 可能只派发释放事件，最大化按钮允许无按下直接响应 */
+	if (bName === pressedName || bName === 'max') tbRunButtonCommand(b);
 }
 function on_mouse_lbtn_dblclk(x, y) {
-	tbSkipNextUp = true;
+	if (tbHitButton(x, y)) tbSkipNextUp = true;
 }
 function on_mouse_rbtn_down(x, y, mask) {
 	g_searchbox.on_mouse("rbtn_down", x, y);
@@ -2087,7 +2023,6 @@ function draw_settings_menu(x,y){
 				window.Repaint();
 				break;
 			case (idx == 1803):
-				if (properties.darklayout_follow_cui) break;
 				properties.showLightswitchBtn = !properties.showLightswitchBtn;
 				window.SetProperty("显示·显示深浅色切换按钮", properties.showLightswitchBtn);
 				adapt_buttons_to_layout();

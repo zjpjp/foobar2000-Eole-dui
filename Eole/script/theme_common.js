@@ -1877,6 +1877,12 @@ var g_uihacks = new oUIHacks();
 function eoleWinSizeProp(name) {
 	try { return Math.round(Number(window.GetProperty(name, 0)) || 0); } catch (eW0) { return 0; }
 }
+var fw_liveClientW = 0;
+var fw_liveClientH = 0;
+function fw_clientSize() {
+	if (fw_liveClientW > 0 && fw_liveClientH > 0) return { w: fw_liveClientW, h: fw_liveClientH };
+	return null;
+}
 function eoleClientSizeApply(w, h) {
 	if (!isWindowOwner()) return;
 	if (!chromeAvailable()) return;
@@ -7308,6 +7314,17 @@ function fw_wallSwitchAccept(info) {
 }
 
 function fw_onNotify(name, info) {
+    if (name === 'eole_client_size') {
+        try {
+            var cw = Math.round(Number(info[0]) || 0);
+            var ch = Math.round(Number(info[1]) || 0);
+            if (cw > 0 && ch > 0) {
+                fw_liveClientW = cw;
+                fw_liveClientH = ch;
+            }
+        } catch (eCsz) {   }
+        return true;
+    }
     if (name === 'set_font') {
         try { fw_fontAdjustApply(info); } catch (eFnt) {   }
         return true;

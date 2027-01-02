@@ -23,8 +23,8 @@ var properties = {
 
 var ww = 0, wh = 0;
 
-var RAIL_HEADER_GLYPH_EXPANDED = '\uE8A0';
-var RAIL_HEADER_GLYPH_COLLAPSED = '\uE89F';
+var RAIL_HEADER_GLYPH_EXPANDED = '\uEA49';
+var RAIL_HEADER_GLYPH_COLLAPSED = '\uEA5B';
 
 var RAIL_ITEMS = [
     { mode: 0, label: '本地音乐', glyph: '\uE8F1' },

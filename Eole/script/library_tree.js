@@ -155,8 +155,6 @@ oTagSwitcherBar = function() {
         }
     }
     this.getImages = function() {
-		if(properties.darklayout) icon_theme_subfolder = "\\white";
-		else icon_theme_subfolder = "";
 		if(this.hide_bt) this.setHideButton();
 	};
 	this.getImages();
@@ -4559,8 +4557,6 @@ function get_images() {
 	var gb;
 	var w = 18;
 
-	if(properties.darklayout) icon_theme_subfolder = "\\white";
-	else icon_theme_subfolder = "";
 
 	images.playing_playlist = { glyph: ltNowPlayingGlyph, font: ltNowPlayingFont, Width: 24, Height: 16 };
 

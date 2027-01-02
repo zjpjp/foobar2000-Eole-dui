@@ -564,7 +564,7 @@ oFilterBox = function() {
 		var gb;
         var w = Math.round(18 * g_zoom_percent / 100);
 
-		this.images.search_icon = gdi.CreateImage(27, 25);
+		this.images.search_icon = { glyph: 0xE721, size: 14, Width: 27, Height: 25 };
 		this.search_bt = new button(this.images.search_icon, this.images.search_icon, this.images.search_icon,"search_bt", "筛选播放列表");
 
         this.images.resetIcon_off = gdi.CreateImage(w, w);
@@ -632,8 +632,6 @@ oFilterBox = function() {
             this.reset_bt.draw(gr, bx+2, by+1, 255);
         } else {
 			this.search_bt.draw(gr, bx, by-2, 255);
-			var gfn = get_pm_search_font();
-			if(gfn) gr.DrawText("\uE721", gfn, this.search_bt.state==ButtonStates.hover?colors.full_txt:colors.normal_txt, this.search_bt.x, this.search_bt.y, this.search_bt.w, this.search_bt.h, 0x00000001 | 0x00000004 | 0x00000020 | 0x00000800);
         };
 		this.inputbox.draw(gr, bx+Math.round(22 * g_zoom_percent / 100)+7, by, 0, 0);
     };
