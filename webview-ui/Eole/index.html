@@ -194,7 +194,8 @@
     font-size:calc(14px * var(--u));line-height:1;padding:0;margin-right:calc(2px * var(--u))}
   #arSearchWrap.has-text #arSearchClear{display:flex}
   #arSearchClear:hover{color:var(--text)}
-  #netBody{position:relative;z-index:2;flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;
+  #netBody{position:relative;z-index:2;flex:1 1 auto;min-height:0;overflow-y:scroll;overflow-x:hidden;
+    scrollbar-gutter:stable;
     padding:calc(20px * var(--u)) calc(28px * var(--u)) calc(28px * var(--u));
     scrollbar-width:thin;scrollbar-color:var(--scroll) transparent}
   #netBody::-webkit-scrollbar{width:calc(7px * var(--u))}
@@ -2496,6 +2497,23 @@
     if (T.bgUseEole && T.eoleMask >= 0) { return T.eoleMask; }
     return T.dark ? 180 : 150;
   }
+  var THEME_CACHE_KEY = 'eole.video.themeCache';
+  function saveThemeCache(obj) {
+    try { localStorage.setItem(THEME_CACHE_KEY, JSON.stringify(obj)); } catch (eTc0) {}
+  }
+  function loadThemeCache() {
+    try {
+      var s = localStorage.getItem(THEME_CACHE_KEY);
+      if (!s) { return null; }
+      var o = JSON.parse(s);
+      return (o && typeof o === 'object') ? o : null;
+    } catch (eTc1) { return null; }
+  }
+  function applyCachedTheme() {
+    var c = loadThemeCache();
+    if (!c) { return; }
+    applyEoleTheme(c, null, true);
+  }
   function applyLocalAccentCss() {
     var dark = !!T.dark;
     var root = document.body.style;
@@ -2524,6 +2542,7 @@
     var sig = (dark ? 1 : 0) + '|' + factor + '|' + fa + '|' + eoleAccent + '|' + eoleMask;
     if (!force && sig === T.sig) { return; }
     T.sig = sig; T.dark = dark; T.factor = factor; T.fontAdj = fa; T.eoleAccent = eoleAccent; T.eoleMask = eoleMask;
+    saveThemeCache({ dark: dark ? 1 : 0, factor: factor, fontAdj: fa, accent: eoleAccent, mask: eoleMask });
     T.mask = dark ? 180 : 150;
     var root = document.body.style;
     root.setProperty('--u', String(factor));
@@ -4705,6 +4724,7 @@
     T.bgMode = bgState.mode;
     T.bgUseEole = bgState.useEole;
     updateBgMenu();
+    applyCachedTheme();
     applyLocalAccentCss();
     applyNetBgVisual();
     refreshTheme();
